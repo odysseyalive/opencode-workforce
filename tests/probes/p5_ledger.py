@@ -5,6 +5,11 @@
 the turn called. The unit rules are tested without a host in tests/ledger.test.mjs; this
 probe is the other half, in a throwaway project holding the plugin exactly as it ships.
 
+The host loads the user-scope plugin as well, and two copies with the same id do not both
+run: the user-scope copy wins. Run `bash install --user` before this probe when the plugin
+source changed, or the old installed copy will write the records. The probe still proves
+the shipped files, because install copies them byte for byte.
+
 Checks:
   1. The plugin loads (a prompt hook writes a `turn` record).
   2. A read is recorded with `sight` and its path.
@@ -44,8 +49,12 @@ README = "# Ledger probe fixture\n\nThis sentence must never appear in the ledge
 def write_project(workdir):
     target = os.path.join(workdir, ".opencode", "plugins", "owf")
     os.makedirs(target)
-    for name in ("package.json", "index.js", "ledger.js"):
+    for name in ("package.json", "index.js", "ledger.js", "classify.js"):
         shutil.copy(os.path.join(PLUGIN_DIR, name), os.path.join(target, name))
+    data = os.path.join(workdir, ".opencode", "skills", "workforce", "data")
+    os.makedirs(data)
+    shutil.copy(os.path.join(ROOT, "owf", "data", "task-kinds.json"),
+                os.path.join(data, "task-kinds.json"))
     with open(os.path.join(workdir, "README.md"), "w") as handle:
         handle.write(README)
 
@@ -114,6 +123,14 @@ def check(result):
     turn = turns[0]
     if turn.get("source") != "prompt" or not turn.get("prompt", {}).get("sha256"):
         return "the turn record has no prompt digest"
+    ask = turn.get("ask")
+    if not isinstance(ask, dict) or ask.get("injected") is not False:
+        return "the turn has no ask classification"
+    if not ask.get("kinds"):
+        return "the ask matched no kind; the prompt was built to match work"
+    for hit in ask["kinds"]:
+        if not hit.get("kind") or not hit.get("sense"):
+            return "an ask hit has no kind or sense"
     if not tools:
         return "no tool records: the plugin did not see execute.after"
     reads = [r for r in tools if r.get("tool") == "read"]

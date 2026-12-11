@@ -12,24 +12,24 @@
   "problem": null,
   "python": "3.14.10",
   "question": "does the shipped plugin record the turn's tool calls",
-  "ran_at": "2026-12-11T10:01:04-0800",
+  "ran_at": "2026-12-11T11:13:49-0800",
   "tools": [
     {
       "agent": "build",
-      "at": "2026-12-11T18:01:02.414Z",
-      "callID": "call_2cd7700ed3294d4f8c7a2e7d",
+      "at": "2026-12-11T19:13:47.969Z",
+      "callID": "call_56b77061bb80447e885f807e",
       "exit": null,
       "input": {
         "path": "README.md"
       },
       "inputSha256": "7d6441497d2a000b8143602a7817c90abe7db88e139f89c062a1c36cfe0ad9d6",
-      "messageID": "msg_26643f9bb001f7P44DnjED7B3n",
+      "messageID": "msg_266869442001pNSgcvUYtDxGX8",
       "ok": true,
       "record": "tool",
       "senses": [
         "sight"
       ],
-      "sessionID": "ses_d99bc0b9bffett2MEbnBsz979b",
+      "sessionID": "ses_d99797304ffehjXZ6CAX8jrhdh",
       "status": "completed",
       "target": "README.md",
       "tool": "read",
@@ -39,20 +39,20 @@
     },
     {
       "agent": "build",
-      "at": "2026-12-11T18:01:02.485Z",
-      "callID": "call_44b942949b88467894a115be",
+      "at": "2026-12-11T19:13:48.040Z",
+      "callID": "call_b3c30b96feee4dfd84ed8033",
       "exit": 0,
       "input": {
         "command": "printf LEDGER-OK"
       },
       "inputSha256": "b057f2c90c03ce9d2cb02069d7a2d383338a661d65843a92f40e423f1fc1d193",
-      "messageID": "msg_26643f9bb001f7P44DnjED7B3n",
+      "messageID": "msg_266869442001pNSgcvUYtDxGX8",
       "ok": true,
       "record": "tool",
       "senses": [
         "touch"
       ],
-      "sessionID": "ses_d99bc0b9bffett2MEbnBsz979b",
+      "sessionID": "ses_d99797304ffehjXZ6CAX8jrhdh",
       "status": "completed",
       "target": "printf LEDGER-OK",
       "tool": "shell",
@@ -64,13 +64,34 @@
   "turns": [
     {
       "agent": null,
-      "at": "2026-12-11T18:01:00.541Z",
+      "ask": {
+        "injected": false,
+        "kinds": [
+          {
+            "juryOnly": false,
+            "kind": "existence",
+            "sense": "taste",
+            "why": "a claim about a SET is closed by enumerating the set. Point reads sample it, and a sample cannot show what is absent"
+          },
+          {
+            "juryOnly": true,
+            "kind": "work",
+            "sense": "touch",
+            "why": "a result is a fact about the world after the work, and only something that RAN shows it: the command's output, the file as written, the page as published, the measurement against the input. A result described from the turn's own account of what it did is the tunnel"
+          }
+        ],
+        "senses": [
+          "taste",
+          "touch"
+        ]
+      },
+      "at": "2026-12-11T19:13:45.408Z",
       "prompt": {
         "chars": 151,
         "sha256": "f389e8d26314c327518d38e1f2d439ef872b708e6456563a38e3bfd91d0d6aba"
       },
       "record": "turn",
-      "sessionID": "ses_d99bc0b9bffett2MEbnBsz979b",
+      "sessionID": "ses_d99797304ffehjXZ6CAX8jrhdh",
       "source": "prompt",
       "turn": 1,
       "v": 1

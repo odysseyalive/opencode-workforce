@@ -15,6 +15,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 
 import { addToCounts, classify, summariseInput } from "./ledger.js";
+import { classifyPrompt, loadTable } from "./classify.js";
 
 const VERSION = 1;
 const OFF = process.env.OWF_LEDGER === "off";
@@ -45,6 +46,14 @@ export default {
 
     const root = stateRoot(ctx);
     const turns = new Map();
+    let table = null;
+    try {
+      table = loadTable();
+    } catch (error) {
+      // The ledger still counts without the table. A missing table is reported once at
+      // load, never per turn, and never thrown into a prompt.
+      console.error("owf.ledger: " + error.message);
+    }
 
     function fileFor(sessionID) {
       return path.join(root, safeID(sessionID) + ".jsonl");
@@ -97,6 +106,7 @@ export default {
           agent: event.agent || null,
           source: "prompt",
           prompt: { chars: text.length, sha256: digest(text) },
+          ask: table ? classifyPrompt(text, table) : null,
         });
       } catch (error) {
         console.error("owf.ledger: prompt hook failed: " + error);
@@ -121,6 +131,7 @@ export default {
             agent: event.agent || null,
             source: "tool-without-prompt",
             prompt: null,
+            ask: null,
           });
         }
         const verdict = classify(event.tool, event.input, event.status, event.result);

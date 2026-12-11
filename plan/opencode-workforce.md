@@ -22,8 +22,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 3 complete; 10.1 complete; 5.2 task kinds extracted; 5.5 ledger online** |
-| Next open item | **5.3: the JS classifier and its parity test against the Python source.** 5.4 is G2; 5.1 is the reference import |
+| Current stage | **Stage 3 complete; 10.1 complete; the ledger tags the ask (5.2, 5.3, 5.5)** |
+| Next open item | **5.4: gate G2, the classifier's false-positive budget and blind sample.** 5.1 is the reference import; 4.3–4.5 follow for the gate |
 | Probe track | **4.2 measured 2026-12-11** (F5–F8 in `owf/platform.md`); the next probe is 4.3 for the gate |
 | Blockers | Stage 6's mechanism is gated on Stage 4 probe P4 |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
@@ -462,10 +462,20 @@ no behavior. Stage 6 and 7 follow the same rule; the file names in those items a
       pinned source (`9f97ce96`, sha256 `58505701…`) and `re.compile` on every pattern.
       `bin/owf verify` reports 57 rows and OK; the dry run writes
       `skills/workforce/data/task-kinds.json`. Provenance row added.*
-- [ ] 5.3 `owf/plugin/classify.ts` matches the JSON table; parity test against the Python
+- [x] 5.3 `owf/plugin/classify.js` matches the JSON table; parity test against the Python
       source on a fixture prompt set (same kinds, same senses).
+      *Evidence: `python3 tests/parity_task_kinds.py` → 12 prompts, 12 match against the real
+      `classify` in `wf-task-tag`, including two kinds at once, an injected preamble, `world`
+      asked and stated, and the head-only cut at 400 characters. `node --test
+      tests/ledger.test.mjs tests/classify.test.mjs` → 17 pass. `python3
+      tests/probes/p5_ledger.py` → the turn record now carries `ask` (existence and work on
+      its prompt). `bash tests/run.sh` → 7 files; `bin/owf verify` → 58 rows, OK. Installed
+      at user scope and loaded; the next real prompt is tagged.*
 - [ ] 5.4 Gate G2, then set the false-positive budgets and the blind sample in
       `owf/data/thresholds.json`.
+      *Measured before the gate: on the ledger probe's prompt, the clause "Do not use any other
+      tool" matched `existence`, so the docket asked for taste on a turn that did not enumerate.
+      No gate is live, so nothing blocked; the budget must account for it.*
 - [x] 5.5 `owf/plugin/ledger.js` — per-turn accumulator from `execute.after`: tool id, input
       digest, status, and the channel it opens. Rules ported from `wf-turn-ledger`, each with
       the exclusion that stops a false count (`wf-turn-ledger:91`).

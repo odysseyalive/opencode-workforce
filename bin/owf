@@ -356,6 +356,18 @@ def cmd_ledger(argv):
     prompt = last.get("prompt") or {}
     print("prompt   %s chars  sha256 %s"
           % (prompt.get("chars", "-"), (prompt.get("sha256") or "-")[:16]))
+    ask = last.get("ask")
+    if ask is None:
+        print("ask      (no table loaded)")
+    elif ask.get("injected"):
+        print("ask      injected preamble, not tagged")
+    else:
+        kinds = [item.get("kind") for item in (ask.get("kinds") or [])]
+        senses = ask.get("senses") or []
+        if kinds:
+            print("ask      %s  -> %s" % (", ".join(kinds), ", ".join(senses)))
+        else:
+            print("ask      unclassified")
     print("senses   sight %d  hearing %d  taste %d  touch %d"
           % (counts["sight"], counts["hearing"], counts["taste"], counts["touch"]))
     print("calls    %d  writes %d  failures %d" % (len(tools), writes, failures))

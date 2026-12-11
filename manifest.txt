@@ -126,4 +126,5 @@ workforce owf/data/task-kinds.json
 # ── Plugins ──────────────────────────────────────────────────────────────────────────────────
 hook owf/plugin/index.js
 hook owf/plugin/ledger.js
+hook owf/plugin/classify.js
 hook owf/plugin/package.json

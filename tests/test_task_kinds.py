@@ -90,6 +90,20 @@ class MatchesSource(unittest.TestCase):
             shutil.rmtree(scratch, ignore_errors=True)
 
 
+class Parity(unittest.TestCase):
+    @unittest.skipUnless(os.path.exists(SOURCE), "upstream checkout is not present")
+    def test_js_classifier_matches_python(self):
+        import shutil
+
+        self.assertIsNotNone(shutil.which("node"), "node is not on PATH")
+        proc = subprocess.Popen(
+            [sys.executable, os.path.join(ROOT, "tests", "parity_task_kinds.py")],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
+        out, err = proc.communicate(timeout=120)
+        self.assertEqual(0, proc.returncode, out + err)
+        self.assertIn("parity: OK", out)
+
+
 if __name__ == "__main__":
     if not os.path.exists(SOURCE):
         sys.stderr.write("test_task_kinds: SKIP the byte comparison; no %s\n" % SOURCE)
