@@ -1,18 +1,17 @@
 # opencode-workforce
 
-A workforce for OpenCode.
+*A prompt asks a model for work. A company makes it prove the work happened.*
 
 The same discipline `claude-workforce` gives Claude Code, written natively against OpenCode's
-plugin API instead of translating one host into another. Evaluators that grade work against a
-catalog. A turn that has to open the evidence channel its own question needs. A company of agent
-employees with handbooks and enforced scope.
+plugin API. Evaluators that grade work against a catalog. A turn that has to open the evidence
+channel its own question needs. A company of agent employees with handbooks and enforced scope.
 
 ![A conductor standing before a diverse orchestra in a warm-lit hall, hands raised mid-gesture, directing many specialists](assets/images/conductor.png)
 
 **Stage 3 of 10.** The evaluators are installed at user scope and the read-only bridge works. Point
 it at a Claude Code project and it adopts the project without changing a byte. The org engine comes
-next. That is the audit which writes an org chart and hires employees. After that, the senses runtime that
-makes an employee prove its work.
+next. That is the audit which writes an org chart and hires employees. After that, the senses
+runtime that makes an employee prove its work.
 
 ## Read this first
 
@@ -23,8 +22,6 @@ makes an employee prove its work.
 | `AGENTS.md` | What a fresh session reads before touching anything. |
 
 ## What this is not
-
-Not a wrapper, not a fork, not a vendor drop.
 
 `codex-workforce` tried the adapter path. 15,706 lines of new Python, 9,561 lines of tests, each
 one translating Codex into a shape Claude Code understands, and its own handoff still opens with
@@ -54,18 +51,21 @@ files, and because the project is named after the company.
 
 ![A craftsperson holding a finished piece up to a measuring gauge on the wall that reads PASSED, with completed items tagged green in a row on the bench and one rejected piece tagged red set apart](assets/images/done-means-proven.png)
 
-The senses runtime is the other half. An employee does not get to claim a result it never checked.
+The senses runtime is the other half. An employee doesn't get to claim a result it never checked.
 The reply has to arrive through the channel that can produce the claim, and the gate names the
 channel that was missing.
 
 ## The one hard rule
 
-`claude-workforce` builds a company by **converting and deleting**. It relocates every instruction
-in your `CLAUDE.md` into employees, then deletes the file (`claude-workforce/README.md:92`).
+`claude-workforce`'s **audit** converts and deletes. It relocates every instruction in your
+`CLAUDE.md` into employees, then deletes the file (`claude-workforce/README.md:92`). It offers a
+backup first, and `org index` is a separate path that edits nothing. The audit is the path this
+project replaces.
 
-This project does not. Its bridge only reads. Every write lands under `.opencode/`, which Claude
-Code never opens, so a project can carry both harnesses and the Claude install keeps working. The
-proof is a fixture. Run the bridge, then `git diff --exit-code -- .claude CLAUDE.md` must be clean.
+This project doesn't. Its bridge only reads, and every write lands under `.opencode/`, which Claude
+Code never opens. A project can carry both harnesses and the Claude install keeps working. The
+proof is in the suite. The bridge runs against a fixture, and every file under `.claude/` plus
+`CLAUDE.md` hashes identically before and after.
 
 ## Current state
 
@@ -81,7 +81,7 @@ proof is a fixture. Run the bridge, then `git diff --exit-code -- .claude CLAUDE
 ```
 bin/owf                  dispatcher: version, verify, doctor, bridge
 owf/bridge/              census, convert, report: the read-only adoption
-owf/platform.md          MEASURED OpenCode facts, from the Stage 4 probes
+owf/platform.md          MEASURED OpenCode facts so far; the Stage 4 probes extend it
 owf/provenance.md        one row per imported file, with the defect it prevents
 manifest.txt             every file the installer ships, and its flag
 plan/                    the tracker and the conversion ledger
@@ -93,4 +93,4 @@ tests/                   the suite and the fixtures
 MIT. See `LICENSE`. The doctrine, the evaluator catalogs, and the sixteen illustrations under
 `assets/images/` come from
 [`claude-workforce`](https://github.com/odysseyalive/claude-workforce), that project's own work,
-MIT. The files are cited in `owf/provenance.md`.
+MIT, and are carried unchanged from it.
