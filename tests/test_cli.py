@@ -59,10 +59,15 @@ class Verify(unittest.TestCase):
 
 
 class Bridge(unittest.TestCase):
-    def test_refuses_rather_than_pretends(self):
-        code, _, err = run("bridge")
-        self.assertEqual(code, 2, "bridge must fail until Stage 3")
-        self.assertIn("Stage 3", err)
+    def test_review_is_the_default_and_writes_nothing(self):
+        marker = os.path.join(ROOT, ".opencode")
+        existed = os.path.exists(marker)
+        code, out, err = run("bridge")
+        self.assertEqual(code, 0, err)
+        self.assertIn("Mode: **review**", out)
+        if not existed:
+            self.assertFalse(os.path.exists(marker), "bridge review created .opencode/")
+
 
 
 class Doctor(unittest.TestCase):

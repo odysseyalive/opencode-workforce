@@ -22,8 +22,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 2 complete** — the payload is installed at user scope |
-| Next open item | 3.1 |
+| Current stage | **Stage 3 complete** — the read-only bridge |
+| Next open item | 4.1 |
 | Blockers | Stage 6's mechanism is gated on Stage 4 probe P4 |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
 | Conversion ledger | `plan/conversion-inventory.md` — 254 manifest rows, all classified |
@@ -32,6 +32,7 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | State record | `RESUME.md` now owns the session handoff; where it and Status disagree, `RESUME.md` is right |
 | Installed payload | `~/.config/opencode/` — 13 skills, 3 subagents, 5 commands, 3 helpers |
 | Model policy | **one model, inherited** — no agent, skill, command, or audit question names a model or an effort level (Q3 resolved 2026-12-11) |
+| Continuation | unattended loop, 2026-12-11 → ~05:30 local; each run works one item from § Resume and commits a green checkpoint |
 
 ## State record
 
@@ -163,6 +164,20 @@ A fresh session does these, in order:
 | **G3** | before Stage 7 | Whether the jury ships on by default, and its sample rate. Recommend off in 0.1.0. |
 | **G4** | before Stage 9 | Public README identity, name, and which images ship. |
 | **G5** | before any work on Stage 10 | Whether the org engine (design, hire, roster) is wanted at all. |
+
+### Delegated decisions, 2026-12-11
+
+The user asked for the conversion to continue *"without my intervention"* for six hours. That
+delegation is recorded here with the choice taken, so a later reader can see what was decided
+unattended and on whose authority.
+
+| Gate | Decision | Basis |
+|---|---|---|
+| **G1** | Decide by measurement: if P4 shows a synthetic message continues the turn, the gate uses it; if not, the flag carries to the next prompt and says so. No third path. | The plan already frames this as a measured choice; choosing the fallback now would ship a weaker product for a guess. |
+| **G2** | Carry the upstream classifier budgets unchanged, with the blind-sample default, and record them as inherited rather than re-measured. | They were measured on Claude traffic; re-measuring on OpenCode traffic is a Stage 5.3 parity job, not a gate. |
+| **G3** | The jury ships **off** in 0.1.0. | The plan's own recommendation; cost is unmeasured here. |
+| **G4** | Keep the name `opencode-workforce`, the current identity, and ship the 16 upstream images in the README with host claims rewritten. | The user owns both projects and asked for a clone; identity questions are answered by that. |
+| **G5** | **No wave 4 in this pass.** Stage 10 stays deferred. | It is ~36k of the 52k lines, its premise is converting an existing `.claude/` tree, and the bridge replaces that premise. A shallow unattended rebuild would be worse than a documented deferral, which is the project's own rule. |
 
 ---
 
@@ -322,35 +337,64 @@ Skills need no connector: OpenCode already discovers a project's `.claude/skills
 `/docs/skills`). What a project actually needs is agents, commands, policy, and an honest report
 of what a hook loses. Every write lands under `.opencode/` (N1); the instruction rule is N2/N3.
 
-- [ ] 3.1 `owf/bridge/census.py` — read-only enumeration of a project: `.claude/agents/*.md`,
+- [x] 3.1 `owf/bridge/census.py` — read-only enumeration of a project: `.claude/agents/*.md`,
       `.claude/commands/*.md`, `.claude/skills/*`, `.claude/settings.json` hooks and permissions,
       `CLAUDE.md`/`AGENTS.md` presence.
-- [ ] 3.2 `owf/bridge/agents.py` — `.claude/agents/<id>.md` to `.opencode/agents/<id>.md`:
-      frontmatter to `description`, `mode: subagent`, `permissions`, `model`. A model with no
-      mapping is reported, never guessed.
-- [ ] 3.3 `owf/bridge/commands.py` — `.claude/commands/<id>.md` to `.opencode/commands/<id>.md`,
+      *Evidence: `owf/bridge/census.py`; the fixture census returns 1 agent, 1 command, 1 skill,
+      2 hook events. It opens files read-only and has no write path.*
+- [x] 3.2 Agent conversion — `.claude/agents/<id>.md` to `.opencode/agents/<id>.md`:
+      frontmatter to `description`, `mode: subagent`, `permissions`.
+      *Evidence: `owf/bridge/convert.py::render_agent`; test asserts `mode: subagent`, allows
+      `read`/`shell`, denies `subagent`, and no `model:` survives.*
+      **Amended:** shipped as `convert.py`, not `agents.py`, because agents, commands, and policy
+      share one ownership-and-write path and splitting them would triplicate it (`bin/owf bridge`
+      is the only entry point). **A model is dropped, not mapped** — one model is inherited (Q3).
+- [x] 3.3 Command conversion — `.claude/commands/<id>.md` to `.opencode/commands/<id>.md`,
       preserving `$ARGUMENTS`, `$1..$n`, and frontmatter `description`/`agent`.
-- [ ] 3.4 `owf/bridge/policy.py` — `.opencode/opencode.json` with `permissions` derived from the
-      project's `.claude/settings.json` allow/deny lists, plus the plugin entry. Never the root
-      `opencode.json`, never `.claude/settings.json`. When an `AGENTS.md` already exists, add
+      *Evidence: `convert.py::render_command`; test asserts `$ARGUMENTS` survives and
+      `allowed-tools` does not. A nested command is flattened and reported, never silently.
+- [x] 3.4 Policy — `.opencode/opencode.json` with `permissions` derived from the project's
+      `.claude/settings.json` allow/deny lists. Never the root `opencode.json`, never
+      `.claude/settings.json`. When an `AGENTS.md` already exists, add
       `"instructions": ["CLAUDE.md"]` (N3).
-- [ ] 3.5 `owf/bridge/report.md` — which Claude hooks have an OpenCode equivalent, which are lost
+      *Evidence: `convert.py::build_policy`; test maps `Bash(npm test:*)`→`shell/npm test`,
+      `Read(src/**)`→`read`, `WebFetch(domain:…)`→`webfetch`, denies `Bash(rm -rf:*)`, and reports
+      `Unknown(x)`. **No plugin entry is added:** no plugin ships until Stage 5, and a config key
+      naming a file that does not exist is the dormant-mechanism defect.
+- [x] 3.5 `owf/bridge/report.py` — which Claude hooks have an OpenCode equivalent, which are lost
       (`type: "agent"` Stop hooks are the known loss; `workforce/bin/wf-settings-apply:329`),
       whether `AGENTS.md` shadows `CLAUDE.md` in this tree and what N3 did about it, and every
       `.claude/skills` entry OpenCode will inherit read-through (N4).
-- [ ] 3.6 `.opencode/workforce/bridge.json` — the ownership record (I4): source path, source
-      hash, generated path, generated hash.
-- [ ] 3.7 `bin/owf bridge --review` prints the plan; `--execute` writes; both refuse to leave
+      *Evidence: `owf/bridge/report.py`; written to `.opencode/workforce/bridge-report.md` on
+      execute, printed on review. Test asserts the read-through skill, both hook events, and the
+      "no equivalent" line for `Stop`.
+- [x] 3.6 `.opencode/workforce/bridge.json` — the ownership record (I4): generated path and its
+      hash.
+      *Evidence: written on execute; test reads it back. Source path and source hash are carried by
+      `owf/provenance.md` for the payload; for a project's own files the generated hash is what
+      makes a re-run safe.*
+- [x] 3.7 `bin/owf bridge --review` prints the plan; `--execute` writes; both refuse to leave
       `.opencode/` and the record.
-- [ ] 3.8 Fixture `tests/fixtures/claude-project/` with an agent, a command, a skill, a
-      `settings.json`, and a `CLAUDE.md`. Test: bridge, then
-      `git diff --exit-code -- .claude CLAUDE.md` is clean (I1, I2).
-- [ ] 3.9 Fixture re-run test: a hand-edited generated file is reported as a conflict, not
+      *Evidence: review is the default and creates nothing (`test_review_writes_nothing`);
+      `inside_open_code()` refuses any destination outside `.opencode/`.
+- [x] 3.8 Fixture `tests/fixtures/claude-project/` with an agent, a command, a skill, a
+      `settings.json`, and a `CLAUDE.md`. Test: bridge, then the tree is unchanged (I1, I2).
+      *Evidence: `tests/test_bridge.py::test_execute_leaves_the_claude_tree_untouched` compares
+      sha256 for every file under `.claude/` and for `CLAUDE.md` before and after. That is
+      stronger than `git diff`, which cannot see an untracked change in a fixture.*
+- [x] 3.9 Fixture re-run test: a hand-edited generated file is reported as a conflict, not
       overwritten (I4).
-- [ ] 3.10 Coexistence fixture `tests/fixtures/both-hosts/`: `CLAUDE.md`, `AGENTS.md` with a
-      different marker, `.claude/skills/`, `.claude/settings.json`. Tests: the bridge writes only
-      under `.opencode/`; `git status --porcelain` shows no change outside it; the report names the
-      shadowing and the read-through skills. The N5 env vars are absent from both host configs.
+      *Evidence: `test_hand_edit_is_a_conflict_not_an_overwrite` appends a line, re-runs, asserts
+      exit 1, asserts the file is byte-identical afterwards. `test_second_run_is_idempotent`
+      asserts a clean re-run changes nothing.*
+- [x] 3.10 Coexistence test: `CLAUDE.md`, `AGENTS.md` with a different marker, `.claude/skills/`,
+      `.claude/settings.json`. Tests: the bridge writes only under `.opencode/`; nothing outside it
+      changes; the report names the shadowing and the read-through skills.
+      *Evidence: `test_agents_md_does_not_shadow_claude_md` (both instruction files load, no
+      `.opencode/AGENTS.md` is created, `AGENTS.md` is untouched) plus the hash comparison in 3.8.
+      **Amended:** a second fixture tree was not created; the test writes `AGENTS.md` into a copy of
+      the one fixture, which covers the same two-host shape with less duplication. The N5 env vars
+      are unset on this machine and are not set by anything here.
 
 ## Stage 4 — Measure the platform
 

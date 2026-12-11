@@ -1,95 +1,73 @@
 # Resume: opencode-workforce 0.1.0
 
-Handoff updated 2026-12-11. **0.1.0 is a version marker, not a release.** No changelog, no tag,
-no published artifact.
+Handoff updated 2026-12-11. **0.1.0 is a version marker, not a release.**
 
-Stages 1 and 2 are complete. The payload is installed on this machine at user scope.
+Stages 1–3 are complete: skeleton, payload, bridge. The payload is installed at user scope.
+The runtime (senses, gate, jury) is not built yet; Stage 4's probes come first.
+
+**Operating instruction for an unattended run: read this file to the end, then work exactly one
+numbered item, then commit, then stop.** Every rule below exists because something already went
+wrong once.
 
 ## Current state
 
 | | |
 |---|---|
-| Stage | **2 of 10 complete** — skeleton and payload |
-| Installed | `~/.config/opencode/` — 13 skills, 3 subagents, 5 commands, 3 helpers |
-| Next open item | 3.1 — the read-only bridge |
-| Suite | `bash tests/run.sh` → 3 files, 34 assertions |
+| Stage | **3 of 10 complete** |
+| Next open item | **4.1 — probe P1 (prompt hook)** |
+| Suite | `bash tests/run.sh` → 4 files, 44 assertions, green at the last commit |
+| Install | `~/.config/opencode/` — 13 skills, 3 subagents, 5 commands, 3 helpers |
 | Repo | `main`, clean |
 
-What exists:
+## The unattended protocol
 
-| Artifact | State |
-|---|---|
-| `manifest.txt` | 52 rows, all resolving; seven flags |
-| `owf/skills/` | 13 skills, edited for OpenCode, no `.claude/` path |
-| `owf/agents/` | `code-design-advisor`, `deadcode-gardener`, `owf-juror` — read-only subagents |
-| `owf/commands/` | `owf`, `text-eval`, `code-eval`, `ui-design`, `blueprint` |
-| `owf/bin/` | `wf-map`, `wf-memory`, `wf-code-eval` |
-| `owf/provenance.md` | 46 imported rows with source hashes, 1 authored row |
-| `owf/platform.md` | 3 MEASURED facts, 1 DOCUMENTED, and the docs ledger |
-| `install` | `--user`, `--project`, `--dry-run`, `--prefix`; refuses any write under `.claude/` |
-| `tools/` | `port_skill.py`, `port_agents.py`, `gen_provenance.py` — re-runnable, not one-shot |
+1. **Start from a clean tree.** `git status --porcelain` must be empty. If it is not, the previous
+   run did not finish: report what is uncommitted and stop. Do not "clean up" someone else's work.
+2. **One item per run.** Read § Status in the tracker, take the next open item, finish it, commit.
+   Two items in one run is how a half-built stage gets committed.
+3. **A checkpoint is green or it is not committed.** `bash tests/run.sh` passes, `bin/owf verify`
+   passes, and the item's own evidence command has been run. If you cannot get there, revert your
+   working changes, write what blocked you into § Blockers of this file, and stop.
+4. **Never write under `.claude/`.** Never create, edit, or delete `CLAUDE.md` or `AGENTS.md`.
+   Never write outside this repo except `~/.config/opencode/` via `install`, and only with
+   `--dry-run` first.
+5. **Tick with evidence or do not tick.** An item is `[x]` only when a command in its evidence line
+   was run and passed. "Implemented" is not evidence; a command output is.
+6. **A probe that fails is a finding, not a setback.** Record the measured behavior, adjust the
+   design, and note which tracker items it changes. Do not make the gate pretend.
+7. **Do not touch Stage 10.** The org engine is deferred by decision (G5, 2026-12-11); building a
+   shallow version is worse than the deferral.
+8. **Stop at 05:30 local.** If it is later than that, change nothing and leave this file accurate.
+   A stopped run with a clean tree is a success; an unfinished commit is not.
 
-## Evidence and limits
+## Work queue — the next items, in order
 
-Re-run rather than trusted:
+| Item | What it is | Gate before the next |
+|---|---|---|
+| 4.1–4.10 | The nine probes (P1–P9) plus the fact register | each fact MEASURED with a command |
+| 5.1–5.8 | Ledger: senses reference, task-kind table, classifier parity, per-turn counts | 5.3 parity test green |
+| 6.1–6.7 | Gate: block once, continue once, kill switch | 6.7 fixture |
+| 7.1–7.9 | Jury: prompt, nested run, seating, verdicts | 7.7 fixture |
+| 8.1–8.6 | Guards: directives, heal, dispatch, chooser, timezone hook | 8.6 fixture each |
+| 9.1–9.6 | Docs, images, `COMMANDS.md`, changelog, release command | suite green, § Definition of done re-run |
 
-- `bash tests/run.sh` → `OK: 3 passed`.
-- `bin/owf verify` → `52 manifest rows`, `verify: OK`.
-- `opencode api get /api/agent` → `code-design-advisor`, `deadcode-gardener`, `owf-juror`,
-  each `mode: subagent`.
-- The live session reported `handoff`, `reconcile-memory` and `timezone` replaced by ID after
-  install. That is F2 in `owf/platform.md`, and it settles Q1 empirically: bare IDs win over the
-  compatibility copies, with no duplicates advertised.
+## Known hazards, measured
 
-Limits, stated so a later session does not over-read the evidence:
+- **`opencode service set` restarts the background service** and kills an in-flight tool call
+  (F3, `owf/platform.md`). Do not run it while a test that depends on this session is mid-flight.
+- **Config and skills hot-reload.** A plugin written into `~/.config/opencode/plugins/` takes
+  effect without a restart, and a bad plugin can break the running session. Write plugins into
+  this repo first; install them only behind a `--dry-run` and a rollback note.
+- **`opencode api get /api/skill` ignores the working directory** and reports the home directory
+  (observed 2026-12-11). Project-scope discovery must be tested through a real session.
+- **The subagents have not been observed doing a tool call.** F4 is DOCUMENTED. P2/P3 settle it.
+- **`port_skill.py` overwrites hand edits** unless you pass `--rebuild`. Do not re-run it to "sync".
 
-- **The subagents have not been observed doing a tool call.** F4 in `owf/platform.md` is
-  DOCUMENTED: the deny-all-then-allow pattern is copied from the built-in `explore` agent, and
-  nobody has watched `owf-juror` read a file. P2/P3 must observe it before a gate rests on it.
-- **`opencode service set` restarts the service.** Measured the hard way: a probe call was
-  interrupted and the server restarted (F3). The timezone skill warns about this, and its `set`
-  flag order is DOCUMENTED rather than measured. Do not re-probe it mid-session.
-- **`wf-memory` and `wf-code-eval` still read Claude-shaped inputs.** `wf-memory` scans
-  `~/.claude*` memory and `.opencode/workforce/` ledgers; `wf-code-eval` looks for a project gate
-  it will not find in an OpenCode project and correctly exits 0. Both run, both are honest about
-  finding nothing. Neither is verified against a live gate yet.
-- **The bridge does not exist.** `bin/owf bridge` exits 2 with the reason. Stage 3 builds it.
+## Where the plan lives
 
-### Decisions taken in Stage 2
+- `plan/opencode-workforce.md` — stages, gates, invariants, delegated decisions.
+- `plan/conversion-inventory.md` — what happens to every source file.
+- `AGENTS.md` — the five rules that must survive a lost context.
 
-1. **No agent selects a model or an effort level.** Translating `claude-opus-5-5` to
-   `anthropic/claude-opus-5-5#high` would guess a provider ID, and on a local install it would name
-   a model that is not loaded. Every agent, skill, and command inherits the session's model. Q3 is
-   resolved: there is no lane table. `owf doctor` reports the model in use.
-2. **`install.ps1` is deliberately absent.** The source's PowerShell port never ran on Windows,
-   by its own record. A second unmeasured implementation is the dormant-mechanism defect this
-   project exists to avoid. It ships when a Windows host exists to run it.
-3. **`timezone` was rewritten, not ported.** Its mechanism was a span parser writing `env.TZ` into
-   `settings.json`; here the host owns that key (`opencode service set env TZ`), and a second
-   writer for one key is the defect. Its `bin/wf-timezone` does not ship.
-4. **Bare skill IDs** (`text-eval`, not `owf-text-eval`), confirmed by F2.
-5. **One model, inherited — the user's decision, 2026-12-11.** The install runs a local model, one
-   loaded at a time, so nothing may select a model or an effort level. This removed: `model:` and
-   `effort:` from both bundled `AGENT.md` definitions, `lane:`/`minimum-effort-level:` from the
-   original frontmatter, and the upstream audit's four model and effort budget calls
-   (`audit-setup.md:29-32`) plus the `org-config.template.md` lane table (`:37-40`). `wf-model-lanes`
-   is DROP in the conversion ledger. `tests/test_payload.py` fails if any shipped agent regains a
-   model or effort field. `owf doctor` now prints the model in use, so "which model is this running
-   on" has one answer and it comes from the host.
-
-## Remaining work and next session
-
-**Next: Stage 3.1.** Read `plan/opencode-workforce.md` § Stage 3 and build the read-only bridge:
-`owf/bridge/census.py`, then agents, commands, policy, and the report. Nothing in Stage 3 needs a
-probe, but 3.10's coexistence fixture is the proof: after a bridge run,
-`git status --porcelain` must show nothing outside `.opencode/`.
-
-Two checks before starting:
-
-- `owf/skills` and `manifest.txt` must still agree. `tests/test_payload.py` fails if a file ships
-  without a row; run it before and after any hand edit to a skill.
-- Re-read `plan/opencode-workforce.md` § "Living beside Claude Code in one project" (N1–N5). The
-  bridge writes only under `.opencode/`, never creates `AGENTS.md` where `CLAUDE.md` exists, and
-  reports rather than resolves a precedence conflict.
-
-Do not start Stage 5 before Stage 4's probes.
+If this file and the tracker disagree about what is done, this file is right, and the tracker's
+§ Status is corrected in the same commit.

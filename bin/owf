@@ -250,12 +250,14 @@ def cmd_doctor():
 
 
 def cmd_bridge(argv):
-    sys.stderr.write(
-        "owf bridge: not implemented until Stage 3 (plan/opencode-workforce.md § Stage 3).\n"
-        "A stub that exits 0 would be a dormant mechanism, which is the defect this project\n"
-        "exists to avoid (claude-workforce/manifest.txt:70-74).\n"
-    )
-    return 2
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    try:
+        from owf.bridge import cli
+    except ImportError as exc:
+        sys.stderr.write("owf bridge: cannot load owf/bridge (%s)\n" % exc)
+        return 2
+    return cli.run(argv)
 
 
 SUBCOMMANDS = (
