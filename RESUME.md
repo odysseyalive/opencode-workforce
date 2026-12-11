@@ -26,7 +26,9 @@ wrong once.
 2. **One item per run.** Read § Status in the tracker, take the next open item, finish it, commit.
    Two items in one run is how a half-built stage gets committed.
 3. **A checkpoint is green or it is not committed.** `bash tests/run.sh` passes, `bin/owf verify`
-   passes, and the item's own evidence command has been run. If you cannot get there, revert your
+   passes, and the item's own evidence command has been run. If the item touched `README.md` or any
+   docs prose, run `wf-text-scan` on the file first; a hard row (an em-dash, an invisible character)
+   blocks the commit. If you cannot get there, revert your
    working changes, write what blocked you into § Blockers of this file, and stop.
 4. **Never write under `.claude/`.** Never create, edit, or delete `CLAUDE.md` or `AGENTS.md`.
    Never write outside this repo except `~/.config/opencode/` via `install`, and only with

@@ -24,6 +24,9 @@ Then work the current stage's open items in order, stopping at any human gate be
   naming the defect it exists to prevent. A rule that cannot name its defect does not cross.
 - **Tick an item only with evidence**, and rewrite **§ Status** when a stage closes. An unticked
   item with a note beats a ticked item with no proof.
+- **Run text-eval on every README and docs change before committing.** The character scan is a
+  MUST FIX gate on its own (`wf-text-scan` exits 1 on a hard row), so run it even when no
+  judgment pass follows. Em-dashes and en-dashes are the usual offender.
 
 ## What a fresh session should not do
 

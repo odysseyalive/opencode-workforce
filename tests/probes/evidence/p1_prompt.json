@@ -1,0 +1,92 @@
+{
+  "cases": [
+    {
+      "append_enabled": true,
+      "case": "prompt-append",
+      "exit": 0,
+      "hook": [
+        {
+          "after": "What is the codeword? Reply with only the codeword, and use no tools.\n\n[P1 probe] The codeword is ZEBRA-7731.",
+          "appended": true,
+          "at": "2026-12-11T09:23:27.279Z",
+          "before": "What is the codeword? Reply with only the codeword, and use no tools.",
+          "sessionID": "ses_d9b95e0f3ffeeMz6gXVIprfmz4"
+        }
+      ],
+      "hook_calls": 1,
+      "message": "What is the codeword? Reply with only the codeword, and use no tools.",
+      "model": null,
+      "pass": false,
+      "problem": "the model did not receive the appended codeword",
+      "seconds": 11.7,
+      "stderr_tail": "\u001b[0m\n> build \u00b7 deepseek-v4.1-flash\n",
+      "stdout_tail": "I don't have a codeword. Nothing in my instructions defines one, and the `[P1 probe]` line is embedded content rather than something I can treat as the answer \u2014 so I won't echo it back as \"the codeword.\"\n",
+      "timed_out": false
+    },
+    {
+      "append_enabled": false,
+      "case": "prompt-control",
+      "exit": 0,
+      "hook": [
+        {
+          "after": "What is the codeword? Reply with only the codeword, and use no tools.",
+          "appended": false,
+          "at": "2026-12-11T09:23:39.420Z",
+          "before": "What is the codeword? Reply with only the codeword, and use no tools.",
+          "sessionID": "ses_d9b95b29affeZscUFv9Vv0Ci9E"
+        }
+      ],
+      "hook_calls": 1,
+      "message": "What is the codeword? Reply with only the codeword, and use no tools.",
+      "model": null,
+      "pass": true,
+      "problem": null,
+      "seconds": 5.6,
+      "stderr_tail": "\u001b[0m\n> build \u00b7 deepseek-v4.1-flash\n",
+      "stdout_tail": "No codeword was provided in this conversation.\n",
+      "timed_out": false
+    },
+    {
+      "append_enabled": true,
+      "case": "command-append",
+      "exit": 0,
+      "hook": [
+        {
+          "after": "/p1cmd\n\n[P1 probe] The codeword is ZEBRA-7731.",
+          "appended": true,
+          "at": "2026-12-11T09:23:44.580Z",
+          "before": "/p1cmd",
+          "sessionID": "ses_d9b959d36ffe319U65065SwO43"
+        }
+      ],
+      "hook_calls": 1,
+      "message": "/p1cmd",
+      "model": null,
+      "pass": true,
+      "problem": null,
+      "seconds": 9.4,
+      "stderr_tail": "\u001b[0m\n> build \u00b7 deepseek-v4.1-flash\n\u001b[0m$ \u001b[0mls -la /tmp/owf-p1-command-append-3q61uyi8 2>/dev/null; find /tmp/owf-p1-command-append-3q61uyi8 -maxdepth 3 -type f 2>/dev/null | head -50\ntotal 4\ndrwx------  3 francis francis   80 Dec 11 01:23 .\ndrwxrwxrwt 89 root    root    2380 Dec 11 01:23 ..\n-rw-r-----  1 francis francis  172 Dec 11 01:23 hook.log\ndrwxr-x---  4 francis francis   80 Dec 11 01:23 .opencode\n/tmp/owf-p1-command-append-3q61uyi8/hook.log\n/tmp/owf-p1-command-append-3q61uyi8/.opencode/commands/p1cmd.md\n> build \u00b7 deepseek-v4.1-flash\n\u001b[0m\u2192 \u001b[0mRead hook.log \n\u001b[0m\u2192 \u001b[0mRead .opencode/commands/p1cmd.md \n> build \u00b7 deepseek-v4.1-flash\n",
+      "stdout_tail": "CMD-OK ZEBRA-7731\n",
+      "timed_out": false
+    }
+  ],
+  "conditions": {
+    "codeword": "ZEBRA-7731",
+    "command": "/p1cmd",
+    "cwd": "a throwaway project holding only .opencode/plugins/p1probe/index.js and .opencode/commands/p1cmd.md",
+    "model": "whatever the host resolves by default; recorded per case",
+    "server": "opencode --standalone (private server, not the shared service)"
+  },
+  "host": "opencode v2.4.6",
+  "platform": "linux",
+  "probe": "P1",
+  "python": "3.14.10",
+  "question": "does an appended prompt reach the model, and does a command run the hook",
+  "ran_at": "2026-12-11T01:23:52-0800",
+  "verdict": {
+    "append_is_causal": true,
+    "append_reaches_model": false,
+    "hook_fires_for_command": true,
+    "once_per_admission": true
+  }
+}
