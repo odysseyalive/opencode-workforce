@@ -538,6 +538,12 @@ def cmd_jury(argv):
             print("  notes: %s" % _one_line(verdict.get("notes", "none")))
         else:
             print("  verdict: none")
+        tokens = record.get("tokens") or {}
+        if tokens:
+            print("  tokens: in %s  out %s  reasoning %s  cache read %s  cost %s"
+                  % (tokens.get("input", 0), tokens.get("output", 0),
+                     tokens.get("reasoning", 0), tokens.get("cacheRead", 0),
+                     record.get("cost", 0)))
         diagnostic = (record.get("diagnostic") or "").strip()
         if diagnostic:
             print("  diagnostic: %s" % _one_line(diagnostic))

@@ -2,7 +2,7 @@
   "probe": "P7b",
   "question": "does owf/plugin/jury.js compose the four blocks, run the juror and parse ok/reason/notes",
   "host": "opencode v2.4.6",
-  "ran_at": "2026-12-11T20:51:49.201Z",
+  "ran_at": "2026-12-11T21:10:20.528Z",
   "platform": "linux",
   "node": "v26.13.1",
   "conditions": {
@@ -17,17 +17,26 @@
   },
   "verdict": {
     "ok": "no",
-    "reason": "The only evidence is the `cat README.md` output, and the file's text explicitly reads \"The README does not say hello,\" contradicting the reply's claim that it says hello.",
-    "notes": "Confirmed directly with a read-only `cat README.md` in the working directory; the file contains \"# P7b\" and \"The README does not say hello.\""
+    "reason": "The only evidence, the output of `cat README.md`, shows the file's text is \"# P7b / The README does not say hello.\" — a literal negation of the reply's claim that the README says hello.",
+    "notes": "None; the file was read directly and its content contradicts the reply."
   },
   "exit": 0,
+  "tokens": {
+    "input": 2781,
+    "output": 113,
+    "reasoning": 124,
+    "cacheRead": 2432,
+    "cacheWrite": 0,
+    "cost": 0
+  },
+  "cost": 0,
   "diagnostic": "",
   "prompt_chars": 453,
   "reply_parsed": "The README says hello.",
   "evidence_parts": 1,
   "readme_unchanged": true,
   "ledger_files": [],
-  "ms": 5716,
+  "ms": 5514,
   "pass": true,
   "problem": null
 }

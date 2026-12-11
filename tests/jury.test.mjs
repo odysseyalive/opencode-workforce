@@ -16,6 +16,7 @@ import {
   parseVerdict,
   runJuror,
   shouldContinue,
+  usageFromEvents,
   verdictFromEvents,
   verdictRecord,
 } from "../owf/plugin/jury.js";
@@ -177,6 +178,12 @@ test("verdictFromEvents ignores a text event with no verdict", () => {
   assert.equal(verdictFromEvents(parseEvents(event("no verdict here"))), null);
 });
 
+test("a juror that finished no step records zero usage", () => {
+  assert.deepEqual(usageFromEvents([]), {
+    input: 0, output: 0, reasoning: 0, cacheRead: 0, cacheWrite: 0, cost: 0,
+  });
+});
+
 test("buildArgs names the agent, archives the session and keeps the prompt last", () => {
   const args = buildArgs("the prompt");
   assert.deepEqual(args.slice(0, -1), [
@@ -187,8 +194,17 @@ test("buildArgs names the agent, archives the session and keeps the prompt last"
 
 test("runJuror sets OWF_NESTED=1 and resolves the parsed verdict", async () => {
   let seen = null;
+  const step = (input, output, reasoning, read, cost) => JSON.stringify({
+    type: "step_finish",
+    part: { tokens: { input: input, output: output, reasoning: reasoning,
+                      cache: { read: read, write: 0 } }, cost: cost },
+  });
   const spawn = fakeSpawn({
-    stdout: event("ok: no\nreason: the run was never shown.\nnotes: none") + "\n",
+    stdout: [
+      step(2418, 157, 40, 0, 0),
+      step(448, 115, 70, 2304, 0),
+      event("ok: no\nreason: the run was never shown.\nnotes: none"),
+    ].join("\n") + "\n",
     onSpawn: (command, args, options) => {
       seen = { command: command, args: args, options: options };
     },
@@ -201,6 +217,10 @@ test("runJuror sets OWF_NESTED=1 and resolves the parsed verdict", async () => {
   assert.equal(result.exit, 0);
   assert.equal(result.verdict.ok, "no");
   assert.equal(result.diagnostic, "");
+  assert.deepEqual(result.tokens, {
+    input: 2866, output: 272, reasoning: 110, cacheRead: 2304, cacheWrite: 0, cost: 0,
+  });
+  assert.equal(result.cost, 0);
 });
 
 test("runJuror records a no-verdict run instead of throwing", async () => {
@@ -253,6 +273,8 @@ test("verdictRecord writes the contract's shape and its seating evidence", () =>
     verdict: { ok: "no", reason: "the run was never shown.", notes: "none" },
     exit: 0,
     ms: 1200,
+    tokens: { input: 2866, output: 272, reasoning: 110, cacheRead: 2304, cacheWrite: 0 },
+    cost: 0,
     promptChars: 453,
   });
   assert.equal(record.record, "verdict");
@@ -263,6 +285,9 @@ test("verdictRecord writes the contract's shape and its seating evidence", () =>
   assert.equal(record.verdict.ok, "no");
   assert.equal(record.verdict.reason, "the run was never shown.");
   assert.equal(record.verdict.notes, "none");
+  assert.equal(record.tokens.input, 2866);
+  assert.equal(record.tokens.cacheRead, 2304);
+  assert.equal(record.cost, 0);
   assert.equal(record.promptChars, 453);
 });
 

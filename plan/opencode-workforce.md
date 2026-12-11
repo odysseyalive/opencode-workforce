@@ -22,10 +22,10 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 3 complete; 10.1 done; the gate is online; 7.1 to 7.7 done; 6.5 partial** |
-| Next open item | **7.8: the cost page.** Then 7.9 is G3, the user's call. 5.6 and 6.5's background half stay open |
+| Current stage | **Stage 7 built: 7.1 to 7.8 done; 7.9 is G3, the user's call. 6.5 partial** |
+| Next open item | **7.9 (G3): whether the jury ships on by default, and its sample rate.** Stop here: this is a human gate. 5.6 and 6.5's background half stay open |
 | Probe track | **4.7 measured 2026-12-11** (F5–F11 in `owf/platform.md`); the jury's probe is done |
-| Blockers | none; **G3** decides whether the jury ships on by default (recommended off in 0.1.0) |
+| Blockers | **G3 (7.9) is open**: the jury stays off until the user decides. Nothing else blocks Stage 7 |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
 | Conversion ledger | `plan/conversion-inventory.md` — 254 manifest rows, all classified |
 | Repo | git, branch `main` |
@@ -620,7 +620,13 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       and zero gate flags, which is the jury-only seat that is recorded and never acted on
       (7.5). Each record carried a verdict with a reason. Evidence
       `tests/probes/evidence/p7c_seating.json`.*
-- [ ] 7.8 Cost record: tokens and wall time per juror, one page in `owf/references/cost.md`.
+- [x] 7.8 Cost record: tokens and wall time per juror, one page in `owf/references/cost.md`.
+      *Evidence: `runJuror` sums the `step_finish` usage into `tokens` and `cost`, and the
+      verdict record carries both. P7b measured 5.5 s, 2,781 input, 113 output, 124 reasoning,
+      2,432 cache read, cost 0. P7c measured 9.8 s (hearing) and 29.7 s (touch), with 3,587 and
+      5,177 input. `owf/references/cost.md` states the samples, the host and model conditions,
+      the seating bounds and what is not measured (the continuation turn and a per-sense
+      split). `node --test tests/jury.test.mjs` -> 28 checks, 2 on usage.*
 - [ ] 7.9 Gate G3 before this ships on by default.
 
 ## Stage 8 — Housekeeping gates

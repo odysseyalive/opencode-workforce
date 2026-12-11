@@ -4,9 +4,9 @@ Handoff updated 2026-12-11. **0.1.0 is a version marker, not a release.**
 
 Stages 1–3 are complete: skeleton, payload, bridge. Stage 10.1 is done, the ledger and gate are
 online, and the jury is seated, records verdicts and reports them behind a switch that is off by
-default; a `no` on a blocking channel sends the turn's one continuation, and the seating fixture
-passes. Stage 6's background half (6.5) and 5.6 remain open. Stage 4's probes are done except 4.3,
-4.6, 4.8–4.10.
+default; a `no` on a blocking channel sends the turn's one continuation, the seating fixture
+passes, and its cost is measured on one page. Stage 6's background half (6.5) and 5.6 remain open.
+Stage 4's probes are done except 4.3, 4.6, 4.8–4.10.
 
 **Operating instruction for an unattended run: read this file to the end, then work exactly one
 numbered item, then commit, then stop.** Every rule below exists because something already went
@@ -16,10 +16,10 @@ wrong once.
 
 | | |
 |---|---|
-| Stage | **3 of 10 complete; 10.1 done; the gate is online; 7.1 to 7.7 done; 6.5 partial** |
-| Next open item | **7.8: the cost page, then G3** |
+| Stage | **Stage 7 built: 7.1 to 7.8 done; 7.9 is G3, the user's call; 6.5 partial** |
+| Next open item | **7.9 (G3): does the jury ship on by default, and at what sample rate?** |
 | Probe track | **4.7 measured 2026-12-11**: F5–F11 in `owf/platform.md`; 7.2's runner measured by P7b; 7.7's seating by P7c |
-| Suite | `bash tests/run.sh` → 9 files, 84 Python checks + 73 JS rules, green |
+| Suite | `bash tests/run.sh` → 9 files, 84 Python checks + 74 JS rules, green |
 | Install | `~/.config/opencode/` — 13 skills, 3 subagents, 5 commands, 3 helpers |
 | Repo | `main`, clean |
 
@@ -54,8 +54,7 @@ wrong once.
 
 | Item | What it is | Gate before the next |
 |---|---|---|
-| **7.8** | **The cost page. Runs next.** | 7.8 page |
-| **7.9 (G3)** | Whether the jury ships on by default, and its sample rate. Ask the user. | the user's decision |
+| **7.9 (G3)** | **Whether the jury ships on by default, and its sample rate. Ask the user. Runs next.** | the user's decision |
 | 10.2–10.12 | The rest of the org engine: survey, design, audit, handbook, hire, org, lint, cold read, roster, fixture. | 10.11's fixture green |
 | 5.6, 6.5's background half | The issues file, and the waiting-on-child probe | 6.5 measured, 5.3 parity already green |
 | 4.3, 4.6, 4.8–4.10, then 8.1–8.6 | Permission deny, form, project scope, instructions, then the housekeeping guards | each fact MEASURED, 8.6 fixture |

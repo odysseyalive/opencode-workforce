@@ -24,6 +24,7 @@ Python 3.6 floor (owf/platform.md § Header): no f-strings, no capture_output=, 
 
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -67,7 +68,7 @@ CASES = [
 ]
 
 TURN_TIMEOUT = 240
-RECORD_TIMEOUT = 150
+RECORD_TIMEOUT = 300
 
 
 def sha(path):
@@ -148,6 +149,15 @@ def run_case(case):
         messages = harness.api(url, password, "get", "/api/session/%s/message" % session_id)
         result["assistant_text"] = harness.assistant_text(messages)
         result["serve_log"] = serve_log
+        try:
+            with open(serve_log, "r") as handle:
+                tail = handle.read()[-4000:]
+            result["serve_tail"] = re.sub(r"(server password )\S+", r"\1<redacted>", tail)
+        except IOError:
+            result["serve_tail"] = ""
+        jury_dir = os.path.join(state, "jury")
+        result["jury_files"] = (sorted(os.listdir(jury_dir))
+                                if os.path.isdir(jury_dir) else [])
     except Exception as exc:
         result["problem"] = "run failed: %s" % exc
     finally:

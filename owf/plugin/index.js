@@ -328,6 +328,8 @@ export default {
         verdict: result.verdict,
         exit: result.exit,
         ms: result.ms,
+        tokens: result.tokens,
+        cost: result.cost,
         diagnostic: result.diagnostic,
         promptChars: prompt.length,
       });

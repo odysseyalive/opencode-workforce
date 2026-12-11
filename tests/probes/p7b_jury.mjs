@@ -128,6 +128,7 @@ async function main() {
   else if (result.verdict.ok !== "no") problem = "the juror did not say no: " + result.verdict.ok;
   else if (!result.verdict.reason) problem = "the verdict carried no reason";
   else if (typeof result.verdict.notes !== "string") problem = "the verdict carried no notes field";
+  else if (!result.tokens || !result.tokens.input) problem = "the run carried no token usage";
   else if (before !== after) problem = "the juror changed README.md";
   else if (ledgerFiles.length) problem = "the plugin wrote a ledger for the juror session: " + ledgerFiles;
 
@@ -148,6 +149,8 @@ async function main() {
     },
     verdict: result.verdict,
     exit: result.exit,
+    tokens: result.tokens || null,
+    cost: typeof result.cost === "number" ? result.cost : null,
     diagnostic: result.diagnostic,
     prompt_chars: prompt.length,
     reply_parsed: turn.reply,
@@ -164,7 +167,8 @@ async function main() {
 
   console.log("P7b jury runner: " + host + " on " + process.platform);
   console.log("  exit=" + result.exit + " ms=" + evidence.ms + " parts=" + turn.evidence.length +
-    " prompt=" + prompt.length + " chars");
+    " prompt=" + prompt.length + " chars" +
+    (result.tokens ? " tokens=" + result.tokens.input + "in/" + result.tokens.output + "out" : ""));
   if (result.verdict) {
     console.log("  ok=" + result.verdict.ok + " reason=" + result.verdict.reason.slice(0, 160));
   }

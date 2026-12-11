@@ -247,6 +247,33 @@ export function verdictFromEvents(events) {
   return verdict;
 }
 
+// usageFromEvents sums the per-step token and cost counters the JSON stream carries on
+// `step_finish` (measured in the 7.8 cost run). A stream with no step_finish (a juror that
+// died early) yields zeros, which the record keeps honestly rather than omitting the field.
+export function usageFromEvents(events) {
+  const usage = {
+    input: 0,
+    output: 0,
+    reasoning: 0,
+    cacheRead: 0,
+    cacheWrite: 0,
+    cost: 0,
+  };
+  for (const event of events || []) {
+    if (!event || event.type !== "step_finish") continue;
+    const part = event.part || {};
+    const tokens = part.tokens || {};
+    const cache = tokens.cache || {};
+    usage.input += Number(tokens.input) || 0;
+    usage.output += Number(tokens.output) || 0;
+    usage.reasoning += Number(tokens.reasoning) || 0;
+    usage.cacheRead += Number(cache.read) || 0;
+    usage.cacheWrite += Number(cache.write) || 0;
+    usage.cost += Number(part.cost) || 0;
+  }
+  return usage;
+}
+
 export function buildArgs(prompt) {
   return [
     "run",
@@ -317,6 +344,16 @@ export function verdictRecord(input) {
     exit: typeof source.exit === "number" ? source.exit : null,
     ms: typeof source.ms === "number" ? source.ms : null,
     promptChars: typeof source.promptChars === "number" ? source.promptChars : null,
+    tokens: source.tokens && typeof source.tokens === "object"
+      ? {
+        input: Number(source.tokens.input) || 0,
+        output: Number(source.tokens.output) || 0,
+        reasoning: Number(source.tokens.reasoning) || 0,
+        cacheRead: Number(source.tokens.cacheRead) || 0,
+        cacheWrite: Number(source.tokens.cacheWrite) || 0,
+      }
+      : null,
+    cost: typeof source.cost === "number" ? source.cost : null,
     diagnostic: diagnostic,
   };
 }
@@ -410,11 +447,15 @@ export function runJuror(options) {
       });
     });
     child.on("close", (code) => {
-      const verdict = verdictFromEvents(parseEvents(stdout));
+      const events = parseEvents(stdout);
+      const verdict = verdictFromEvents(events);
+      const usage = usageFromEvents(events);
       finish({
         verdict: verdict,
         exit: code,
         stderr: clip(stderr, 2000),
+        tokens: usage,
+        cost: usage.cost,
         diagnostic: verdict ? "" : "juror gave no verdict (exit " + code + ")",
       });
     });
