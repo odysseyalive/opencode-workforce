@@ -15,10 +15,10 @@ wrong once.
 
 | | |
 |---|---|
-| Stage | **3 of 10 complete; 10.1 done; the gate is online; 7.1 to 7.4 done; 6.5 partial** |
-| Next open item | **7.5: the one continuation a `no` may send** |
+| Stage | **3 of 10 complete; 10.1 done; the gate is online; 7.1 to 7.6 done; 6.5 partial** |
+| Next open item | **7.7: the seating fixture** |
 | Probe track | **4.7 measured 2026-12-11**: F5–F11 in `owf/platform.md`; 7.2's runner measured by P7b |
-| Suite | `bash tests/run.sh` → 9 files, 79 Python checks + 69 JS rules, green |
+| Suite | `bash tests/run.sh` → 9 files, 84 Python checks + 73 JS rules, green |
 | Install | `~/.config/opencode/` — 13 skills, 3 subagents, 5 commands, 3 helpers |
 | Repo | `main`, clean |
 
@@ -53,7 +53,7 @@ wrong once.
 
 | Item | What it is | Gate before the next |
 |---|---|---|
-| **7.5, 7.7, 7.8** | **The one `no` continuation, the fixture, the cost page. Runs next.** | 7.7 fixture |
+| **7.7, 7.8** | **The seating fixture, then the cost page. Runs next.** | 7.7 fixture |
 | **7.9 (G3)** | Whether the jury ships on by default, and its sample rate. Ask the user. | the user's decision |
 | 10.2–10.12 | The rest of the org engine: survey, design, audit, handbook, hire, org, lint, cold read, roster, fixture. | 10.11's fixture green |
 | 5.6, 6.5's background half | The issues file, and the waiting-on-child probe | 6.5 measured, 5.3 parity already green |

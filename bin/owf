@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""owf — the opencode-workforce command surface.
-
-Stage 1 carries three working subcommands and one that refuses:
+"""owf - the opencode-workforce command surface.
 
   version   what is installed here
   verify    every manifest.txt row is present; an executable bit that was lost is repaired
   doctor    what the host looks like: versions, discovery roots, duplicate skill IDs
-  bridge    NOT IMPLEMENTED until Stage 3, and it exits 2 rather than pretending
+  ledger    what the last turn actually looked at, from the plugin's own JSONL
+  flags     the gate's flags and the reason each was written
+  jury      the last seated turn's verdict, its reason and its notes
+  bridge    adopt a Claude project without modifying it
 
-The refusal is deliberate. `claude-workforce`'s worst measured defect was a mechanism that
-shipped dormant: four hooks were installed, nothing wired them, and the absence looked like
-success (claude-workforce/manifest.txt:70-74). A stub that exits 0 would be the same defect with
-a smaller blast radius, so `bridge` prints why it cannot run and fails.
+A subcommand that cannot do its job exits non-zero rather than pretending. `claude-workforce`'s
+worst measured defect was a mechanism that shipped dormant and looked like success, so a stub
+that exits 0 is not allowed here.
 
-Python 3.6 floor (owf/platform.md § Header): no capture_output=, no walrus, no text=.
+Python 3.6 floor (owf/platform.md § Header): no f-strings, no capture_output=, no text=.
 """
 
 import os
@@ -441,6 +441,114 @@ def cmd_flags(argv):
     return 0
 
 
+def cmd_jury(argv):
+    """Print the last seated turn's verdict, its reason and the jurors it sat.
+
+    A verdict is evidence, not a score: this command reports what the outside reader said
+    and why, and never re-judges it. `--last` is the only mode; the newest session's file is
+    read unless `--session` names one.
+    """
+    import glob
+    import json
+    root = os.getcwd()
+    session = None
+    as_json = False
+    index = 0
+    while index < len(argv):
+        arg = argv[index]
+        if arg == "--last":
+            pass
+        elif arg == "--session":
+            index += 1
+            if index >= len(argv):
+                sys.stderr.write("owf jury: --session needs an id\n")
+                return 2
+            session = argv[index]
+        elif arg == "--root":
+            index += 1
+            if index >= len(argv):
+                sys.stderr.write("owf jury: --root needs a directory\n")
+                return 2
+            root = argv[index]
+        elif arg == "--json":
+            as_json = True
+        else:
+            sys.stderr.write("owf jury: unknown argument %r\n" % arg)
+            return 2
+        index += 1
+
+    state = os.path.join(root, ".opencode", "workforce", "jury")
+    if session:
+        path = os.path.join(state, safe_session(session) + ".jsonl")
+        if not os.path.exists(path):
+            sys.stderr.write("owf jury: no verdicts for session %s under %s\n"
+                             % (session, state))
+            return 1
+    else:
+        paths = sorted(glob.glob(os.path.join(state, "*.jsonl")),
+                       key=lambda p: os.path.getmtime(p))
+        if not paths:
+            sys.stderr.write("owf jury: no verdicts under %s\n" % state)
+            return 1
+        path = paths[-1]
+
+    records = []
+    with open(path, "r") as handle:
+        for line in handle:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                records.append(json.loads(line))
+            except ValueError:
+                pass
+
+    # A turn may gain more than one record if a later port seats jurors one call each.
+    # "The last verdict" means the last turn's records, not just the last line.
+    last_turn = None
+    for record in records:
+        if isinstance(record.get("turn"), int):
+            last_turn = record["turn"]
+    if last_turn is None:
+        last = records[-1:]
+    else:
+        last = [r for r in records if r.get("turn") == last_turn]
+    if not last:
+        sys.stderr.write("owf jury: no turn record in %s\n" % path)
+        return 1
+
+    if as_json:
+        print(json.dumps(last, indent=2, sort_keys=True))
+        return 0
+
+    print("jury verdicts (%d)  %s" % (len(last), path))
+    for record in last:
+        verdict = record.get("verdict") or {}
+        seats = record.get("seats") or []
+        trips = record.get("trips") or []
+        print("  %s  turn %s  %s  seats %s  trips %s  sampled %s  %sms"
+              % (record.get("at", "-"), record.get("turn", "-"),
+                 record.get("agent", "-"), ",".join(seats) or "-",
+                 ",".join(trips) or "-",
+                 "yes" if record.get("sampled") else "no",
+                 record.get("ms", "-")))
+        if verdict:
+            print("  ok: %s" % verdict.get("ok", "-"))
+            print("  reason: %s" % _one_line(verdict.get("reason", "-")))
+            print("  notes: %s" % _one_line(verdict.get("notes", "none")))
+        else:
+            print("  verdict: none")
+        diagnostic = (record.get("diagnostic") or "").strip()
+        if diagnostic:
+            print("  diagnostic: %s" % _one_line(diagnostic))
+        print("")
+    return 0
+
+
+def _one_line(text):
+    return " ".join(str(text or "").split())
+
+
 def cmd_bridge(argv):
     if ROOT not in sys.path:
         sys.path.insert(0, ROOT)
@@ -458,6 +566,7 @@ SUBCOMMANDS = (
     ("doctor", "report host version, discovery roots, duplicate skill IDs"),
     ("ledger", "print the last turn's senses, targets and outcomes from the plugin"),
     ("flags", "print the gate's flags and their reasons"),
+    ("jury", "print the last seated turn's verdict and reason"),
     ("bridge", "adopt a Claude project without modifying it (Stage 3, not yet)"),
 )
 
@@ -488,6 +597,8 @@ def main(argv):
         return cmd_ledger(argv[1:])
     if command == "flags":
         return cmd_flags(argv[1:])
+    if command == "jury":
+        return cmd_jury(argv[1:])
     if command == "bridge":
         return cmd_bridge(argv[1:])
     sys.stderr.write("owf: unknown command %r\n\n" % command)

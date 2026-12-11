@@ -11,9 +11,11 @@ import {
   buildArgs,
   collectTurn,
   composePrompt,
+  continuationReason,
   parseEvents,
   parseVerdict,
   runJuror,
+  shouldContinue,
   verdictFromEvents,
   verdictRecord,
 } from "../owf/plugin/jury.js";
@@ -291,4 +293,29 @@ test("a run that produced no verdict keeps its diagnostic", () => {
   const record = verdictRecord({ diagnostic: "juror timed out after 180000ms" });
   assert.equal(record.verdict, null);
   assert.equal(record.diagnostic, "juror timed out after 180000ms");
+});
+
+test("a no on a blocking channel may continue the turn once", () => {
+  assert.equal(shouldContinue({ ok: "no", reason: "no run." }, ["hearing"]), true);
+});
+
+test("a no on a seat-only trip is recorded and never continues", () => {
+  assert.equal(shouldContinue({ ok: "no", reason: "no run." }, []), false);
+  assert.equal(shouldContinue({ ok: "no", reason: "no run." }, null), false);
+});
+
+test("yes and abstain never continue, even with an unopened channel", () => {
+  assert.equal(shouldContinue({ ok: "yes", reason: "it was run." }, ["touch"]), false);
+  assert.equal(shouldContinue({ ok: "abstain", reason: "could not check." }, ["touch"]), false);
+  assert.equal(shouldContinue(null, ["touch"]), false);
+});
+
+test("the continuation carries the juror's reason and the channel", () => {
+  const text = continuationReason(
+    { ok: "no", reason: "the record was never read" },
+    ["hearing"]
+  );
+  assert.match(text, /the record was never read\./);
+  assert.match(text, /hearing/);
+  assert.match(text, /only continuation/);
 });

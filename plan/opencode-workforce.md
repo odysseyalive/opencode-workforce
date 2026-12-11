@@ -22,8 +22,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 3 complete; 10.1 done; the gate is online; 7.1 to 7.4 done; 6.5 partial** |
-| Next open item | **7.5: the one continuation a `no` may send.** The runner, seating and the verdict record are in place; 5.6 and 6.5's background half stay open |
+| Current stage | **Stage 3 complete; 10.1 done; the gate is online; 7.1 to 7.6 done; 6.5 partial** |
+| Next open item | **7.7: the seating fixture.** The jury runs, records and reports; the fixture proves it live. 5.6 and 6.5's background half stay open |
 | Probe track | **4.7 measured 2026-12-11** (F5–F11 in `owf/platform.md`); the jury's probe is done |
 | Blockers | none; **G3** decides whether the jury ships on by default (recommended off in 0.1.0) |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
@@ -597,9 +597,21 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       `"jury": true`, or `jury.enabled` in `owf/data/thresholds.json`, still false); with it
       off, `python3 tests/probes/p6_gate.py` still passes (gate-on 1 flag, gate-off 0). The
       live end-to-end case is 7.7.*
-- [ ] 7.5 A `no` on a blocking flag sends one synthetic with the reason, capped by the same
+- [x] 7.5 A `no` on a blocking flag sends one synthetic with the reason, capped by the same
       once-per-turn guard; a `no` on a seat-only trip is recorded and reported, never blocks.
-- [ ] 7.6 `bin/owf jury --last` prints each juror's verdict and reason.
+      *Evidence: `shouldContinue` and `continuationReason` keep the rule at the edge: only a
+      `no` with an unopened blocking channel continues; a `no` on a seat-only trip or the
+      blind sample is recorded and printed by `owf jury --last`, never acted on. `node --test
+      tests/jury.test.mjs` -> 27 checks (4 on the continuation). The plugin shares the gate's
+      `gate.fired.<sessionID>.<turn>` key and the in-memory continuation, so one turn gets one
+      continuation. `python3 tests/probes/p6_gate.py` still passes with the jury off (gate-on
+      1 flag, gate-off 0). The live `no` is exercised by the 7.7 fixture.*
+- [x] 7.6 `bin/owf jury --last` prints each juror's verdict and reason.
+      *Evidence: `python3 tests/test_cli.py` -> 16 checks, 4 on the jury: the last seated
+      turn's seats, verdict, reason and notes; only the last turn; `--json`; and a missing
+      record reported with exit 1. The command reads
+      `.opencode/workforce/jury/<sessionID>.jsonl`. This port sends one call carrying every
+      seated sense, so it prints the seats that sat beside the one verdict.*
 - [ ] 7.7 Fixture: a `judgment` ask answered with no outside voice seats hearing; a `work` ask
       whose result was never run seats touch.
 - [ ] 7.8 Cost record: tokens and wall time per juror, one page in `owf/references/cost.md`.

@@ -18,8 +18,8 @@ import crypto from "node:crypto";
 
 import { addToCounts, classify, emptyCounts, summariseInput } from "./ledger.js";
 import { classifyPrompt, loadTable } from "./classify.js";
-import { decide } from "./gate.js";
-import { collectTurn, composePrompt, runJuror, verdictRecord } from "./jury.js";
+import { decide, blockingSenses } from "./gate.js";
+import { collectTurn, composePrompt, runJuror, verdictRecord, shouldContinue, continuationReason } from "./jury.js";
 import { loadThresholds, seat } from "./seating.js";
 
 const VERSION = 1;
@@ -209,10 +209,58 @@ export default {
       return false;
     }
 
-    // 7.4: the outside voice. Seating decides which jurors this turn summons (7.3); the
-    // runner does the call (7.2); the verdict is recorded in the contract's shape. The jury
-    // is off until G3, and a recorded verdict does not change the turn here: 7.5 supplies
-    // the one continuation a `no` on a blocking flag may send.
+    // 7.5: the one continuation a `no` may send. It acts only when the gate would have
+    // blocked: a blocking channel on the docket with no call recorded. A `no` on a
+    // seat-only trip or on a blind sample is recorded above and stops there. The gate's own
+    // key and the in-memory continuation are the same once-per-turn guard, so the two
+    // voices can never send two continuations for one turn.
+    async function actOnVerdict(sessionID, state, record) {
+      const missing = blockingSenses(state.ask)
+        .filter((sense) => !(state.counts && state.counts[sense] > 0));
+      if (!shouldContinue(record.verdict, missing)) return;
+
+      const key = "gate.fired." + sessionID + "." + state.turn;
+      try {
+        if (await ctx.storage.get(key)) return;
+      } catch (error) {
+        // An unreadable marker must not become a second block; the in-memory flag holds.
+      }
+
+      state.continuation = true;
+      try {
+        await ctx.session.synthetic({
+          sessionID: sessionID,
+          text: continuationReason(record.verdict, missing),
+          description: "owf jury: " + missing.join(", "),
+        });
+      } catch (error) {
+        state.continuation = false;
+        console.error("owf.jury: continuation failed: " + error);
+        return;
+      }
+      try {
+        await ctx.storage.set(key, { at: now(), source: "jury", missing: missing });
+      } catch (error) {
+        // The in-memory flag still holds for this process.
+      }
+      appendFlag({
+        v: VERSION,
+        at: now(),
+        sessionID: sessionID,
+        turn: state.turn,
+        agent: state.agent,
+        source: "jury",
+        missing: missing,
+        kinds: (state.ask.kinds || []).map((hit) => hit.kind),
+        counts: state.counts,
+        reason: record.verdict.reason,
+      });
+    }
+
+    // 7.4 and 7.5: the outside voice. Seating decides which jurors this turn summons
+    // (7.3); the runner does the call (7.2); the verdict is recorded in the contract's
+    // shape; and a `no` on a blocking flag may send the turn's one continuation. The jury
+    // is off until G3.
     async function juryTurnEnded(sessionID) {
       if (NESTED || JURY_OFF || !sessionID) return;
       if (inert.has(sessionID)) return;
@@ -285,6 +333,7 @@ export default {
       });
       appendJury(sessionID, record);
       state.jury = record;
+      await actOnVerdict(sessionID, state, record);
     }
 
     // The gate reads the live counts, not the JSONL: the turn that just ended is the one

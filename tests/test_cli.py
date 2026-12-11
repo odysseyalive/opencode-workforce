@@ -38,7 +38,7 @@ class Usage(unittest.TestCase):
     def test_no_args_lists_every_subcommand(self):
         code, out, _ = run()
         self.assertEqual(code, 0)
-        for name in ("version", "verify", "doctor", "ledger", "flags", "bridge"):
+        for name in ("version", "verify", "doctor", "ledger", "flags", "jury", "bridge"):
             self.assertIn(name, out, "no-args usage omits %r" % name)
 
     def test_unknown_command_fails(self):
@@ -140,6 +140,74 @@ class Flags(unittest.TestCase):
             code, out, _ = run("flags", "--root", root)
             self.assertEqual(code, 0)
             self.assertIn("flags: none", out)
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+
+
+class Jury(unittest.TestCase):
+    RECORD = {
+        "v": 1, "record": "verdict", "at": "2026-12-11T00:00:00Z",
+        "sessionID": "ses_test", "turn": 3, "agent": "build",
+        "docket": ["hearing"], "trips": [], "seats": ["hearing"],
+        "sampled": False,
+        "verdict": {"ok": "no", "reason": "the record was never read.",
+                    "notes": "looked twice"},
+        "exit": 0, "ms": 1200, "promptChars": 453, "diagnostic": "",
+    }
+
+    def write(self, records):
+        import json
+        import shutil
+        import tempfile
+
+        root = tempfile.mkdtemp(prefix="owf-jury-")
+        state = os.path.join(root, ".opencode", "workforce", "jury")
+        os.makedirs(state)
+        path = os.path.join(state, "ses_test.jsonl")
+        with open(path, "w") as handle:
+            for record in records:
+                handle.write(json.dumps(record) + "\n")
+        self.addCleanup(shutil.rmtree, root, True)
+        return root
+
+    def test_prints_the_last_verdict_and_its_reason(self):
+        root = self.write([self.RECORD])
+        code, out, err = run("jury", "--last", "--root", root)
+        self.assertEqual(code, 0, err)
+        self.assertIn("turn 3", out)
+        self.assertIn("seats hearing", out)
+        self.assertIn("ok: no", out)
+        self.assertIn("reason: the record was never read.", out)
+        self.assertIn("notes: looked twice", out)
+
+    def test_prints_only_the_last_turn(self):
+        earlier = dict(self.RECORD)
+        earlier["turn"] = 2
+        earlier["verdict"] = {"ok": "yes", "reason": "an earlier pass.", "notes": "none"}
+        root = self.write([earlier, self.RECORD])
+        code, out, _ = run("jury", "--last", "--root", root)
+        self.assertEqual(code, 0)
+        self.assertIn("turn 3", out)
+        self.assertNotIn("turn 2", out)
+        self.assertNotIn("an earlier pass", out)
+
+    def test_json_carries_the_record(self):
+        import json
+        root = self.write([self.RECORD])
+        code, out, _ = run("jury", "--last", "--root", root, "--json")
+        self.assertEqual(code, 0)
+        records = json.loads(out)
+        self.assertEqual(records[0]["verdict"]["ok"], "no")
+        self.assertEqual(records[0]["seats"], ["hearing"])
+
+    def test_missing_verdicts_is_reported(self):
+        import shutil
+        import tempfile
+        root = tempfile.mkdtemp(prefix="owf-jury-")
+        try:
+            code, _, err = run("jury", "--last", "--root", root)
+            self.assertEqual(code, 1)
+            self.assertIn("no verdicts", err)
         finally:
             shutil.rmtree(root, ignore_errors=True)
 
