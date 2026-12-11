@@ -22,8 +22,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 10 in progress: 10.1 to 10.6 done; next 10.7. 6.5 partial** |
-| Next open item | **10.7: `/owf audit`, `/owf org` and `/owf hire`, with chart drift.** 5.6 and 6.5's background half stay open |
+| Current stage | **Stage 10 in progress: 10.1 to 10.7 done; next 10.8. 6.5 partial** |
+| Next open item | **10.8: the verification lint.** 5.6 and 6.5's background half stay open |
 | Probe track | **4.7 measured 2026-12-11** (F5–F11 in `owf/platform.md`); the jury's probe is done |
 | Blockers | none |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
@@ -770,8 +770,15 @@ amender, canary and discharge queue stay out until a real need names them.
       the read-only and spawning permission branches. The generated body is 114 lines, under the
       154-line authored ceiling. `bash tests/run.sh` -> 14 files green; `bin/owf verify` -> 72 rows.
       Text scan: no MUST FIX row.*
-- [ ] 10.7 `/owf audit`, `/owf org`, `/owf hire` commands. `org` reads the chart back and reports
+- [x] 10.7 `/owf audit`, `/owf org`, `/owf hire` commands. `org` reads the chart back and reports
       drift between chart and files on disk (a role in the chart with no agent file, or the reverse).
+      *Evidence: `owf/commands/owf.md` routes the three subcommands and says exit 1 means drift.
+      `bin/owf org --root <fixture>` reports `drift none` with 3 chart roles and 3 agent files;
+      deleting `quality.md` reports `chart lists quality, no agent file`; adding `sales.md` reports
+      `agent sales has no chart role`; no chart exits 2; the command writes nothing.
+      `python3 tests/test_audit_org.py` passes 11 checks, including the `bin/owf` dispatcher.
+      `bash tests/run.sh` -> 15 files green; `bin/owf verify` -> 73 rows. Text scan: no MUST FIX
+      row.*
 - [ ] 10.8 Verification lint — every generated handbook's Verification must name a literal command
       that exists in the project, or say `none found`. This is the rule the upstream learned by
       shipping `"Review the output for quality"` as a check.
@@ -811,7 +818,7 @@ Stage 7: `owf/plugin/jury.js`, `owf/plugin/seating.js`, `owf/references/juror-pr
 `tests/seating.test.mjs`, `tests/probes/p7b_jury.mjs`.
 Stage 8: `owf/plugin/{directives,heal,dispatch,chooser,timezone}.ts`, `tests/test_guards.py`.
 Stage 9: `README.md`, `COMMANDS.md`, `owf/references/**`, `changes/**`, `bin/owf release`.
-Stage 10: `owf/audit/{survey,design,chart,cli,hire}.py`, `owf audit|hire|org`,
+Stage 10: `owf/audit/{survey,design,chart,cli,hire,org}.py`, `owf audit|hire|org`,
 `owf/references/handbook.md`, `owf/workforce/roster.md`,
 `tests/fixtures/auditable-project/**`.
 
@@ -835,6 +842,7 @@ Per stage, by command:
 | 10 | `bin/owf audit`, then `--execute`, in the fixture | review writes nothing; execute writes the two files once |
 | 10 | `python3 tests/test_handbook.py` | fixed section order; every check and guardrail is literal |
 | 10 | `bin/owf hire <role>` in the fixture | the agent body is the handbook; permissions match the Scope |
+| 10 | `bin/owf org` in the fixture | `drift none` clean; both directions are named |
 
 ## Open questions
 

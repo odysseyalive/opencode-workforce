@@ -1,10 +1,23 @@
 ---
-description: Report the workforce install and route to the right skill
+description: Report the workforce install, route a skill, or run the org commands
 ---
 
-Report the state of the opencode-workforce install, then route the request.
+Report the state of the opencode-workforce install, route the request, or run an org
+subcommand.
 
-Run:
+If `$ARGUMENTS` starts with `audit`, `org`, or `hire`, run that subcommand and report its
+output. Do not run doctor first and do not load a skill:
+
+- `audit` → `owf audit`. Review is the default and writes nothing; add `--execute` only when
+  the user asked to write, and report the two files it wrote. A bare project gets the
+  charter-first note, not an invented org.
+- `org` → `owf org`. Report every drift line. Exit 1 means the chart and the agent files
+  disagree, not that the command crashed.
+- `hire <role>` → `owf hire <role>`. Report the file, its check and whether it may spawn. A
+  role the chart does not list is refused; re-run `owf audit --execute` first if the chart is
+  stale.
+
+For any other request, run:
 
 ```bash
 owf doctor
