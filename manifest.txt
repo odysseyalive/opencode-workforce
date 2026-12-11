@@ -131,6 +131,7 @@ workforce owf/data/thresholds.json
 workforce owf/references/senses.md
 workforce owf/references/juror-prompt.md
 workforce owf/references/cost.md
+workforce owf/references/handbook.md
 
 # ── Plugins ──────────────────────────────────────────────────────────────────────────────────
 hook owf/plugin/index.js

@@ -22,8 +22,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 10 in progress: 10.1 to 10.4 done; next 10.5. 6.5 partial** |
-| Next open item | **10.5: the handbook template.** 5.6 and 6.5's background half stay open |
+| Current stage | **Stage 10 in progress: 10.1 to 10.5 done; next 10.6. 6.5 partial** |
+| Next open item | **10.6: `owf hire <role>` writes an agent from the handbook.** 5.6 and 6.5's background half stay open |
 | Probe track | **4.7 measured 2026-12-11** (F5–F11 in `owf/platform.md`); the jury's probe is done |
 | Blockers | none |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
@@ -743,10 +743,18 @@ amender, canary and discharge queue stay out until a real need names them.
       refuses to write an empty org. `python3 tests/test_audit_cli.py` passes 12 checks, including
       the `bin/owf` dispatcher and the no-`.claude` guard. `bash tests/run.sh` -> 12 files green;
       `bin/owf verify` -> 70 rows.*
-- [ ] 10.5 `owf/references/handbook.md` — the handbook template, ported from
+- [x] 10.5 `owf/references/handbook.md`: the handbook template, ported from
       `workforce/references/handbook-templates.md` and `procedure-for-procedures.md`. Sections: Role,
-      Scope, Directives, Chain of command, Procedure, Verification, Guardrails, Exit criteria,
+      Scope, Directives, Chain of Command, Procedure, Verification, Guardrails, Exit criteria,
       Escalation, Probe, Reporting. Trigger and reference output shapes removed.
+      *Evidence: `python3 tests/test_handbook.py` passes 23 checks: the eleven sections are present
+      in order with no fourth, the cold-reader rule is stated, `## Chain of Command` encodes
+      `subagent: deny`, Directives is a pointer with `(none bound)`, Verification names a literal
+      Check or `none found` with `UNVERIFIED`, an unrun PASS and a vacuous check are forbidden, every
+      guardrail carries NEVER/MUST NOT/STOP, no Claude frontmatter or model ID survives, the Caps
+      defaults are 4, 5 and 172 lines with the unmeasured one labelled, and the manifest and
+      provenance rows resolve. `bash tests/run.sh` -> 13 files green; `bin/owf verify` -> 71 rows.
+      Text scan on the new file: no MUST FIX row.*
 - [ ] 10.6 `owf hire <role>` — write `.opencode/agents/<role>.md`: the handbook as the system
       prompt, `mode: subagent`, and `permissions` derived from the role's Scope. A role that must not
       edit gets `edit: deny`; one that may spawn gets `subagent: allow`. Scope stops being prose.
@@ -813,6 +821,7 @@ Per stage, by command:
 | 10 | `python3 -m owf.audit.survey --root <project>` | every category names its evidence; an absence is named, not omitted |
 | 10 | `python3 -m owf.audit.design --root <project>` | every role names a literal check or says none found; no role is padded |
 | 10 | `bin/owf audit`, then `--execute`, in the fixture | review writes nothing; execute writes the two files once |
+| 10 | `python3 tests/test_handbook.py` | fixed section order; every check and guardrail is literal |
 
 ## Open questions
 
