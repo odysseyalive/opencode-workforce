@@ -1,0 +1,46 @@
+# opencode-workforce — ignore rules
+#
+# THE RULE THIS FILE FOLLOWS: every pattern that names a directory is ANCHORED with a leading
+# slash. A bare `dir/` matches at every depth, and this repository's fixtures will contain
+# `.claude/` and `.opencode/` trees that ARE the test data. `claude-workforce` learned this the
+# hard way: a bare `.claude/` swallowed `fixtures/*/.claude/`, twelve fixtures were committed as
+# a README describing content that was never in the repo, and its conformance gate failed 41 of
+# 60 assertions on a fresh clone while passing in the author's checkout (`claude-workforce/.gitignore:7-19`).
+# A fixture that does not exist is a test that passes for the wrong reason.
+
+# ── Runtime installs of this project, never its source ────────────────────────────────────────
+/.opencode/
+/.claude/
+
+# ── Fixtures are test data and must be committed ──────────────────────────────────────────────
+# Anchored above, so these are belt and braces: a global ignore on a developer machine may
+# exclude `**/.claude/settings.local.json`, and a repository .gitignore is read after the global
+# one and wins.
+!tests/fixtures/**/.claude/
+!tests/fixtures/**/.opencode/
+!tests/fixtures/**/.claude/settings.local.json
+!tests/fixtures/**/.claude/settings.json
+
+# ── Python ───────────────────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ── Node / TypeScript (the plugin is built in Stage 5) ───────────────────────────────────────
+node_modules/
+dist/
+*.tsbuildinfo
+
+# ── Editors, OS, logs, scratch ───────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+*.swp
+*~
+*.log
+/tmp/
+/scratch/

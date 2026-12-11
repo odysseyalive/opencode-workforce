@@ -1,0 +1,53 @@
+# opencode-workforce install manifest
+#
+# The single authoritative list of every file the installers ship.
+# Consumed by BOTH installers: `install` (bash, Linux/macOS) and `install.ps1` (PowerShell,
+# Windows), and by `bin/owf verify`. Add every new shipped file here.
+#
+# Format: [flag] <path relative to repo root>
+#
+#   (no flag)  fetch unconditionally, overwriting any existing copy
+#   keep       fetch only if absent on the host (user-editable file; never clobber)
+#   exec       fetch unconditionally; chmod +x. Invoked by name for its exit code, registered
+#              to nothing. Its absence is loud on the next invocation.
+#   hook       fetch unconditionally into the host's plugin directory; chmod +x where it is an
+#              executable helper. Loaded by the host UNPROMPTED, so it needs a wired/orphaned
+#              report from `owf verify`. See the note below on why this flag exists.
+#   agent      fetch into <config-root>/agents/<name>.md — the registration the host reads.
+#              The definition is authored in owf/agents/ and ships as its own row.
+#   command    fetch into <config-root>/commands/<name>.md — a slash command.
+#   skill      fetch into <skills-root>/<name>/ — a whole skill, discoverable only at
+#              <skills-root>/<name>/SKILL.md. Files under a skill's `bin/` are chmod +x.
+#   retired    NOT fetched, and not a shipped file. A path this project used to install
+#              OUTSIDE the skill directory and no longer ships, kept so a prune can reach a
+#              host whose record predates the record itself.
+#
+# THE FLAG SET IS THE CONTRACT, and it is complete. Both installers branch on every flag in it,
+# and every reader that strips a flag must strip them all. THE READERS TO KEEP IN STEP BY HAND
+# are the `case` arms in `install`, `$script:ManifestFlags` in `install.ps1`, and `FLAGS` in
+# `bin/owf`. `claude-workforce` shipped a defect from this exact gap: `sibling`, `exec-sibling`
+# and `agent` were missing from its header and one installer for four days, and every such row
+# fetched as a 404 (claude-workforce/manifest.txt:43-45). A flag that one reader knows and
+# another does not is a silent 404, not an error.
+#
+# WHY `hook` IS HERE AND NOT IN THE PLAN'S SIX
+#   `plan/opencode-workforce.md` item 1.2 lists keep, exec, agent, command, skill, retired.
+#   That list omitted `hook`, and the omission is a real gap: OpenCode plugins are loaded by the
+#   host without being invoked, which is precisely the distinction `claude-workforce` keeps
+#   between `hook` and `exec` — "a `hook` fires unprompted and needs a wiring command and a
+#   wired/orphaned report; an `exec` is called by name" (manifest.txt:54-58). Folding plugin
+#   files under `exec` would reproduce the defect that motivated that distinction: a mechanism
+#   shipping unwired enforces nothing and looks like it does (manifest.txt:70-74).
+#   `style` and `canary` are NOT carried: OpenCode has no output-style mechanism, and the canary
+#   agents were measurement fixtures for a removed delegation ceiling.
+#   Upstream flag mapping: `sibling` → `skill`; `exec-sibling` → `skill` (its `bin/` file gets
+#   +x); `style`, `canary` → dropped; `hook`, `exec`, `agent`, `keep`, `retired` → unchanged.
+#
+# Host destination: <config-root>/skills/workforce/<path minus leading "owf/"> for the workforce
+# skill itself; every other path's destination is its flag's, above.
+#
+# ── Rows ─────────────────────────────────────────────────────────────────────────────────────
+# Empty at Stage 1 by design. A row is added in the same commit as the file it names, so
+# `owf verify` can never report a row whose file does not exist, and no row can go missing
+# from this list while still shipping. Stage 2 adds the 13 evaluator skills, 2 agents, and the
+# command files; Stage 5+ adds the plugin.

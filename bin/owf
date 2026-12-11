@@ -1,0 +1,270 @@
+#!/usr/bin/env python3
+"""owf — the opencode-workforce command surface.
+
+Stage 1 carries three working subcommands and one that refuses:
+
+  version   what is installed here
+  verify    every manifest.txt row is present; an executable bit that was lost is repaired
+  doctor    what the host looks like: versions, discovery roots, duplicate skill IDs
+  bridge    NOT IMPLEMENTED until Stage 3, and it exits 2 rather than pretending
+
+The refusal is deliberate. `claude-workforce`'s worst measured defect was a mechanism that
+shipped dormant: four hooks were installed, nothing wired them, and the absence looked like
+success (claude-workforce/manifest.txt:70-74). A stub that exits 0 would be the same defect with
+a smaller blast radius, so `bridge` prints why it cannot run and fails.
+
+Python 3.6 floor (owf/platform.md § Header): no capture_output=, no walrus, no text=.
+"""
+
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+
+# The flag set. This tuple is one of the four readers that must be kept in step by hand; the
+# others are the case arms in `install`, `$script:ManifestFlags` in `install.ps1`, and the
+# documentation block at the head of manifest.txt.
+FLAGS = ("keep", "exec", "hook", "agent", "command", "skill", "retired")
+
+# A row needs the executable bit when its flag says the host runs it, or when it lives in a
+# skill's bin/ directory (upstream's `exec-sibling`, folded into `skill` here).
+EXEC_FLAGS = ("exec", "hook")
+
+SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
+
+
+def read_text(path):
+    with open(path, "r") as handle:
+        return handle.read()
+
+
+def version():
+    try:
+        return read_text(os.path.join(ROOT, "VERSION")).strip()
+    except IOError:
+        return "unknown"
+
+
+def opencode_version():
+    exe = shutil.which("opencode")
+    if not exe:
+        return None
+    try:
+        proc = subprocess.Popen(
+            [exe, "--version"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            universal_newlines=True,
+        )
+        out, _ = proc.communicate(timeout=20)
+    except Exception:
+        return None
+    line = (out or "").strip().splitlines()
+    return line[0].strip() if line else None
+
+
+def parse_manifest():
+    """Return (rows, problems). A row is (flag, path); flag is None for an unflagged row."""
+    path = os.path.join(ROOT, "manifest.txt")
+    if not os.path.exists(path):
+        return [], ["manifest.txt is missing"]
+    rows = []
+    problems = []
+    for lineno, raw in enumerate(read_text(path).splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split(None, 1)
+        if len(parts) == 1:
+            rows.append((None, parts[0]))
+            continue
+        head, tail = parts
+        if head in FLAGS:
+            rows.append((head, tail.strip()))
+        elif "/" in head:
+            # A path with a space in it and no flag. Legal, but worth knowing about.
+            rows.append((None, line))
+        else:
+            problems.append("manifest.txt:%d unknown flag %r" % (lineno, head))
+    return rows, problems
+
+
+def needs_exec(flag, path):
+    if flag in EXEC_FLAGS:
+        return True
+    return "/bin/" in path
+
+
+def cmd_verify():
+    rows, problems = parse_manifest()
+    missing = []
+    repaired = []
+    for flag, path in rows:
+        if flag == "retired":
+            # A retired row names a path on OLD hosts. Its absence here is correct.
+            continue
+        full = os.path.join(ROOT, path)
+        if not os.path.exists(full):
+            missing.append(path)
+            continue
+        if needs_exec(flag, path) and not os.access(full, os.X_OK):
+            os.chmod(full, os.stat(full).st_mode | 0o111)
+            repaired.append(path)
+
+    print("verify: %d manifest rows" % len(rows))
+    for item in problems:
+        print("  PROBLEM  %s" % item)
+    for item in missing:
+        print("  MISSING  %s" % item)
+    for item in repaired:
+        print("  FIXED    %s (executable bit restored)" % item)
+    if not rows:
+        print("  no rows yet: nothing ships at this stage (manifest.txt § Rows)")
+    if problems or missing:
+        print("verify: FAILED (%d problem(s), %d missing)" % (len(problems), len(missing)))
+        return 1
+    print("verify: OK")
+    return 0
+
+
+def iter_skill_dirs(root, max_depth=6):
+    """Yield (skill_id, path) for every directory at or below root holding a SKILL.md."""
+    if not os.path.isdir(root):
+        return
+    base_depth = root.rstrip(os.sep).count(os.sep)
+    for current, dirs, files in os.walk(root):
+        depth = current.count(os.sep) - base_depth
+        if depth >= max_depth:
+            dirs[:] = []
+        dirs[:] = [d for d in dirs if d not in ("node_modules", ".git") and not d.startswith(".")]
+        if "SKILL.md" in files:
+            yield os.path.basename(current), current
+            dirs[:] = []
+
+
+def skill_roots():
+    home = os.path.expanduser("~")
+    return [
+        ("global", os.path.join(home, ".config", "opencode", "skills")),
+        ("compat (.claude)", os.path.join(home, ".claude", "skills")),
+        ("compat (.agents)", os.path.join(home, ".agents", "skills")),
+        ("project (.opencode)", os.path.join(os.getcwd(), ".opencode", "skills")),
+        ("project (.claude)", os.path.join(os.getcwd(), ".claude", "skills")),
+        ("project (.agents)", os.path.join(os.getcwd(), ".agents", "skills")),
+    ]
+
+
+def cmd_doctor():
+    print("owf        %s" % version())
+    print("host       %s" % (opencode_version() or "opencode not on PATH"))
+    print("python     %s" % sys.version.split()[0])
+    print("root       %s" % ROOT)
+
+    rows, problems = parse_manifest()
+    print("manifest   %d rows, %d problem(s)" % (len(rows), len(problems)))
+
+    try:
+        text = read_text(os.path.join(ROOT, "owf", "platform.md"))
+        measured = "none yet" not in text.split("MEASURED-ON:")[1].splitlines()[0]
+    except (IOError, IndexError):
+        measured = False
+    print("facts      %s" % ("at least one measured" if measured else "no measured facts yet (Stage 4)"))
+
+    owners = {}
+    print("\nskill discovery roots")
+    for label, root in skill_roots():
+        if not os.path.isdir(root):
+            print("  %-20s %s  (absent)" % (label, root))
+            continue
+        found = list(iter_skill_dirs(root))
+        print("  %-20s %s  (%d)" % (label, root, len(found)))
+        for skill_id, path in found:
+            owners.setdefault(skill_id, []).append(path)
+
+    duplicates = sorted(k for k, v in owners.items() if len(v) > 1)
+    if duplicates:
+        print("\nduplicate skill IDs (highest-precedence root wins; verify which that is)")
+        for skill_id in duplicates:
+            print("  %s" % skill_id)
+            for path in owners[skill_id]:
+                print("    %s" % path)
+    else:
+        print("\nduplicate skill IDs: none")
+
+    home = os.path.expanduser("~")
+    print("\nagent roots")
+    for label, path in (
+        ("global", os.path.join(home, ".config", "opencode", "agents")),
+        ("project", os.path.join(os.getcwd(), ".opencode", "agents")),
+    ):
+        count = 0
+        if os.path.isdir(path):
+            count = len([f for f in os.listdir(path) if f.endswith(".md")])
+        print("  %-20s %s  (%d)" % (label, path, count))
+
+    print("\ncommand roots")
+    for label, path in (
+        ("global", os.path.join(home, ".config", "opencode", "commands")),
+        ("project", os.path.join(os.getcwd(), ".opencode", "commands")),
+    ):
+        count = 0
+        if os.path.isdir(path):
+            count = len([f for f in os.listdir(path) if f.endswith(".md")])
+        print("  %-20s %s  (%d)" % (label, path, count))
+
+    print("\nnote: discovery roots are DOCUMENTED, not measured (owf/platform.md). "
+          "Project scope cannot be checked through the HTTP API; use P8/P9.")
+    return 0
+
+
+def cmd_bridge(argv):
+    sys.stderr.write(
+        "owf bridge: not implemented until Stage 3 (plan/opencode-workforce.md § Stage 3).\n"
+        "A stub that exits 0 would be a dormant mechanism, which is the defect this project\n"
+        "exists to avoid (claude-workforce/manifest.txt:70-74).\n"
+    )
+    return 2
+
+
+SUBCOMMANDS = (
+    ("version", "print the version installed here"),
+    ("verify", "check every manifest row is present; repair a lost executable bit"),
+    ("doctor", "report host version, discovery roots, duplicate skill IDs"),
+    ("bridge", "adopt a Claude project without modifying it (Stage 3, not yet)"),
+)
+
+
+def usage(stream):
+    stream.write("owf %s — opencode-workforce\n\n" % version())
+    stream.write("usage: owf <command>\n\n")
+    for name, description in SUBCOMMANDS:
+        stream.write("  %-9s %s\n" % (name, description))
+    stream.write("\n")
+    stream.write("The plan is plan/opencode-workforce.md. Read § Status first.\n")
+    stream.flush()
+
+
+def main(argv):
+    if not argv or argv[0] in ("help", "--help", "-h"):
+        usage(sys.stdout)
+        return 0
+    command = argv[0]
+    if command in ("version", "--version", "-v"):
+        print("owf %s" % version())
+        return 0
+    if command == "verify":
+        return cmd_verify()
+    if command == "doctor":
+        return cmd_doctor()
+    if command == "bridge":
+        return cmd_bridge(argv[1:])
+    sys.stderr.write("owf: unknown command %r\n\n" % command)
+    usage(sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
