@@ -13,6 +13,9 @@
 #   hook       fetch unconditionally into the host's plugin directory; chmod +x where it is an
 #              executable helper. Loaded by the host UNPROMPTED, so it needs a wired/orphaned
 #              report from `owf verify`. See the note below on why this flag exists.
+#              Destination: <config-root>/plugins/owf/<path minus leading "owf/plugin/">. A
+#              plugin directory with a package.json loads as a package; the ledger's files
+#              ship together for that reason.
 #   agent      fetch into <config-root>/agents/<name>.md — the registration the host reads.
 #              The definition is authored in owf/agents/ and ships as its own row.
 #   command    fetch into <config-root>/commands/<name>.md — a slash command.
@@ -118,3 +121,8 @@ exec owf/bin/wf-memory
 
 # ── The org engine ───────────────────────────────────────────────────────────────────────────
 workforce owf/data/org-config.md
+
+# ── Plugins ──────────────────────────────────────────────────────────────────────────────────
+hook owf/plugin/index.js
+hook owf/plugin/ledger.js
+hook owf/plugin/package.json

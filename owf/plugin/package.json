@@ -1,0 +1,8 @@
+{
+  "name": "@owf/ledger",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "OpenCode server plugin: count what a turn actually looked at.",
+  "exports": "./index.js"
+}

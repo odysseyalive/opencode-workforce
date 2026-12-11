@@ -22,9 +22,9 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 3 complete; 10.1 complete; the senses runtime is now in progress** |
-| Next open item | **5.5: the per-turn ledger and its plugin hooks.** P2 measured the tool event; 4.3–4.5 follow for the gate, and Stage 10 resumes after the runtime is online |
-| Probe track | **4.2 measured 2026-12-11** (F5/F6/F7 in `owf/platform.md`); the next probe is 4.3 for the gate |
+| Current stage | **Stage 3 complete; 10.1 complete; the ledger is online (5.5)** |
+| Next open item | **5.1–5.3: the senses reference, the task-kind table and the classifier.** 5.4 is G2; 4.3–4.5 follow for the gate |
+| Probe track | **4.2 measured 2026-12-11** (F5–F8 in `owf/platform.md`); the next probe is 4.3 for the gate |
 | Blockers | Stage 6's mechanism is gated on Stage 4 probe P4 |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
 | Conversion ledger | `plan/conversion-inventory.md` — 254 manifest rows, all classified |
@@ -447,6 +447,10 @@ gates.
 
 **Goal:** the turn knows what kind of proof would settle it, and what it actually did.
 
+**Shipped as `.js`, not `.ts`.** The host loads a local plugin directory directly (F8), and this
+repository has no TypeScript build step. A `.ts` file would add a transpiler to the install for
+no behavior. Stage 6 and 7 follow the same rule; the file names in those items are read as `.js`.
+
 - [ ] 5.1 `owf/references/senses.md` imported from `workforce/references/senses.md` with a
       provenance header and only the Claude-specific passages rewritten.
 - [ ] 5.2 `owf/data/task-kinds.json` extracted from `workforce/bin/wf-task-tag:52` by a generator
@@ -455,9 +459,17 @@ gates.
       source on a fixture prompt set (same kinds, same senses).
 - [ ] 5.4 Gate G2, then set the false-positive budgets and the blind sample in
       `owf/data/thresholds.json`.
-- [ ] 5.5 `owf/plugin/ledger.ts` — per-turn accumulator from `execute.after`: tool id, input
+- [x] 5.5 `owf/plugin/ledger.js` — per-turn accumulator from `execute.after`: tool id, input
       digest, status, and the channel it opens. Rules ported from `wf-turn-ledger`, each with
       the exclusion that stops a false count (`wf-turn-ledger:91`).
+      *Evidence: `node --test tests/ledger.test.mjs` → 11 rules pass, including "a failed shell
+      still opens touch" and "edit and write are not senses". `python3 tests/probes/p5_ledger.py`
+      → one turn, two tools, `sight` and `touch`, no file content copied. The plugin is installed
+      with `bash install --user` (after a dry run) and the running server logs `loading plugin
+      id=.../plugins/owf`; `bin/owf ledger --session $OPENCODE_SESSION_ID` prints the live turn.
+      `bash tests/run.sh` → 6 files green; `bin/owf verify` → 56 rows, OK. The live first record
+      is `source tool-without-prompt` because the plugin loaded mid-turn; the probe proves the
+      prompt-to-turn path.*
 - [ ] 5.6 `owf/plugin/issues.ts` — the issue record and asks checklist under
       `.opencode/workforce/issues/`, one file per session, matching the upstream's per-session
       shape (`wf-task-tag:993`).

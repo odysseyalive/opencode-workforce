@@ -30,8 +30,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 FLAGS = ("keep", "exec", "hook", "agent", "command", "skill", "workforce", "retired")
 
 # A row needs the executable bit when its flag says the host runs it, or when it lives in a
-# skill's bin/ directory (upstream's `exec-sibling`, folded into `skill` here).
-EXEC_FLAGS = ("exec", "hook")
+# skill's bin/ directory (upstream's `exec-sibling`, folded into `skill` here). A `hook` row
+# is a plugin file the host imports, not a program it executes, so it is not in this list.
+EXEC_FLAGS = ("exec",)
 
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
 
@@ -249,6 +250,126 @@ def cmd_doctor():
     return 0
 
 
+def safe_session(value):
+    keep = []
+    for char in str(value):
+        if char.isalnum() or char in "._-":
+            keep.append(char)
+        else:
+            keep.append("_")
+    return "".join(keep) or "unknown"
+
+
+def cmd_ledger(argv):
+    """Print what the last turn actually looked at, from the plugin's own JSONL.
+
+    This command never judges the reply. It reports counts, targets and outcomes so the
+    reader can see whether the turn was grounded. A turn with zero reads can be correct;
+    the ledger makes it visible rather than guessing which turns those were.
+    """
+    import glob
+    import json
+    root = os.getcwd()
+    session = None
+    as_json = False
+    index = 0
+    while index < len(argv):
+        arg = argv[index]
+        if arg == "--session":
+            index += 1
+            if index >= len(argv):
+                sys.stderr.write("owf ledger: --session needs an id\n")
+                return 2
+            session = argv[index]
+        elif arg == "--root":
+            index += 1
+            if index >= len(argv):
+                sys.stderr.write("owf ledger: --root needs a directory\n")
+                return 2
+            root = argv[index]
+        elif arg == "--json":
+            as_json = True
+        else:
+            sys.stderr.write("owf ledger: unknown argument %r\n" % arg)
+            return 2
+        index += 1
+
+    state = os.path.join(root, ".opencode", "workforce", "ledger")
+    if session:
+        path = os.path.join(state, safe_session(session) + ".jsonl")
+        if not os.path.exists(path):
+            sys.stderr.write("owf ledger: no records for session %s under %s\n"
+                             % (session, state))
+            return 1
+    else:
+        candidates = sorted(glob.glob(os.path.join(state, "*.jsonl")),
+                            key=os.path.getmtime)
+        if not candidates:
+            sys.stderr.write("owf ledger: no records under %s\n" % state)
+            return 1
+        path = candidates[-1]
+
+    records = []
+    with open(path, "r") as handle:
+        for line in handle:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                records.append(json.loads(line))
+            except ValueError:
+                pass
+
+    turns = [r for r in records if r.get("record") == "turn"]
+    if not turns:
+        sys.stderr.write("owf ledger: %s has no turn record\n" % path)
+        return 1
+    last = turns[-1]
+    turn = last.get("turn")
+    tools = [r for r in records
+             if r.get("record") == "tool" and r.get("turn") == turn]
+
+    if as_json:
+        print(json.dumps({"turn": last, "tools": tools}, indent=2, sort_keys=True))
+        return 0
+
+    counts = {"sight": 0, "hearing": 0, "taste": 0, "touch": 0}
+    targets = []
+    writes = 0
+    failures = 0
+    for record in tools:
+        for sense in record.get("senses") or []:
+            if sense in counts:
+                counts[sense] += 1
+        target = record.get("target")
+        if target and target not in targets:
+            targets.append(target)
+        if record.get("wrote"):
+            writes += 1
+        if record.get("ok") is False:
+            failures += 1
+
+    print("session  %s" % last.get("sessionID"))
+    print("file     %s" % path)
+    print("turn     %s  source %s  agent %s  %s"
+          % (turn, last.get("source"), last.get("agent") or "-", last.get("at")))
+    prompt = last.get("prompt") or {}
+    print("prompt   %s chars  sha256 %s"
+          % (prompt.get("chars", "-"), (prompt.get("sha256") or "-")[:16]))
+    print("senses   sight %d  hearing %d  taste %d  touch %d"
+          % (counts["sight"], counts["hearing"], counts["taste"], counts["touch"]))
+    print("calls    %d  writes %d  failures %d" % (len(tools), writes, failures))
+    if targets:
+        print("targets  %s" % ", ".join(targets[:8]))
+    for record in tools:
+        print("  %-8s %-40s %s%s"
+              % (record.get("tool") or "?",
+                 str(record.get("target") or record.get("input") or "")[:40],
+                 ",".join(record.get("senses") or []) or "-",
+                 "" if record.get("ok", True) else " (failed)"))
+    return 0
+
+
 def cmd_bridge(argv):
     if ROOT not in sys.path:
         sys.path.insert(0, ROOT)
@@ -264,6 +385,7 @@ SUBCOMMANDS = (
     ("version", "print the version installed here"),
     ("verify", "check every manifest row is present; repair a lost executable bit"),
     ("doctor", "report host version, discovery roots, duplicate skill IDs"),
+    ("ledger", "print the last turn's senses, targets and outcomes from the plugin"),
     ("bridge", "adopt a Claude project without modifying it (Stage 3, not yet)"),
 )
 
@@ -290,6 +412,8 @@ def main(argv):
         return cmd_verify()
     if command == "doctor":
         return cmd_doctor()
+    if command == "ledger":
+        return cmd_ledger(argv[1:])
     if command == "bridge":
         return cmd_bridge(argv[1:])
     sys.stderr.write("owf: unknown command %r\n\n" % command)

@@ -38,7 +38,7 @@ class Usage(unittest.TestCase):
     def test_no_args_lists_every_subcommand(self):
         code, out, _ = run()
         self.assertEqual(code, 0)
-        for name in ("version", "verify", "doctor", "bridge"):
+        for name in ("version", "verify", "doctor", "ledger", "bridge"):
             self.assertIn(name, out, "no-args usage omits %r" % name)
 
     def test_unknown_command_fails(self):
@@ -56,6 +56,51 @@ class Verify(unittest.TestCase):
     def test_reports_row_count(self):
         _, out, _ = run("verify")
         self.assertIn("manifest rows", out)
+
+
+class Ledger(unittest.TestCase):
+    def test_reports_a_turn_from_the_plugin_file(self):
+        import json
+        import shutil
+        import tempfile
+
+        root = tempfile.mkdtemp(prefix="owf-ledger-")
+        try:
+            state = os.path.join(root, ".opencode", "workforce", "ledger")
+            os.makedirs(state)
+            path = os.path.join(state, "ses_test.jsonl")
+            records = [
+                {"record": "turn", "sessionID": "ses_test", "turn": 1, "source": "prompt",
+                 "agent": "build", "at": "2026-12-11T00:00:00Z",
+                 "prompt": {"chars": 12, "sha256": "a" * 64}},
+                {"record": "tool", "sessionID": "ses_test", "turn": 1, "tool": "read",
+                 "target": "README.md", "senses": ["sight"], "ok": True},
+                {"record": "tool", "sessionID": "ses_test", "turn": 1, "tool": "shell",
+                 "target": "make test", "senses": ["touch"], "ok": False, "exit": 1},
+            ]
+            with open(path, "w") as handle:
+                for record in records:
+                    handle.write(json.dumps(record) + "\n")
+            code, out, err = run("ledger", "--root", root)
+            self.assertEqual(code, 0, err)
+            self.assertIn("sight 1", out)
+            self.assertIn("touch 1", out)
+            self.assertIn("README.md", out)
+            self.assertIn("failures 1", out)
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+
+    def test_missing_ledger_is_reported(self):
+        import shutil
+        import tempfile
+
+        root = tempfile.mkdtemp(prefix="owf-ledger-")
+        try:
+            code, _, err = run("ledger", "--root", root)
+            self.assertEqual(code, 1)
+            self.assertIn("no records", err)
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
 
 
 class Bridge(unittest.TestCase):

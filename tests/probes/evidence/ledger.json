@@ -1,0 +1,87 @@
+{
+  "conditions": {
+    "project": "a throwaway project holding owf/plugin copied verbatim",
+    "prompt": "one read of README.md, one shell printing LEDGER-OK",
+    "server": "opencode serve --hostname 127.0.0.1 --port 0, one private server",
+    "state": "<project>/.opencode/workforce/ledger/<sessionID>.jsonl"
+  },
+  "host": "opencode v2.4.6",
+  "pass": true,
+  "platform": "linux",
+  "probe": "ledger",
+  "problem": null,
+  "python": "3.14.10",
+  "question": "does the shipped plugin record the turn's tool calls",
+  "ran_at": "2026-12-11T10:01:04-0800",
+  "tools": [
+    {
+      "agent": "build",
+      "at": "2026-12-11T18:01:02.414Z",
+      "callID": "call_2cd7700ed3294d4f8c7a2e7d",
+      "exit": null,
+      "input": {
+        "path": "README.md"
+      },
+      "inputSha256": "7d6441497d2a000b8143602a7817c90abe7db88e139f89c062a1c36cfe0ad9d6",
+      "messageID": "msg_26643f9bb001f7P44DnjED7B3n",
+      "ok": true,
+      "record": "tool",
+      "senses": [
+        "sight"
+      ],
+      "sessionID": "ses_d99bc0b9bffett2MEbnBsz979b",
+      "status": "completed",
+      "target": "README.md",
+      "tool": "read",
+      "turn": 1,
+      "v": 1,
+      "wrote": false
+    },
+    {
+      "agent": "build",
+      "at": "2026-12-11T18:01:02.485Z",
+      "callID": "call_44b942949b88467894a115be",
+      "exit": 0,
+      "input": {
+        "command": "printf LEDGER-OK"
+      },
+      "inputSha256": "b057f2c90c03ce9d2cb02069d7a2d383338a661d65843a92f40e423f1fc1d193",
+      "messageID": "msg_26643f9bb001f7P44DnjED7B3n",
+      "ok": true,
+      "record": "tool",
+      "senses": [
+        "touch"
+      ],
+      "sessionID": "ses_d99bc0b9bffett2MEbnBsz979b",
+      "status": "completed",
+      "target": "printf LEDGER-OK",
+      "tool": "shell",
+      "turn": 1,
+      "v": 1,
+      "wrote": false
+    }
+  ],
+  "turns": [
+    {
+      "agent": null,
+      "at": "2026-12-11T18:01:00.541Z",
+      "prompt": {
+        "chars": 151,
+        "sha256": "f389e8d26314c327518d38e1f2d439ef872b708e6456563a38e3bfd91d0d6aba"
+      },
+      "record": "turn",
+      "sessionID": "ses_d99bc0b9bffett2MEbnBsz979b",
+      "source": "prompt",
+      "turn": 1,
+      "v": 1
+    }
+  ],
+  "verdict": {
+    "exit_recorded": true,
+    "no_content_copied": true,
+    "plugin_loaded": true,
+    "sight_recorded": true,
+    "touch_recorded": true,
+    "turn_recorded": true
+  }
+}
