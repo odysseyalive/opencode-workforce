@@ -22,8 +22,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 3 complete; 10.1 complete; the ledger tags the ask (5.2, 5.3, 5.5)** |
-| Next open item | **5.4: gate G2, the classifier's false-positive budget and blind sample.** 5.1 is the reference import; 4.3–4.5 follow for the gate |
+| Current stage | **Stage 3 complete; 10.1 done; the ledger tags the ask and G2 is set (5.2–5.5)** |
+| Next open item | **5.1: import the senses reference with a provenance row.** Then 5.6 issues, 5.7 the CLI, and 4.3–4.5 for the gate |
 | Probe track | **4.2 measured 2026-12-11** (F5–F8 in `owf/platform.md`); the next probe is 4.3 for the gate |
 | Blockers | Stage 6's mechanism is gated on Stage 4 probe P4 |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
@@ -471,11 +471,15 @@ no behavior. Stage 6 and 7 follow the same rule; the file names in those items a
       tests/probes/p5_ledger.py` → the turn record now carries `ask` (existence and work on
       its prompt). `bash tests/run.sh` → 7 files; `bin/owf verify` → 58 rows, OK. Installed
       at user scope and loaded; the next real prompt is tagged.*
-- [ ] 5.4 Gate G2, then set the false-positive budgets and the blind sample in
+- [x] 5.4 Gate G2, then set the false-positive budgets and the blind sample in
       `owf/data/thresholds.json`.
+      *Decision, 2026-12-11: carry the upstream budgets and the blind-sample default unchanged,
+      recorded as inherited and not measured here. `tests/test_thresholds.py` passes 5 checks:
+      state inherited, blocking 1.5% with the 0.5% reply-claim level kept apart, audit 1 in 5,
+      blind 1 in 20, jury off.*
       *Measured before the gate: on the ledger probe's prompt, the clause "Do not use any other
       tool" matched `existence`, so the docket asked for taste on a turn that did not enumerate.
-      No gate is live, so nothing blocked; the budget must account for it.*
+      No gate is live, so nothing blocked; the 1.5% budget must absorb this class.*
 - [x] 5.5 `owf/plugin/ledger.js` — per-turn accumulator from `execute.after`: tool id, input
       digest, status, and the channel it opens. Rules ported from `wf-turn-ledger`, each with
       the exclusion that stops a false count (`wf-turn-ledger:91`).

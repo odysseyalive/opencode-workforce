@@ -13,10 +13,10 @@ wrong once.
 
 | | |
 |---|---|
-| Stage | **3 of 10 complete; 10.1 done; the ledger tags the ask (5.2, 5.3, 5.5)** |
-| Next open item | **5.4: G2, the classifier false-positive budget and blind sample** |
+| Stage | **3 of 10 complete; 10.1 done; the ledger tags the ask and G2 is set (5.2–5.5)** |
+| Next open item | **5.1: the senses reference, with a provenance row** |
 | Probe track | **4.2 measured 2026-12-11**: F5–F8 in `owf/platform.md`; the next probe is 4.3 for the gate |
-| Suite | `bash tests/run.sh` → 7 files, 72 Python checks + 17 JS rules, green |
+| Suite | `bash tests/run.sh` → 8 files, 77 Python checks + 17 JS rules, green |
 | Install | `~/.config/opencode/` — 13 skills, 3 subagents, 5 commands, 3 helpers |
 | Repo | `main`, clean |
 

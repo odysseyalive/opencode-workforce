@@ -122,6 +122,7 @@ exec owf/bin/wf-memory
 # ── The org engine ───────────────────────────────────────────────────────────────────────────
 workforce owf/data/org-config.md
 workforce owf/data/task-kinds.json
+workforce owf/data/thresholds.json
 
 # ── Plugins ──────────────────────────────────────────────────────────────────────────────────
 hook owf/plugin/index.js

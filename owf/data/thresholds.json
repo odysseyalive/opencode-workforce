@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "state": "inherited",
+  "inherited_from": {
+    "repository": "claude-workforce",
+    "commit": "9f97ce96",
+    "files": {
+      "workforce/references/senses.md": "WF_AUDIT_SAMPLE default 1 in 5; an undocketed turn keeps a blind sample",
+      "workforce/bin/wf-widen": "the two blocking triggers were admitted at 0.5% and 1.5%; WF_BLIND_SAMPLE defaults to 1 in 20"
+    },
+    "decision": "G2, 2026-12-11: carry the upstream budgets and the blind-sample default unchanged. They were measured on Claude traffic; re-measuring on OpenCode traffic is a later parity job, not a gate."
+  },
+  "gate": {
+    "blocking_budget": 0.015,
+    "claim_triggers": {
+      "absent_claim": 0.005,
+      "universal_without_set_read": 0.015
+    },
+    "note": "A false block costs the user a round trip and teaches the turn to ignore the guard. A task-kind docket may block only inside the 1.5% budget; the 0.5% level is reserved for the two reply-claim triggers, which are not ported yet."
+  },
+  "samples": {
+    "audit": 5,
+    "blind": 20,
+    "audit_note": "1 in 5: a passing turn whose docket a reply's claim tripped is audited.",
+    "blind_note": "1 in 20: a turn with no docket is still judged, so a silent classifier cannot look clean."
+  },
+  "jury": {
+    "enabled": false,
+    "note": "G3: the jury ships off in 0.1.0. The samples stay recorded so turning it on is one edit."
+  },
+  "measured_on_opencode": false,
+  "consumed_by": [
+    "owf/plugin/gate.js (6.1, not built)",
+    "bin/owf flags (6.6, not built)"
+  ]
+}
