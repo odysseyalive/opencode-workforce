@@ -23,8 +23,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 |---|---|
 | Last updated | 2026-12-11 |
 | Current stage | **Stage 3 complete; 10.1 done; the ledger tags the ask and G2 is set (5.2–5.5)** |
-| Next open item | **5.1: import the senses reference with a provenance row.** Then 5.6 issues, 5.7 the CLI, and 4.3–4.5 for the gate |
-| Probe track | **4.2 measured 2026-12-11** (F5–F8 in `owf/platform.md`); the next probe is 4.3 for the gate |
+| Next open item | **4.5 P5 context, then Stage 6 (the gate).** P4 passed on `execution.succeeded`; 5.1, 5.6 and 5.7 follow; P3 waits for the directives |
+| Probe track | **4.4 measured 2026-12-11** (F5–F9 in `owf/platform.md`); the next probe is 4.5 for the gate |
 | Blockers | Stage 6's mechanism is gated on Stage 4 probe P4 |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
 | Conversion ledger | `plan/conversion-inventory.md` — 254 manifest rows, all classified |
@@ -179,7 +179,7 @@ unattended and on whose authority.
 | **G3** | The jury ships **off** in 0.1.0. | The plan's own recommendation; cost is unmeasured here. |
 | **G4** | Keep the name `opencode-workforce`, the current identity, and ship the 16 upstream images in the README with host claims rewritten. | The user owns both projects and asked for a clone; identity questions are answered by that. |
 | **G5** | **Reopened and answered YES, 2026-12-11.** The user, on reading that employees and an org file were deferred: *"I expect to see a true port upon completion."* Stage 10 is in scope and is now the next stage rather than the last. | The earlier answer (defer) treated the engine as a converter. It is also the creator, and the project is named after it. The bridge replaces the destructive half, not the design half. |
-| **P (priority)** | **Senses first, 2026-12-11.** The user: *"the senses code is probably the first thing you should implement, along with the hooks that operate it."* After 10.1, work moves to the ledger and its hooks (4.2–4.5, then Stage 5), and Stage 10 items 10.2–10.12 resume once the runtime is online. | The ledger is the proof every later stage reads. Gate and jury are guesses until the turn can say what it actually did. |
+| **P (priority)** | **Senses first, then the gate, 2026-12-11.** The user: *"the senses code is probably the first thing you should implement, along with the hooks that operate it"*, and then *"if you think that you'd get immediate benefit by getting the gate done sooner, please rearrange the todo items order at your will."* The ledger and classifier are online; P4/P5 and Stage 6 now run before 5.1, 5.6, 5.7 and P3. | The gate is the layer that changes a turn while it is still running. The reference import and the issues file can wait; an unused ledger is an observation, not a sense. |
 
 ---
 
@@ -198,7 +198,7 @@ Native mapping:
 | `UserPromptSubmit` → `wf-task-tag` (`workforce/bin/wf-task-tag:52`) | `ctx.session.hook("prompt", …)` | Mutable draft before admission; may append context to `prompt.text`. |
 | Transcript scan at `Stop` → `wf-turn-ledger` | `ctx.tool.hook("execute.after", …)` accumulated per turn | The plugin sees each call, its status and its result. No transcript is parsed. |
 | `PreToolUse` deny | `ctx.permission.hook("evaluate", …)` | Runs after configured rules, may set `effect: "deny"` with a message. A configured deny is final and skips the hook. |
-| `Stop` `decision: "block"` (`workforce/bin/wf-widen:1322`) | `ctx.session.synthetic` on `session.idle` | **Unverified**: whether a synthetic message starts a turn. Probe P4. |
+| `Stop` `decision: "block"` (`workforce/bin/wf-widen:1322`) | `ctx.session.synthetic` on `session.execution.succeeded` | **Measured (F9)**: a synthetic message starts a turn. `session.idle` never arrived on v2.4.6. |
 | `type: "agent"` Stop hook (`workforce/bin/wf-settings-apply:329`) | `opencode run --agent owf-juror --archived --format json` with `OWF_NESTED=1` | Same pattern `cwf_juror.py` uses with `codex exec`, and `--agent` exists (`opencode run --help`). |
 | `AskUserQuestion` (`workforce/bin/wf-chooser:32`) | `ctx.session.form.create` | A form the user answers; the plugin can also cancel it. |
 | `SessionStart` heal (`wf-heal`) | `session.created` event | Plus `ctx.storage` for the once-per-session marker. |
@@ -426,9 +426,15 @@ gates.
       Recorded as F7 in `owf/platform.md`; evidence `tests/probes/evidence/p2_tool.json`.*
 - [ ] 4.3 **P3 permission** — can `permission.hook("evaluate")` deny one call with a message the
       model sees? Does a configured deny skip the hook? Gates 8.1.
-- [ ] 4.4 **P4 idle** — does `session.idle` fire once per turn, and does a `session.synthetic`
+- [x] 4.4 **P4 idle** — does `session.idle` fire once per turn, and does a `session.synthetic`
       sent on idle start a turn? Does the synthetic re-run the prompt hook (docs say no)? Gates
       Stage 6 entirely.
+      *Evidence: `python3 tests/probes/p4_idle.py` → idles=2, synthetics=1, prompt_hooks=1,
+      second_marker=1 on v2.4.6 (2026-12-11). **The documented `session.idle` did not arrive**;
+      the turn-end event is `session.execution.succeeded`. `ctx.session.synthetic` starts a turn,
+      the synthetic does not run the prompt hook, and no storm followed. Recorded as F9;
+      evidence `tests/probes/evidence/p4_idle.json`. Stage 6's trigger is corrected to
+      `session.execution.succeeded`.*
 - [ ] 4.5 **P5 context** — does `ctx.session.context` expose the turn's assistant text and tool
       calls well enough to confirm the reply and count channels? Gates 6.1.
 - [ ] 4.6 **P6 form** — does `session.form.create` surface in the TUI, and can the plugin settle
@@ -504,8 +510,9 @@ no behavior. Stage 6 and 7 follow the same rule; the file names in those items a
 
 Contingent on G1 and P4.
 
-- [ ] 6.1 `owf/plugin/gate.ts` — on `session.idle`, compare the docket (`ask.senses`) with the
-      ledger's counts; a missing channel writes a flag to `ctx.storage`.
+- [ ] 6.1 `owf/plugin/gate.js` — on `session.execution.succeeded` (F9; `session.idle` never
+      arrived on v2.4.6), compare the docket (`ask.senses`) with the ledger's counts; a missing
+      channel writes a flag to `ctx.storage`.
 - [ ] 6.2 If P4 passed: send one `session.synthetic` with the reason, naming what was untouched.
       If it failed: park the flag for the next turn's prompt hook and say so in the reply.
 - [ ] 6.3 Once-per-turn guard (I5): a `gate.fired.<sessionID>.<turnID>` key, cleared on the next
@@ -717,7 +724,8 @@ Per stage, by command:
 - Whether an idle-time `session.synthetic` starts a turn — **P4**.
 - Whether `tool.execute.before` can abort a call (permission hooks are the documented path) —
   **P3**.
-- Whether `session.idle` fires exactly once per turn — **P4**.
+- Whether `session.execution.succeeded` fires for a subagent's own end, and how to tell it
+  from the main session's — Stage 6.5. P4 measured two main-session turns with two events.
 - Whether `shell` results expose an exit code to `execute.after` — **P2**.
 - Whether a nested `opencode run` loads global plugins — **P7**.
 - Juror latency and token cost on this machine — **7.8**.

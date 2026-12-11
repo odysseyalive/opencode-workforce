@@ -14,8 +14,8 @@ wrong once.
 | | |
 |---|---|
 | Stage | **3 of 10 complete; 10.1 done; the ledger tags the ask and G2 is set (5.2–5.5)** |
-| Next open item | **5.1: the senses reference, with a provenance row** |
-| Probe track | **4.2 measured 2026-12-11**: F5–F8 in `owf/platform.md`; the next probe is 4.3 for the gate |
+| Next open item | **4.5 P5 context, then the gate (Stage 6)** |
+| Probe track | **4.4 measured 2026-12-11**: F5–F9 in `owf/platform.md`; the next probe is 4.5 for the gate |
 | Suite | `bash tests/run.sh` → 8 files, 77 Python checks + 17 JS rules, green |
 | Install | `~/.config/opencode/` — 13 skills, 3 subagents, 5 commands, 3 helpers |
 | Repo | `main`, clean |
@@ -38,12 +38,12 @@ wrong once.
    was run and passed. "Implemented" is not evidence; a command output is.
 6. **A probe that fails is a finding, not a setback.** Record the measured behavior, adjust the
    design, and note which tracker items it changes. Do not make the gate pretend.
-7. **The senses runtime runs FIRST, then Stage 10 resumes.** 10.1 is done. On 2026-12-11 the user
-   redirected: *"the senses code is probably the first thing you should implement, along with the
-   hooks that operate it."* Work 4.2–4.5 (the probes the ledger rests on), then Stage 5 (the ledger)
-   and the plugin hooks that feed it, then Stage 6 and 7 as measurement allows. Return to 10.2–10.12
-   once the runtime is online. Do not add the amendment ledger, canaries, or discharge queue: they
-   are named out of scope in the stage.
+7. **The senses runtime runs FIRST, then the gate, then Stage 10.** 10.1 is done. On 2026-12-11 the
+   user redirected twice: *"the senses code is probably the first thing you should implement"*, then
+   *"if you think that you'd get immediate benefit by getting the gate done sooner, please rearrange
+   the todo items order at your will."* The ledger and classifier are online (5.2–5.5). P4 and P5
+   (4.4, 4.5) and Stage 6 now run before 5.1, 5.6, 5.7 and P3. Return to 10.2–10.12 once the gate is
+   green. Do not add the amendment ledger, canaries, or discharge queue: they are out of scope.
 8. **Stop at 05:30 local.** If it is later than that, change nothing and leave this file accurate.
    A stopped run with a clean tree is a success; an unfinished commit is not.
 
@@ -51,10 +51,10 @@ wrong once.
 
 | Item | What it is | Gate before the next |
 |---|---|---|
-| **4.2–4.5, then 5.x** | **The senses runtime: P2 tool, P3 permission, P4 idle, P5 context, then the ledger and its hooks. Runs first.** | the ledger fixture green |
-| 6.x, 7.x | Gate and jury, once the ledger records a turn | each stage's fixture |
+| **4.4–4.5, then 6.x** | **P4 idle and P5 context, then the gate. Runs next.** | 6.7 fixture |
+| 5.1, 5.6, 5.7 | The senses reference, the issues file and the ledger CLI | 5.3 parity already green |
+| 4.6–4.10, P3, then 7.x | The remaining probes, permission deny, then the jury | each fact MEASURED, 7.7 fixture |
 | 10.2–10.12 | The rest of the org engine: survey, design, audit, handbook, hire, org, lint, cold read, roster, fixture. | 10.11's fixture green |
-| 4.6–4.10 | The remaining probes (form, nested, project scope, instructions) plus the fact register | each fact MEASURED with a command |
 | 8.1–8.6 | Guards: directives, heal, dispatch, chooser, timezone hook | 8.6 fixture each |
 | 9.1–9.8 | Docs, images, `COMMANDS.md`, changelog, release command, packaging | suite green, § Definition of done re-run |
 

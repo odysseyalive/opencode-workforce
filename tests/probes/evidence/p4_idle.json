@@ -1,0 +1,421 @@
+{
+  "conditions": {
+    "project": "a throwaway project holding only .opencode/plugins/p4probe/index.js",
+    "prompt": "Reply with exactly P4-FIRST and use no tools.",
+    "server": "opencode serve --hostname 127.0.0.1 --port 0, one private server",
+    "subscription": "ctx.event.subscribe() with no type filter; the first of each type is logged, and idle is recognized as session.idle or session.status with status idle",
+    "synthetic": "ctx.session.synthetic({ text: P4-SECOND }) on the first idle, once"
+  },
+  "entries": [
+    {
+      "at": "2026-12-11T19:29:07.143Z",
+      "kind": "type",
+      "payload": {
+        "data": {},
+        "type": "skill.updated"
+      }
+    },
+    {
+      "at": "2026-12-11T19:29:07.174Z",
+      "kind": "type",
+      "payload": {
+        "data": {
+          "server": "railway"
+        },
+        "type": "mcp.status.changed"
+      }
+    },
+    {
+      "at": "2026-12-11T19:29:07.178Z",
+      "kind": "type",
+      "payload": {
+        "data": {},
+        "type": "integration.updated"
+      }
+    },
+    {
+      "at": "2026-12-11T19:29:07.178Z",
+      "kind": "type",
+      "payload": {
+        "data": {},
+        "type": "provider.updated"
+      }
+    },
+    {
+      "at": "2026-12-11T19:29:07.178Z",
+      "kind": "type",
+      "payload": {
+        "data": {},
+        "type": "model.updated"
+      }
+    },
+    {
+      "at": "2026-12-11T19:29:07.178Z",
+      "kind": "type",
+      "payload": {
+        "data": {},
+        "type": "agent.updated"
+      }
+    },
+    {
+      "at": "2026-12-11T19:29:07.179Z",
+      "kind": "type",
+      "payload": {
+        "data": {},
+        "type": "command.updated"
+      }
+    },
+    {
+      "at": "2026-12-11T19:29:07.179Z",
+      "kind": "type",
+      "payload": {
+        "data": {},
+        "type": "artifact.updated"
+      }
+    },
+    {
+      "at": "2026-12-11T19:29:07.179Z",
+      "kind": "type",
+      "payload": {
+        "data": {},
+        "type": "websearch.updated"
+      }
+    },
+    {
+      "at": "2026-12-11T19:29:07.179Z",
+      "kind": "type",
+      "payload": {
+        "data": {},
+        "type": "reference.updated"
+      }
+    },
+    {
+      "at": "2026-12-11T19:29:07.179Z",
+      "kind": "type",
+      "payload": {
+        "data": {},
+        "type": "plugin.updated"
+      }
+    },
+    {
+      "at": "2026-12-11T19:29:07.315Z",
+      "kind": "prompt",
+      "payload": {
+        "sessionID": "ses_d996b6d62ffeN1ZORevrOFA2b8",
+        "text": "Reply with exactly P4-FIRST and use no tools."
+      }
+    },
+    {
+      "at": "2026-12-11T19:29:07.334Z",
+      "kind": "type",
+      "payload": {
+        "data": {
+          "inboxID": "msg_2669493cf001LMbzbYD6Ucx12q",
+          "item": {
+            "delivery": "steer",
+            "payload": {
+              "text": "Reply with exactly P4-FIRST and use no tools."
+            },
+            "type": "user"
+          },
+          "sessionID": "ses_d996b6d62ffeN1ZORevrOFA2b8"
+        },
+        "type": "session.inbox.enqueued"
+      }
+    },
+    {
+      "at": "2026-12-11T19:29:07.498Z",
+      "kind": "type",
+      "payload": {
+        "data": {
+          "sessionID": "ses_d996b6d62ffeN1ZORevrOFA2b8"
+        },
+        "type": "session.execution.started"
+      }
+    },
+    {
+      "at": "2026-12-11T19:29:07.513Z",
+      "kind": "type",
+      "payload": {
+        "data": {
+          "delta": {
+            "core/codemode": "24b43af3d381a6741f9cfc909be50f7d7f255ba62d9a8efed139e80fc0ee7476",
+            "core/date": "b2230f010daa0e16041dbb72d68ec9c6348dc30ff528f50245ecca7ba9340d22",
+            "core/environment": "00380c2a2bd4a099cf993cd5e5400f6a0e93736bb6c8667a1ca4b50edba5e82b",
+            "core/instructions": "3ff0a08e836d80fc7afefac69f19610dd72d49d1eec6a4974a36501f84a7d0cb",
+            "core/mcp-guidance": "fc0d1b2aaf7cf7c199285ebe6481d8c31f8c907de45ddf9a83a2554127255f03",
+            "core/skill-guidance": "817753fa5c244d66bf567b8e5fb7eeb5a312af85fcb40b8d626158574b419ce4"
+          },
+          "sessionID": "ses_d996b6d62ffeN1ZORevrOFA2b8"
+        },
+        "type": "session.instructions.updated"
+      }
+    },
+    {
+      "at": "2026-12-11T19:29:07.514Z",
+      "kind": "type",
+      "payload": {
+        "data": {
+          "inboxID": "msg_2669493cf001LMbzbYD6Ucx12q",
+          "sessionID": "ses_d996b6d62ffeN1ZORevrOFA2b8"
+        },
+        "type": "session.inbox.delivered"
+      }
+    },
+    {
+      "at": "2026-12-11T19:29:08.178Z",
+      "kind": "type",
+      "payload": {
+        "data": {
+          "cost": 0,
+          "sessionID": "ses_d996b6d62ffeN1ZORevrOFA2b8",
+          "tokens": {
+            "cache": {
+              "read": 0,
+              "write": 0
+            },
+            "input": 446,
+            "output": 9,
+            "reasoning": 0
+          }
+        },
+        "type": "session.usage.updated"
+      }
+    },
+    {
+      "at": "2026-12-11T19:29:08.178Z",
+      "kind": "type",
+      "payload": {
+        "data": {
+          "sessionID": "ses_d996b6d62ffeN1ZORevrOFA2b8",
+          "title": "P4-FIRST response instruction"
+        },
+        "type": "session.renamed"
+      }
+    },
+    {
+      "at": "2026-12-11T19:29:09.207Z",
+      "kind": "type",
+      "payload": {
+        "data": {
+          "server": "e2e-proof-mcp"
+        },
+        "type": "mcp.resources.changed"
+      }
+    },
+    {
+      "at": "2026-12-11T19:29:09.958Z",
+      "kind": "type",
+      "payload": {
+        "data": {
+          "agent": "build",
+          "assistantMessageID": "msg_26694a5cf001td7opQ0gSEjZ2f",
+          "model": {
+            "id": "deepseek-v4.1-flash",
+            "providerID": "opencode-go"
+          },
+          "sessionID": "ses_d996b6d62ffeN1ZORevrOFA2b8",
+          "started": 1797017347552
+        },
+        "type": "session.step.started"
+      }
+    },
+    {
+      "at": "2026-12-11T19:29:09.958Z",
+      "kind": "type",
+      "payload": {
+        "data": {
+          "assistantMessageID": "msg_26694a5cf001td7opQ0gSEjZ2f",
+          "sessionID": "ses_d996b6d62ffeN1ZORevrOFA2b8"
+        },
+        "type": "session.step.first-token"
+      }
+    },
+    {
+      "at": "2026-12-11T19:29:09.959Z",
+      "kind": "type",
+      "payload": {
+        "data": {
+          "assistantMessageID": "msg_26694a5cf001td7opQ0gSEjZ2f",
+          "ordinal": 0,
+          "sessionID": "ses_d996b6d62ffeN1ZORevrOFA2b8"
+        },
+        "type": "session.text.started"
+      }
+    },
+    {
+      "at": "2026-12-11T19:29:09.980Z",
+      "kind": "type",
+      "payload": {
+        "data": {
+          "assistantMessageID": "msg_26694a5cf001td7opQ0gSEjZ2f",
+          "delta": "P4-FIRST",
+          "ordinal": 0,
+          "sessionID": "ses_d996b6d62ffeN1ZORevrOFA2b8"
+        },
+        "type": "session.text.delta"
+      }
+    },
+    {
+      "at": "2026-12-11T19:29:09.980Z",
+      "kind": "type",
+      "payload": {
+        "data": {
+          "assistantMessageID": "msg_26694a5cf001td7opQ0gSEjZ2f",
+          "native": {
+            "itemId": "msg_58f6fab4109141a58d89a3d97c7f6ef4"
+          },
+          "ordinal": 0,
+          "sessionID": "ses_d996b6d62ffeN1ZORevrOFA2b8",
+          "text": "P4-FIRST"
+        },
+        "type": "session.text.ended"
+      }
+    },
+    {
+      "at": "2026-12-11T19:29:09.980Z",
+      "kind": "type",
+      "payload": {
+        "data": {
+          "assistantMessageID": "msg_26694a5cf001td7opQ0gSEjZ2f",
+          "sessionID": "ses_d996b6d62ffeN1ZORevrOFA2b8"
+        },
+        "type": "session.step.streamed"
+      }
+    },
+    {
+      "at": "2026-12-11T19:29:09.980Z",
+      "kind": "type",
+      "payload": {
+        "data": {
+          "assistantMessageID": "msg_26694a5cf001td7opQ0gSEjZ2f",
+          "cost": 0,
+          "finish": "stop",
+          "native": {
+            "responseId": "resp_ws_1c0b69e6ec9c437483b7a112ccd92ad6"
+          },
+          "sessionID": "ses_d996b6d62ffeN1ZORevrOFA2b8",
+          "tokens": {
+            "cache": {
+              "read": 768,
+              "write": 0
+            },
+            "input": 14681,
+            "output": 7,
+            "reasoning": 0
+          }
+        },
+        "type": "session.step.ended"
+      }
+    },
+    {
+      "at": "2026-12-11T19:29:09.981Z",
+      "kind": "type",
+      "payload": {
+        "data": {
+          "sessionID": "ses_d996b6d62ffeN1ZORevrOFA2b8"
+        },
+        "type": "session.execution.succeeded"
+      }
+    },
+    {
+      "at": "2026-12-11T19:29:09.981Z",
+      "kind": "idle",
+      "payload": {
+        "created": 1797017349975,
+        "data": {
+          "sessionID": "ses_d996b6d62ffeN1ZORevrOFA2b8"
+        },
+        "durable": {
+          "aggregateID": "ses_d996b6d62ffeN1ZORevrOFA2b8",
+          "seq": 13,
+          "version": 1
+        },
+        "id": "evt_26694af57001CecB3ArmQMMOUg",
+        "type": "session.execution.succeeded"
+      }
+    },
+    {
+      "at": "2026-12-11T19:29:09.984Z",
+      "kind": "synthetic",
+      "payload": {
+        "ok": true,
+        "result": {
+          "delivery": "steer",
+          "id": "msg_26694af5d001B5MnwP8ueW2k85",
+          "payload": {
+            "description": "P4 probe continuation",
+            "text": "P4-SECOND: reply with exactly P4-SECOND and use no tools."
+          },
+          "sessionID": "ses_d996b6d62ffeN1ZORevrOFA2b8",
+          "time": {
+            "created": 1797017349982
+          },
+          "type": "synthetic"
+        },
+        "via": "session.execution.succeeded"
+      }
+    },
+    {
+      "at": "2026-12-11T19:29:10.844Z",
+      "kind": "idle",
+      "payload": {
+        "created": 1797017350839,
+        "data": {
+          "sessionID": "ses_d996b6d62ffeN1ZORevrOFA2b8"
+        },
+        "durable": {
+          "aggregateID": "ses_d996b6d62ffeN1ZORevrOFA2b8",
+          "seq": 23,
+          "version": 1
+        },
+        "id": "evt_26694b2b7001seP7Ik8WqmPn1a",
+        "type": "session.execution.succeeded"
+      }
+    }
+  ],
+  "host": "opencode v2.4.6",
+  "messages": [
+    {
+      "text": "",
+      "type": "idle"
+    },
+    {
+      "text": "P4-SECOND",
+      "type": "assistant"
+    },
+    {
+      "text": "",
+      "type": "synthetic"
+    },
+    {
+      "text": "",
+      "type": "idle"
+    },
+    {
+      "text": "P4-FIRST",
+      "type": "assistant"
+    },
+    {
+      "text": "Reply with exactly P4-FIRST and use no tools.",
+      "type": "user"
+    }
+  ],
+  "pass": true,
+  "platform": "linux",
+  "probe": "P4",
+  "problem": null,
+  "python": "3.14.10",
+  "question": "does session.idle fire per turn, and does a synthetic continue the turn",
+  "ran_at": "2026-12-11T11:29:13-0800",
+  "verdict": {
+    "idle_arrived": true,
+    "idle_count": 2,
+    "no_storm": true,
+    "prompt_hook_calls": 1,
+    "prompt_hook_on_synthetic": false,
+    "synthetic_called": true,
+    "synthetic_ok": true,
+    "synthetic_started_turn": true
+  }
+}
