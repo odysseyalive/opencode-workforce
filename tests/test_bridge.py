@@ -84,6 +84,18 @@ class Bridge(unittest.TestCase):
         allowed = [line for line in text.splitlines() if "effect: allow" in line]
         self.assertTrue(allowed)
 
+    def test_agent_with_no_tools_inherits_instead_of_being_crippled(self):
+        """Claude's absent `tools:` means every tool. Read-only would silently break an author."""
+        path = os.path.join(self.root, ".claude", "agents", "author.md")
+        with open(path, "w") as handle:
+            handle.write("---\nname: author\ndescription: Writes prose\n---\n\nDraft it.\n")
+        code, out, err = run(self.root, "--execute")
+        self.assertEqual(0, code, err)
+        text = self.read(".opencode/agents/author.md")
+        self.assertNotIn("permissions:", text,
+                         "an unrestricted Claude agent was restricted in conversion")
+        self.assertIn("inheriting all tools", out, "the inheritance was not reported")
+
     def test_command_keeps_its_arguments(self):
         run(self.root, "--execute")
         text = self.read(".opencode/commands/ship.md")

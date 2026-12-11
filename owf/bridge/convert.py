@@ -32,10 +32,6 @@ TOOL_ACTIONS = {
     "Skill": "skill",
 }
 
-# Tools whose absence from an agent's list is safest to enforce rather than inherit.
-READ_ONLY_DEFAULT = ("read", "grep", "glob")
-
-
 def sha_bytes(data):
     if isinstance(data, str):
         data = data.encode("utf-8")
@@ -124,9 +120,13 @@ def permissions_for(agent, warnings):
             if action not in allowed:
                 allowed.append(action)
     else:
-        warnings.append("%s: no tools field; applied least privilege (%s) — review"
-                        % (agent["file"], ", ".join(READ_ONLY_DEFAULT)))
-        allowed = list(READ_ONLY_DEFAULT)
+        # Fidelity beats caution here. In Claude Code, an absent `tools:` means the agent inherits
+        # every tool; converting that to read-only silently cripples an author or a fixer, and the
+        # user would find out only when the agent could not do its job. Emit no rules at all, which
+        # is the same inherit-everything shape, and say so.
+        warnings.append("%s: no tools field; inheriting all tools, as Claude did — review"
+                        % agent["file"])
+        return []
     for action in allowed:
         rules.append({"action": action, "resource": "*", "effect": "allow"})
     for tool in disallowed:
@@ -150,11 +150,13 @@ def render_agent(agent, warnings):
                         % (agent["file"], agent["model"]))
     description = agent["description"] or ("Ported from .claude/agents/%s" % agent["file"])
     rules = permissions_for(agent, warnings)
-    lines = ["---", "description: %s" % description, "mode: subagent", "permissions:"]
-    for rule in rules:
-        lines.append("  - action: %s" % json.dumps(rule["action"]))
-        lines.append("    resource: %s" % json.dumps(rule["resource"]))
-        lines.append("    effect: %s" % rule["effect"])
+    lines = ["---", "description: %s" % description, "mode: subagent"]
+    if rules:
+        lines.append("permissions:")
+        for rule in rules:
+            lines.append("  - action: %s" % json.dumps(rule["action"]))
+            lines.append("    resource: %s" % json.dumps(rule["resource"]))
+            lines.append("    effect: %s" % rule["effect"])
     lines.append("---")
     lines.append("")
     body = agent.get("body", "").strip("\n")
