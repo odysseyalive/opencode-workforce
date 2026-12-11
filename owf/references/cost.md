@@ -62,7 +62,8 @@ The jury runs only when 7.3 seats it:
 
 - a docket from the user's words, on every turn that has one;
 - a claim the reply trips (`quantified`, `relayed`, `handback`, `image`), on every turn it fires;
-- otherwise the blind sample, 1 in 20, and 1 in 5 of those on a turn that wrote to the tree.
+- otherwise the blind sample, 1 in 20, and four times as often (1 in 5) on a turn that wrote
+  to the tree.
 
 A turn with no docket and no trip is not judged 19 times out of 20. The jury is off by
 default: `jury.enabled` in `owf/data/thresholds.json` is false until G3, and a project opts in
