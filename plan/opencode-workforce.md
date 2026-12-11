@@ -27,6 +27,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | Blockers | Stage 6's mechanism is gated on Stage 4 probe P4 |
 | Release | not started |
 | Conversion ledger | `plan/conversion-inventory.md` — 254 manifest rows, all classified |
+| Repo | git, branch `main`, one commit `4de796b`, three tracked files |
+| Resume trigger | `AGENTS.md` at the repo root names both plan files and the rules that must survive a lost context |
 
 ## State record
 
