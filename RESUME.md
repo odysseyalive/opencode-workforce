@@ -14,7 +14,7 @@ wrong once.
 | | |
 |---|---|
 | Stage | **3 of 10 complete** |
-| Next open item | **4.1 — probe P1 (prompt hook)** |
+| Next open item | **10.1 — the org engine (`owf/data/org-config.md`)**, resequenced first 2026-12-11 |
 | Suite | `bash tests/run.sh` → 4 files, 44 assertions, green at the last commit |
 | Install | `~/.config/opencode/` — 13 skills, 3 subagents, 5 commands, 3 helpers |
 | Repo | `main`, clean |
@@ -35,8 +35,10 @@ wrong once.
    was run and passed. "Implemented" is not evidence; a command output is.
 6. **A probe that fails is a finding, not a setback.** Record the measured behavior, adjust the
    design, and note which tracker items it changes. Do not make the gate pretend.
-7. **Do not touch Stage 10.** The org engine is deferred by decision (G5, 2026-12-11); building a
-   shallow version is worse than the deferral.
+7. **Stage 10 is in scope and runs FIRST.** G5 was reopened on 2026-12-11: the user expects
+   *"a true port upon completion"*, and the org engine is the half the bridge did not replace. Work
+   through 10.1–10.12 before returning to Stage 4. Do not add the amendment ledger, canaries, or
+   discharge queue: they are named out of scope in the stage.
 8. **Stop at 05:30 local.** If it is later than that, change nothing and leave this file accurate.
    A stopped run with a clean tree is a success; an unfinished commit is not.
 
@@ -44,6 +46,7 @@ wrong once.
 
 | Item | What it is | Gate before the next |
 |---|---|---|
+| **10.1–10.12** | **The org engine: config template, survey, design, audit, handbook, hire, org, verification lint, cold read, roster, fixture.** Runs first. | 10.11's fixture green |
 | 4.1–4.10 | The nine probes (P1–P9) plus the fact register | each fact MEASURED with a command |
 | 5.1–5.8 | Ledger: senses reference, task-kind table, classifier parity, per-turn counts | 5.3 parity test green |
 | 6.1–6.7 | Gate: block once, continue once, kill switch | 6.7 fixture |

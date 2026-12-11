@@ -23,7 +23,7 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 |---|---|
 | Last updated | 2026-12-11 |
 | Current stage | **Stage 3 complete** — the read-only bridge |
-| Next open item | 4.1 |
+| Next open item | **10.1 — the org audit** (resequenced ahead of Stage 4 by the user's decision, 2026-12-11: *"I expect to see a true port upon completion."*) |
 | Blockers | Stage 6's mechanism is gated on Stage 4 probe P4 |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
 | Conversion ledger | `plan/conversion-inventory.md` — 254 manifest rows, all classified |
@@ -177,7 +177,7 @@ unattended and on whose authority.
 | **G2** | Carry the upstream classifier budgets unchanged, with the blind-sample default, and record them as inherited rather than re-measured. | They were measured on Claude traffic; re-measuring on OpenCode traffic is a Stage 5.3 parity job, not a gate. |
 | **G3** | The jury ships **off** in 0.1.0. | The plan's own recommendation; cost is unmeasured here. |
 | **G4** | Keep the name `opencode-workforce`, the current identity, and ship the 16 upstream images in the README with host claims rewritten. | The user owns both projects and asked for a clone; identity questions are answered by that. |
-| **G5** | **No wave 4 in this pass.** Stage 10 stays deferred. | It is ~36k of the 52k lines, its premise is converting an existing `.claude/` tree, and the bridge replaces that premise. A shallow unattended rebuild would be worse than a documented deferral, which is the project's own rule. |
+| **G5** | **Reopened and answered YES, 2026-12-11.** The user, on reading that employees and an org file were deferred: *"I expect to see a true port upon completion."* Stage 10 is in scope and is now the next stage rather than the last. | The earlier answer (defer) treated the engine as a converter. It is also the creator, and the project is named after it. The bridge replaces the destructive half, not the design half. |
 
 ---
 
@@ -520,12 +520,56 @@ Contingent on G1 and P4.
 - [ ] 9.5 `bin/owf release` writes `VERSION`, a changelog entry, and `RESUME.md`.
 - [ ] 9.6 Full suite green; Definition of done re-run on a clean directory.
 
-## Stage 10 — Deferred: the org engine
+## Stage 10 — The org engine: audit, chart, hire
 
-Not planned here. The upstream audit designs departments, hires employees, authors handbooks,
-and runs cold reads; most of that machinery exists to convert an existing Claude project
-(36k of `workforce/bin`'s 52k lines). Gate G5 decides whether it is wanted. If it is, it is its
-own tracker, written after the senses work proves the runtime.
+**Resequenced to run FIRST.** G5 was reopened on 2026-12-11 and answered yes. The reason is
+narrow: the bridge replaces the destructive half of the upstream audit (convert and delete), but
+it never replaced the creative half, and the project is named after the company. Everything in
+this stage runs on doctrine already imported and subagents already installed; it needs no probe.
+
+What is ported is the audit's *judgment*, not its 36k lines of machinery. The upstream converter,
+amender, canary and discharge queue stay out until a real need names them.
+
+- [ ] 10.1 `owf/data/org-config.md` — the shipped template, with the model and effort tables
+      **removed** (one model, inherited). Departments, tiers, role shapes, and the project markers
+      that identify a governed tree.
+- [ ] 10.2 `owf/audit/survey.py` — read a project and report what would justify each role: languages
+      and manifests, test and build commands actually present, existing skills and agents, docs and
+      instruction files, git history size. Evidence, not inference.
+- [ ] 10.3 `owf/audit/design.py` — propose 3–8 roles from that survey. Each proposal names the scope
+      (IN/OUT), the work it owns, and the literal command its Verification will run. A role with no
+      checker in the project is proposed with `Verification: none found` and a stated reason, never
+      a plausible-looking command.
+- [ ] 10.4 `owf audit` — review mode by default: prints the chart and writes nothing. `--execute`
+      writes `.opencode/workforce/org-config.md` and `org-chart.md` (with a Mechanicals table and a
+      dated header, per `references/org-chart-format.md`).
+- [ ] 10.5 `owf/references/handbook.md` — the handbook template, ported from
+      `workforce/references/handbook-templates.md` and `procedure-for-procedures.md`. Sections: Role,
+      Scope, Directives, Chain of command, Procedure, Verification, Guardrails, Exit criteria,
+      Escalation, Probe, Reporting. Trigger and reference output shapes removed.
+- [ ] 10.6 `owf hire <role>` — write `.opencode/agents/<role>.md`: the handbook as the system
+      prompt, `mode: subagent`, and `permissions` derived from the role's Scope. A role that must not
+      edit gets `edit: deny`; one that may spawn gets `subagent: allow`. Scope stops being prose.
+- [ ] 10.7 `/owf audit`, `/owf org`, `/owf hire` commands. `org` reads the chart back and reports
+      drift between chart and files on disk (a role in the chart with no agent file, or the reverse).
+- [ ] 10.8 Verification lint — every generated handbook's Verification must name a literal command
+      that exists in the project, or say `none found`. This is the rule the upstream learned by
+      shipping `"Review the output for quality"` as a check.
+- [ ] 10.9 Cold read — `owf hire --probe <role>` runs the drafted handbook in a fresh subagent
+      against one real ask and reports whether it could act. The handbook is accepted only if it
+      could; the upstream's `handbook-cold-reader` idea, at one probe instead of a panel.
+- [ ] 10.10 `owf/workforce/roster.md` — who works here, one line per role with its chart status.
+      `owf ledger` stays out: it exists to record amendments nobody is making yet.
+- [ ] 10.11 Fixture `tests/fixtures/auditable-project/` — a tiny repo with a real test command.
+      Test: `owf audit` proposes roles with that command in Verification; `--execute` writes the
+      chart; `owf hire` writes agents whose permissions match their scope; a hand-edited agent is a
+      conflict, not an overwrite; `owf org` reports drift after one file is deleted.
+- [ ] 10.12 `README.md` states the company in one paragraph, with the images already carried.
+
+**What this stage does not include, and why:** amendment ledger, cure/defect loop, canaries,
+discharge queue, split/retire transactions, calibration against recorded verdicts. Each is a
+mechanism for maintaining a company over months. Building them before the first company exists
+would repeat a mistake the source measured: a mechanism that ships unwired enforces nothing.
 
 ---
 

@@ -7,8 +7,10 @@ catalog, a turn that must open the evidence channel its own question needs, a co
 employees with handbooks and enforced scope — written natively against OpenCode's plugin API
 instead of translating one host into another.
 
-**Status: plan stage.** Nothing here is installed or runnable yet. This repository holds the plan,
-the ledger, and the skeleton the runtime will be built into. Do not expect `install` to exist.
+**Status: stage 3 of 10.** The evaluators are installed at user scope and the read-only bridge
+works: point it at a Claude Code project and it adopts it without changing a byte. The org engine
+(the audit that writes an org chart and hires employees) is next, then the senses runtime that makes
+an employee prove its work.
 
 ## Read this first
 
@@ -52,8 +54,8 @@ proof is a fixture: run the bridge, then `git diff --exit-code -- .claude CLAUDE
 | | |
 |---|---|
 | Version | 0.1.0 (a marker, not a release) |
-| Stage | 1 of 10 complete — skeleton, provenance, state |
-| Next | Stage 2.1 — the payload: 13 evaluator skills, 2 subagents, 5 commands, `install` |
+| Stage | 3 of 10 complete — skeleton, payload, bridge |
+| Next | Stage 10 — the org engine: `owf audit`, the org chart, `owf hire` |
 | Suite | `bash tests/run.sh` |
 
 ## Layout
