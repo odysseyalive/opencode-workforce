@@ -382,6 +382,65 @@ def cmd_ledger(argv):
     return 0
 
 
+def cmd_flags(argv):
+    """Print the gate's flags, newest last, with the reason it wrote.
+
+    A flag is a record, not a verdict: it says the turn's docket named a channel the ledger
+    did not see. Reading it is the user's, and the gate never re-fires on the turn it
+    already continued.
+    """
+    import json
+    root = os.getcwd()
+    as_json = False
+    index = 0
+    while index < len(argv):
+        arg = argv[index]
+        if arg == "--root":
+            index += 1
+            if index >= len(argv):
+                sys.stderr.write("owf flags: --root needs a directory\n")
+                return 2
+            root = argv[index]
+        elif arg == "--json":
+            as_json = True
+        else:
+            sys.stderr.write("owf flags: unknown argument %r\n" % arg)
+            return 2
+        index += 1
+
+    path = os.path.join(root, ".opencode", "workforce", "flags.jsonl")
+    if not os.path.exists(path):
+        print("flags: none under %s" % path)
+        return 0
+    records = []
+    with open(path, "r") as handle:
+        for line in handle:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                records.append(json.loads(line))
+            except ValueError:
+                pass
+    if as_json:
+        print(json.dumps(records, indent=2, sort_keys=True))
+        return 0
+    print("gate flags (%d)  %s" % (len(records), path))
+    for record in records:
+        counts = record.get("counts") or {}
+        print("  %s  %s  turn %s  missing %s  kinds %s"
+              % (record.get("at", "-"), record.get("sessionID", "-"),
+                 record.get("turn", "-"), ",".join(record.get("missing") or []),
+                 ",".join(record.get("kinds") or [])))
+        print("    counts sight %s hearing %s taste %s touch %s"
+              % (counts.get("sight", 0), counts.get("hearing", 0),
+                 counts.get("taste", 0), counts.get("touch", 0)))
+        reason = (record.get("reason") or "").strip()
+        if reason:
+            print("    %s" % reason.splitlines()[0][:160])
+    return 0
+
+
 def cmd_bridge(argv):
     if ROOT not in sys.path:
         sys.path.insert(0, ROOT)
@@ -398,6 +457,7 @@ SUBCOMMANDS = (
     ("verify", "check every manifest row is present; repair a lost executable bit"),
     ("doctor", "report host version, discovery roots, duplicate skill IDs"),
     ("ledger", "print the last turn's senses, targets and outcomes from the plugin"),
+    ("flags", "print the gate's flags and their reasons"),
     ("bridge", "adopt a Claude project without modifying it (Stage 3, not yet)"),
 )
 
@@ -426,6 +486,8 @@ def main(argv):
         return cmd_doctor()
     if command == "ledger":
         return cmd_ledger(argv[1:])
+    if command == "flags":
+        return cmd_flags(argv[1:])
     if command == "bridge":
         return cmd_bridge(argv[1:])
     sys.stderr.write("owf: unknown command %r\n\n" % command)

@@ -13,10 +13,10 @@ wrong once.
 
 | | |
 |---|---|
-| Stage | **3 of 10 complete; 10.1 done; the ledger tags the ask and G2 is set (5.2–5.5)** |
-| Next open item | **6.1: the gate on `session.execution.succeeded`** |
+| Stage | **3 of 10 complete; 10.1 done; the ledger and the gate are online** |
+| Next open item | **6.5: the subagent and background-work exemptions** |
 | Probe track | **4.5 measured 2026-12-11**: F5–F10 in `owf/platform.md`; the gate's probes are done |
-| Suite | `bash tests/run.sh` → 8 files, 77 Python checks + 17 JS rules, green |
+| Suite | `bash tests/run.sh` → 8 files, 79 Python checks + 27 JS rules, green |
 | Install | `~/.config/opencode/` — 13 skills, 3 subagents, 5 commands, 3 helpers |
 | Repo | `main`, clean |
 

@@ -128,4 +128,5 @@ workforce owf/data/thresholds.json
 hook owf/plugin/index.js
 hook owf/plugin/ledger.js
 hook owf/plugin/classify.js
+hook owf/plugin/gate.js
 hook owf/plugin/package.json

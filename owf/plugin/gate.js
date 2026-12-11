@@ -1,0 +1,60 @@
+// gate — the cheapest layer: name the channel the turn did not open, once.
+//
+// It never judges the reply and never scores it. It compares the docket (the senses the ask
+// was tagged with, before any answer existed) against the ledger's counts. A missing
+// blocking channel gets one synthetic continuation; the continuation is never gated again.
+//
+// `work` is jury-only: a request for a draft or a plan is work no command closes, so a zero
+// touch count on that kind is not a fact. Only a docket from the user's words blocks; a
+// reply's own claim does not reach this module yet.
+//
+// Budget: G2 carried the upstream 1.5% false-block budget unchanged. A gate that fires on a
+// good turn costs the user a round trip, which is why the message offers the honest exit:
+// open the channel, or say in one line why it does not apply.
+
+export const SENSE_HOW = {
+  sight: "read the file itself",
+  hearing:
+    "read the record that decided it (git log, the project's changelog or decision notes), " +
+    "or ask a source outside this turn's own reasoning",
+  touch: "run it and read what came back, rather than reading a description of it",
+  taste:
+    "enumerate the set (glob, find, ls, grep -l) before saying what is in it or missing from it",
+};
+
+function pushUnique(list, value) {
+  if (value && list.indexOf(value) === -1) list.push(value);
+}
+
+// blockingSenses is the docket as the gate sees it: every sense a non-jury-only kind named.
+export function blockingSenses(ask) {
+  if (!ask || ask.injected) return [];
+  const out = [];
+  for (const hit of ask.kinds || []) {
+    if (!hit.juryOnly) pushUnique(out, hit.sense);
+  }
+  return out;
+}
+
+export function reasonFor(missing, ask) {
+  const kinds = (ask && ask.kinds ? ask.kinds : []).map((hit) => hit.kind);
+  const channels = missing.map((sense) => sense + " (" + (SENSE_HOW[sense] || "open it") + ")");
+  return (
+    "A gate check, not a new request. The ask was tagged " +
+    (kinds.length ? kinds.join(", ") : "with a docket") +
+    ", which is closed by " +
+    channels.join(" and ") +
+    ". This turn recorded none of that. Before you finish, open the channel, or state in " +
+    "one line why it does not apply. This is the only continuation for this turn."
+  );
+}
+
+// decide is pure: same ask, counts and flags give the same answer. `continuation` is true on
+// the turn the gate itself caused; it is never gated, whatever its counts.
+export function decide(input) {
+  const { ask, counts, continuation, enabled } = input || {};
+  if (enabled === false || continuation) return { block: false, missing: [] };
+  const missing = blockingSenses(ask).filter((sense) => !(counts && counts[sense] > 0));
+  if (!missing.length) return { block: false, missing: [] };
+  return { block: true, missing: missing, reason: reasonFor(missing, ask) };
+}

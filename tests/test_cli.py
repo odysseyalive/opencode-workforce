@@ -38,7 +38,7 @@ class Usage(unittest.TestCase):
     def test_no_args_lists_every_subcommand(self):
         code, out, _ = run()
         self.assertEqual(code, 0)
-        for name in ("version", "verify", "doctor", "ledger", "bridge"):
+        for name in ("version", "verify", "doctor", "ledger", "flags", "bridge"):
             self.assertIn(name, out, "no-args usage omits %r" % name)
 
     def test_unknown_command_fails(self):
@@ -99,6 +99,47 @@ class Ledger(unittest.TestCase):
             code, _, err = run("ledger", "--root", root)
             self.assertEqual(code, 1)
             self.assertIn("no records", err)
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+
+
+class Flags(unittest.TestCase):
+    def test_prints_a_flag_and_its_reason(self):
+        import json
+        import shutil
+        import tempfile
+
+        root = tempfile.mkdtemp(prefix="owf-flags-")
+        try:
+            state = os.path.join(root, ".opencode", "workforce")
+            os.makedirs(state)
+            path = os.path.join(state, "flags.jsonl")
+            record = {
+                "v": 1, "at": "2026-12-11T00:00:00Z", "sessionID": "ses_test",
+                "turn": 3, "missing": ["hearing"], "kinds": ["history"],
+                "counts": {"sight": 2, "hearing": 0, "taste": 0, "touch": 1},
+                "reason": "A gate check, not a new request.",
+            }
+            with open(path, "w") as handle:
+                handle.write(json.dumps(record) + "\n")
+            code, out, err = run("flags", "--root", root)
+            self.assertEqual(code, 0, err)
+            self.assertIn("missing hearing", out)
+            self.assertIn("kinds history", out)
+            self.assertIn("hearing 0", out)
+            self.assertIn("A gate check", out)
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+
+    def test_no_flags_is_not_an_error(self):
+        import shutil
+        import tempfile
+
+        root = tempfile.mkdtemp(prefix="owf-flags-")
+        try:
+            code, out, _ = run("flags", "--root", root)
+            self.assertEqual(code, 0)
+            self.assertIn("flags: none", out)
         finally:
             shutil.rmtree(root, ignore_errors=True)
 

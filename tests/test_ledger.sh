@@ -11,4 +11,4 @@ if ! command -v node >/dev/null 2>&1; then
     exit 2
 fi
 
-node --test tests/ledger.test.mjs tests/classify.test.mjs
+node --test tests/ledger.test.mjs tests/classify.test.mjs tests/gate.test.mjs

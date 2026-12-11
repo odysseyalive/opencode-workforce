@@ -1,9 +1,11 @@
-// index — the ledger plugin. It listens, counts, and writes; it never judges and never
-// blocks. The gate (Stage 6) and the jury (Stage 7) read what this file records.
+// index — the ledger and the gate. It counts what the turn did; on the turn-end event
+// (`session.execution.succeeded`, F9) it compares the ask's docket with those counts and,
+// when a blocking channel is untouched, sends exactly one synthetic continuation.
 //
-// Loaded by the host without being called. Two hooks, both measured:
-//   session prompt  (F5/F6) starts a turn
-//   tool execute.after (F7) appends one entry per call
+// Loaded by the host without being called. The measured hooks:
+//   session prompt  (F5/F6) starts a turn and tags the ask
+//   tool execute.after (F7) appends one entry per call and updates the live counts
+//   session.execution.succeeded (F9) ends the turn; the gate reads the counts here
 //
 // State is one JSONL file per session under <project>/.opencode/workforce/ledger/.
 // Append-only, one record per line: a failed write is reported to the server log and
@@ -14,16 +16,43 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 
-import { addToCounts, classify, summariseInput } from "./ledger.js";
+import { addToCounts, classify, emptyCounts, summariseInput } from "./ledger.js";
 import { classifyPrompt, loadTable } from "./classify.js";
+import { decide } from "./gate.js";
 
 const VERSION = 1;
 const OFF = process.env.OWF_LEDGER === "off";
+const GATE_OFF = process.env.OWF_GATE === "off";
 const NESTED = process.env.OWF_NESTED === "1";
 
 function stateRoot(ctx) {
   if (process.env.OWF_STATE_DIR) return process.env.OWF_STATE_DIR;
   return path.join(ctx.location.directory, ".opencode", "workforce", "ledger");
+}
+
+function flagPath(ctx) {
+  if (process.env.OWF_FLAG_FILE) return process.env.OWF_FLAG_FILE;
+  return path.join(ctx.location.directory, ".opencode", "workforce", "flags.jsonl");
+}
+
+// A per-project kill switch: `"gate": false` in opencode.json or .opencode/opencode.json.
+// Read on each turn, so the switch works without a restart. A malformed file is ignored
+// rather than treated as off: the gate stays on its measured default.
+function gateEnabled(root) {
+  for (const name of ["opencode.json", "opencode.jsonc", ".opencode/opencode.json",
+                      ".opencode/opencode.jsonc"]) {
+    const file = path.join(root, name);
+    if (!fs.existsSync(file)) continue;
+    try {
+      const text = fs.readFileSync(file, "utf8")
+        .split("\n").filter((line) => !line.trim().startsWith("//")).join("\n");
+      const data = JSON.parse(text);
+      if (data && data.gate === false) return false;
+    } catch (error) {
+      // A config this plugin cannot parse is not a reason to switch the gate off.
+    }
+  }
+  return true;
 }
 
 function safeID(value) {
@@ -46,6 +75,7 @@ export default {
 
     const root = stateRoot(ctx);
     const turns = new Map();
+    const live = new Map();
     let table = null;
     try {
       table = loadTable();
@@ -91,12 +121,96 @@ export default {
       }
     }
 
+    function appendFlag(record) {
+      try {
+        const file = flagPath(ctx);
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.appendFileSync(file, JSON.stringify(record) + "\n");
+      } catch (error) {
+        console.error("owf.ledger: cannot write a gate flag: " + error);
+      }
+    }
+
+    // The gate reads the live counts, not the JSONL: the turn that just ended is the one
+    // this process accumulated, and a file read can race the final tool append.
+    async function turnEnded(sessionID) {
+      if (GATE_OFF || NESTED || !sessionID) return;
+      const state = live.get(sessionID);
+      if (!state) return;
+      if (state.continuation) {
+        // I5: the continuation the gate caused is never gated, whatever it recorded.
+        state.continuation = false;
+        return;
+      }
+      if (!state.ask || state.ask.injected) return;
+      try {
+        const info = await ctx.session.get({ sessionID: sessionID });
+        // A child session is a subagent's own end, not the user's turn (6.5).
+        if (info && info.parentID) return;
+      } catch (error) {
+        return; // no session, no docket: silence, not a guess
+      }
+      if (!gateEnabled(ctx.location.directory)) return;
+
+      const key = "gate.fired." + sessionID + "." + state.turn;
+      try {
+        if (await ctx.storage.get(key)) return;
+      } catch (error) {
+        // A storage read failure must not become a double block; fall through to the
+        // in-memory continuation flag, which is already the primary guard.
+      }
+
+      const decision = decide({
+        ask: state.ask,
+        counts: state.counts,
+        continuation: false,
+        enabled: true,
+      });
+      if (!decision.block) return;
+
+      state.continuation = true;
+      try {
+        await ctx.storage.set(key, { at: now(), missing: decision.missing });
+      } catch (error) {
+        // The in-memory flag still holds for this process.
+      }
+      appendFlag({
+        v: VERSION,
+        at: now(),
+        sessionID: sessionID,
+        turn: state.turn,
+        agent: state.agent,
+        missing: decision.missing,
+        kinds: (state.ask.kinds || []).map((hit) => hit.kind),
+        counts: state.counts,
+        reason: decision.reason,
+      });
+      try {
+        await ctx.session.synthetic({
+          sessionID: sessionID,
+          text: decision.reason,
+          description: "owf gate: " + decision.missing.join(", "),
+        });
+      } catch (error) {
+        state.continuation = false;
+        console.error("owf.ledger: gate synthetic failed: " + error);
+      }
+    }
+
     await ctx.session.hook("prompt", (event) => {
       try {
         const sessionID = event.sessionID;
         const text = (event.prompt && event.prompt.text) || "";
         const turn = lastTurn(sessionID) + 1;
         turns.set(sessionID, turn);
+        const ask = table ? classifyPrompt(text, table) : null;
+        live.set(sessionID, {
+          turn: turn,
+          agent: event.agent || null,
+          ask: ask,
+          counts: emptyCounts(),
+          continuation: false,
+        });
         append(sessionID, {
           record: "turn",
           v: VERSION,
@@ -106,7 +220,7 @@ export default {
           agent: event.agent || null,
           source: "prompt",
           prompt: { chars: text.length, sha256: digest(text) },
-          ask: table ? classifyPrompt(text, table) : null,
+          ask: ask,
         });
       } catch (error) {
         console.error("owf.ledger: prompt hook failed: " + error);
@@ -154,9 +268,25 @@ export default {
           senses: verdict.senses,
           target: verdict.target,
         });
+        const state = live.get(sessionID);
+        if (state) addToCounts(state.counts, verdict);
       } catch (error) {
         console.error("owf.ledger: tool hook failed: " + error);
       }
     });
+
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        for await (const event of ctx.event.subscribe({ signal: controller.signal })) {
+          if (!event || event.type !== "session.execution.succeeded") continue;
+          await turnEnded(event.data && event.data.sessionID);
+        }
+      } catch (error) {
+        console.error("owf.ledger: event subscription failed: " + error);
+      }
+    })();
+
+    return () => controller.abort();
   },
 };

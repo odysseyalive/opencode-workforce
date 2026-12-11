@@ -22,8 +22,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 3 complete; 10.1 done; the ledger tags the ask and G2 is set (5.2–5.5)** |
-| Next open item | **6.1: the gate, on `session.execution.succeeded`, comparing the docket with the ledger.** P4 and P5 passed; 5.1, 5.6 and 5.7 follow; P3 waits for the directives |
+| Current stage | **Stage 3 complete; 10.1 done; the ledger and the gate are online (5.2–5.5, 6.1–6.4, 6.6–6.7)** |
+| Next open item | **6.5: the subagent and background-work exemptions.** Then 5.1, 5.6 and 5.7; P3 waits for the directives |
 | Probe track | **4.5 measured 2026-12-11** (F5–F10 in `owf/platform.md`); the gate's probes are done |
 | Blockers | Stage 6's mechanism is gated on Stage 4 probe P4 |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
@@ -511,21 +511,37 @@ no behavior. Stage 6 and 7 follow the same rule; the file names in those items a
 
 **Goal:** the cheapest layer — it names an unopened channel and makes the turn open it, once.
 
-Contingent on G1 and P4.
+Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `session.execution.succeeded` and one synthetic.
 
-- [ ] 6.1 `owf/plugin/gate.js` — on `session.execution.succeeded` (F9; `session.idle` never
+- [x] 6.1 `owf/plugin/gate.js` — on `session.execution.succeeded` (F9; `session.idle` never
       arrived on v2.4.6), compare the docket (`ask.senses`) with the ledger's counts; a missing
-      channel writes a flag to `ctx.storage`.
-- [ ] 6.2 If P4 passed: send one `session.synthetic` with the reason, naming what was untouched.
-      If it failed: park the flag for the next turn's prompt hook and say so in the reply.
-- [ ] 6.3 Once-per-turn guard (I5): a `gate.fired.<sessionID>.<turnID>` key, cleared on the next
-      real prompt; a continuation never re-raises.
-- [ ] 6.4 Kill switch: `OWF_GATE=off` and a per-project `gate: false` in `opencode.json`.
+      channel writes a flag. The flag goes to `.opencode/workforce/flags.jsonl` and to
+      `ctx.storage` under `gate.fired.<sessionID>.<turn>`.
+      *Evidence: `python3 tests/probes/p6_gate.py` → the gate-on case wrote exactly one flag,
+      `missing: ["taste"]`, `kinds: ["existence"]`, with the live counts at zero. Unit rules in
+      `tests/gate.test.mjs` (11 checks).*
+- [x] 6.2 P4 passed, so the gate sends one `session.synthetic` naming the untouched channel.
+      *Evidence: the same fixture: the synthetic is in the transcript, and the continuation
+      enumerated the set with `glob` and `ls`, then corrected a wrong "NO".*
+- [x] 6.3 Once-per-turn guard (I5): the storage key plus an in-memory continuation flag; a
+      continuation is never gated.
+      *Evidence: the fixture's continuation ended with one flag still on disk, not two; the
+      gate-off case wrote none.*
+- [x] 6.4 Kill switch: `OWF_GATE=off` and a per-project `"gate": false` in `opencode.json`.
+      *Evidence: the gate-off fixture case wrote zero flags. `OWF_GATE=off` is read at setup;
+      the project switch is re-read on every turn.*
 - [ ] 6.5 A gate never fires on a turn waiting on background work, and never on a subagent's own
       stop (both are upstream-measured exemptions, `senses.md:241-260`).
-- [ ] 6.6 `bin/owf flags` prints open flags and their reasons.
-- [ ] 6.7 Fixture: a reply claiming a result that ran nothing gets exactly one block and one
+      *Partial: a child session is skipped when `ctx.session.get` reports a `parentID`; the
+      background-work exemption is not measured on OpenCode yet.*
+- [x] 6.6 `bin/owf flags` prints open flags and their reasons.
+      *Evidence: `tests/test_cli.py` → two checks, one with a flag and one with none; the
+      command prints session, turn, missing channel, kinds and counts.*
+- [x] 6.7 Fixture: a reply claiming a result that ran nothing gets exactly one block and one
       continuation; a second claim in the same turn does not block again.
+      *Evidence: `python3 tests/probes/p6_gate.py` → gate-on: 1 flag, 1 synthetic, a second
+      assistant reply, one turn record and two continuation tools; gate-off: 0 flags. Evidence
+      `tests/probes/evidence/p6_gate.json`.*
 
 ## Stage 7 — The jury: seat, judge, report
 
