@@ -22,14 +22,15 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 1 complete** — skeleton, provenance, state |
-| Next open item | 2.1 |
+| Current stage | **Stage 2 complete** — the payload is installed at user scope |
+| Next open item | 3.1 |
 | Blockers | Stage 6's mechanism is gated on Stage 4 probe P4 |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
 | Conversion ledger | `plan/conversion-inventory.md` — 254 manifest rows, all classified |
-| Repo | git, branch `main`, `5baa828` |
+| Repo | git, branch `main` |
 | Resume trigger | `AGENTS.md` at the repo root names both plan files and the rules that must survive a lost context |
 | State record | `RESUME.md` now owns the session handoff; where it and Status disagree, `RESUME.md` is right |
+| Installed payload | `~/.config/opencode/` — 13 skills, 3 subagents, 5 commands, 3 helpers |
 
 ## State record
 
@@ -247,33 +248,67 @@ rules, not the transcript.
 **Goal:** every project on the machine gets the evaluators, the agents, and the commands under
 OpenCode. This is the deliverable the user asked for first, and it needs no probe.
 
-- [ ] 2.1 `owf/skills/` receives the 13 shipped skills from
+- [x] 2.1 `owf/skills/` receives the 13 shipped skills from
       `claude-workforce/workforce/skills/`: `blueprint`, `build-as-you-go`, `code-evaluator`,
       `handoff`, `notebooklm-prep`, `reconcile-memory`, `records-code-map`,
       `security-evaluator`, `shared-artifact`, `text-eval`, `timezone`, `ui-design`,
       `working-files` (`manifest.txt` sibling rows).
-- [ ] 2.2 Each `SKILL.md` is edited for OpenCode: `allowed-tools` dropped (OpenCode does not
+      *Evidence: `ls owf/skills | wc -l` → 13; 41 manifest `skill` rows; carried by
+      `tools/port_skill.py`, which is idempotent.*
+- [x] 2.2 Each `SKILL.md` is edited for OpenCode: `allowed-tools` dropped (OpenCode does not
       read it), `Task`/`Read`/`Grep`/`Glob`/`Bash` prose mapped to `subagent`/`read`/`grep`/
       `glob`/`shell`, and each `/skill-name` invocation replaced with `@skill-name` or the
       skill tool. Recorded per file in `owf/provenance.md`.
-- [ ] 2.3 `owf/agents/` receives `code-design-advisor` and `deadcode-gardener` from
+      *Evidence: `python3 tools/port_skill.py` reports 0 leftover host paths; the porter's
+      six semantic exceptions were fixed by hand (blueprint ×3, handoff's account scan,
+      reconcile-memory ×2, timezone rewritten entirely). `owf/provenance.md` carries 46
+      imported rows with source hashes plus 1 authored row. Remaining `.claude`/`CLAUDE`
+      strings are historical citations, one per file, allowlisted in
+      `tests/test_payload.py::test_no_claude_path_in_a_skill` (it forbids `.claude/`, not the
+      word).*
+- [x] 2.3 `owf/agents/` receives `code-design-advisor` and `deadcode-gardener` from
       `workforce/skills/code-evaluator/agents/*/AGENT.md`, rewritten: `tools: Read, Bash` becomes
       `permissions` allowing `read` and `shell` and denying `edit`; `disallowedTools: Agent`
       becomes a deny on `subagent`; `model`/`effort` become `provider/model#variant`.
-- [ ] 2.4 `owf/agents/owf-juror.md` — a read-only subagent (`read`, `grep`, `glob`, `shell`
+      *Evidence: `tools/port_agents.py`; deny-all then allow `read`/`grep`/`glob`/`shell`.
+      **Amended:** `model` is omitted, not translated. `anthropic/claude-opus-5-5#high` is a
+      guess at a provider ID nobody measured, and a wrong ID fails at runtime. The agents
+      inherit the session's model until Q3's lane table is filled from `opencode models`.*
+- [x] 2.4 `owf/agents/owf-juror.md` — a read-only subagent (`read`, `grep`, `glob`, `shell`
       limited to read commands; no `edit`, no `subagent`) used in Stage 7.
-- [ ] 2.5 `owf/commands/` gets `owf.md` (routes to the workforce skill), `text-eval.md`,
+      *Evidence: present; `opencode api get /api/agent` lists it as `mode: subagent`. The
+      prompt is ported from `workforce/bin/wf-settings-apply:329`, not copied from a file.*
+- [x] 2.5 `owf/commands/` gets `owf.md` (routes to the workforce skill), `text-eval.md`,
       `code-eval.md`, `ui-design.md`, `blueprint.md`.
-- [ ] 2.6 `install` and `install.ps1` with two scopes: `user` writes
+      *Evidence: five files, each with a `description`; `owf.md` runs `owf doctor` and routes
+      by skill rather than pretending the org engine exists.*
+- [x] 2.6 `install` and `install.ps1` with two scopes: `user` writes
       `~/.config/opencode/{skills,agents,commands}`; `project` writes
       `./.opencode/{skills,agents,commands}`. `--dry-run` prints the plan.
-- [ ] 2.7 `bin/owf verify` walks `manifest.txt`, reports missing rows, and repairs a lost
+      *Evidence: `install` ships with `--user`, `--project`, `--dry-run`, `--prefix`,
+      `--quiet`; every destination is checked against the root and refused if it lands under
+      `.claude/`. **Amended:** `install.ps1` is deliberately not shipped. The source's
+      PowerShell port is recorded in its own CLAUDE.md as never having run on a Windows host,
+      and shipping a second unmeasured implementation is the dormant-mechanism defect this
+      project refuses. It appears when there is a Windows host to run it on.*
+- [x] 2.7 `bin/owf verify` walks `manifest.txt`, reports missing rows, and repairs a lost
       executable bit; `bin/owf doctor` reports the OpenCode version, the skill and agent
       discovery roots, and duplicate skill IDs.
-- [ ] 2.8 `tests/test_manifest.py` — every runtime file is in `manifest.txt`; no shipped path
+      *Evidence: `bin/owf verify` → `52 manifest rows … OK`; `doctor` → host v2.4.6, six skill
+      roots, duplicate IDs (it found `playwright-mcp-migrate` and `use-railway` on the first
+      run), agent and command roots.*
+- [x] 2.8 `tests/test_manifest.py` — every runtime file is in `manifest.txt`; no shipped path
       contains `.claude`.
-- [ ] 2.9 Payload proof: on this machine, OpenCode's agent list shows both subagents and the
+      *Evidence: shipped as `tests/test_payload.py`, 12 assertions: no undeclared file, no
+      dangling row, 13 skills, no dropped frontmatter field, no `.claude/` path in a skill,
+      three read-only subagents, no guessed model, five commands, dry-run writes nothing.*
+- [x] 2.9 Payload proof: on this machine, OpenCode's agent list shows both subagents and the
       skill list shows the 13, with no duplicate IDs.
+      *Evidence: `opencode api get /api/agent` → `code-design-advisor`, `deadcode-gardener`,
+      `owf-juror`, all `mode: subagent`. The session reported `handoff`, `reconcile-memory`
+      and `timezone` replaced by ID, which is the bare-ID choice (Q1) working live. Installed
+      at `~/.config/opencode/`; `opencode service` untouched. Recorded as F1/F2 in
+      `owf/platform.md`.*
 
 ## Stage 3 — The bridge: adopt a Claude project without touching it
 

@@ -51,3 +51,63 @@
 # `owf verify` can never report a row whose file does not exist, and no row can go missing
 # from this list while still shipping. Stage 2 adds the 13 evaluator skills, 2 agents, and the
 # command files; Stage 5+ adds the plugin.
+
+# ── Skills ───────────────────────────────────────────────────────────────────────────────────
+skill owf/skills/blueprint/SKILL.md
+skill owf/skills/build-as-you-go/scripts/check.py
+skill owf/skills/build-as-you-go/SKILL.md
+skill owf/skills/code-evaluator/agents/code-design-advisor/AGENT.md
+skill owf/skills/code-evaluator/agents/deadcode-gardener/AGENT.md
+skill owf/skills/code-evaluator/references/additions.md
+skill owf/skills/code-evaluator/references/cross-file-detection.md
+skill owf/skills/code-evaluator/references/gotchas.md
+skill owf/skills/code-evaluator/references/guards.md
+skill owf/skills/code-evaluator/references/mistake-taxonomy.md
+skill owf/skills/code-evaluator/references/native-tool-map.md
+skill owf/skills/code-evaluator/references/version.md
+skill owf/skills/code-evaluator/SKILL.md
+skill owf/skills/handoff/SKILL.md
+skill owf/skills/notebooklm-prep/references/copy-boxes.html
+skill owf/skills/notebooklm-prep/SKILL.md
+skill owf/skills/reconcile-memory/SKILL.md
+skill owf/skills/records-code-map/SKILL.md
+skill owf/skills/security-evaluator/references/cross-file-detection.md
+skill owf/skills/security-evaluator/references/guards.md
+skill owf/skills/security-evaluator/references/native-tool-map.md
+skill owf/skills/security-evaluator/references/security-taxonomy.md
+skill owf/skills/security-evaluator/references/version.md
+skill owf/skills/security-evaluator/SKILL.md
+skill owf/skills/shared-artifact/references/house-style.md
+skill owf/skills/shared-artifact/references/template.html
+skill owf/skills/shared-artifact/SKILL.md
+skill owf/skills/text-eval/bin/wf-text-scan
+skill owf/skills/text-eval/references/additions.md
+skill owf/skills/text-eval/references/human-markers.md
+skill owf/skills/text-eval/references/text-tells.md
+skill owf/skills/text-eval/references/version.md
+skill owf/skills/text-eval/SKILL.md
+skill owf/skills/timezone/SKILL.md
+skill owf/skills/ui-design/references/design-quality-catalog.md
+skill owf/skills/ui-design/references/direction.md
+skill owf/skills/ui-design/references/ergonomics-catalog.md
+skill owf/skills/ui-design/references/rendered-checks.md
+skill owf/skills/ui-design/references/version.md
+skill owf/skills/ui-design/SKILL.md
+skill owf/skills/working-files/SKILL.md
+
+# ── Agents ───────────────────────────────────────────────────────────────────────────────────
+agent owf/agents/code-design-advisor.md
+agent owf/agents/deadcode-gardener.md
+agent owf/agents/owf-juror.md
+
+# ── Commands ─────────────────────────────────────────────────────────────────────────────────
+command owf/commands/blueprint.md
+command owf/commands/code-eval.md
+command owf/commands/owf.md
+command owf/commands/text-eval.md
+command owf/commands/ui-design.md
+
+# ── Helpers ──────────────────────────────────────────────────────────────────────────────────
+exec owf/bin/wf-code-eval
+exec owf/bin/wf-map
+exec owf/bin/wf-memory

@@ -11,8 +11,8 @@ a fact about 2.4.6.
 ## Header — the constants, stated once
 
 ```
-MEASURED-ON:  (none yet) — target host OpenCode v2.4.6
-MEASURED-AT:  —
+MEASURED-ON:  OpenCode v2.4.6
+MEASURED-AT:  2026-12-11
 PYTHON-FLOOR: 3.6        <- oldest python3 every shipped script must run on
 ```
 
@@ -23,20 +23,25 @@ check that quietly stopped working (`claude-workforce/workforce/references/platf
 This host runs 3.14.10, so nothing here would notice a 3.7 feature until it reached a RHEL 8 box.
 Raising the floor is a one-line edit here plus a test on the oldest supported host.
 
-`MEASURED-ON` and `MEASURED-AT` carry `(none yet)` and `—` because **no fact has been admitted
-yet**. Stage 4 replaces both when the first probe records a result. A fact enters only with the
-probe that produced it.
+`MEASURED-ON` and `MEASURED-AT` name the version the admitted facts came from. A fact enters only
+with the probe or command that produced it. The first three were admitted during Stage 2, because
+the payload could not be proven without them.
 
 ## Facts
 
-*Empty by design.* Nine probes (P1–P9, `plan/opencode-workforce.md` § Stage 4) fill this table. A
-row here has this shape:
-
 | ID | Claim | State | Evidence | Gates |
 |---|---|---|---|---|
+| F1 | An agent definition at `~/.config/opencode/agents/<name>.md` with `mode: subagent` is listed by the running server as a subagent | MEASURED | `opencode api get /api/agent` → `code-design-advisor`, `deadcode-gardener`, `owf-juror`, each `mode: subagent`, after `install --user` on 2026-12-11 | 2.9 |
+| F2 | A skill installed at `~/.config/opencode/skills/<id>/` replaces a `~/.claude/skills/<id>/` copy of the same ID in the live session, without a restart | MEASURED | After `install --user`, the session reported `handoff`, `reconcile-memory` and `timezone` "changed … replaces the previously listed skill with the same ID" | Q1, 2.2 |
+| F3 | `opencode service set` restarts the background service and interrupts an in-flight tool call | MEASURED | `opencode service set env OWF_PROBE_TZ probe-value` returned `Tool execution interrupted`; the server restarted; `opencode service get env` returned `{}` afterwards | timezone skill, 8.5 |
+| F4 | A permission list that denies `*` first and then allows `read`, `grep`, `glob`, `shell` leaves the agent able to read | DOCUMENTED | Ordered-list semantics read from the built-in `explore` agent's own permissions; the subagents have not yet been observed doing a tool call | 2.3 |
 
-`State` is `MEASURED` or `DOCUMENTED`. `Gates` names the tracker item the fact is allowed to
-decide; a DOCUMENTED row's `Gates` cell reads `nothing`.
+F4 is deliberately DOCUMENTED: the pattern is what the host's own agents use, but nobody has watched
+`owf-juror` read a file yet. It may not gate a release until P2/P3 observe it.
+
+A row here has this shape: `ID | Claim | State | Evidence | Gates`. `State` is `MEASURED` or
+`DOCUMENTED`. `Gates` names the tracker item the fact is allowed to decide; a DOCUMENTED row's
+`Gates` cell reads `nothing`.
 
 ## DOCUMENTED — read from the published docs, may not gate
 

@@ -1,0 +1,180 @@
+#!/usr/bin/env bash
+# install — put the opencode-workforce payload on this machine, or in this project.
+#
+# Two scopes, both writing only inside a directory this project owns:
+#   --user      ${XDG_CONFIG_HOME:-$HOME/.config}/opencode   (every project on the machine)
+#   --project   $PWD/.opencode                                (travels with the clone)
+#
+# It never writes under .claude/, and it never edits CLAUDE.md, AGENTS.md, or opencode.json.
+# That is the coexistence guarantee, and it is structural: the destination root is checked for
+# every single write, not just the first.
+#
+# Why there is no install.ps1: the source project shipped a PowerShell port that its own CLAUDE.md
+# records as never having been executed on a real Windows host — two implementations, one of them
+# unmeasured. This project states the same rule in manifest.txt: a mechanism that ships unwired
+# enforces nothing and looks like it does. A Windows installer appears when there is a Windows host
+# to run it on.
+#
+# Usage: install [--user|--project] [--dry-run] [--prefix <p>] [--quiet]
+
+set -u
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+MANIFEST="$HERE/manifest.txt"
+SCOPE=""
+DRY=0
+PREFIX=""
+QUIET=0
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --user) SCOPE="user" ;;
+        --project) SCOPE="project" ;;
+        --dry-run) DRY=1 ;;
+        --prefix) shift; PREFIX="${1:-}" ;;
+        --quiet) QUIET=1 ;;
+        -h|--help)
+            sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
+            exit 0 ;;
+        *)
+            echo "install: unknown argument '$1'" >&2
+            exit 2 ;;
+    esac
+    shift
+done
+
+if [ -z "$SCOPE" ]; then
+    if [ -t 0 ]; then
+        printf 'Install scope: [u]ser (every project) or [p]roject (this tree)? '
+        read -r answer
+        case "$answer" in
+            u|U|user|"") SCOPE="user" ;;
+            p|P|project) SCOPE="project" ;;
+            *) echo "install: no scope chosen" >&2; exit 2 ;;
+        esac
+    else
+        SCOPE="user"
+    fi
+fi
+
+if [ "$SCOPE" = "user" ]; then
+    ROOT="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
+else
+    ROOT="$PWD/.opencode"
+fi
+
+if [ ! -f "$MANIFEST" ]; then
+    echo "install: manifest.txt not found beside install" >&2
+    exit 1
+fi
+
+say() { [ "$QUIET" -eq 1 ] || printf '%s\n' "$*"; }
+
+ROOT_ABS="$(cd "$ROOT" 2>/dev/null && pwd || printf '%s' "$ROOT")"
+written=0
+unchanged=0
+skipped=0
+bad=0
+RECORD="$ROOT/workforce/installed.tsv"
+
+record_line() {
+    # flag, source, destination, hash
+    [ "$DRY" -eq 1 ] && return 0
+    printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" >> "$RECORD"
+}
+
+while IFS= read -r line; do
+    case "$line" in
+        ''|'#'*) continue ;;
+    esac
+    flag="${line%% *}"
+    case "$line" in
+        *" "*) path="${line#* }" ;;
+        *) flag=""; path="$line" ;;
+    esac
+    [ -n "$path" ] || continue
+
+    case "$flag" in
+        retired) skipped=$((skipped + 1)); continue ;;
+        skill|agent|command|exec|keep|"") ;;
+        *) echo "install: unknown flag '$flag' for $path" >&2; bad=$((bad + 1)); continue ;;
+    esac
+
+    [ -f "$HERE/$path" ] || { echo "install: MISSING SOURCE $path" >&2; bad=$((bad + 1)); continue; }
+
+    case "$flag" in
+        skill)
+            rel="${path#owf/skills/}"
+            case "$rel" in
+                */*) first="${rel%%/*}"; rest="${rel#*/}"; dest="$ROOT/skills/$PREFIX$first/$rest" ;;
+                *)   dest="$ROOT/skills/$PREFIX$rel" ;;
+            esac
+            mode=755 ;;
+        agent)   dest="$ROOT/agents/$(basename "$path")"; mode=644 ;;
+        command) dest="$ROOT/commands/$(basename "$path")"; mode=644 ;;
+        exec)    dest="$ROOT/bin/$(basename "$path")"; mode=755 ;;
+        keep|"") dest="$ROOT/$(basename "$path")"; mode=644 ;;
+    esac
+
+    # The coexistence guarantee: every destination must sit inside the chosen root.
+    case "$dest" in
+        "$ROOT_ABS"/*|"$ROOT"/*) ;;
+        *) echo "install: REFUSED $dest (outside $ROOT)" >&2; bad=$((bad + 1)); continue ;;
+    esac
+    case "$dest" in
+        *"/.claude/"*|*"/.claude") echo "install: REFUSED $dest (I1)" >&2; bad=$((bad + 1)); continue ;;
+    esac
+
+    if [ "$flag" = "keep" ] && [ -e "$dest" ]; then
+        skipped=$((skipped + 1)); continue
+    fi
+
+    if [ -f "$dest" ] && cmp -s "$HERE/$path" "$dest"; then
+        unchanged=$((unchanged + 1))
+        continue
+    fi
+
+    if [ "$DRY" -eq 1 ]; then
+        say "would write  $dest"
+        written=$((written + 1))
+        continue
+    fi
+
+    mkdir -p "$(dirname "$dest")"
+    cp "$HERE/$path" "$dest"
+    chmod "$mode" "$dest"
+    sum="$(sha256sum "$dest" | cut -d' ' -f1)"
+    record_line "$flag" "$path" "$dest" "$sum"
+    say "wrote        $dest"
+    written=$((written + 1))
+done < "$MANIFEST"
+
+if [ "$DRY" -eq 0 ]; then
+    mkdir -p "$ROOT/workforce"
+    {
+        printf '# opencode-workforce install record\n'
+        printf '# root: %s\n' "$ROOT"
+        printf '# flag\tsource\tdestination\tsha256\n'
+    } > "$RECORD.header"
+    if [ -f "$RECORD" ]; then
+        cat "$RECORD.header" "$RECORD" > "$RECORD.new" && mv "$RECORD.new" "$RECORD"
+    else
+        mv "$RECORD.header" "$RECORD"
+    fi
+    rm -f "$RECORD.header"
+fi
+
+say ""
+say "scope      $SCOPE ($ROOT)"
+say "written    $written"
+say "unchanged  $unchanged"
+say "skipped    $skipped"
+if [ "$bad" -ne 0 ]; then
+    say "problems   $bad"
+    exit 1
+fi
+if [ "$DRY" -eq 1 ]; then
+    say "dry run    nothing was written"
+fi
+say ""
+say "Next: opencode api get /api/agent  — the two evaluator agents and owf-juror should be listed."

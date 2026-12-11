@@ -1,82 +1,87 @@
 # Resume: opencode-workforce 0.1.0
 
-Handoff updated 2026-12-11. **0.1.0 is a version marker, not a release.** Nothing ships, no host
-has been written to, and no file outside this repository has been created or changed.
+Handoff updated 2026-12-11. **0.1.0 is a version marker, not a release.** No changelog, no tag,
+no published artifact.
 
-The conversion is planned and scaffolded. It is not built.
+Stages 1 and 2 are complete. The payload is installed on this machine at user scope.
 
 ## Current state
 
-Stage 1 (skeleton, provenance, state) is complete: items 1.1–1.7, each ticked with evidence in
-`plan/opencode-workforce.md` § Stage 1.
+| | |
+|---|---|
+| Stage | **2 of 10 complete** — skeleton and payload |
+| Installed | `~/.config/opencode/` — 13 skills, 3 subagents, 5 commands, 3 helpers |
+| Next open item | 3.1 — the read-only bridge |
+| Suite | `bash tests/run.sh` → 3 files, 34 assertions |
+| Repo | `main`, clean |
+
+What exists:
 
 | Artifact | State |
 |---|---|
-| `README.md`, `LICENSE`, `.gitignore`, `plan/` | present; repo on `main` |
-| `manifest.txt` | the flag contract, **zero rows** because nothing ships yet |
-| `VERSION` | `0.1.0` |
-| `owf/platform.md` | header present, **no measured facts**; a DOCUMENTED ledger that may not gate |
-| `owf/provenance.md` | schema and source pins; **no imported files yet** |
-| `bin/owf` | `version`, `verify`, `doctor` work; `bridge` refuses with exit 2 |
-| `tests/` | `run.sh` plus 22 assertions across two files, all passing |
-
-`bash tests/run.sh` is the single command that says whether this repository is still sound.
+| `manifest.txt` | 52 rows, all resolving; seven flags |
+| `owf/skills/` | 13 skills, edited for OpenCode, no `.claude/` path |
+| `owf/agents/` | `code-design-advisor`, `deadcode-gardener`, `owf-juror` — read-only subagents |
+| `owf/commands/` | `owf`, `text-eval`, `code-eval`, `ui-design`, `blueprint` |
+| `owf/bin/` | `wf-map`, `wf-memory`, `wf-code-eval` |
+| `owf/provenance.md` | 46 imported rows with source hashes, 1 authored row |
+| `owf/platform.md` | 3 MEASURED facts, 1 DOCUMENTED, and the docs ledger |
+| `install` | `--user`, `--project`, `--dry-run`, `--prefix`; refuses any write under `.claude/` |
+| `tools/` | `port_skill.py`, `port_agents.py`, `gen_provenance.py` — re-runnable, not one-shot |
 
 ## Evidence and limits
 
-Evidence, re-run rather than trusted:
+Re-run rather than trusted:
 
-- `bash tests/run.sh` → `OK: 2 passed` (14 shape assertions, 8 CLI assertions).
-- `bin/owf verify` → `verify: 0 manifest rows`, `verify: OK`. Zero rows is correct at this stage
-  and is printed as such instead of reported as a success with nothing behind it.
-- `bin/owf doctor` → `host opencode v2.4.6`, `python 3.14.10`, and the six skill roots with counts.
+- `bash tests/run.sh` → `OK: 3 passed`.
+- `bin/owf verify` → `52 manifest rows`, `verify: OK`.
+- `opencode api get /api/agent` → `code-design-advisor`, `deadcode-gardener`, `owf-juror`,
+  each `mode: subagent`.
+- The live session reported `handoff`, `reconcile-memory` and `timezone` replaced by ID after
+  install. That is F2 in `owf/platform.md`, and it settles Q1 empirically: bare IDs win over the
+  compatibility copies, with no duplicates advertised.
 
 Limits, stated so a later session does not over-read the evidence:
 
-- **No probe has run.** `owf/platform.md` records `MEASURED-ON: (none yet)`. Every host claim in
-  it is DOCUMENTED from `/docs/` and barred from gating (I7). P1–P9 are Stage 4.
-- **`bridge` is unimplemented, on purpose.** It exits 2 with the reason. A stub exiting 0 would
-  be a dormant mechanism, the defect `claude-workforce` documents at `manifest.txt:70-74`.
-- **`doctor` found a real duplicate on this machine**, first run: `playwright-mcp-migrate` and
-  `use-railway` each exist in all three global roots (`~/.config/opencode/skills`,
-  `~/.claude/skills`, `~/.agents/skills`). That is an observation of the filesystem, not a
-  measurement of which copy wins; precedence is DOCUMENTED, not measured. Recorded in
-  `owf/platform.md` § Observations.
-- **Project-scope discovery cannot be tested through the HTTP API.** `opencode api get /api/skill`
-  reports `location.directory` as the home directory regardless of the working directory or a
-  `directory` parameter. P8/P9 must drive a real session.
+- **The subagents have not been observed doing a tool call.** F4 in `owf/platform.md` is
+  DOCUMENTED: the deny-all-then-allow pattern is copied from the built-in `explore` agent, and
+  nobody has watched `owf-juror` read a file. P2/P3 must observe it before a gate rests on it.
+- **`opencode service set` restarts the service.** Measured the hard way: a probe call was
+  interrupted and the server restarted (F3). The timezone skill warns about this, and its `set`
+  flag order is DOCUMENTED rather than measured. Do not re-probe it mid-session.
+- **`wf-memory` and `wf-code-eval` still read Claude-shaped inputs.** `wf-memory` scans
+  `~/.claude*` memory and `.opencode/workforce/` ledgers; `wf-code-eval` looks for a project gate
+  it will not find in an OpenCode project and correctly exits 0. Both run, both are honest about
+  finding nothing. Neither is verified against a live gate yet.
+- **The bridge does not exist.** `bin/owf bridge` exits 2 with the reason. Stage 3 builds it.
 
-### Decisions taken this stage, and why
+### Decisions taken in Stage 2
 
-1. **`hook` was added to the manifest flag set.** `plan/opencode-workforce.md` item 1.2 lists six
-   flags and omits `hook`. OpenCode plugins are loaded by the host without being invoked, which is
-   exactly the distinction upstream keeps between `hook` and `exec` (`manifest.txt:54-58`). Folding
-   plugin rows under `exec` would reintroduce "a mechanism shipping unwired enforces nothing and
-   looks like it does" (`manifest.txt:70-74`). The reasoning is written at the head of
-   `manifest.txt`, and `tests/test_repo_shape.py` fails if `bin/owf` and the manifest header ever
-   disagree about the flag set.
-2. **`PYTHON-FLOOR` is 3.6, inherited rather than re-measured.** This host runs 3.14.10, so nothing
-   here would notice a 3.7 feature until it reached a RHEL 8 host, where upstream measured two
-   crashes and one check that quietly stopped working (`platform.md:14-19`). All shipped Python is
-   written to the 3.6 floor.
-3. **`.gitignore` anchors every directory pattern.** A bare `.claude/` matches at every depth and
-   swallowed twelve upstream fixtures, which were committed as a description of content that was
-   never in the repository. This repository's fixtures will contain `.claude/` and `.opencode/`
-   trees, so `/.claude/` is anchored and the fixture paths are re-attached explicitly.
+1. **`model` is omitted from all three subagents.** Translating `claude-opus-5-5` to
+   `anthropic/claude-opus-5-5#high` guesses a provider ID; a wrong ID fails at load or resolves to
+   the wrong model. They inherit the session's model until Q3's lane table is filled from
+   `opencode models`.
+2. **`install.ps1` is deliberately absent.** The source's PowerShell port never ran on Windows,
+   by its own record. A second unmeasured implementation is the dormant-mechanism defect this
+   project exists to avoid. It ships when a Windows host exists to run it.
+3. **`timezone` was rewritten, not ported.** Its mechanism was a span parser writing `env.TZ` into
+   `settings.json`; here the host owns that key (`opencode service set env TZ`), and a second
+   writer for one key is the defect. Its `bin/wf-timezone` does not ship.
+4. **Bare skill IDs** (`text-eval`, not `owf-text-eval`), confirmed by F2.
 
 ## Remaining work and next session
 
-**Next: Stage 2.1.** Read `plan/opencode-workforce.md` § Stage 2 and work items 2.1–2.9 in order.
-Nothing in Stage 2 needs a probe — it is the payload rollout the user named first: the 13 sibling
-skills, two evaluator subagents, five commands, and `install` for both scopes.
+**Next: Stage 3.1.** Read `plan/opencode-workforce.md` § Stage 3 and build the read-only bridge:
+`owf/bridge/census.py`, then agents, commands, policy, and the report. Nothing in Stage 3 needs a
+probe, but 3.10's coexistence fixture is the proof: after a bridge run,
+`git status --porcelain` must show nothing outside `.opencode/`.
 
-Two things to check before starting, neither of which blocks:
+Two checks before starting:
 
-- `conversion-inventory.md` §5 lists the 13 skills with line counts. Verify that list against
-  `claude-workforce/workforce/skills/` at `9f97ce96` before copying, because a skill added
-  upstream after that pin would otherwise go unnoticed.
-- The `hook` flag exists but no hook row ships until Stage 5. `owf verify` handles `hook` rows
-  today, so the first plugin row will not need a change to the verifier.
+- `owf/skills` and `manifest.txt` must still agree. `tests/test_payload.py` fails if a file ships
+  without a row; run it before and after any hand edit to a skill.
+- Re-read `plan/opencode-workforce.md` § "Living beside Claude Code in one project" (N1–N5). The
+  bridge writes only under `.opencode/`, never creates `AGENTS.md` where `CLAUDE.md` exists, and
+  reports rather than resolves a precedence conflict.
 
-Do not start Stage 5 before Stage 4's probes. A gate written against a documented fact is the
-failure mode `owf/platform.md` exists to prevent.
+Do not start Stage 5 before Stage 4's probes.

@@ -30,6 +30,60 @@ sibling skills, and Stage 5–8 adds the doctrine the runtime cites.
 
 | source | commit | sha256 | carried as | defect it prevents |
 |---|---|---|---|---|
+| `workforce/skills/blueprint/SKILL.md` | `9f97ce96` | `2682e2d1c1dbc7cd…` | `owf/skills/blueprint/SKILL.md` | a plan written as prose in chat, gone at the next compaction, with no file anyone can resume from |
+| `workforce/skills/build-as-you-go/scripts/check.py` | `9f97ce96` | `275585cc5dc5d524…` | `owf/skills/build-as-you-go/scripts/check.py` | a page built in one burst and republished blind, so the user never shapes it |
+| `workforce/skills/build-as-you-go/SKILL.md` | `9f97ce96` | `5bd25069b51a7254…` | `owf/skills/build-as-you-go/SKILL.md` | a page built in one burst and republished blind, so the user never shapes it |
+| `workforce/skills/code-evaluator/agents/code-design-advisor/AGENT.md` | `9f97ce96` | `ac3405fa6f3cb0ea…` | `owf/skills/code-evaluator/agents/code-design-advisor/AGENT.md` (bundled definition) | dead code, duplication and complexity merged because nothing checked for them |
+| `workforce/skills/code-evaluator/agents/deadcode-gardener/AGENT.md` | `9f97ce96` | `ac688f4144f642bc…` | `owf/skills/code-evaluator/agents/deadcode-gardener/AGENT.md` (bundled definition) | dead code, duplication and complexity merged because nothing checked for them |
+| `workforce/skills/code-evaluator/references/additions.md` | `9f97ce96` | `da42ef2d1a64f1a8…` | `owf/skills/code-evaluator/references/additions.md` | dead code, duplication and complexity merged because nothing checked for them |
+| `workforce/skills/code-evaluator/references/cross-file-detection.md` | `9f97ce96` | `20262ddac56d01c6…` | `owf/skills/code-evaluator/references/cross-file-detection.md` | dead code, duplication and complexity merged because nothing checked for them |
+| `workforce/skills/code-evaluator/references/gotchas.md` | `9f97ce96` | `bb2d130977f2dde9…` | `owf/skills/code-evaluator/references/gotchas.md` | dead code, duplication and complexity merged because nothing checked for them |
+| `workforce/skills/code-evaluator/references/guards.md` | `9f97ce96` | `d5edee90154cca98…` | `owf/skills/code-evaluator/references/guards.md` | dead code, duplication and complexity merged because nothing checked for them |
+| `workforce/skills/code-evaluator/references/mistake-taxonomy.md` | `9f97ce96` | `6e527e9709ef6e5a…` | `owf/skills/code-evaluator/references/mistake-taxonomy.md` | dead code, duplication and complexity merged because nothing checked for them |
+| `workforce/skills/code-evaluator/references/native-tool-map.md` | `9f97ce96` | `eb373d95b5109bf8…` | `owf/skills/code-evaluator/references/native-tool-map.md` | dead code, duplication and complexity merged because nothing checked for them |
+| `workforce/skills/code-evaluator/references/version.md` | `9f97ce96` | `49b4dfb3ce1ccefe…` | `owf/skills/code-evaluator/references/version.md` | dead code, duplication and complexity merged because nothing checked for them |
+| `workforce/skills/code-evaluator/SKILL.md` | `9f97ce96` | `4967156d57545d41…` | `owf/skills/code-evaluator/SKILL.md` | dead code, duplication and complexity merged because nothing checked for them |
+| `workforce/skills/handoff/SKILL.md` | `9f97ce96` | `9f5457387ae92822…` | `owf/skills/handoff/SKILL.md` | work that dies at a session boundary with no record of where it stopped |
+| `workforce/skills/notebooklm-prep/references/copy-boxes.html` | `9f97ce96` | `9b45b4d31d597119…` | `owf/skills/notebooklm-prep/references/copy-boxes.html` | material prepped by hand each time, in a different shape each time |
+| `workforce/skills/notebooklm-prep/SKILL.md` | `9f97ce96` | `cb0759ffc8142f27…` | `owf/skills/notebooklm-prep/SKILL.md` | material prepped by hand each time, in a different shape each time |
+| `workforce/skills/reconcile-memory/SKILL.md` | `9f97ce96` | `9711ba3ce8cc9eac…` | `owf/skills/reconcile-memory/SKILL.md` | a rule saved in one place that never reaches the project that needs it |
+| `workforce/skills/records-code-map/SKILL.md` | `9f97ce96` | `fbe9982d095a8d80…` | `owf/skills/records-code-map/SKILL.md` | a search that re-reads the tree on every call instead of reading the map the files already hold |
+| `workforce/skills/security-evaluator/references/cross-file-detection.md` | `9f97ce96` | `7edef0b81d851047…` | `owf/skills/security-evaluator/references/cross-file-detection.md` | an input-to-sink flaw reviewed by eye, once, with no catalog |
+| `workforce/skills/security-evaluator/references/guards.md` | `9f97ce96` | `c82edb2fa5c4186d…` | `owf/skills/security-evaluator/references/guards.md` | an input-to-sink flaw reviewed by eye, once, with no catalog |
+| `workforce/skills/security-evaluator/references/native-tool-map.md` | `9f97ce96` | `1f9213ff7132d76c…` | `owf/skills/security-evaluator/references/native-tool-map.md` | an input-to-sink flaw reviewed by eye, once, with no catalog |
+| `workforce/skills/security-evaluator/references/security-taxonomy.md` | `9f97ce96` | `62ba214e9ff8077c…` | `owf/skills/security-evaluator/references/security-taxonomy.md` | an input-to-sink flaw reviewed by eye, once, with no catalog |
+| `workforce/skills/security-evaluator/references/version.md` | `9f97ce96` | `69e08c4f9c15e605…` | `owf/skills/security-evaluator/references/version.md` | an input-to-sink flaw reviewed by eye, once, with no catalog |
+| `workforce/skills/security-evaluator/SKILL.md` | `9f97ce96` | `66dcbb4859433d1c…` | `owf/skills/security-evaluator/SKILL.md` | an input-to-sink flaw reviewed by eye, once, with no catalog |
+| `workforce/skills/shared-artifact/references/house-style.md` | `9f97ce96` | `296519d55a7ffde9…` | `owf/skills/shared-artifact/references/house-style.md` | an artifact that misses the house style on every publish, one page at a time |
+| `workforce/skills/shared-artifact/references/template.html` | `9f97ce96` | `98072b1bf4b70ad9…` | `owf/skills/shared-artifact/references/template.html` | an artifact that misses the house style on every publish, one page at a time |
+| `workforce/skills/shared-artifact/SKILL.md` | `9f97ce96` | `d216c96929828dc9…` | `owf/skills/shared-artifact/SKILL.md` | an artifact that misses the house style on every publish, one page at a time |
+| `workforce/skills/text-eval/bin/wf-text-scan` | `9f97ce96` | `7120bcce5d3e624f…` | `owf/skills/text-eval/bin/wf-text-scan` | prose that reads as generated and ships because nobody scanned it |
+| `workforce/skills/text-eval/references/additions.md` | `9f97ce96` | `bb41a89dd6deaea0…` | `owf/skills/text-eval/references/additions.md` | prose that reads as generated and ships because nobody scanned it |
+| `workforce/skills/text-eval/references/human-markers.md` | `9f97ce96` | `be95db93e037a05b…` | `owf/skills/text-eval/references/human-markers.md` | prose that reads as generated and ships because nobody scanned it |
+| `workforce/skills/text-eval/references/text-tells.md` | `9f97ce96` | `9e91d5f71b58351f…` | `owf/skills/text-eval/references/text-tells.md` | prose that reads as generated and ships because nobody scanned it |
+| `workforce/skills/text-eval/references/version.md` | `9f97ce96` | `83357f611b3470a2…` | `owf/skills/text-eval/references/version.md` | prose that reads as generated and ships because nobody scanned it |
+| `workforce/skills/text-eval/SKILL.md` | `9f97ce96` | `d52b3a0aace8d81f…` | `owf/skills/text-eval/SKILL.md` | prose that reads as generated and ships because nobody scanned it |
+| `workforce/skills/timezone/SKILL.md` | `9f97ce96` | `cd9694cfa916dc2f…` | `owf/skills/timezone/SKILL.md` | timestamps in the wrong zone on a UTC server, argued about instead of set |
+| `workforce/skills/ui-design/references/design-quality-catalog.md` | `9f97ce96` | `8700646d693ed2d1…` | `owf/skills/ui-design/references/design-quality-catalog.md` | an interface graded by taste, after it shipped, with no direction set before it was built |
+| `workforce/skills/ui-design/references/direction.md` | `9f97ce96` | `13c0a747da0b0f00…` | `owf/skills/ui-design/references/direction.md` | an interface graded by taste, after it shipped, with no direction set before it was built |
+| `workforce/skills/ui-design/references/ergonomics-catalog.md` | `9f97ce96` | `85fabeb6a050a9f7…` | `owf/skills/ui-design/references/ergonomics-catalog.md` | an interface graded by taste, after it shipped, with no direction set before it was built |
+| `workforce/skills/ui-design/references/rendered-checks.md` | `9f97ce96` | `1b073018440271c8…` | `owf/skills/ui-design/references/rendered-checks.md` | an interface graded by taste, after it shipped, with no direction set before it was built |
+| `workforce/skills/ui-design/references/version.md` | `9f97ce96` | `45965d8289d041e2…` | `owf/skills/ui-design/references/version.md` | an interface graded by taste, after it shipped, with no direction set before it was built |
+| `workforce/skills/ui-design/SKILL.md` | `9f97ce96` | `10aa8ba15150e62a…` | `owf/skills/ui-design/SKILL.md` | an interface graded by taste, after it shipped, with no direction set before it was built |
+| `workforce/skills/working-files/SKILL.md` | `9f97ce96` | `77eb53e8253ad3a7…` | `owf/skills/working-files/SKILL.md` | scratch files in the repo root that nobody can tell from the deliverable |
+| `workforce/skills/code-evaluator/agents/code-design-advisor/AGENT.md` | `9f97ce96` | `ac3405fa6f3cb0ea…` | `owf/agents/code-design-advisor.md` (rewritten by `tools/port_agents.py`; registration, not a copy) | an abstraction added before anyone asked whether it already exists or will rot |
+| `workforce/skills/code-evaluator/agents/deadcode-gardener/AGENT.md` | `9f97ce96` | `ac688f4144f642bc…` | `owf/agents/deadcode-gardener.md` (rewritten by `tools/port_agents.py`; registration, not a copy) | dead code kept because deleting it needed a second, unbiased reader |
+| `workforce/bin/wf-code-eval` | `9f97ce96` | `0e0c7afbc465677c…` | `owf/bin/wf-code-eval` | a code review that left no stamp, so a commit gate cannot tell it happened |
+| `workforce/bin/wf-map` | `9f97ce96` | `cdaa714b901847b2…` | `owf/bin/wf-map` | answering 'where in the code' by searching again rather than reading the map the files already hold |
+| `workforce/bin/wf-memory` | `9f97ce96` | `c441541f2d238913…` | `owf/bin/wf-memory` | a rule kept only in a config store, invisible to the project and to every other session |
+
+### Authored here, not imported
+
+These ship but claim no source hash, because there is no source file to hash.
+
+| carried as | provenance | hash | note |
+|---|---|---|---|
+| `owf/agents/owf-juror.md` | authored here | — | prompt ported from `workforce/bin/wf-settings-apply:329` (`AGENT_HOOKS["wf-widen-agent"]`) |
 
 ## Source pins
 
