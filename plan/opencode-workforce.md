@@ -22,8 +22,9 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 3 complete** — the read-only bridge |
+| Current stage | **Stage 3 complete**; probe 4.1 measured (F5/F6) |
 | Next open item | **10.1 — the org audit** (resequenced ahead of Stage 4 by the user's decision, 2026-12-11: *"I expect to see a true port upon completion."*) |
+| Probe track | 4.1 measured 2026-12-11; 4.2 next when Stage 10 is done |
 | Probe track | **4.1 measured 2026-12-11** (F5/F6 in `owf/platform.md`); the next probe is 4.2 |
 | Blockers | Stage 6's mechanism is gated on Stage 4 probe P4 |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
