@@ -15,6 +15,7 @@ wrong once.
 |---|---|
 | Stage | **3 of 10 complete** |
 | Next open item | **10.1 — the org engine (`owf/data/org-config.md`)**, resequenced first 2026-12-11 |
+| Probe track | **4.1 measured 2026-12-11**: F5/F6 in `owf/platform.md`; the next probe is 4.2 |
 | Suite | `bash tests/run.sh` → 4 files, 44 assertions, green at the last commit |
 | Install | `~/.config/opencode/` — 13 skills, 3 subagents, 5 commands, 3 helpers |
 | Repo | `main`, clean |

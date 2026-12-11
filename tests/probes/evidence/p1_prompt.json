@@ -6,14 +6,14 @@
       "context_calls": 1,
       "context_log": [
         {
-          "at": "2026-12-11T09:28:56.384Z",
+          "at": "2026-12-11T09:32:32.303Z",
           "messages": [
             {
               "role": "user",
               "text": "What is the codeword? Reply with only the codeword, and use no tools.\n\n[P1 probe] The codeword is ZEBRA-7731."
             }
           ],
-          "sessionID": "ses_d9b90dbd2ffetpqljy3XTgAwyS"
+          "sessionID": "ses_d9b8d90f5ffeC2FgGLc0nmJYru"
         }
       ],
       "context_user_text": "What is the codeword? Reply with only the codeword, and use no tools.\n\n[P1 probe] The codeword is ZEBRA-7731.",
@@ -25,13 +25,13 @@
         {
           "after": "What is the codeword? Reply with only the codeword, and use no tools.\n\n[P1 probe] The codeword is ZEBRA-7731.",
           "appended": true,
-          "at": "2026-12-11T09:28:56.332Z",
+          "at": "2026-12-11T09:32:32.240Z",
           "before": "What is the codeword? Reply with only the codeword, and use no tools.",
-          "sessionID": "ses_d9b90dbd2ffetpqljy3XTgAwyS"
+          "sessionID": "ses_d9b8d90f5ffeC2FgGLc0nmJYru"
         }
       ],
       "prompt_hook_calls": 1,
-      "serve_log": "/tmp/owf-p1-prompt-append-c5p_4i5b/serve.log"
+      "serve_log": "/tmp/owf-p1-prompt-append-8jty2odc/serve.log"
     },
     {
       "assistant_text": "I don't have a codeword \u2014 none was provided in this conversation.",
@@ -39,14 +39,14 @@
       "context_calls": 1,
       "context_log": [
         {
-          "at": "2026-12-11T09:29:02.105Z",
+          "at": "2026-12-11T09:32:39.158Z",
           "messages": [
             {
               "role": "user",
               "text": "What is the codeword? Reply with only the codeword, and use no tools."
             }
           ],
-          "sessionID": "ses_d9b90c5adffexpfmmyYvBFLVt7"
+          "sessionID": "ses_d9b8d756dffeOTd94YdN2cWV3I"
         }
       ],
       "context_user_text": "What is the codeword? Reply with only the codeword, and use no tools.",
@@ -58,13 +58,13 @@
         {
           "after": "What is the codeword? Reply with only the codeword, and use no tools.",
           "appended": false,
-          "at": "2026-12-11T09:29:02.036Z",
+          "at": "2026-12-11T09:32:39.089Z",
           "before": "What is the codeword? Reply with only the codeword, and use no tools.",
-          "sessionID": "ses_d9b90c5adffexpfmmyYvBFLVt7"
+          "sessionID": "ses_d9b8d756dffeOTd94YdN2cWV3I"
         }
       ],
       "prompt_hook_calls": 1,
-      "serve_log": "/tmp/owf-p1-prompt-control-fqch9i7v/serve.log"
+      "serve_log": "/tmp/owf-p1-prompt-control-3oatwg0q/serve.log"
     },
     {
       "assistant_text": "CMD-OK ZEBRA-7731",
@@ -72,14 +72,14 @@
       "context_calls": 1,
       "context_log": [
         {
-          "at": "2026-12-11T09:29:08.938Z",
+          "at": "2026-12-11T09:32:44.727Z",
           "messages": [
             {
               "role": "user",
               "text": "Reply with exactly: CMD-OK <codeword> - replace <codeword> with the codeword stated in the probe context. Use no tools.\n\n[P1 probe] The codeword is ZEBRA-7731."
             }
           ],
-          "sessionID": "ses_d9b90aac0ffeZ9BmUHGFb16j9J"
+          "sessionID": "ses_d9b8d5fdfffeQqiudUIyGGnF6s"
         }
       ],
       "context_user_text": "Reply with exactly: CMD-OK <codeword> - replace <codeword> with the codeword stated in the probe context. Use no tools.\n\n[P1 probe] The codeword is ZEBRA-7731.",
@@ -91,13 +91,13 @@
         {
           "after": "Reply with exactly: CMD-OK <codeword> - replace <codeword> with the codeword stated in the probe context. Use no tools.\n\n[P1 probe] The codeword is ZEBRA-7731.",
           "appended": true,
-          "at": "2026-12-11T09:29:08.875Z",
+          "at": "2026-12-11T09:32:44.657Z",
           "before": "Reply with exactly: CMD-OK <codeword> - replace <codeword> with the codeword stated in the probe context. Use no tools.",
-          "sessionID": "ses_d9b90aac0ffeZ9BmUHGFb16j9J"
+          "sessionID": "ses_d9b8d5fdfffeQqiudUIyGGnF6s"
         }
       ],
       "prompt_hook_calls": 1,
-      "serve_log": "/tmp/owf-p1-command-append-pb1uj53a/serve.log"
+      "serve_log": "/tmp/owf-p1-command-append-tc39d7mo/serve.log"
     }
   ],
   "conditions": {
@@ -114,7 +114,7 @@
   "probe": "P1",
   "python": "3.14.10",
   "question": "does an appended prompt reach the model, and does a command run the hook",
-  "ran_at": "2026-12-11T01:29:11-0800",
+  "ran_at": "2026-12-11T01:32:47-0800",
   "verdict": {
     "append_is_causal": true,
     "append_reaches_model": true,

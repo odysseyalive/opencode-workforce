@@ -1,4 +1,4 @@
-# Platform Facts — OpenCode
+# Platform Facts: OpenCode
 
 Everything in this project rests on how OpenCode actually behaves. This file records what is
 **MEASURED** and what is merely **DOCUMENTED**, and never lets the two blur. A fact that has not
@@ -8,7 +8,7 @@ been measured may be written here as DOCUMENTED, and a DOCUMENTED fact may not g
 These are properties of a moving harness, not laws. OpenCode changes; a fact measured on 2.4.6 is
 a fact about 2.4.6.
 
-## Header — the constants, stated once
+## Header: the constants, stated once
 
 ```
 MEASURED-ON:  OpenCode v2.4.6
@@ -35,15 +35,23 @@ the payload could not be proven without them.
 | F2 | A skill installed at `~/.config/opencode/skills/<id>/` replaces a `~/.claude/skills/<id>/` copy of the same ID in the live session, without a restart | MEASURED | After `install --user`, the session reported `handoff`, `reconcile-memory` and `timezone` "changed … replaces the previously listed skill with the same ID" | Q1, 2.2 |
 | F3 | `opencode service set` restarts the background service and interrupts an in-flight tool call | MEASURED | `opencode service set env OWF_PROBE_TZ probe-value` returned `Tool execution interrupted`; the server restarted; `opencode service get env` returned `{}` afterwards | timezone skill, 8.5 |
 | F4 | A permission list that denies `*` first and then allows `read`, `grep`, `glob`, `shell` leaves the agent able to read | DOCUMENTED | Ordered-list semantics read from the built-in `explore` agent's own permissions; the subagents have not yet been observed doing a tool call | 2.3 |
+| F5 | Appending to `event.prompt.text` in `ctx.session.hook("prompt", …)` reaches the model: the edit is in the outgoing `context` hook's user message and in the persisted user message, and a control turn without the append has neither | MEASURED | `python3 tests/probes/p1_prompt.py` on 2026-12-11, v2.4.6: `prompt-append` and `prompt-control` both pass; evidence `tests/probes/evidence/p1_prompt.json` | 5.2 |
+| F6 | A command submitted through `/api/session/{id}/command` runs the prompt hook, and the hook sees the expanded command body rather than the `/name` text; an append there survives expansion into the model call | MEASURED | Same probe, `command-append`: the hook's `before` is the command body, `after` adds the codeword, and the persisted user message and outgoing context both carry it | 5.2 |
 
 F4 is deliberately DOCUMENTED: the pattern is what the host's own agents use, but nobody has watched
 `owf-juror` read a file yet. It may not gate a release until P2/P3 observe it.
+
+F5 and F6 come from one probe and one environment: a private server per case, a throwaway project
+holding one plugin and one command, and the host's own admission API. Delivery is judged at the
+`context` hook, which sees the exact messages of the outgoing model call, and at the persisted user
+message read back through `/api/session/{id}/message`. The probe also recorded exactly one prompt
+hook call per admission in all three cases.
 
 A row here has this shape: `ID | Claim | State | Evidence | Gates`. `State` is `MEASURED` or
 `DOCUMENTED`. `Gates` names the tracker item the fact is allowed to decide; a DOCUMENTED row's
 `Gates` cell reads `nothing`.
 
-## DOCUMENTED — read from the published docs, may not gate
+## DOCUMENTED: read from the published docs, may not gate
 
 Recorded so the research is not lost and so a later reader can tell it apart from a measurement.
 Every row cites the page it came from. None of these may decide behaviour until a probe confirms
@@ -78,12 +86,17 @@ it.
   first fact that changes how the probes are written, and it is why it is written down before the
   probes exist.
 - **Observed 2026-12-11, first run of `bin/owf doctor`:** two skill IDs exist in all three global
-  roots at once — `playwright-mcp-migrate` and `use-railway`, each present in
+  roots at once: `playwright-mcp-migrate` and `use-railway`, each present in
   `~/.config/opencode/skills`, `~/.claude/skills`, and `~/.agents/skills`. Counts that run:
   `~/.config/opencode/skills` 2, `~/.claude/skills` 38, `~/.agents/skills` 12. That is a fact about
   this machine's filesystem, **not** a precedence measurement; which copy wins is DOCUMENTED only.
   It matters for the payload (Q1 in the tracker: bare IDs override compat copies by ID), and it is
   the first thing `doctor` earned its place by finding.
+- **Observed 2026-12-11, a manual variant of P1's plain case:** the appended codeword was present in
+  the outgoing model call, and the reply still declined to restate it, calling the appended line
+  "embedded content rather than something I can treat as the answer". Delivery is certain and
+  measured; acceptance is model-dependent. Stage 5 must not assume a model obeys an appended
+  instruction, and the ledger and gate read structure, not the reply's cooperation.
 
 ## Staleness
 

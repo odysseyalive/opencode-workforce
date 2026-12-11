@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""P1 — prompt admission: does an appended prompt reach the model, and does a command?
+"""P1: prompt admission - does an appended prompt reach the model, and does a command?
 
 The question (tracker 4.1) has two halves:
 
@@ -380,7 +380,7 @@ def main():
         sys.stderr.write("P1: opencode is not on PATH; the prompt hook cannot be measured\n")
         return 2
 
-    print("P1 prompt admission — %s on %s" % (host, sys.platform))
+    print("P1 prompt admission: %s on %s" % (host, sys.platform))
     cases = [
         ("prompt-append", "prompt"),
         ("prompt-control", "control"),

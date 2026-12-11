@@ -24,6 +24,7 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | Last updated | 2026-12-11 |
 | Current stage | **Stage 3 complete** — the read-only bridge |
 | Next open item | **10.1 — the org audit** (resequenced ahead of Stage 4 by the user's decision, 2026-12-11: *"I expect to see a true port upon completion."*) |
+| Probe track | **4.1 measured 2026-12-11** (F5/F6 in `owf/platform.md`); the next probe is 4.2 |
 | Blockers | Stage 6's mechanism is gated on Stage 4 probe P4 |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
 | Conversion ledger | `plan/conversion-inventory.md` — 254 manifest rows, all classified |
@@ -403,8 +404,15 @@ of what a hook loses. Every write lands under `.opencode/` (N1); the instruction
 Each probe is a script under `tests/probes/`, a recorded fact with conditions, and the decision it
 gates.
 
-- [ ] 4.1 **P1 prompt** — does appending to `event.prompt.text` reach the model as context, and
+- [x] 4.1 **P1 prompt** — does appending to `event.prompt.text` reach the model as context, and
       does the hook fire for a command-submitted prompt? Gates 5.2.
+      *Evidence: `python3 tests/probes/p1_prompt.py` → three cases pass on v2.4.6 (2026-12-11).
+      The append is in the outgoing `context` hook's user message and in the persisted user
+      message; a control turn without the append has neither. `/api/session/{id}/command` runs
+      the prompt hook with the expanded command body (not `/name`), and the append survives
+      expansion. Recorded as F5/F6 in `owf/platform.md`; evidence
+      `tests/probes/evidence/p1_prompt.json`. The model declined to restate an appended line in
+      one manual variant, so delivery is measured at the model call, not from obedience.*
 - [ ] 4.2 **P2 tool** — what `tool.hook("execute.after")` carries: tool id, input, status,
       result, error. Does a `shell` result expose the exit code? Gates 5.5.
 - [ ] 4.3 **P3 permission** — can `permission.hook("evaluate")` deny one call with a message the
