@@ -14,8 +14,8 @@ wrong once.
 | | |
 |---|---|
 | Stage | **3 of 10 complete; 10.1 complete; the senses runtime in progress** |
-| Next open item | **4.2: P2 tool probe, then the ledger (5.x) and its hooks** |
-| Probe track | **4.1 measured 2026-12-11**: F5/F6 in `owf/platform.md`; the next probe is 4.2, in service of the ledger |
+| Next open item | **5.5: the per-turn ledger and its plugin hooks** |
+| Probe track | **4.2 measured 2026-12-11**: F5/F6/F7 in `owf/platform.md`; the next probe is 4.3 for the gate |
 | Suite | `bash tests/run.sh` → 5 files, 61 checks, green at the last commit |
 | Install | `~/.config/opencode/` — 13 skills, 3 subagents, 5 commands, 3 helpers |
 | Repo | `main`, clean |

@@ -23,8 +23,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 |---|---|
 | Last updated | 2026-12-11 |
 | Current stage | **Stage 3 complete; 10.1 complete; the senses runtime is now in progress** |
-| Next open item | **4.2: P2 tool probe, then 5.x ledger and its hooks.** Stage 10 items 10.2–10.12 resume after the runtime is online (user priority, 2026-12-11) |
-| Probe track | **4.1 measured 2026-12-11** (F5/F6 in `owf/platform.md`); the next probe is 4.2, now in service of the ledger |
+| Next open item | **5.5: the per-turn ledger and its plugin hooks.** P2 measured the tool event; 4.3–4.5 follow for the gate, and Stage 10 resumes after the runtime is online |
+| Probe track | **4.2 measured 2026-12-11** (F5/F6/F7 in `owf/platform.md`); the next probe is 4.3 for the gate |
 | Blockers | Stage 6's mechanism is gated on Stage 4 probe P4 |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
 | Conversion ledger | `plan/conversion-inventory.md` — 254 manifest rows, all classified |
@@ -414,8 +414,16 @@ gates.
       expansion. Recorded as F5/F6 in `owf/platform.md`; evidence
       `tests/probes/evidence/p1_prompt.json`. The model declined to restate an appended line in
       one manual variant, so delivery is measured at the model call, not from obedience.*
-- [ ] 4.2 **P2 tool** — what `tool.hook("execute.after")` carries: tool id, input, status,
+- [x] 4.2 **P2 tool** — what `tool.hook("execute.after")` carries: tool id, input, status,
       result, error. Does a `shell` result expose the exit code? Gates 5.5.
+      *Evidence: `python3 tests/probes/p2_tool.py` → four cases pass on v2.4.6 (2026-12-11):
+      shell-ok, read-ok, shell-fail and read-fail. Every call fired one `execute.before` and one
+      `execute.after`. The event carries `sessionID`, `messageID`, `id`, `agent`, `codemode`,
+      `tool` and `input`; `after` adds `status` and `result` (`content`, `metadata`, `output`);
+      an invocation error adds `error.message`. **A nonzero shell exit is still `completed`**:
+      `sh -c 'exit 7'` reports `result.metadata.exit = 7` and `result.output.exitCode = 7`, so
+      the ledger must read the exit code, never `status`. A failed read is `status: "error"`.
+      Recorded as F7 in `owf/platform.md`; evidence `tests/probes/evidence/p2_tool.json`.*
 - [ ] 4.3 **P3 permission** — can `permission.hook("evaluate")` deny one call with a message the
       model sees? Does a configured deny skip the hook? Gates 8.1.
 - [ ] 4.4 **P4 idle** — does `session.idle` fire once per turn, and does a `session.synthetic`

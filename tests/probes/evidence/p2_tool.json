@@ -1,0 +1,539 @@
+{
+  "cases": [
+    {
+      "assistant_text": "OWF-P2-OK",
+      "case": "shell-ok",
+      "entries": [
+        {
+          "at": "2026-12-11T17:57:44.110Z",
+          "event": {
+            "agent": "build",
+            "codemode": false,
+            "id": "call_9d41fa120ba54c65b66eed3d",
+            "info": {
+              "description": "Execute a shell command and return its output. Commands run on Linux using zsh. Quote file paths containing spaces or special characters. Prefer dedicated tools over shell commands when possible. When output is large, the full result is saved to a file and a truncated preview is returned. Rely on automatic truncation unless filtering the output is more useful. Commands still running after their timeout move to the background. Background commands return immediately, and you will be notified when they complete. The current session ID is available in the OPENCODE_SESSION_ID environment variable.",
+              "execute": "[function]",
+              "id": "shell",
+              "input": "[function]",
+              "name": "shell",
+              "options": {
+                "codemode": false
+              },
+              "output": "[function]"
+            },
+            "input": {
+              "command": "printf OWF-P2-OK"
+            },
+            "messageID": "msg_26640efe8001us7G3MMUK9X3O8",
+            "sessionID": "ses_d99bf1548ffe2rhCAy9NCl2DX0",
+            "tool": "shell"
+          },
+          "kind": "before"
+        },
+        {
+          "at": "2026-12-11T17:57:44.184Z",
+          "event": {
+            "agent": "build",
+            "codemode": false,
+            "id": "call_9d41fa120ba54c65b66eed3d",
+            "info": {
+              "description": "Execute a shell command and return its output. Commands run on Linux using zsh. Quote file paths containing spaces or special characters. Prefer dedicated tools over shell commands when possible. When output is large, the full result is saved to a file and a truncated preview is returned. Rely on automatic truncation unless filtering the output is more useful. Commands still running after their timeout move to the background. Background commands return immediately, and you will be notified when they complete. The current session ID is available in the OPENCODE_SESSION_ID environment variable.",
+              "execute": "[function]",
+              "id": "shell",
+              "input": "[function]",
+              "name": "shell",
+              "options": {
+                "codemode": false
+              },
+              "output": "[function]"
+            },
+            "input": {
+              "command": "printf OWF-P2-OK"
+            },
+            "messageID": "msg_26640efe8001us7G3MMUK9X3O8",
+            "result": {
+              "content": [
+                {
+                  "text": "OWF-P2-OK",
+                  "type": "text"
+                }
+              ],
+              "metadata": {
+                "exit": 0,
+                "status": "completed",
+                "truncated": false
+              },
+              "output": {
+                "exitCode": 0,
+                "output": "OWF-P2-OK",
+                "wallTimeSeconds": 0.001
+              }
+            },
+            "sessionID": "ses_d99bf1548ffe2rhCAy9NCl2DX0",
+            "status": "completed",
+            "tool": "shell"
+          },
+          "kind": "after"
+        }
+      ],
+      "pass": true,
+      "problem": null,
+      "prompt": "Use the shell tool exactly once, to run this command: printf OWF-P2-OK\nDo not use any other tool. After it runs, reply with the command's output only.",
+      "serve_log": "/tmp/owf-p2-shell-ok-a8ay28ku/serve.log",
+      "summary": {
+        "after_calls": 1,
+        "after_fields": [
+          "agent",
+          "codemode",
+          "id",
+          "info",
+          "input",
+          "messageID",
+          "result",
+          "sessionID",
+          "status",
+          "tool"
+        ],
+        "before_calls": 1,
+        "before_fields": [
+          "agent",
+          "codemode",
+          "id",
+          "info",
+          "input",
+          "messageID",
+          "sessionID",
+          "tool"
+        ],
+        "error_fields": [],
+        "result_fields": [
+          "content",
+          "metadata",
+          "output"
+        ],
+        "session_ids": [
+          "ses_d99bf1548ffe2rhCAy9NCl2DX0"
+        ],
+        "statuses": [
+          "completed"
+        ],
+        "tools": [
+          "shell"
+        ]
+      }
+    },
+    {
+      "assistant_text": "# P2 probe fixture",
+      "case": "read-ok",
+      "entries": [
+        {
+          "at": "2026-12-11T17:57:48.614Z",
+          "event": {
+            "agent": "build",
+            "codemode": false,
+            "id": "call_2295aa9a07af42718fc590cb",
+            "info": {
+              "description": "Read the contents of a file or directory. Supports text files, images, and PDFs. Each text line is prefixed by its 1-based line number as <line>: <content>. The prefix is for reference and is not part of the file content. Directory entries are returned one per line. Use offset and limit to read large files or directories in sections. Prefer one larger read over many small slices, and use grep to find specific content in large files.",
+              "execute": "[function]",
+              "id": "read",
+              "input": "[function]",
+              "name": "read",
+              "options": {
+                "codemode": false
+              },
+              "output": "[function]"
+            },
+            "input": {
+              "path": "README.md"
+            },
+            "messageID": "msg_266410606001ERXsOwyRIfh3BC",
+            "sessionID": "ses_d99befee0ffeMLINDbko46khI3",
+            "tool": "read"
+          },
+          "kind": "before"
+        },
+        {
+          "at": "2026-12-11T17:57:48.627Z",
+          "event": {
+            "agent": "build",
+            "codemode": false,
+            "id": "call_2295aa9a07af42718fc590cb",
+            "info": {
+              "description": "Read the contents of a file or directory. Supports text files, images, and PDFs. Each text line is prefixed by its 1-based line number as <line>: <content>. The prefix is for reference and is not part of the file content. Directory entries are returned one per line. Use offset and limit to read large files or directories in sections. Prefer one larger read over many small slices, and use grep to find specific content in large files.",
+              "execute": "[function]",
+              "id": "read",
+              "input": "[function]",
+              "name": "read",
+              "options": {
+                "codemode": false
+              },
+              "output": "[function]"
+            },
+            "input": {
+              "path": "README.md"
+            },
+            "messageID": "msg_266410606001ERXsOwyRIfh3BC",
+            "result": {
+              "content": [
+                {
+                  "text": "Read file README.md, lines 1-3\n1: # P2 probe fixture\n2: \n3: This file exists so the probe can ask for a read.",
+                  "type": "text"
+                }
+              ],
+              "metadata": {
+                "truncated": false
+              },
+              "output": {
+                "content": "# P2 probe fixture\n\nThis file exists so the probe can ask for a read.\n",
+                "offset": 1,
+                "type": "text"
+              }
+            },
+            "sessionID": "ses_d99befee0ffeMLINDbko46khI3",
+            "status": "completed",
+            "tool": "read"
+          },
+          "kind": "after"
+        }
+      ],
+      "pass": true,
+      "problem": null,
+      "prompt": "Use the read tool exactly once, on the file README.md in the current directory. Do not use any other tool. After it returns, reply with the file's first line only.",
+      "serve_log": "/tmp/owf-p2-read-ok-6m8c4px0/serve.log",
+      "summary": {
+        "after_calls": 1,
+        "after_fields": [
+          "agent",
+          "codemode",
+          "id",
+          "info",
+          "input",
+          "messageID",
+          "result",
+          "sessionID",
+          "status",
+          "tool"
+        ],
+        "before_calls": 1,
+        "before_fields": [
+          "agent",
+          "codemode",
+          "id",
+          "info",
+          "input",
+          "messageID",
+          "sessionID",
+          "tool"
+        ],
+        "error_fields": [],
+        "result_fields": [
+          "content",
+          "metadata",
+          "output"
+        ],
+        "session_ids": [
+          "ses_d99befee0ffeMLINDbko46khI3"
+        ],
+        "statuses": [
+          "completed"
+        ],
+        "tools": [
+          "read"
+        ]
+      }
+    },
+    {
+      "assistant_text": "FAILED",
+      "case": "shell-fail",
+      "entries": [
+        {
+          "at": "2026-12-11T17:57:54.068Z",
+          "event": {
+            "agent": "build",
+            "codemode": false,
+            "id": "call_ba95c237417d477197e59a36",
+            "info": {
+              "description": "Execute a shell command and return its output. Commands run on Linux using zsh. Quote file paths containing spaces or special characters. Prefer dedicated tools over shell commands when possible. When output is large, the full result is saved to a file and a truncated preview is returned. Rely on automatic truncation unless filtering the output is more useful. Commands still running after their timeout move to the background. Background commands return immediately, and you will be notified when they complete. The current session ID is available in the OPENCODE_SESSION_ID environment variable.",
+              "execute": "[function]",
+              "id": "shell",
+              "input": "[function]",
+              "name": "shell",
+              "options": {
+                "codemode": false
+              },
+              "output": "[function]"
+            },
+            "input": {
+              "command": "sh -c 'exit 7'"
+            },
+            "messageID": "msg_2664117e2001v0JLwFnvFG2OhH",
+            "sessionID": "ses_d99beed36ffeCRZukV3DIpGF0c",
+            "tool": "shell"
+          },
+          "kind": "before"
+        },
+        {
+          "at": "2026-12-11T17:57:54.142Z",
+          "event": {
+            "agent": "build",
+            "codemode": false,
+            "id": "call_ba95c237417d477197e59a36",
+            "info": {
+              "description": "Execute a shell command and return its output. Commands run on Linux using zsh. Quote file paths containing spaces or special characters. Prefer dedicated tools over shell commands when possible. When output is large, the full result is saved to a file and a truncated preview is returned. Rely on automatic truncation unless filtering the output is more useful. Commands still running after their timeout move to the background. Background commands return immediately, and you will be notified when they complete. The current session ID is available in the OPENCODE_SESSION_ID environment variable.",
+              "execute": "[function]",
+              "id": "shell",
+              "input": "[function]",
+              "name": "shell",
+              "options": {
+                "codemode": false
+              },
+              "output": "[function]"
+            },
+            "input": {
+              "command": "sh -c 'exit 7'"
+            },
+            "messageID": "msg_2664117e2001v0JLwFnvFG2OhH",
+            "result": {
+              "content": [
+                {
+                  "text": "(no output)",
+                  "type": "text"
+                },
+                {
+                  "text": "Exit code: 7",
+                  "type": "text"
+                }
+              ],
+              "metadata": {
+                "exit": 7,
+                "status": "completed",
+                "truncated": false
+              },
+              "output": {
+                "exitCode": 7,
+                "output": "",
+                "wallTimeSeconds": 0.002
+              }
+            },
+            "sessionID": "ses_d99beed36ffeCRZukV3DIpGF0c",
+            "status": "completed",
+            "tool": "shell"
+          },
+          "kind": "after"
+        }
+      ],
+      "pass": true,
+      "problem": null,
+      "prompt": "Use the shell tool exactly once, to run this command: sh -c 'exit 7'\nThe command is expected to fail. Do not use any other tool. After it fails, reply with the word FAILED only.",
+      "serve_log": "/tmp/owf-p2-shell-fail-u8qus0_r/serve.log",
+      "summary": {
+        "after_calls": 1,
+        "after_fields": [
+          "agent",
+          "codemode",
+          "id",
+          "info",
+          "input",
+          "messageID",
+          "result",
+          "sessionID",
+          "status",
+          "tool"
+        ],
+        "before_calls": 1,
+        "before_fields": [
+          "agent",
+          "codemode",
+          "id",
+          "info",
+          "input",
+          "messageID",
+          "sessionID",
+          "tool"
+        ],
+        "error_fields": [],
+        "result_fields": [
+          "content",
+          "metadata",
+          "output"
+        ],
+        "session_ids": [
+          "ses_d99beed36ffeCRZukV3DIpGF0c"
+        ],
+        "statuses": [
+          "completed"
+        ],
+        "tools": [
+          "shell"
+        ]
+      }
+    },
+    {
+      "assistant_text": "MISSING",
+      "case": "read-fail",
+      "entries": [
+        {
+          "at": "2026-12-11T17:58:00.062Z",
+          "event": {
+            "agent": "build",
+            "codemode": false,
+            "id": "call_89f85bf738064d6092c165b2",
+            "info": {
+              "description": "Read the contents of a file or directory. Supports text files, images, and PDFs. Each text line is prefixed by its 1-based line number as <line>: <content>. The prefix is for reference and is not part of the file content. Directory entries are returned one per line. Use offset and limit to read large files or directories in sections. Prefer one larger read over many small slices, and use grep to find specific content in large files.",
+              "execute": "[function]",
+              "id": "read",
+              "input": "[function]",
+              "name": "read",
+              "options": {
+                "codemode": false
+              },
+              "output": "[function]"
+            },
+            "input": {
+              "path": "/tmp/owf-p2-read-fail-sbm6d5b8/missing-p2-file.txt"
+            },
+            "messageID": "msg_266412daf001pdCKIYPhBFNqhg",
+            "sessionID": "ses_d99bed79cffe8HuqFkqdKErwa1",
+            "tool": "read"
+          },
+          "kind": "before"
+        },
+        {
+          "at": "2026-12-11T17:58:00.065Z",
+          "event": {
+            "agent": "build",
+            "codemode": false,
+            "error": {
+              "_tag": "Tool.Error",
+              "message": "File not found: /tmp/owf-p2-read-fail-sbm6d5b8/missing-p2-file.txt"
+            },
+            "id": "call_89f85bf738064d6092c165b2",
+            "info": {
+              "description": "Read the contents of a file or directory. Supports text files, images, and PDFs. Each text line is prefixed by its 1-based line number as <line>: <content>. The prefix is for reference and is not part of the file content. Directory entries are returned one per line. Use offset and limit to read large files or directories in sections. Prefer one larger read over many small slices, and use grep to find specific content in large files.",
+              "execute": "[function]",
+              "id": "read",
+              "input": "[function]",
+              "name": "read",
+              "options": {
+                "codemode": false
+              },
+              "output": "[function]"
+            },
+            "input": {
+              "path": "/tmp/owf-p2-read-fail-sbm6d5b8/missing-p2-file.txt"
+            },
+            "messageID": "msg_266412daf001pdCKIYPhBFNqhg",
+            "sessionID": "ses_d99bed79cffe8HuqFkqdKErwa1",
+            "status": "error",
+            "tool": "read"
+          },
+          "kind": "after"
+        }
+      ],
+      "pass": true,
+      "problem": null,
+      "prompt": "Use the read tool exactly once, on the file missing-p2-file.txt in the current directory. The file does not exist, so the call is expected to fail. Do not use any other tool. After it fails, reply with the word MISSING only.",
+      "serve_log": "/tmp/owf-p2-read-fail-sbm6d5b8/serve.log",
+      "summary": {
+        "after_calls": 1,
+        "after_fields": [
+          "agent",
+          "codemode",
+          "error",
+          "id",
+          "info",
+          "input",
+          "messageID",
+          "sessionID",
+          "status",
+          "tool"
+        ],
+        "before_calls": 1,
+        "before_fields": [
+          "agent",
+          "codemode",
+          "id",
+          "info",
+          "input",
+          "messageID",
+          "sessionID",
+          "tool"
+        ],
+        "error_fields": [
+          "_tag",
+          "message"
+        ],
+        "result_fields": [],
+        "session_ids": [
+          "ses_d99bed79cffe8HuqFkqdKErwa1"
+        ],
+        "statuses": [
+          "error"
+        ],
+        "tools": [
+          "read"
+        ]
+      }
+    }
+  ],
+  "conditions": {
+    "field lists": "the union over the four cases; a field absent there is absent from this host's events",
+    "logging": "both hooks serialise the whole event, functions and bigints named",
+    "project": "a throwaway project holding only .opencode/plugins/p2probe/index.js and README.md",
+    "prompt": "each case asks the model to use exactly one named tool",
+    "server": "opencode serve --hostname 127.0.0.1 --port 0, one server per case"
+  },
+  "field_names": {
+    "after": [
+      "agent",
+      "codemode",
+      "error",
+      "id",
+      "info",
+      "input",
+      "messageID",
+      "result",
+      "sessionID",
+      "status",
+      "tool"
+    ],
+    "before": [
+      "agent",
+      "codemode",
+      "id",
+      "info",
+      "input",
+      "messageID",
+      "sessionID",
+      "tool"
+    ],
+    "error": [
+      "_tag",
+      "message"
+    ],
+    "result": [
+      "content",
+      "metadata",
+      "output"
+    ],
+    "statuses": [
+      "completed",
+      "error"
+    ]
+  },
+  "host": "opencode v2.4.6",
+  "platform": "linux",
+  "probe": "P2",
+  "python": "3.14.10",
+  "question": "what do tool execute hooks carry, and is an exit code visible",
+  "ran_at": "2026-12-11T09:58:01-0800",
+  "verdict": {
+    "after_exposes_status": true,
+    "before_fires_per_call": true,
+    "events_carry_session": true,
+    "failure_exposes_exit_code": true,
+    "read_content_visible": true,
+    "shell_output_visible": true,
+    "tool_error_exposes_error": true
+  }
+}
