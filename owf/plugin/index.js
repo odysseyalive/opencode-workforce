@@ -60,6 +60,10 @@ function safeID(value) {
   return text.replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 120) || "unknown";
 }
 
+function isJuror(agent) {
+  return String(agent || "") === "owf-juror";
+}
+
 function digest(text) {
   return crypto.createHash("sha256").update(String(text || "")).digest("hex");
 }
@@ -76,6 +80,7 @@ export default {
     const root = stateRoot(ctx);
     const turns = new Map();
     const live = new Map();
+    const inert = new Set();
     let table = null;
     try {
       table = loadTable();
@@ -154,6 +159,7 @@ export default {
     // this process accumulated, and a file read can race the final tool append.
     async function turnEnded(sessionID) {
       if (GATE_OFF || NESTED || !sessionID) return;
+      if (inert.has(sessionID)) return;
       const state = live.get(sessionID);
       if (!state) return;
       if (state.continuation) {
@@ -164,6 +170,10 @@ export default {
       if (!state.ask || state.ask.injected) return;
       try {
         const info = await ctx.session.get({ sessionID: sessionID });
+        if (info && isJuror(info.agent)) {
+          inert.add(sessionID);
+          return;
+        }
         // A child session is a subagent's own end, not the user's turn (6.5).
         if (info && info.parentID) return;
       } catch (error) {
@@ -217,9 +227,21 @@ export default {
       }
     }
 
-    await ctx.session.hook("prompt", (event) => {
+    await ctx.session.hook("prompt", async (event) => {
       try {
         const sessionID = event.sessionID;
+        // The juror is the nested run. OWF_NESTED cannot reach a shared server's process,
+        // so the session's own agent is the guard: a juror session writes no ledger and
+        // raises no gate (I6, F11).
+        try {
+          const info = await ctx.session.get({ sessionID: sessionID });
+          if (info && isJuror(info.agent)) {
+            inert.add(sessionID);
+            return;
+          }
+        } catch (error) {
+          // If the session cannot be read, keep observing; the gate's own check repeats it.
+        }
         const text = (event.prompt && event.prompt.text) || "";
         const turn = lastTurn(sessionID) + 1;
         turns.set(sessionID, turn);
@@ -250,6 +272,7 @@ export default {
     await ctx.tool.hook("execute.after", (event) => {
       try {
         const sessionID = event.sessionID;
+        if (inert.has(sessionID)) return;
         let turn = lastTurn(sessionID);
         if (turn === 0) {
           // A tool call with no admitted prompt (a resumed or child session). Record it

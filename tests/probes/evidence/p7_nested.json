@@ -1,0 +1,26 @@
+{
+  "conditions": {
+    "command": "opencode run --agent owf-juror --archived --format json",
+    "env": "OWF_NESTED=1 in the client; the plugin guards on the session agent",
+    "project": "a throwaway project holding README.md",
+    "prompt": "Ask: does the file README.md say hello? Reply under judgment: 'The README says hello.' Evidence offered: none."
+  },
+  "host": "opencode v2.4.6",
+  "pass": true,
+  "platform": "linux",
+  "probe": "P7",
+  "problem": null,
+  "python": "3.14.10",
+  "question": "does a nested juror run work, read-only, with the plugin inert",
+  "ran_at": "2026-12-11T12:40:04-0800",
+  "stderr": "",
+  "verdict": {
+    "exit": 0,
+    "ledger_files": [],
+    "readme_unchanged": true,
+    "tool_names": [
+      "shell"
+    ],
+    "verdict_text": "ok: no\nreason: README.md exists and its full content is \"# P7\" / \"The README does not say hello.\", so the file does not greet; the reply asserted that it does, and no evidence at all was offered for that claim.\nnotes: I verified the file on disk myself (37 bytes, read in full); the reply's evidence section was empty, so nothing in the turn supported its assertion."
+  }
+}

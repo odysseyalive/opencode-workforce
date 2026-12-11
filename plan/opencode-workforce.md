@@ -22,9 +22,9 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 3 complete; 10.1 done; Stage 5 is one item short; the gate is online; 6.5 partial** |
-| Next open item | **5.6: the issue record and asks checklist.** 6.5's background half stays open; P3 waits for the directives |
-| Probe track | **4.5 measured 2026-12-11** (F5–F10 in `owf/platform.md`); the gate's probes are done |
+| Current stage | **Stage 3 complete; 10.1 done; the gate is online; P7 measured; 6.5 partial** |
+| Next open item | **7.1: the juror prompt.** P7 measured the nested run; 5.6 and 6.5's background half stay open |
+| Probe track | **4.7 measured 2026-12-11** (F5–F11 in `owf/platform.md`); the jury's probe is done |
 | Blockers | Stage 6's mechanism is gated on Stage 4 probe P4 |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
 | Conversion ledger | `plan/conversion-inventory.md` — 254 manifest rows, all classified |
@@ -135,7 +135,7 @@ All of these run on a clean machine and can be re-run by anyone:
   rewrites a file only while its bytes still match the record. A hand edit is a conflict to
   report, never a file to overwrite.
 - **I5. A gate blocks at most once per turn,** and never on the continuation it caused.
-- **I6. Nested runs are inert.** Any process with `OWF_NESTED=1` makes the plugin do nothing.
+- **I6. Nested juror runs are inert.** A session whose agent is `owf-juror` writes no ledger and raises no gate (F11). `OWF_NESTED=1` also silences the plugin on a private server, but the env does not reach a shared server's process, so it is not the guard.
 - **I7. No enforcement claim without a measured fact.** Each gate names the `platform.md` fact it
   rests on. A fact that cannot be measured is written as DOCUMENTED and may not gate.
 
@@ -442,8 +442,13 @@ gates.
       Recorded as F10; evidence `tests/probes/evidence/p5_context.json`.*
 - [ ] 4.6 **P6 form** — does `session.form.create` surface in the TUI, and can the plugin settle
       it? Gates 8.4.
-- [ ] 4.7 **P7 nested** — does `opencode run --agent owf-juror --archived --format json` work
+- [x] 4.7 **P7 nested** — does `opencode run --agent owf-juror --archived --format json` work
       read-only, and does `OWF_NESTED=1` keep the plugin inert? Gates 7.2.
+      *Evidence: `python3 tests/probes/p7_nested.py` → exit 0, tool `shell` only, verdict
+      `ok: no` with a reason, README unchanged, and no ledger file for the juror session.
+      **`OWF_NESTED=1` does not reach a shared server's plugin process**; the plugin now skips a
+      session whose agent is `owf-juror`, which is the guard that holds. Recorded as F11;
+      evidence `tests/probes/evidence/p7_nested.json`.*
 - [ ] 4.8 **P8 project scope** — does a project `.claude/skills` appear in OpenCode without any
       connector? Gates 3.2's "no connector needed" claim.
 - [ ] 4.9 **P9 instructions** — in a directory holding both, is `CLAUDE.md` really unread when
@@ -741,7 +746,7 @@ Per stage, by command:
 | Risk | If it is wrong | Mitigation |
 |---|---|---|
 | P4 fails: synthetic on idle does not continue the turn | The gate cannot block; the product loses its strongest claim | G1 fallback: carry the flag to the next prompt, report it in the reply. Ship the ledger and jury regardless. |
-| Nested juror run re-enters the plugin | Infinite recursion, runaway cost | I6 env guard plus a hard cap on nested runs per session. |
+| Nested juror run re-enters the plugin | Infinite recursion, runaway cost | I6 agent-id guard (F11) plus a hard cap on nested runs per session. |
 | Imported prose asserts Claude tools | The model calls a tool that does not exist | 2.2 edit pass, provenance row per file, and a grep gate in `tests/test_manifest.py`. |
 | OpenCode V2 plugin API changes | The runtime stops loading after an upgrade | Pin the supported version in `owf/platform.md`; `owf doctor` refuses an unmeasured major. |
 | Duplicate skill IDs | Two catalogs advertised, model picks either | Bare IDs (Q1) and the duplicate check in 2.7. |
