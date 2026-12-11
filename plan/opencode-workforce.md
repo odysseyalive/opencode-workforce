@@ -22,8 +22,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 3 complete; 10.1 done; the gate is online; 7.1 to 7.6 done; 6.5 partial** |
-| Next open item | **7.7: the seating fixture.** The jury runs, records and reports; the fixture proves it live. 5.6 and 6.5's background half stay open |
+| Current stage | **Stage 3 complete; 10.1 done; the gate is online; 7.1 to 7.7 done; 6.5 partial** |
+| Next open item | **7.8: the cost page.** Then 7.9 is G3, the user's call. 5.6 and 6.5's background half stay open |
 | Probe track | **4.7 measured 2026-12-11** (F5–F11 in `owf/platform.md`); the jury's probe is done |
 | Blockers | none; **G3** decides whether the jury ships on by default (recommended off in 0.1.0) |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
@@ -612,8 +612,14 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       record reported with exit 1. The command reads
       `.opencode/workforce/jury/<sessionID>.jsonl`. This port sends one call carrying every
       seated sense, so it prints the seats that sat beside the one verdict.*
-- [ ] 7.7 Fixture: a `judgment` ask answered with no outside voice seats hearing; a `work` ask
+- [x] 7.7 Fixture: a `judgment` ask answered with no outside voice seats hearing; a `work` ask
       whose result was never run seats touch.
+      *Evidence: `python3 tests/probes/p7c_seating.py` -> both cases pass on v2.4.6. The
+      judgment ask (no tool calls) recorded `seats: ["hearing"]`, `docket: ["hearing"]` and a
+      gate flag naming hearing; the work ask recorded `seats: ["touch"]`, `docket: ["touch"]`
+      and zero gate flags, which is the jury-only seat that is recorded and never acted on
+      (7.5). Each record carried a verdict with a reason. Evidence
+      `tests/probes/evidence/p7c_seating.json`.*
 - [ ] 7.8 Cost record: tokens and wall time per juror, one page in `owf/references/cost.md`.
 - [ ] 7.9 Gate G3 before this ships on by default.
 
