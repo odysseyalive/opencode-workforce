@@ -167,7 +167,7 @@ class Caps(unittest.TestCase):
     def test_defaults_are_present(self):
         self.assertIn("| Max departments | 4 |", self.text)
         self.assertIn("| Max direct reports per Lead | 5 |", self.text)
-        self.assertIn("| Handbook length ceiling | 172 lines |", self.text)
+        self.assertIn("| Handbook length ceiling | 154 lines |", self.text)
 
     def test_the_org_config_points_here_and_the_file_exists(self):
         self.assertIn("owf/references/handbook.md", read("owf", "data", "org-config.md"))

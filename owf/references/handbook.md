@@ -188,10 +188,12 @@ never "no cap". An override is written downward only, with a reason beside it.
 |---|---|---|
 | Max departments | 4 | `owf/data/org-config.md` section Departments: two to four is the normal answer, and five meets the concurrency wall |
 | Max direct reports per Lead | 5 | a chosen span of control. No host measurement backs it, so it is a budget, not a measured gate; a project may lower it |
-| Handbook length ceiling | 172 lines | inherited from `workforce/references/procedure-for-procedures.md` section The handbook length ceiling, measured upstream on one IC handbook. Not re-measured here; this port has no ORG-RECORD block, so the generated frontmatter is the only allowance |
+| Handbook length ceiling | 154 lines | inherited from `workforce/references/procedure-for-procedures.md` section The handbook length ceiling. The upstream's 172 is 154 authored body lines plus 18 generated ORG-RECORD lines; this port has no ORG-RECORD, so the ceiling counts the authored body and the generated agent frontmatter sits outside it |
 
 The length ceiling is an IC ceiling. It was measured on an IC, not a Lead; do not
-apply it to a Lead without re-running that measurement.
+apply it to a Lead without re-running that measurement. It counts the authored body,
+not the generated frontmatter; a handbook whose body exceeds 154 lines is a split,
+not a longer file.
 
 ## Authoring checklist
 

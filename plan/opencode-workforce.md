@@ -22,8 +22,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 10 in progress: 10.1 to 10.5 done; next 10.6. 6.5 partial** |
-| Next open item | **10.6: `owf hire <role>` writes an agent from the handbook.** 5.6 and 6.5's background half stay open |
+| Current stage | **Stage 10 in progress: 10.1 to 10.6 done; next 10.7. 6.5 partial** |
+| Next open item | **10.7: `/owf audit`, `/owf org` and `/owf hire`, with chart drift.** 5.6 and 6.5's background half stay open |
 | Probe track | **4.7 measured 2026-12-11** (F5–F11 in `owf/platform.md`); the jury's probe is done |
 | Blockers | none |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
@@ -752,12 +752,24 @@ amender, canary and discharge queue stay out until a real need names them.
       `subagent: deny`, Directives is a pointer with `(none bound)`, Verification names a literal
       Check or `none found` with `UNVERIFIED`, an unrun PASS and a vacuous check are forbidden, every
       guardrail carries NEVER/MUST NOT/STOP, no Claude frontmatter or model ID survives, the Caps
-      defaults are 4, 5 and 172 lines with the unmeasured one labelled, and the manifest and
-      provenance rows resolve. `bash tests/run.sh` -> 13 files green; `bin/owf verify` -> 71 rows.
-      Text scan on the new file: no MUST FIX row.*
-- [ ] 10.6 `owf hire <role>` — write `.opencode/agents/<role>.md`: the handbook as the system
+      defaults are 4, 5 and 154 authored body lines with the unmeasured one labelled, and the
+      manifest and provenance rows resolve. `bash tests/run.sh` -> 13 files green; `bin/owf verify`
+      -> 71 rows. Text scan on the new file: no MUST FIX row. **Amended in 10.6:** the first generated
+      handbook carried a 71-line frontmatter, so the inherited ceiling is stated as the upstream's
+      154 authored body lines, not the 172 total, which included 18 generated ORG lines this port
+      does not have.*
+- [x] 10.6 `owf hire <role>`: write `.opencode/agents/<role>.md`: the handbook as the system
       prompt, `mode: subagent`, and `permissions` derived from the role's Scope. A role that must not
       edit gets `edit: deny`; one that may spawn gets `subagent: allow`. Scope stops being prose.
+      *Evidence: `bin/owf hire engineering --root <fixture>` writes the agent with `mode: subagent`,
+      the eleven-section handbook body, `edit`/`write` allowed on `**/*.py` and `**/*.sh`, `tests/**`
+      denied after the allow, and `subagent` denied. `owf hire documentation` writes
+      `Verification: none found` with `UNVERIFIED`. A hand-edited agent is a conflict and is not
+      overwritten; a second hire is `same`; a project with no executed audit, a declined config, or a
+      slug not in the chart is refused. `python3 tests/test_audit_hire.py` passes 20 checks, including
+      the read-only and spawning permission branches. The generated body is 114 lines, under the
+      154-line authored ceiling. `bash tests/run.sh` -> 14 files green; `bin/owf verify` -> 72 rows.
+      Text scan: no MUST FIX row.*
 - [ ] 10.7 `/owf audit`, `/owf org`, `/owf hire` commands. `org` reads the chart back and reports
       drift between chart and files on disk (a role in the chart with no agent file, or the reverse).
 - [ ] 10.8 Verification lint — every generated handbook's Verification must name a literal command
@@ -799,7 +811,7 @@ Stage 7: `owf/plugin/jury.js`, `owf/plugin/seating.js`, `owf/references/juror-pr
 `tests/seating.test.mjs`, `tests/probes/p7b_jury.mjs`.
 Stage 8: `owf/plugin/{directives,heal,dispatch,chooser,timezone}.ts`, `tests/test_guards.py`.
 Stage 9: `README.md`, `COMMANDS.md`, `owf/references/**`, `changes/**`, `bin/owf release`.
-Stage 10: `owf/audit/{survey,design,chart,cli}.py`, `owf audit|hire|org`,
+Stage 10: `owf/audit/{survey,design,chart,cli,hire}.py`, `owf audit|hire|org`,
 `owf/references/handbook.md`, `owf/workforce/roster.md`,
 `tests/fixtures/auditable-project/**`.
 
@@ -822,6 +834,7 @@ Per stage, by command:
 | 10 | `python3 -m owf.audit.design --root <project>` | every role names a literal check or says none found; no role is padded |
 | 10 | `bin/owf audit`, then `--execute`, in the fixture | review writes nothing; execute writes the two files once |
 | 10 | `python3 tests/test_handbook.py` | fixed section order; every check and guardrail is literal |
+| 10 | `bin/owf hire <role>` in the fixture | the agent body is the handbook; permissions match the Scope |
 
 ## Open questions
 

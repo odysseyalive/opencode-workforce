@@ -11,7 +11,8 @@ The chart is a derived cache of the design, and the config is the user's file on
     project's departments and markers. A later run never rewrites it; a value
     already present is reported as drift.
 
-Only `.opencode/workforce/` is ever written. The shape follows
+Only `.opencode/` is ever written: the chart and config under `workforce/`, and a
+hired agent under `agents/`. The shape follows
 `workforce/references/org-chart-format.md`: a dated header, a chain of command,
 the departments, the mechanical commands and the generated-by note. Fields the
 upstream derives and this release does not (Covers, destructive scope) are not
@@ -83,9 +84,9 @@ def sha_file(path):
         return sha_bytes(handle.read())
 
 
-def inside_workforce(root, rel):
+def inside_open_code(root, rel):
     full = os.path.normpath(os.path.join(root, rel))
-    base = os.path.normpath(os.path.join(root, WORKFORCE))
+    base = os.path.normpath(os.path.join(root, ".opencode"))
     return full == base or full.startswith(base + os.sep)
 
 
@@ -112,7 +113,7 @@ def save_record(root, record):
 
 def write_owned(root, rel, content, record, dry=False):
     """Write a generated file if the record still owns it. Returns an outcome word."""
-    if not inside_workforce(root, rel):
+    if not inside_open_code(root, rel):
         return "refused"
     full = os.path.join(root, rel)
     new_hash = sha_bytes(content)
@@ -266,6 +267,31 @@ def read_config(root):
         "version": version.group(1) if version else "unset",
         "departments": departments,
     }
+
+
+def read_chart_roles(root):
+    """The role slugs in the chart's `## Roles` table, or None when there is no chart."""
+    path = os.path.join(root, CHART)
+    if not os.path.isfile(path):
+        return None
+    try:
+        with open(path, "r") as handle:
+            text = handle.read()
+    except IOError:
+        return None
+    section = re.search(r"(?ms)^## Roles\s*$(.*?)(?=^## |\Z)", text)
+    if not section:
+        return []
+    roles = []
+    for line in section.group(1).splitlines():
+        line = line.strip()
+        if not line.startswith("|"):
+            continue
+        first = line.strip("|").split("|")[0].strip()
+        if not first or first.lower() == "role" or set(first) <= set("-: "):
+            continue
+        roles.append(first)
+    return roles
 
 
 def drift(config, design_report):

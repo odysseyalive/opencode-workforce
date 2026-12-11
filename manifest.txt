@@ -125,6 +125,7 @@ workforce owf/audit/survey.py
 workforce owf/audit/design.py
 workforce owf/audit/chart.py
 workforce owf/audit/cli.py
+workforce owf/audit/hire.py
 workforce owf/data/org-config.md
 workforce owf/data/task-kinds.json
 workforce owf/data/thresholds.json
