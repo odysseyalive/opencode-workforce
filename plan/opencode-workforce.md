@@ -22,8 +22,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 7 complete: 7.1 to 7.9 done; G3 decided the jury ships on by default. 6.5 partial** |
-| Next open item | **10.2: the org engine's survey.** 5.6 and 6.5's background half stay open |
+| Current stage | **Stage 10 in progress: 10.1 and 10.2 done; next 10.3. 6.5 partial** |
+| Next open item | **10.3: propose 3 to 8 roles from the survey.** 5.6 and 6.5's background half stay open |
 | Probe track | **4.7 measured 2026-12-11** (F5–F11 in `owf/platform.md`); the jury's probe is done |
 | Blockers | none |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
@@ -114,7 +114,9 @@ All of these run on a clean machine and can be re-run by anyone:
 2. `owf verify` reports every `manifest.txt` row present, and repairs a missing executable bit.
 3. `opencode api get /api/agent` lists both shipped subagents with their permissions.
 4. The built-in skill list shows the 13 evaluators plus `workforce`; no `cwf-` duplicates.
-5. `grep -rn '\.claude' owf/ install` returns only the bridge reader and provenance files.
+5. `grep -rn '\.claude' owf/ install` returns only the read-only readers (the bridge, the audit
+   survey, `wf-memory`) and the files that cite a Claude path historically (provenance, platform,
+   the skills that name one in a sentence).
 6. Bridge fixture: `git diff --exit-code -- .claude CLAUDE.md` is clean after a bridge run.
 7. Gate fixture: a reply claiming a result that ran nothing gets exactly one synthetic feedback
    and one continuation, then stops.
@@ -701,9 +703,20 @@ amender, canary and discharge queue stay out until a real need names them.
       OK. `bash install --user --dry-run` prints `would write .../skills/workforce/data/org-config.md`
       and writes nothing. The `workforce` flag was added to `install`, `FLAGS` and the manifest
       header together. Text scan: no MUST FIX row.*
-- [ ] 10.2 `owf/audit/survey.py` — read a project and report what would justify each role: languages
+- [x] 10.2 `owf/audit/survey.py`: read a project and report what would justify each role: languages
       and manifests, test and build commands actually present, existing skills and agents, docs and
       instruction files, git history size. Evidence, not inference.
+      *Evidence: `python3 -m owf.audit.survey --root .` reports 151 files, four languages, the
+      `tests/run.sh` runner as `bash tests/run.sh`, `AGENTS.md` at 37 lines, `README.md` at 96, and
+      names every absent category. `python3 tests/test_audit_survey.py` passes 18 checks: a declared
+      script is the command, a `tests/` directory with no runner invents none, `.censusignore`
+      excludes and a dead pattern is named, skill discovery honors the same declaration, a
+      subdirectory of a parent repository is reported as such, and the tree is byte-identical after
+      a survey. Run against `~/lab/claude-workforce`: 4,577 declared fixture files excluded, its
+      five skills still reported, and the same run caught the skill walk ignoring `.censusignore`
+      before the fix. `bash tests/run.sh` -> 10 files green; `bin/owf verify` -> 67 rows. The module
+      ships as `workforce` rows and `test_payload.py` now requires every file under `owf/audit/` to
+      be declared.*
 - [ ] 10.3 `owf/audit/design.py` — propose 3–8 roles from that survey. Each proposal names the scope
       (IN/OUT), the work it owns, and the literal command its Verification will run. A role with no
       checker in the project is proposed with `Verification: none found` and a stated reason, never
@@ -759,6 +772,8 @@ Stage 7: `owf/plugin/jury.js`, `owf/plugin/seating.js`, `owf/references/juror-pr
 `tests/seating.test.mjs`, `tests/probes/p7b_jury.mjs`.
 Stage 8: `owf/plugin/{directives,heal,dispatch,chooser,timezone}.ts`, `tests/test_guards.py`.
 Stage 9: `README.md`, `COMMANDS.md`, `owf/references/**`, `changes/**`, `bin/owf release`.
+Stage 10: `owf/audit/{survey,design}.py`, `owf audit|hire|org`, `owf/references/handbook.md`,
+`owf/workforce/roster.md`, `tests/fixtures/auditable-project/**`.
 
 ## Verification
 
@@ -775,6 +790,7 @@ Per stage, by command:
 | 6 | `tests/test_gate.py` | one block, one continuation, no second |
 | 7 | `tests/test_jury.sh` | verdict with reason; abstain never counted as yes |
 | 9 | `tests/run.sh` | whole suite green |
+| 10 | `python3 -m owf.audit.survey --root <project>` | every category names its evidence; an absence is named, not omitted |
 
 ## Open questions
 
