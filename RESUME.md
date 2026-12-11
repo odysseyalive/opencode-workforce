@@ -2,8 +2,9 @@
 
 Handoff updated 2026-12-11. **0.1.0 is a version marker, not a release.**
 
-Stages 1–3 are complete: skeleton, payload, bridge. The payload is installed at user scope.
-The runtime (senses, gate, jury) is not built yet; Stage 4's probes come first.
+Stages 1–3 are complete: skeleton, payload, bridge. Stage 10.1 is done, the ledger and gate are
+online, and the jury runner (7.2) exists but is not seated. Stage 6's background half (6.5) and
+5.6 remain open. Stage 4's probes are done except 4.3, 4.6, 4.8–4.10.
 
 **Operating instruction for an unattended run: read this file to the end, then work exactly one
 numbered item, then commit, then stop.** Every rule below exists because something already went
@@ -13,10 +14,10 @@ wrong once.
 
 | | |
 |---|---|
-| Stage | **3 of 10 complete; 10.1 done; the gate is online; 7.1 ported; 6.5 partial** |
-| Next open item | **7.2: the jury runner** |
-| Probe track | **4.7 measured 2026-12-11**: F5–F11 in `owf/platform.md`; the jury's probe is done |
-| Suite | `bash tests/run.sh` → 8 files, 79 Python checks + 27 JS rules, green |
+| Stage | **3 of 10 complete; 10.1 done; the gate is online; 7.1 and 7.2 done; 6.5 partial** |
+| Next open item | **7.3: the seating rules** |
+| Probe track | **4.7 measured 2026-12-11**: F5–F11 in `owf/platform.md`; 7.2's runner measured by P7b |
+| Suite | `bash tests/run.sh` → 9 files, 79 Python checks + 45 JS rules, green |
 | Install | `~/.config/opencode/` — 13 skills, 3 subagents, 5 commands, 3 helpers |
 | Repo | `main`, clean |
 
@@ -51,11 +52,11 @@ wrong once.
 
 | Item | What it is | Gate before the next |
 |---|---|---|
-| **4.4–4.5, then 6.x** | **P4 idle and P5 context, then the gate. Runs next.** | 6.7 fixture |
-| 5.1, 5.6, 5.7 | The senses reference, the issues file and the ledger CLI | 5.3 parity already green |
-| 4.6–4.10, P3, then 7.x | The remaining probes, permission deny, then the jury | each fact MEASURED, 7.7 fixture |
+| **7.3, 7.4, 7.5, 7.7, 7.8** | **Seating, the verdict record, the one `no` continuation, the fixture, the cost page. Runs next.** | 7.7 fixture |
+| **7.9 (G3)** | Whether the jury ships on by default, and its sample rate. Ask the user. | the user's decision |
 | 10.2–10.12 | The rest of the org engine: survey, design, audit, handbook, hire, org, lint, cold read, roster, fixture. | 10.11's fixture green |
-| 8.1–8.6 | Guards: directives, heal, dispatch, chooser, timezone hook | 8.6 fixture each |
+| 5.6, 6.5's background half | The issues file, and the waiting-on-child probe | 6.5 measured, 5.3 parity already green |
+| 4.3, 4.6, 4.8–4.10, then 8.1–8.6 | Permission deny, form, project scope, instructions, then the housekeeping guards | each fact MEASURED, 8.6 fixture |
 | 9.1–9.8 | Docs, images, `COMMANDS.md`, changelog, release command, packaging | suite green, § Definition of done re-run |
 
 ## Known hazards, measured

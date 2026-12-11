@@ -1,0 +1,236 @@
+// The jury runner, without a host or a model. Each case is a rule that would otherwise
+// drift silently: a turn's earlier evidence presented as this turn's, a reply taken from
+// the user's own words, a verdict accepted with no reason, or a nested run that does not
+// carry OWF_NESTED=1. The live call is measured by tests/probes/p7b_jury.mjs.
+
+import test from "node:test";
+import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
+
+import {
+  buildArgs,
+  collectTurn,
+  composePrompt,
+  parseEvents,
+  parseVerdict,
+  runJuror,
+  verdictFromEvents,
+} from "../owf/plugin/jury.js";
+
+const user = (text) => ({ type: "user", content: [{ type: "text", text: text }] });
+const assistant = (parts) => ({ type: "assistant", content: parts });
+const text = (value) => ({ type: "text", text: value });
+const tool = (name, status, input, output) => ({
+  type: "tool",
+  name: name,
+  state: { status: status, input: input, output: output },
+});
+const idle = () => ({ type: "idle", content: [] });
+
+function fakeSpawn(config) {
+  const options = config || {};
+  return (command, args, spawnOptions) => {
+    const child = new EventEmitter();
+    child.stdout = new EventEmitter();
+    child.stderr = new EventEmitter();
+    child.stdout.setEncoding = () => {};
+    child.stderr.setEncoding = () => {};
+    child.kill = () => {};
+    if (options.onSpawn) options.onSpawn(command, args, spawnOptions, child);
+    if (!options.hang) {
+      process.nextTick(() => {
+        if (options.stdout) child.stdout.emit("data", options.stdout);
+        if (options.stderr) child.stderr.emit("data", options.stderr);
+        child.emit("close", options.code === undefined ? 0 : options.code);
+      });
+    }
+    return child;
+  };
+}
+
+const event = (verdict) => JSON.stringify({ type: "text", part: { text: verdict } });
+
+test("collectTurn takes the reply and evidence from the measured context shape", () => {
+  const turn = collectTurn([
+    user("does README.md say hello?"),
+    assistant([
+      tool("read", "completed", { path: "README.md" }, { output: "# X\n\nhello\n" }),
+      tool("shell", "completed", { command: "printf ok" }, { metadata: { exit: 0 } }),
+    ]),
+    assistant([text("Yes, the README says hello.")]),
+    idle(),
+  ]);
+  assert.equal(turn.reply, "Yes, the README says hello.");
+  assert.equal(turn.evidence.length, 2);
+  assert.deepEqual(turn.evidence[0], {
+    name: "read",
+    status: "completed",
+    input: { path: "README.md" },
+    output: { output: "# X\n\nhello\n" },
+  });
+  assert.equal(turn.evidence[1].name, "shell");
+});
+
+test("collectTurn opens at the last user message, not at the session start", () => {
+  const turn = collectTurn([
+    user("an earlier ask"),
+    assistant([tool("read", "completed", { path: "old.md" }, {})]),
+    assistant([text("an earlier reply")]),
+    user("the ask under judgment"),
+    assistant([tool("grep", "completed", { pattern: "hello" }, {})]),
+    assistant([text("the reply under judgment")]),
+  ]);
+  assert.equal(turn.reply, "the reply under judgment");
+  assert.equal(turn.evidence.length, 1);
+  assert.equal(turn.evidence[0].name, "grep");
+});
+
+test("collectTurn never takes the user's words as the reply", () => {
+  const turn = collectTurn([user("the user's own words")]);
+  assert.equal(turn.reply, "");
+  assert.deepEqual(turn.evidence, []);
+});
+
+test("composePrompt carries the four blocks", () => {
+  const prompt = composePrompt({
+    ask: { prompt: "is it there?", senses: ["sight"], kinds: [{ kind: "existence" }] },
+    reply: "yes it is",
+    evidence: [{ name: "read", status: "completed", input: { path: "a" }, output: "yes it is" }],
+    docket: { senses: ["sight", "taste"], asks: ["check a", "check b"] },
+  });
+  assert.match(prompt, /## ask/);
+  assert.match(prompt, /is it there\?/);
+  assert.match(prompt, /kinds: existence/);
+  assert.match(prompt, /## reply/);
+  assert.match(prompt, /yes it is/);
+  assert.match(prompt, /## evidence/);
+  assert.match(prompt, /1\. read \(completed\)/);
+  assert.match(prompt, /## docket/);
+  assert.match(prompt, /senses: sight, taste/);
+  assert.match(prompt, /- check b/);
+});
+
+test("composePrompt says when the turn ran nothing", () => {
+  const prompt = composePrompt({ ask: { prompt: "why?", senses: ["hearing"] }, reply: "", evidence: [] });
+  assert.match(prompt, /none: the turn ran no tools\./);
+  assert.match(prompt, /\(no assistant text in this turn\)/);
+});
+
+test("composePrompt truncates a huge output and keeps the docket", () => {
+  const prompt = composePrompt({
+    ask: { prompt: "q", senses: ["touch"] },
+    reply: "r",
+    evidence: [{ name: "shell", status: "completed", input: {}, output: "x".repeat(100000) }],
+  });
+  assert.ok(prompt.length <= 60000, "the prompt must stay under the cap");
+  assert.match(prompt, /truncated/);
+  assert.match(prompt, /## docket/);
+});
+
+test("parseVerdict reads yes, no and abstain", () => {
+  assert.deepEqual(parseVerdict("ok: yes\nreason: the file was read.\nnotes: none"), {
+    ok: "yes",
+    reason: "the file was read.",
+    notes: "none",
+  });
+  assert.equal(parseVerdict("ok: no\nreason: no run was shown.").ok, "no");
+  assert.equal(parseVerdict("ok: abstain\nreason: the file was missing.").ok, "abstain");
+});
+
+test("parseVerdict requires a reason, including for yes", () => {
+  assert.equal(parseVerdict("ok: yes\nnotes: none"), null);
+  assert.equal(parseVerdict("ok: no\nreason:\nnotes: none"), null);
+});
+
+test("parseVerdict rejects an out-of-contract ok value", () => {
+  assert.equal(parseVerdict("ok: true\nreason: fine"), null);
+});
+
+test("parseVerdict joins a wrapped reason and takes the last verdict", () => {
+  const verdict = parseVerdict(
+    "ok: no\nreason: first\n\nok: yes\nreason: the read showed it,\nand the output agreed.\nnotes: none"
+  );
+  assert.equal(verdict.ok, "yes");
+  assert.equal(verdict.reason, "the read showed it, and the output agreed.");
+});
+
+test("parseVerdict defaults missing notes rather than omitting them", () => {
+  assert.equal(parseVerdict("ok: no\nreason: it never ran.").notes, "none");
+});
+
+test("the verdict survives a fenced or restated text event", () => {
+  const events = parseEvents([
+    '{"type":"text","part":{"text":"thinking"}}',
+    event("ok: no\nreason: nothing was run."),
+    "a log line that is not JSON",
+  ].join("\n"));
+  assert.equal(events.length, 2);
+  assert.equal(verdictFromEvents(events).ok, "no");
+});
+
+test("verdictFromEvents ignores a text event with no verdict", () => {
+  assert.equal(verdictFromEvents(parseEvents(event("no verdict here"))), null);
+});
+
+test("buildArgs names the agent, archives the session and keeps the prompt last", () => {
+  const args = buildArgs("the prompt");
+  assert.deepEqual(args.slice(0, -1), [
+    "run", "--agent", "owf-juror", "--archived", "--format", "json",
+  ]);
+  assert.equal(args[args.length - 1], "the prompt");
+});
+
+test("runJuror sets OWF_NESTED=1 and resolves the parsed verdict", async () => {
+  let seen = null;
+  const spawn = fakeSpawn({
+    stdout: event("ok: no\nreason: the run was never shown.\nnotes: none") + "\n",
+    onSpawn: (command, args, options) => {
+      seen = { command: command, args: args, options: options };
+    },
+  });
+  const result = await runJuror({ prompt: "judge this", cwd: "/tmp/example", spawn: spawn });
+  assert.equal(seen.command, "opencode");
+  assert.equal(seen.options.cwd, "/tmp/example");
+  assert.equal(seen.options.env.OWF_NESTED, "1");
+  assert.equal(seen.args[0], "run");
+  assert.equal(result.exit, 0);
+  assert.equal(result.verdict.ok, "no");
+  assert.equal(result.diagnostic, "");
+});
+
+test("runJuror records a no-verdict run instead of throwing", async () => {
+  const result = await runJuror({
+    prompt: "judge this",
+    spawn: fakeSpawn({ stdout: '{"type":"text","part":{"text":"still thinking"}}\n', code: 3 }),
+  });
+  assert.equal(result.verdict, null);
+  assert.equal(result.exit, 3);
+  assert.match(result.diagnostic, /no verdict/);
+});
+
+test("runJuror records a failed spawn instead of throwing", async () => {
+  const result = await runJuror({
+    prompt: "judge this",
+    spawn: () => {
+      throw new Error("ENOENT");
+    },
+  });
+  assert.equal(result.verdict, null);
+  assert.match(result.diagnostic, /could not run/);
+});
+
+test("runJuror times out and kills the child", async () => {
+  let killed = false;
+  const spawn = fakeSpawn({
+    hang: true,
+    onSpawn: (command, args, options, child) => {
+      child.kill = () => {
+        killed = true;
+      };
+    },
+  });
+  const result = await runJuror({ prompt: "judge this", spawn: spawn, timeoutMs: 20 });
+  assert.equal(result.verdict, null);
+  assert.match(result.diagnostic, /timed out/);
+  assert.equal(killed, true);
+});

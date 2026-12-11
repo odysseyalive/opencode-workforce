@@ -89,6 +89,7 @@ These ship but claim no source hash, because there is no source file to hash.
 | carried as | provenance | hash | note |
 |---|---|---|---|
 | `owf/agents/owf-juror.md` | authored here | — | prompt ported from `workforce/bin/wf-settings-apply:329` (`AGENT_HOOKS["wf-widen-agent"]`) |
+| `owf/plugin/jury.js` | authored here | n/a | runner pattern read from `codex-workforce/cwf/lib/cwf_juror.py:87-115` (nested, read-only, parse the last verdict); the payload composes the four blocks from `ctx.session.context` instead of reading the upstream flag file, and the verdict is the contract's text, not that adapter's JSON |
 
 ## Source pins
 

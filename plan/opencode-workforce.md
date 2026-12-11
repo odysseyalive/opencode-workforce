@@ -22,10 +22,10 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 3 complete; 10.1 done; the gate is online; 7.1 ported; 6.5 partial** |
-| Next open item | **7.2: the jury runner, `owf/plugin/jury.js`.** P7 measured the nested call; 5.6 and 6.5's background half stay open |
+| Current stage | **Stage 3 complete; 10.1 done; the gate is online; 7.1 and 7.2 done; 6.5 partial** |
+| Next open item | **7.3: the seating rules.** The runner and the seating contract are in place; 5.6 and 6.5's background half stay open |
 | Probe track | **4.7 measured 2026-12-11** (F5–F11 in `owf/platform.md`); the jury's probe is done |
-| Blockers | Stage 6's mechanism is gated on Stage 4 probe P4 |
+| Blockers | none; **G3** decides whether the jury ships on by default (recommended off in 0.1.0) |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
 | Conversion ledger | `plan/conversion-inventory.md` — 254 manifest rows, all classified |
 | Repo | git, branch `main` |
@@ -570,8 +570,14 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       per-sense questions and the read-only rule, with the system prompt kept in one place at
       `owf/agents/owf-juror.md`. `wf-text-scan` reports no MUST FIX row; provenance row added;
       `bin/owf verify` reports 62 rows and OK.*
-- [ ] 7.2 `owf/plugin/jury.ts` runs the juror through `opencode run --agent owf-juror
+- [x] 7.2 `owf/plugin/jury.ts` runs the juror through `opencode run --agent owf-juror
       --archived --format json` with `OWF_NESTED=1` (pattern: `cwf/lib/cwf_juror.py`).
+      *Evidence: shipped as `.js` (Stage 5 note). `node --test tests/jury.test.mjs` -> 18
+      checks: the four blocks composed from the measured F10 shape, the last turn's evidence
+      only, the reply never taken from the user's words, `ok: yes|no|abstain` with a required
+      reason, and `OWF_NESTED=1` on the spawn. `node tests/probes/p7b_jury.mjs` -> the live
+      runner returned `ok: no` with a reason and notes, README unchanged and no ledger for the
+      juror session in 5.7s; evidence `tests/probes/evidence/p7b_jury.json`.*
 - [ ] 7.3 Seating rules ported: a docket from the user's words is always tried; claim trips
       (`quantified`, `relayed`, `handback`, `image`) seat and never block; the blind sample
       covers the rest (`senses.md:289-327`, `senses.md:330-345`).
@@ -702,8 +708,8 @@ Stage 5: `owf/plugin/index.ts`, `owf/plugin/classify.ts`, `owf/plugin/ledger.ts`
 `owf/plugin/issues.ts`, `owf/data/task-kinds.json`, `owf/data/thresholds.json`,
 `tools/extract_task_kinds.py`, `tests/test_classify.py`.
 Stage 6: `owf/plugin/gate.ts`, `tests/test_gate.py`.
-Stage 7: `owf/plugin/jury.ts`, `owf/references/juror-prompt.md`, `owf/references/cost.md`,
-`tests/test_jury.py`.
+Stage 7: `owf/plugin/jury.js`, `owf/references/juror-prompt.md`, `owf/references/cost.md`,
+`tests/test_jury.sh`, `tests/jury.test.mjs`, `tests/probes/p7b_jury.mjs`.
 Stage 8: `owf/plugin/{directives,heal,dispatch,chooser,timezone}.ts`, `tests/test_guards.py`.
 Stage 9: `README.md`, `COMMANDS.md`, `owf/references/**`, `changes/**`, `bin/owf release`.
 
@@ -720,7 +726,7 @@ Per stage, by command:
 | 4 | `tests/probes/run.sh` | eight facts recorded with evidence paths |
 | 5 | `python3 tests/test_classify.py` | parity with the Python source on the fixture set |
 | 6 | `tests/test_gate.py` | one block, one continuation, no second |
-| 7 | `tests/test_jury.py` | verdict with reason; abstain never counted as yes |
+| 7 | `tests/test_jury.sh` | verdict with reason; abstain never counted as yes |
 | 9 | `tests/run.sh` | whole suite green |
 
 ## Open questions
