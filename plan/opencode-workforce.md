@@ -528,6 +528,19 @@ Contingent on G1 and P4.
 - [ ] 9.4 `changes/` changelog convention from the upstream, starting at `0.1.0`.
 - [ ] 9.5 `bin/owf release` writes `VERSION`, a changelog entry, and `RESUME.md`.
 - [ ] 9.6 Full suite green; Definition of done re-run on a clean directory.
+- [ ] 9.7 **`install` puts `owf` on the PATH.** Today it ships the payload but not the dispatcher, so
+      the command lives only in the repo and `~/.local/bin/owf` is a hand-made symlink from
+      2026-12-11. That symlink is temporary and this item retires it.
+      Three things have to move together: `owf/bridge/**` ships as package rows so
+      `from owf.bridge import cli` resolves from `<config-root>/`, `bin/owf` ships as an `exec` row
+      to `<config-root>/bin/owf`, and the PATH entry is either a symlink into an existing
+      `~/.local/bin` or a printed instruction when no such directory is writable. Never silently
+      modify a shell profile.
+- [ ] 9.8 **Decide what `owf verify` means on an installed host.** It walks `manifest.txt`, which the
+      host does not have: shipping the file makes the source tree's list the host's truth, while
+      reading `installed.tsv` makes the host's own install the truth. Recommend the latter, with the
+      manifest used at install time only. Record the choice in `owf/platform.md` if it turns on a
+      host behaviour.
 
 ## Stage 10 — The org engine: audit, chart, hire
 
