@@ -40,7 +40,8 @@ class Thresholds(unittest.TestCase):
     def test_names_its_consumers(self):
         consumers = " ".join(self.data["consumed_by"])
         self.assertIn("gate.js", consumers)
-        self.assertIn("not built", consumers)
+        self.assertIn("flags", consumers)
+        self.assertIn("seating.js", consumers)
 
 
 if __name__ == "__main__":

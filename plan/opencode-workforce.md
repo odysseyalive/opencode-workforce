@@ -578,9 +578,15 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       reason, and `OWF_NESTED=1` on the spawn. `node tests/probes/p7b_jury.mjs` -> the live
       runner returned `ok: no` with a reason and notes, README unchanged and no ledger for the
       juror session in 5.7s; evidence `tests/probes/evidence/p7b_jury.json`.*
-- [ ] 7.3 Seating rules ported: a docket from the user's words is always tried; claim trips
+- [x] 7.3 Seating rules ported: a docket from the user's words is always tried; claim trips
       (`quantified`, `relayed`, `handback`, `image`) seat and never block; the blind sample
       covers the rest (`senses.md:289-327`, `senses.md:330-345`).
+      *Evidence: `owf/plugin/seating.js` ports the patterns from `wf-widen:2422-2508` and
+      `wf-turn-ledger:244-253`. `node --test tests/seating.test.mjs` -> 18 checks: a docket
+      always seats; quantified, relayed, hand-back and image trips seat and never gate;
+      question-only and hold-only replies do not become hand-backs; image work is read off
+      the tool calls, never the prose; and the blind sample is 1 in 20, four times as often on
+      a turn that wrote to the tree, using `samples.blind` from `owf/data/thresholds.json`.*
 - [ ] 7.4 Verdict schema `{ok, reason, notes}` with abstain; a reason is required for every
       verdict, including yes (`senses.md:174-180`).
 - [ ] 7.5 A `no` on a blocking flag sends one synthetic with the reason, capped by the same
@@ -708,8 +714,9 @@ Stage 5: `owf/plugin/index.ts`, `owf/plugin/classify.ts`, `owf/plugin/ledger.ts`
 `owf/plugin/issues.ts`, `owf/data/task-kinds.json`, `owf/data/thresholds.json`,
 `tools/extract_task_kinds.py`, `tests/test_classify.py`.
 Stage 6: `owf/plugin/gate.ts`, `tests/test_gate.py`.
-Stage 7: `owf/plugin/jury.js`, `owf/references/juror-prompt.md`, `owf/references/cost.md`,
-`tests/test_jury.sh`, `tests/jury.test.mjs`, `tests/probes/p7b_jury.mjs`.
+Stage 7: `owf/plugin/jury.js`, `owf/plugin/seating.js`, `owf/references/juror-prompt.md`,
+`owf/references/cost.md`, `tests/test_jury.sh`, `tests/jury.test.mjs`,
+`tests/seating.test.mjs`, `tests/probes/p7b_jury.mjs`.
 Stage 8: `owf/plugin/{directives,heal,dispatch,chooser,timezone}.ts`, `tests/test_guards.py`.
 Stage 9: `README.md`, `COMMANDS.md`, `owf/references/**`, `changes/**`, `bin/owf release`.
 

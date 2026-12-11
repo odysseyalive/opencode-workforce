@@ -30,7 +30,8 @@
   },
   "measured_on_opencode": false,
   "consumed_by": [
-    "owf/plugin/gate.js (6.1, not built)",
-    "bin/owf flags (6.6, not built)"
+    "owf/plugin/gate.js (6.1: gate.blocking_budget)",
+    "bin/owf flags (6.6)",
+    "owf/plugin/seating.js (7.3: samples.blind)"
   ]
 }

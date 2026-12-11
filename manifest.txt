@@ -131,5 +131,6 @@ hook owf/plugin/index.js
 hook owf/plugin/ledger.js
 hook owf/plugin/classify.js
 hook owf/plugin/gate.js
+hook owf/plugin/seating.js
 hook owf/plugin/jury.js
 hook owf/plugin/package.json
