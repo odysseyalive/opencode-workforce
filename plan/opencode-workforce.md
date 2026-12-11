@@ -22,8 +22,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 3 complete; 10.1 done; the ledger and gate are online (5.2–5.5, 6.1–6.4, 6.6–6.7); 6.5 partial** |
-| Next open item | **5.1: import the senses reference.** 6.5's background half stays open; 5.6 and 5.7 follow; P3 waits for the directives |
+| Current stage | **Stage 3 complete; 10.1 done; Stage 5 is one item short; the gate is online; 6.5 partial** |
+| Next open item | **5.6: the issue record and asks checklist.** 6.5's background half stays open; P3 waits for the directives |
 | Probe track | **4.5 measured 2026-12-11** (F5–F10 in `owf/platform.md`); the gate's probes are done |
 | Blockers | Stage 6's mechanism is gated on Stage 4 probe P4 |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
@@ -460,8 +460,12 @@ gates.
 repository has no TypeScript build step. A `.ts` file would add a transpiler to the install for
 no behavior. Stage 6 and 7 follow the same rule; the file names in those items are read as `.js`.
 
-- [ ] 5.1 `owf/references/senses.md` imported from `workforce/references/senses.md` with a
+- [x] 5.1 `owf/references/senses.md` imported from `workforce/references/senses.md` with a
       provenance header and only the Claude-specific passages rewritten.
+      *Evidence: the file carries the four channels, the two warners, the seven task kinds, the
+      gate and the jury plan, with OpenCode tool names. The mechanisms this port does not carry
+      are named at the end, not dropped. `wf-text-scan` reports no MUST FIX row. Provenance row
+      added; `bin/owf verify` reports 61 rows and OK.*
 - [x] 5.2 `owf/data/task-kinds.json` extracted from `workforce/bin/wf-task-tag:52` by a generator
       in `tools/extract_task_kinds.py`; patterns byte-identical.
       *Evidence: `python3 tools/extract_task_kinds.py` writes 7 kinds in source order
@@ -503,7 +507,11 @@ no behavior. Stage 6 and 7 follow the same rule; the file names in those items a
 - [ ] 5.6 `owf/plugin/issues.ts` — the issue record and asks checklist under
       `.opencode/workforce/issues/`, one file per session, matching the upstream's per-session
       shape (`wf-task-tag:993`).
-- [ ] 5.7 `bin/owf ledger --session <id>` prints the last turn's tag, counts, and docket.
+- [x] 5.7 `bin/owf ledger --session <id>` prints the last turn's tag, counts, and docket.
+      *Evidence: `bin/owf ledger --session $OPENCODE_SESSION_ID` prints the ask kind and sense,
+      the four channel counts, the targets, the calls and each call's outcome; `tests/test_cli.py`
+      exercises the `--root` path with a fixture turn. The default (no `--session`) reads the
+      most recently written session file.*
 - [ ] 5.8 Fixture: five prompts that are each one task kind; the classifier returns the kind and
       the sense the upstream returns.
 

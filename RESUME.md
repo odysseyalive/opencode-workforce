@@ -13,8 +13,8 @@ wrong once.
 
 | | |
 |---|---|
-| Stage | **3 of 10 complete; 10.1 done; the ledger and gate are online; 6.5 partial** |
-| Next open item | **5.1: the senses reference, with a provenance row** |
+| Stage | **3 of 10 complete; 10.1 done; Stage 5 one item short; the gate is online; 6.5 partial** |
+| Next open item | **5.6: the issue record and asks checklist** |
 | Probe track | **4.5 measured 2026-12-11**: F5–F10 in `owf/platform.md`; the gate's probes are done |
 | Suite | `bash tests/run.sh` → 8 files, 79 Python checks + 27 JS rules, green |
 | Install | `~/.config/opencode/` — 13 skills, 3 subagents, 5 commands, 3 helpers |

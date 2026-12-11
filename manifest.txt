@@ -123,6 +123,7 @@ exec owf/bin/wf-memory
 workforce owf/data/org-config.md
 workforce owf/data/task-kinds.json
 workforce owf/data/thresholds.json
+workforce owf/references/senses.md
 
 # ── Plugins ──────────────────────────────────────────────────────────────────────────────────
 hook owf/plugin/index.js

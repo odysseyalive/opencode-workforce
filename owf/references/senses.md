@@ -1,0 +1,114 @@
+# The six senses
+
+<!-- Ported from claude-workforce/workforce/references/senses.md at 9f97ce96. The doctrine is
+     the same; the host names and the mechanisms this port does not carry are OpenCode's.
+     What was left out is named at the end of this file, never silently dropped. -->
+
+A tunnel is not too little evidence. It is all of the evidence through one aperture, and it
+feels like thoroughness from inside, which is why noticing does not work.
+
+The measurement this file rests on: in one working session with ten tunnels, **nine of the
+ten escapes came from outside** the turn that formed the reading (six from the user, three
+from a spawned reader). The tenth came from re-reading a tool's raw output. **None came from
+noticing.** So the fix is not "look again". It is "open a channel this turn has not opened."
+
+## The four evidence channels
+
+| Sense | What it is | What only it can settle |
+|---|---|---|
+| **sight** | reading the thing directly: the file, the line, the source | what a specific known thing says |
+| **hearing** | testimony: the record (`git log`, the changelog, decision notes), a fetched page, a search, a spawned reader, a skill. A voice that is not this turn's own reasoning | anything true of the world outside this repo, and whether an absence here was a decision |
+| **touch** | running it: shell output, an exit code, a test, a build | what a thing does, as against what a document says it does |
+| **taste** | discriminating between near-identical candidates: enumerating, diffing, listing before choosing | anything about a set: what is all of them, what is missing, what is only |
+
+## The two that warn
+
+**Smell** is something off in the reply itself, caught without re-reading the subject. It
+selects which sense applies; it never scores one.
+
+**Intuition** is the prior: what was asserted because it seemed right. It is never scored,
+because scoring it means judging it from inside the faculty that is impaired. It is seated
+as a juror instead, and it reads what the turn assumed.
+
+## Rules that keep the count honest
+
+**The record is testimony, and it is hearing.** A turn that reads `git log` for a decision
+has heard a voice outside itself. A turn that reads a source file has used sight. The
+difference is whether the thing read was written to record a decision. The counting rules
+live in `owf/plugin/ledger.js`, not in this page.
+
+**Match the channel to the claim, not to the effort.**
+
+- "There is no X" or "X is the only one" goes to **taste**. A point read samples a set; more
+  sight never closes a claim about the set.
+- "X is deprecated" or "the current way is Y" goes to **hearing**. Local documents go stale,
+  and a repository cannot know the world.
+- "This script does X" goes to **touch**. Prose can describe a script in working detail that
+  does not exist; a run can tell.
+- "This file says X" goes to **sight**, and sight alone is enough.
+
+**Two reads of two documents in the same repo are one channel, not two.** Corroboration
+needs a different aperture, not a second sample through the same one.
+
+**Widening means consulting something not yet consulted.** Restating the conclusion with more
+confidence is the tunnel continuing, and it registers as work.
+
+## The ask is tagged before the answer exists
+
+A reply scan is reactive and it reads the turn's own prose, the same surface a tunnel is built
+out of. The prompt hook runs before admission (F5/F6), classifies the ask, and writes the
+docket the gate and jury read. The seven kinds are the ways work here has gone wrong, not a
+taxonomy:
+
+| Kind | The ask looks like | Closed by |
+|---|---|---|
+| `history` | why was this removed, should we restore it, was it deliberate | hearing |
+| `world` | is it deprecated, what is current, still supported | hearing |
+| `judgment` | should we, why not, is that a good idea, what do you think | hearing |
+| `behaviour` | does it work, why does it fail, what does it return | touch |
+| `existence` | is there any, how many, list every, anywhere else | taste |
+| `incident` | what went wrong, why did it break, diagnose | hearing |
+| `work` | do X, let's start, can you add, you never did X | touch |
+
+The table is generated from `wf-task-tag` into `owf/data/task-kinds.json`; the JS classifier
+is parity-tested against the Python source. Three rules are load-bearing:
+
+- **An ask can be two kinds at once.** "Why was this removed and does it still work" needs
+  hearing and touch; taking only the first match drops the other silently.
+- **`work` is jury-only.** A draft, an answer or a plan is work no command closes, so a zero
+  touch count must not block. Whether a claimed result was shown by a run is the touch
+  juror's question.
+- **Injected preamble is not an ask.** A skill preamble, a continuation summary or a harness
+  notice opens no docket. A message that arrives as `[agent-msg ...]` is not yet filtered;
+  that gap is named at the end.
+
+The classifier's false-positive budget is inherited, not re-measured here (G2,
+`owf/data/thresholds.json`): a blocking kind is held to 1.5%, the 0.5% level is reserved for
+the reply-claim triggers, the audit sample is 1 in 5, and the blind sample is 1 in 20.
+
+## The gate
+
+On `session.execution.succeeded` (F9; `session.idle` never arrived on v2.4.6), the gate
+compares the docket with the counts the ledger recorded. A blocking channel with zero calls
+gets one synthetic continuation, naming what was untouched and offering the honest exit:
+open the channel, or state in one line why it does not apply.
+
+The continuation is never gated. A child session is skipped. A turn waiting on a running
+child is skipped. `"gate": false` in `opencode.json` or `OWF_GATE=off` silences the gate.
+
+## The jury (not built yet)
+
+Seven jurors, yes or no, no numbers: the six senses and `asks`, which checks that every ask
+in a multi-ask message was addressed. A docket from the user's words seats its juror every
+time; a docket a reply's own claim tripped is sampled. G3 ships the jury off in 0.1.0.
+
+## What this port does not carry
+
+Named so a later reader can tell an omission from a promise:
+
+- The `SubagentStart` ledger link and inherited dockets for hand-backs.
+- Cross-session, teammate and `[agent-msg]` message classification. The classifier's
+  injected list does not yet carry the `[agent-msg` prefix.
+- The silent-agent watch, `queued_command` rows, and task-notification turns.
+- The 1,909-prompt and 1,212-prompt corpora. Their rates are inherited, not re-measured on
+  OpenCode traffic.
