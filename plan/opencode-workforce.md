@@ -23,8 +23,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 |---|---|
 | Last updated | 2026-12-11 |
 | Current stage | **Stage 3 complete; 10.1 done; the ledger tags the ask and G2 is set (5.2–5.5)** |
-| Next open item | **4.5 P5 context, then Stage 6 (the gate).** P4 passed on `execution.succeeded`; 5.1, 5.6 and 5.7 follow; P3 waits for the directives |
-| Probe track | **4.4 measured 2026-12-11** (F5–F9 in `owf/platform.md`); the next probe is 4.5 for the gate |
+| Next open item | **6.1: the gate, on `session.execution.succeeded`, comparing the docket with the ledger.** P4 and P5 passed; 5.1, 5.6 and 5.7 follow; P3 waits for the directives |
+| Probe track | **4.5 measured 2026-12-11** (F5–F10 in `owf/platform.md`); the gate's probes are done |
 | Blockers | Stage 6's mechanism is gated on Stage 4 probe P4 |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
 | Conversion ledger | `plan/conversion-inventory.md` — 254 manifest rows, all classified |
@@ -174,7 +174,7 @@ unattended and on whose authority.
 
 | Gate | Decision | Basis |
 |---|---|---|
-| **G1** | Decide by measurement: if P4 shows a synthetic message continues the turn, the gate uses it; if not, the flag carries to the next prompt and says so. No third path. | The plan already frames this as a measured choice; choosing the fallback now would ship a weaker product for a guess. |
+| **G1** | Decide by measurement: if P4 shows a synthetic message continues the turn, the gate uses it; if not, the flag carries to the next prompt and says so. No third path. **P4 passed 2026-12-11 (F9): the gate uses `session.execution.succeeded` plus one synthetic.** | The plan already frames this as a measured choice; choosing the fallback now would ship a weaker product for a guess. |
 | **G2** | Carry the upstream classifier budgets unchanged, with the blind-sample default, and record them as inherited rather than re-measured. | They were measured on Claude traffic; re-measuring on OpenCode traffic is a Stage 5.3 parity job, not a gate. |
 | **G3** | The jury ships **off** in 0.1.0. | The plan's own recommendation; cost is unmeasured here. |
 | **G4** | Keep the name `opencode-workforce`, the current identity, and ship the 16 upstream images in the README with host claims rewritten. | The user owns both projects and asked for a clone; identity questions are answered by that. |
@@ -435,8 +435,11 @@ gates.
       the synthetic does not run the prompt hook, and no storm followed. Recorded as F9;
       evidence `tests/probes/evidence/p4_idle.json`. Stage 6's trigger is corrected to
       `session.execution.succeeded`.*
-- [ ] 4.5 **P5 context** — does `ctx.session.context` expose the turn's assistant text and tool
+- [x] 4.5 **P5 context** — does `ctx.session.context` expose the turn's assistant text and tool
       calls well enough to confirm the reply and count channels? Gates 6.1.
+      *Evidence: `python3 tests/probes/p5_context.py` → 4 messages at the turn end, tool parts
+      `read` and `shell`, both `completed` with their input, and the final reply text present.
+      Recorded as F10; evidence `tests/probes/evidence/p5_context.json`.*
 - [ ] 4.6 **P6 form** — does `session.form.create` surface in the TUI, and can the plugin settle
       it? Gates 8.4.
 - [ ] 4.7 **P7 nested** — does `opencode run --agent owf-juror --archived --format json` work

@@ -1,0 +1,152 @@
+{
+  "api_message_count": 4,
+  "conditions": {
+    "project": "a throwaway project holding only .opencode/plugins/p5probe/index.js",
+    "prompt": "Use the read tool on README.md, then use the shell tool to run this command: printf P5-OK\nThen reply with exactly P5-DONE. Use no other tools.",
+    "server": "opencode serve --hostname 127.0.0.1 --port 0, one private server",
+    "trigger": "session.execution.succeeded (F9)"
+  },
+  "context": {
+    "count": 4,
+    "messages": [
+      {
+        "id": "msg_26695e797001waq3IUQtEB9j83",
+        "parts": [],
+        "type": "user"
+      },
+      {
+        "agent": "build",
+        "id": "msg_26695f4df001OxG8PG4rjasWrl",
+        "parts": [
+          {
+            "executed": false,
+            "input": {
+              "path": "README.md"
+            },
+            "name": "read",
+            "outputKeys": [],
+            "status": "completed",
+            "type": "tool"
+          },
+          {
+            "executed": false,
+            "input": {
+              "command": "printf P5-OK"
+            },
+            "name": "shell",
+            "outputKeys": [],
+            "status": "completed",
+            "type": "tool"
+          }
+        ],
+        "type": "assistant"
+      },
+      {
+        "agent": "build",
+        "id": "msg_26696078e001lW1fyEW5LGsvqT",
+        "parts": [
+          {
+            "text": "P5-DONE",
+            "type": "text"
+          }
+        ],
+        "type": "assistant"
+      },
+      {
+        "id": "msg_266960ba1001eBcdRlri6pM8in",
+        "parts": [],
+        "type": "idle"
+      }
+    ],
+    "sessionID": "ses_d996a1a99ffefPTiA4WnMN61lw"
+  },
+  "entries": [
+    {
+      "at": "2026-12-11T19:30:33.111Z",
+      "kind": "prompt",
+      "payload": {
+        "sessionID": "ses_d996a1a99ffefPTiA4WnMN61lw",
+        "text": "Use the read tool on README.md, then use the shell tool to run this command: printf P5-OK\nThen reply with exactly P5-DONE. Use no other tools."
+      }
+    },
+    {
+      "at": "2026-12-11T19:30:39.149Z",
+      "kind": "context",
+      "payload": {
+        "count": 4,
+        "messages": [
+          {
+            "id": "msg_26695e797001waq3IUQtEB9j83",
+            "parts": [],
+            "type": "user"
+          },
+          {
+            "agent": "build",
+            "id": "msg_26695f4df001OxG8PG4rjasWrl",
+            "parts": [
+              {
+                "executed": false,
+                "input": {
+                  "path": "README.md"
+                },
+                "name": "read",
+                "outputKeys": [],
+                "status": "completed",
+                "type": "tool"
+              },
+              {
+                "executed": false,
+                "input": {
+                  "command": "printf P5-OK"
+                },
+                "name": "shell",
+                "outputKeys": [],
+                "status": "completed",
+                "type": "tool"
+              }
+            ],
+            "type": "assistant"
+          },
+          {
+            "agent": "build",
+            "id": "msg_26696078e001lW1fyEW5LGsvqT",
+            "parts": [
+              {
+                "text": "P5-DONE",
+                "type": "text"
+              }
+            ],
+            "type": "assistant"
+          },
+          {
+            "id": "msg_266960ba1001eBcdRlri6pM8in",
+            "parts": [],
+            "type": "idle"
+          }
+        ],
+        "sessionID": "ses_d996a1a99ffefPTiA4WnMN61lw"
+      }
+    }
+  ],
+  "host": "opencode v2.4.6",
+  "pass": true,
+  "platform": "linux",
+  "probe": "P5",
+  "problem": null,
+  "python": "3.14.10",
+  "question": "does ctx.session.context expose the final reply and the turn's tool calls",
+  "ran_at": "2026-12-11T11:30:41-0800",
+  "verdict": {
+    "context_read": true,
+    "message_count": 4,
+    "reply_text_present": true,
+    "tool_input_present": true,
+    "tool_names": [
+      "read",
+      "shell"
+    ],
+    "tool_statuses": [
+      "completed"
+    ]
+  }
+}
