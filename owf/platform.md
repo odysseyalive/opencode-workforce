@@ -72,6 +72,13 @@ it.
   **cannot** be tested through that endpoint; P8 and P9 must run through a real session. This is the
   first fact that changes how the probes are written, and it is why it is written down before the
   probes exist.
+- **Observed 2026-12-11, first run of `bin/owf doctor`:** two skill IDs exist in all three global
+  roots at once — `playwright-mcp-migrate` and `use-railway`, each present in
+  `~/.config/opencode/skills`, `~/.claude/skills`, and `~/.agents/skills`. Counts that run:
+  `~/.config/opencode/skills` 2, `~/.claude/skills` 38, `~/.agents/skills` 12. That is a fact about
+  this machine's filesystem, **not** a precedence measurement; which copy wins is DOCUMENTED only.
+  It matters for the payload (Q1 in the tracker: bare IDs override compat copies by ID), and it is
+  the first thing `doctor` earned its place by finding.
 
 ## Staleness
 

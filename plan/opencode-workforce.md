@@ -21,14 +21,15 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 
 | | |
 |---|---|
-| Last updated | 2026-12-10 |
-| Current stage | none begun — the two plan files are the only artifacts |
-| Next open item | 1.1 |
+| Last updated | 2026-12-11 |
+| Current stage | **Stage 1 complete** — skeleton, provenance, state |
+| Next open item | 2.1 |
 | Blockers | Stage 6's mechanism is gated on Stage 4 probe P4 |
-| Release | not started |
+| Release | not started; `VERSION` is `0.1.0`, a marker |
 | Conversion ledger | `plan/conversion-inventory.md` — 254 manifest rows, all classified |
-| Repo | git, branch `main`, one commit `4de796b`, three tracked files |
+| Repo | git, branch `main`, `5baa828` |
 | Resume trigger | `AGENTS.md` at the repo root names both plan files and the rules that must survive a lost context |
+| State record | `RESUME.md` now owns the session handoff; where it and Status disagree, `RESUME.md` is right |
 
 ## State record
 
@@ -204,21 +205,42 @@ rules, not the transcript.
 
 **Goal:** a repo that can hold the work and prove what it imported.
 
-- [ ] 1.1 `~/lab/opencode-workforce/` becomes a git repo with `README.md`, `LICENSE` (MIT),
+- [x] 1.1 `~/lab/opencode-workforce/` becomes a git repo with `README.md`, `LICENSE` (MIT),
       `.gitignore`, and `plan/` already present (`plan/opencode-workforce.md`).
-- [ ] 1.2 `manifest.txt` with the flag vocabulary the upstream uses (`manifest.txt:12-45`):
+      *Evidence: `git branch --show-current` → `main`; `git ls-files` lists README.md, LICENSE,
+      .gitignore, plan/*, AGENTS.md, bin/owf, manifest.txt, owf/*, RESUME.md, tests/*.
+      `.gitignore` anchors `/.claude/` and re-attaches `tests/fixtures/**` (test_repo_shape).*
+- [x] 1.2 `manifest.txt` with the flag vocabulary the upstream uses (`manifest.txt:12-45`):
       `keep`, `exec`, `agent`, `command`, `skill`, `retired`. Header states that both installers
       branch on every flag.
-- [ ] 1.3 `VERSION` at `0.1.0`; `RESUME.md` with the current-state, evidence, and next-slice
+      *Evidence: header present; `bin/owf verify` parses it. **Amended:** seven flags, not six —
+      `hook` was added back because OpenCode loads plugins unprompted, the exact distinction
+      upstream keeps between `hook` and `exec` (`manifest.txt:54-58`). Reason in the header;
+      `tests/test_repo_shape.py::test_every_flag_in_owf_is_documented` fails if the flag tuple
+      and the header disagree. Zero rows, because nothing ships yet.*
+- [x] 1.3 `VERSION` at `0.1.0`; `RESUME.md` with the current-state, evidence, and next-slice
       sections the upstream handoff uses (`codex-workforce/RESUME.md`).
-- [ ] 1.4 `owf/platform.md` created with the header the upstream keeps (`platform.md:7-12`):
+      *Evidence: `bin/owf version` → `owf 0.1.0`; RESUME.md has § Current state, § Evidence and
+      limits, § Remaining work and next session, plus the decisions taken and their reasons.*
+- [x] 1.4 `owf/platform.md` created with the header the upstream keeps (`platform.md:7-12`):
       `MEASURED-ON`, `MEASURED-AT`, `PYTHON-FLOOR`; empty fact list until Stage 4 fills it.
-- [ ] 1.5 `owf/provenance.md` — one row per imported file: source path, source commit, sha256,
+      *Evidence: `bin/owf doctor` → `facts  no measured facts yet (Stage 4)`; header reads
+      `MEASURED-ON: (none yet)`, `MEASURED-AT: —`, `PYTHON-FLOOR: 3.6`. A DOCUMENTED ledger
+      below the empty fact table records the docs and is barred from gating (I7).*
+- [x] 1.5 `owf/provenance.md` — one row per imported file: source path, source commit, sha256,
       and the defect it exists to prevent. A row with no stated defect does not ship.
-- [ ] 1.6 `tests/` with a runner and one passing placeholder, so the suite is never "not yet a
+      *Evidence: schema plus source pins (`9f97ce96`, 1.110.0) present; table empty because no
+      file has been carried. Stage 2 opens it.*
+- [x] 1.6 `tests/` with a runner and one passing placeholder, so the suite is never "not yet a
       test".
-- [ ] 1.7 `bin/owf` dispatcher (`doctor`, `verify`, `bridge`, `version`) with the subcommand
+      *Evidence: `bash tests/run.sh` → `OK: 2 passed`. 22 assertions, not a placeholder: repo
+      shape (semver, flag agreement, manifest resolution, I3 grep, anchored ignore rules, plan
+      presence) and CLI behavior (`bridge` exits 2). The runner fails when it finds no tests.*
+- [x] 1.7 `bin/owf` dispatcher (`doctor`, `verify`, `bridge`, `version`) with the subcommand
       list printed on no args.
+      *Evidence: `bin/owf` with no args prints all four; `verify` → `0 manifest rows … OK`,
+      exit 0; `doctor` prints host, python, six skill roots, agent/command roots and duplicate
+      IDs; `bridge` exits 2 with the Stage 3 reason.*
 
 ## Stage 2 — The payload (the rollout)
 
