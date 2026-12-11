@@ -133,7 +133,7 @@ engine** (defer) or **Claude-migration machinery** (drop).
 |---|---|---|
 | `wf-code-eval` (311) | a code review that ran no loop guard and left no stamp | `plugin/` evaluator enforcement |
 | `wf-web-grant` (439) | a fetching employee without the primary tool and its fallback | `opencode.json` permissions |
-| `wf-model-lanes` (1,255) | a model-pinned file drifting off the lane's model | `owf/data/lanes.json` + `doctor` |
+| `wf-model-lanes` (1,255) | a model-pinned file drifting off the lane's model | **DROP** — one model, inherited by every task (tracker Q3, resolved 2026-12-11). There is no lane and no pinned file, so there is nothing to keep in step |
 | `wf-preflight` (409) | an audit refused by settings discovered mid-run | config check, much smaller here |
 | `wf-bg-watch` (694) | a hung background shell reported as fine | session/background events |
 | `wf-context` (428) | a spawn whose payload nobody measured | session context (Stage 5.6) |
@@ -187,7 +187,7 @@ prose. The exceptions are the files whose subject *is* Claude:
 | `legacy-markers.md` (393) | recognizing a predecessor system by what it emitted | DROP — no predecessor to detect |
 | `conversion-taxonomy.md` (884), `conversion-department.md` (258) | what happens to each existing skill when converted | DROP — the bridge converts nothing |
 | `scopes.md` (250) | Claude install scopes | **REWRITE** — OpenCode scopes differ (see tracker § living beside Claude) |
-| `audit-setup.md`, `org-design.md`, `org-doctrine.md`, `org-chart-format.md`, `recruiter.md`, `recruit-seed.md`, `staging.md`, `handbook-templates.md`, `personnel-templates.md`, `org-config.template.md` | the org engine's doctrine | DEFER (wave 4) — `org-config.template.md` is also Anthropic-pinned: `org-config.template.md:37-40` |
+| `audit-setup.md`, `org-design.md`, `org-doctrine.md`, `org-chart-format.md`, `recruiter.md`, `recruit-seed.md`, `staging.md`, `handbook-templates.md`, `personnel-templates.md`, `org-config.template.md` | the org engine's doctrine | DEFER (wave 4), with two decided exceptions. **`audit-setup.md`'s four model and effort budget calls (0.4a–0.4d, `audit-setup.md:29-32`) are dropped, not deferred:** with one model inherited by every task there is nothing to ask, and the upstream itself measured these calls as the ones that rendered backwards and forced the user to walk setup in reverse (`audit-setup.md:119-126`). **`org-config.template.md`'s lane table (`:37-40`) is dropped with them**, along with its `effort` ladder. The rest of the file's per-project config still defers |
 
 ## §4 The 60 procedures
 
@@ -314,9 +314,11 @@ commands above and by reading the cited lines.
    contract checks deferred.
 2. **`wf-map` and `records-code-map`.** The skill fronts a generated map. Confirm the skill still
    earns its place when OpenCode's own search is in the toolset, or fold the skill into the plugin.
-3. **`wf-permissions` / `wf-model-lanes` gain strength here.** OpenCode enforces permissions and
-   resolves model IDs, so both become validators over real config rather than prose over a
-   settings file. Worth a dedicated `owf doctor` section in wave 1 rather than wave 3.
+3. **`wf-permissions` gains strength here; `wf-model-lanes` does not come at all.** OpenCode enforces
+   permissions and resolves model IDs, so `wf-permissions` becomes a validator over real config rather
+   than prose over a settings file. `wf-model-lanes` loses its subject: with one model inherited by
+   every task, a lane table is a second copy of a fact the session already holds. Worth a dedicated
+   `owf doctor` section in wave 1 rather than wave 3.
 4. **The 177-vs-54 changelog gap** (above). Confirm it is upstream bookkeeping before importing the
    changelog as source material, so a provenance row cites a real entry.
 5. **Canary fixture.** The source shipped measurement canaries that no longer exist. If wave 4

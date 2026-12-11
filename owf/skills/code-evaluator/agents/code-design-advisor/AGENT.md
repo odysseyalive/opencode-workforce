@@ -4,8 +4,6 @@ description: Pre-implementation design reviewer. Spawned at a non-obvious code d
 persona: "Staff engineer who reads the whiteboard sketch before a line is typed — asks 'does this already exist, and will it rot?' Has watched too many one-off abstractions outlive their single caller."
 tools: Read, Bash
 disallowedTools: Agent
-model: claude-opus-5-5
-effort: high
 ---
 
 # Code Design Advisor (L1 — pre-write)

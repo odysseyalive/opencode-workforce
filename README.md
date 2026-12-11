@@ -34,7 +34,7 @@ the difference is used rather than shimmed:
 | | Claude Code | OpenCode | What it changes here |
 |---|---|---|---|
 | Scope | advisory `allowed-tools` | enforced `permissions` per agent | a handbook's Scope section becomes a rule the runtime applies |
-| Models | Anthropic IDs and effort rungs | `provider/model#variant` across providers | a lane can be Anthropic, OpenAI, or local |
+| Models | Anthropic IDs and effort rungs | one model, whatever the session chose | no lane table, no effort rung, no audit question about either |
 | Events | five hook types | server plugin hooks over every turn | the sense ledger reads real tool calls, not a transcript |
 | Delegation | three-tier ceiling | a permission | depth is a choice, not a measured limit |
 

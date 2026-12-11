@@ -115,10 +115,25 @@ class Agents(unittest.TestCase):
                                  "%s grants %r, which is not read-only" % (name, forbidden))
 
     def test_no_guessed_model(self):
-        """A model ID nobody measured is worse than inheriting the session's."""
-        for name in os.listdir(os.path.join(ROOT, "owf", "agents")):
-            head = read("owf", "agents", name).split("\n---\n")[0]
-            self.assertNotIn("model:", head, "%s pins an unmeasured model" % name)
+        """No shipped agent may select a model or an effort level.
+
+        One model, inherited (plan Q3, resolved 2026-12-11). A `model:` here would be a second
+        source of truth beside the session's choice, and on a local install it would name a model
+        that is not loaded.
+        """
+        paths = [os.path.join(ROOT, "owf", "agents", name)
+                 for name in os.listdir(os.path.join(ROOT, "owf", "agents"))]
+        bundled = os.path.join(ROOT, "owf", "skills", "code-evaluator", "agents")
+        for name in os.listdir(bundled):
+            candidate = os.path.join(bundled, name, "AGENT.md")
+            if os.path.exists(candidate):
+                paths.append(candidate)
+        for path in paths:
+            head = read(os.path.relpath(path, ROOT)).split("\n---\n")[0]
+            for field in ("model:", "effort:", "lane:", "minimum-effort-level:"):
+                self.assertNotIn(field, head,
+                                 "%s selects a model or effort (%r)"
+                                 % (os.path.relpath(path, ROOT), field))
 
 
 class Commands(unittest.TestCase):

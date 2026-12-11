@@ -69,7 +69,7 @@ class Doctor(unittest.TestCase):
     def test_reports_the_host(self):
         code, out, _ = run("doctor")
         self.assertEqual(code, 0, out)
-        for label in ("owf", "host", "python", "skill discovery roots", "agent roots"):
+        for label in ("owf", "host", "python", "model", "skill discovery roots", "agent roots"):
             self.assertIn(label, out)
         self.assertIn("duplicate skill IDs", out)
 

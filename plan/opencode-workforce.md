@@ -31,6 +31,7 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | Resume trigger | `AGENTS.md` at the repo root names both plan files and the rules that must survive a lost context |
 | State record | `RESUME.md` now owns the session handoff; where it and Status disagree, `RESUME.md` is right |
 | Installed payload | `~/.config/opencode/` — 13 skills, 3 subagents, 5 commands, 3 helpers |
+| Model policy | **one model, inherited** — no agent, skill, command, or audit question names a model or an effort level (Q3 resolved 2026-12-11) |
 
 ## State record
 
@@ -47,6 +48,7 @@ and where they disagree about what is done, `RESUME.md` is right and Status is c
 | `.claude/` is read-only, everywhere | The installer writes `~/.config/opencode/`. The audit writes `.opencode/`. Neither touches a `.claude/` tree or `CLAUDE.md`. |
 | One install, all projects | The personal scope covers every project; project scope exists for trees that must travel with a clone. |
 | Enforcement is measured | A gate ships only after a probe records the host behavior it depends on, in `owf/platform.md`. |
+| **One model, inherited** | No agent, skill, command, or audit question names a model or an effort level. Everything runs on the model the session already chose — the only one loaded when the host is a local model. |
 
 Why not a wrapper: `codex-workforce` is the receipt. It carries 15,706 lines of new Python and
 9,561 lines of tests, and its own handoff still says *"The overall conversion remains
@@ -269,11 +271,10 @@ OpenCode. This is the deliverable the user asked for first, and it needs no prob
 - [x] 2.3 `owf/agents/` receives `code-design-advisor` and `deadcode-gardener` from
       `workforce/skills/code-evaluator/agents/*/AGENT.md`, rewritten: `tools: Read, Bash` becomes
       `permissions` allowing `read` and `shell` and denying `edit`; `disallowedTools: Agent`
-      becomes a deny on `subagent`; `model`/`effort` become `provider/model#variant`.
+      becomes a deny on `subagent`. **No `model` and no `effort` field:** everything runs on the
+      model the session already chose (Q3, resolved).
       *Evidence: `tools/port_agents.py`; deny-all then allow `read`/`grep`/`glob`/`shell`.
-      **Amended:** `model` is omitted, not translated. `anthropic/claude-opus-5-5#high` is a
-      guess at a provider ID nobody measured, and a wrong ID fails at runtime. The agents
-      inherit the session's model until Q3's lane table is filled from `opencode models`.*
+      One model for every task — no lane table, no translated provider ID, nothing to drift.*
 - [x] 2.4 `owf/agents/owf-juror.md` — a read-only subagent (`read`, `grep`, `glob`, `shell`
       limited to read commands; no `edit`, no `subagent`) used in Stage 7.
       *Evidence: present; `opencode api get /api/agent` lists it as `mode: subagent`. The
@@ -526,9 +527,12 @@ Per stage, by command:
 2. **State directory.** `.opencode/workforce/` mirrors the upstream and sits with the rest of the
    host's config. `.owf/` is shorter and host-neutral. **Recommend `.opencode/workforce/`** so a
    reader finds every OpenCode artifact in one place.
-3. **Model lanes.** The upstream pool is Anthropic-only (`org-config.template.md:37-40`).
-   **Recommend** shipping `owf/data/lanes.json` with empty provider entries that `owf doctor`
-   fills from `opencode models`, so no stale ID is ever shipped.
+3. **Model lanes — resolved 2026-12-11: there are none.** This install runs one model at a time
+   (the user's choice: a local model, one loaded), so a lane table would be a second source of
+   truth for a fact the session already holds. Every agent, skill, and command inherits the
+   session's model; `owf doctor` reports what that is. `wf-model-lanes` does not come across, and
+   the upstream's `org-config.template.md` lane table (`org-config.template.md:37-40`) is dropped
+   with it. Nothing may reintroduce a `model:` or `effort:` field without reopening this row.
 4. **Jury default.** On is expensive and unmeasured here; off is safe but the product's promise
    is the jury. **Recommend off in 0.1.0**, on by default at 0.2.0 after Stage 7.8's cost page.
 5. **Version.** 0.1.0 matches the Codex port's honesty about completeness.

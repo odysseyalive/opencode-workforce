@@ -13,8 +13,12 @@ key into settings.json — the porter reports it and a human rewrites that secti
 silently turned "write settings.json" into "write opencode.json" would be inventing a mechanism
 nobody tested.
 
-Every substitution is listed with its reason. Re-running is safe: the destination is rebuilt from
-scratch, and the substitutions are literal or bounded regex.
+Every substitution is listed with its reason. This is a ONE-SHOT IMPORTER, not a sync: it rebuilds
+the destination from the source, so re-running discards the hand edits made after the first import.
+It refuses to run when `owf/skills/` already exists unless `--rebuild` is passed, and prints that
+warning. The hand edits that a rebuild would lose are recorded in RESUME.md under Stage 2 and in
+`owf/provenance.md`; if the port is ever redone, re-apply them and improve this file instead of
+editing the output again.
 
 Ordering is load-bearing. `.claude/workforce/` is rewritten before the command rename, and the
 command rename uses a negative lookbehind, because `skills/workforce` and `.claude/workforce`
@@ -104,6 +108,9 @@ PATTERNS = [
 ]
 
 DROP_KEYS = ("lane", "allowed-tools", "strictness", "minimum-effort-level", "hooks")
+# A bundled AGENT.md keeps persona (port_agents.py turns it into the epigraph) but loses the two
+# fields that select a model or an effort level: this install runs one inherited model (tracker Q3).
+AGENT_DROP = DROP_KEYS + ("model", "effort")
 
 
 def rewrite(text):
@@ -114,7 +121,7 @@ def rewrite(text):
     return text
 
 
-def port_frontmatter(text):
+def port_frontmatter(text, drop=DROP_KEYS):
     if not text.startswith("---\n"):
         return text, []
     end = text.index("\n---\n", 4)
@@ -122,17 +129,17 @@ def port_frontmatter(text):
     dropped, kept = [], []
     for line in head.splitlines():
         match = re.match(r"^([A-Za-z0-9_-]+):", line)
-        if match and match.group(1) in DROP_KEYS:
+        if match and match.group(1) in drop:
             dropped.append(match.group(1))
             continue
         kept.append(line)
     return "---\n" + "\n".join(kept) + "\n---\n" + text[end + 5:], dropped
 
 
-def port_file(path, frontmatter=False):
+def port_file(path, frontmatter=False, drop=DROP_KEYS):
     with open(path, "r") as handle:
         original = handle.read()
-    text, dropped = port_frontmatter(original) if frontmatter else (original, [])
+    text, dropped = port_frontmatter(original, drop) if frontmatter else (original, [])
     text = rewrite(text)
     if text != original:
         with open(path, "w") as handle:
@@ -160,6 +167,12 @@ def main():
         return 2
 
     skills_dest = os.path.join(DEST, "owf", "skills")
+    if os.path.isdir(skills_dest) and "--rebuild" not in sys.argv:
+        sys.stderr.write(
+            "refusing to rebuild %s: it already exists.\n"
+            "This importer overwrites hand edits made after the first import.\n"
+            "Re-run with --rebuild only after reading RESUME.md § Stage 2 decisions.\n" % skills_dest)
+        return 2
     bin_dest = os.path.join(DEST, "owf", "bin")
     os.makedirs(bin_dest, exist_ok=True)
 
@@ -177,9 +190,11 @@ def main():
         for current, _, files in os.walk(dst):
             for name in files:
                 if name.endswith((".md", ".py", ".sh", ".html")):
+                    is_agent_def = name == "AGENT.md"
                     dropped.extend(port_file(
                         os.path.join(current, name),
-                        frontmatter=(name == "SKILL.md" and current == dst),
+                        frontmatter=(name == "SKILL.md" and current == dst) or is_agent_def,
+                        drop=AGENT_DROP if is_agent_def else DROP_KEYS,
                     ))
         rows.append((skill, ",".join(sorted(set(dropped))) or "-", leftovers(dst)))
 

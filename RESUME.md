@@ -57,10 +57,10 @@ Limits, stated so a later session does not over-read the evidence:
 
 ### Decisions taken in Stage 2
 
-1. **`model` is omitted from all three subagents.** Translating `claude-opus-5-5` to
-   `anthropic/claude-opus-5-5#high` guesses a provider ID; a wrong ID fails at load or resolves to
-   the wrong model. They inherit the session's model until Q3's lane table is filled from
-   `opencode models`.
+1. **No agent selects a model or an effort level.** Translating `claude-opus-5-5` to
+   `anthropic/claude-opus-5-5#high` would guess a provider ID, and on a local install it would name
+   a model that is not loaded. Every agent, skill, and command inherits the session's model. Q3 is
+   resolved: there is no lane table. `owf doctor` reports the model in use.
 2. **`install.ps1` is deliberately absent.** The source's PowerShell port never ran on Windows,
    by its own record. A second unmeasured implementation is the dormant-mechanism defect this
    project exists to avoid. It ships when a Windows host exists to run it.
@@ -68,6 +68,14 @@ Limits, stated so a later session does not over-read the evidence:
    `settings.json`; here the host owns that key (`opencode service set env TZ`), and a second
    writer for one key is the defect. Its `bin/wf-timezone` does not ship.
 4. **Bare skill IDs** (`text-eval`, not `owf-text-eval`), confirmed by F2.
+5. **One model, inherited — the user's decision, 2026-12-11.** The install runs a local model, one
+   loaded at a time, so nothing may select a model or an effort level. This removed: `model:` and
+   `effort:` from both bundled `AGENT.md` definitions, `lane:`/`minimum-effort-level:` from the
+   original frontmatter, and the upstream audit's four model and effort budget calls
+   (`audit-setup.md:29-32`) plus the `org-config.template.md` lane table (`:37-40`). `wf-model-lanes`
+   is DROP in the conversion ledger. `tests/test_payload.py` fails if any shipped agent regains a
+   model or effort field. `owf doctor` now prints the model in use, so "which model is this running
+   on" has one answer and it comes from the host.
 
 ## Remaining work and next session
 

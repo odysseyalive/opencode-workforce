@@ -130,6 +130,34 @@ def cmd_verify():
     return 0
 
 
+def configured_model():
+    """The model the session will use. Nothing here selects one; this only reports it.
+
+    One model is the whole policy (plan Q3): every skill, command and subagent inherits whatever
+    the session already chose, which matters most when that model is local and only one is loaded.
+    """
+    import json
+    home = os.path.expanduser("~")
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    for name in ("opencode.json", "opencode.jsonc"):
+        path = os.path.join(base, "opencode", name)
+        if not os.path.exists(path):
+            continue
+        try:
+            with open(path) as handle:
+                text = handle.read()
+        except IOError:
+            continue
+        # JSONC: drop whole-line comments, which is all this config uses.
+        text = "\n".join(l for l in text.splitlines() if not l.strip().startswith("//"))
+        try:
+            data = json.loads(text)
+        except ValueError:
+            return "unreadable config (%s)" % name
+        return data.get("model") or "session default (none pinned)"
+    return "session default (no config file)"
+
+
 def iter_skill_dirs(root, max_depth=6):
     """Yield (skill_id, path) for every directory at or below root holding a SKILL.md."""
     if not os.path.isdir(root):
@@ -161,6 +189,7 @@ def cmd_doctor():
     print("owf        %s" % version())
     print("host       %s" % (opencode_version() or "opencode not on PATH"))
     print("python     %s" % sys.version.split()[0])
+    print("model      %s" % configured_model())
     print("root       %s" % ROOT)
 
     rows, problems = parse_manifest()
