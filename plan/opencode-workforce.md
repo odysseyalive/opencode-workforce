@@ -22,8 +22,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 3 complete; 10.1 done; the gate is online; P7 measured; 6.5 partial** |
-| Next open item | **7.1: the juror prompt.** P7 measured the nested run; 5.6 and 6.5's background half stay open |
+| Current stage | **Stage 3 complete; 10.1 done; the gate is online; 7.1 ported; 6.5 partial** |
+| Next open item | **7.2: the jury runner, `owf/plugin/jury.js`.** P7 measured the nested call; 5.6 and 6.5's background half stay open |
 | Probe track | **4.7 measured 2026-12-11** (F5–F11 in `owf/platform.md`); the jury's probe is done |
 | Blockers | Stage 6's mechanism is gated on Stage 4 probe P4 |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
@@ -563,9 +563,13 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
 
 **Goal:** an outside voice that was not part of the turn reads the claim and the evidence.
 
-- [ ] 7.1 `owf/references/juror-prompt.md` ported from
+- [x] 7.1 `owf/references/juror-prompt.md` ported from
       `workforce/bin/wf-settings-apply:329` (`AGENT_HOOKS["wf-widen-agent"]`), with Claude tool
       names replaced and the read-only constraint stated as a permission.
+      *Evidence: the seating contract carries the four input blocks, the verdict schema, the
+      per-sense questions and the read-only rule, with the system prompt kept in one place at
+      `owf/agents/owf-juror.md`. `wf-text-scan` reports no MUST FIX row; provenance row added;
+      `bin/owf verify` reports 62 rows and OK.*
 - [ ] 7.2 `owf/plugin/jury.ts` runs the juror through `opencode run --agent owf-juror
       --archived --format json` with `OWF_NESTED=1` (pattern: `cwf/lib/cwf_juror.py`).
 - [ ] 7.3 Seating rules ported: a docket from the user's words is always tried; claim trips

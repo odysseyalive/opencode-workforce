@@ -13,8 +13,8 @@ wrong once.
 
 | | |
 |---|---|
-| Stage | **3 of 10 complete; 10.1 done; the gate is online; P7 measured; 6.5 partial** |
-| Next open item | **7.1: the juror prompt** |
+| Stage | **3 of 10 complete; 10.1 done; the gate is online; 7.1 ported; 6.5 partial** |
+| Next open item | **7.2: the jury runner** |
 | Probe track | **4.7 measured 2026-12-11**: F5–F11 in `owf/platform.md`; the jury's probe is done |
 | Suite | `bash tests/run.sh` → 8 files, 79 Python checks + 27 JS rules, green |
 | Install | `~/.config/opencode/` — 13 skills, 3 subagents, 5 commands, 3 helpers |
