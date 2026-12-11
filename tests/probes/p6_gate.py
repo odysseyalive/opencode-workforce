@@ -186,9 +186,11 @@ def check(result):
     tools = [r for r in result["ledger"] if r.get("record") == "tool"]
     if len(turns) != 1:
         return "the ledger recorded %d turns, not one" % len(turns)
-    if not tools:
-        return "the continuation recorded no tool calls"
-    if any(t.get("turn") != turns[0].get("turn") for t in tools):
+    # A tool is the preferred outcome, not a required one: the gate's message offers the
+    # honest exit, and this prompt explicitly forbade tools, so a one-line refusal is a
+    # valid continuation. What must hold is that any continuation tool is filed under the
+    # same turn and that no second flag was written.
+    if tools and any(t.get("turn") != turns[0].get("turn") for t in tools):
         return "a continuation tool was filed under another turn"
     return None
 

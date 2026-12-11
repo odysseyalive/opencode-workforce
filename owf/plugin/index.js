@@ -131,6 +131,25 @@ export default {
       }
     }
 
+    // 6.5: a turn waiting on a running child is not judged. The subagent tool is a tool
+    // part marked running when the parent has not yet received its report. The skip only
+    // subtracts a block; it cannot create one.
+    async function waitingOnChild(sessionID) {
+      try {
+        const messages = await ctx.session.context({ sessionID: sessionID });
+        for (const message of messages || []) {
+          for (const part of message.content || []) {
+            if (part.type !== "tool") continue;
+            if (part.name !== "subagent" && part.name !== "task") continue;
+            if (part.state && part.state.status === "running") return true;
+          }
+        }
+      } catch (error) {
+        // Unreadable context is not a reason to block.
+      }
+      return false;
+    }
+
     // The gate reads the live counts, not the JSONL: the turn that just ended is the one
     // this process accumulated, and a file read can race the final tool append.
     async function turnEnded(sessionID) {
@@ -167,6 +186,7 @@ export default {
         enabled: true,
       });
       if (!decision.block) return;
+      if (await waitingOnChild(sessionID)) return;
 
       state.continuation = true;
       try {

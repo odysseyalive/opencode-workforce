@@ -22,8 +22,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 3 complete; 10.1 done; the ledger and the gate are online (5.2–5.5, 6.1–6.4, 6.6–6.7)** |
-| Next open item | **6.5: the subagent and background-work exemptions.** Then 5.1, 5.6 and 5.7; P3 waits for the directives |
+| Current stage | **Stage 3 complete; 10.1 done; the ledger and gate are online (5.2–5.5, 6.1–6.4, 6.6–6.7); 6.5 partial** |
+| Next open item | **5.1: import the senses reference.** 6.5's background half stays open; 5.6 and 5.7 follow; P3 waits for the directives |
 | Probe track | **4.5 measured 2026-12-11** (F5–F10 in `owf/platform.md`); the gate's probes are done |
 | Blockers | Stage 6's mechanism is gated on Stage 4 probe P4 |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
@@ -532,8 +532,11 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       the project switch is re-read on every turn.*
 - [ ] 6.5 A gate never fires on a turn waiting on background work, and never on a subagent's own
       stop (both are upstream-measured exemptions, `senses.md:241-260`).
-      *Partial: a child session is skipped when `ctx.session.get` reports a `parentID`; the
-      background-work exemption is not measured on OpenCode yet.*
+      *Partial, measured 2026-12-11: `python3 tests/probes/p6b_subagent.py` → one child session
+      with a `parentID`, an existence/taste docket and no tools, and zero flags for it; the main
+      turn also wrote zero. The background-work half is implemented as a skip when a `subagent`
+      or `task` tool part is still `running` at the turn end; no probe has produced that waiting
+      state yet, so that half is unmeasured.*
 - [x] 6.6 `bin/owf flags` prints open flags and their reasons.
       *Evidence: `tests/test_cli.py` → two checks, one with a flag and one with none; the
       command prints session, turn, missing channel, kinds and counts.*
