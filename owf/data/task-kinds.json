@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "source": "claude-workforce/workforce/bin/wf-task-tag",
+  "commit": "9f97ce96",
+  "source_sha256": "5850570160824d45a648e76dd6fd894ab861b7ddc1da71f01294a529c17c3fd0",
+  "head": 400,
+  "head_only": [
+    "incident",
+    "work"
+  ],
+  "jury_only": [
+    "work"
+  ],
+  "kinds": [
+    {
+      "name": "history",
+      "pattern": "\\b(why (?:was|were|did|is it)|when (?:was|were|did)|who (?:removed|changed|added)|what happened to|deliberate|on purpose|intentional|(?:should|do) (?:we|i|you) (?:restore|bring back|re-?add|revert))\\b",
+      "flags": "i",
+      "sense": "hearing",
+      "why": "the record is testimony and it is the only thing that knows INTENT. A tree shows what is there; only the record says whether its absence was a decision"
+    },
+    {
+      "name": "world",
+      "pattern": "\\b(deprecat\\w*|(?:the )?(?:latest|newest|current) (?:version|release|stable|api|docs?|spec)|current(?:ly)? (?:supported|recommended)|still (?:supported|a thing|maintained)|best practice|state of the art|does .{0,20}still exist|has .{0,20}changed|up to date|what(?:'s| is) (?:the )?(?:latest|current|new))\\b",
+      "flags": "i",
+      "sense": "hearing",
+      "why": "a repository cannot know the world. Local documents go stale, so reading them to answer it gives the world as it was when they were written"
+    },
+    {
+      "name": "behaviour",
+      "pattern": "\\b(does (?:it|this|that) (?:still |even |actually |really )*(?:work|run|fire|pass)|why (?:does|is) .{0,30}(?:fail|break|error)|is (?:it|this) working|what does .{0,30}(?:do|return|emit|print)|test|verify|prove|reproduce)\\b",
+      "flags": "i",
+      "sense": "touch",
+      "why": "prose says what a script does; running it says what it did"
+    },
+    {
+      "name": "judgment",
+      "pattern": "\\bshould (?:we|i|you)\\b|\\bwhy (?:not|don'?t we|wouldn'?t we|shouldn'?t we)\\b|\\b(?:what|how) (?:do|would) you think\\b|\\bdo you think\\b|\\byour thoughts\\b|\\bthoughts\\?|\\bis (?:that|this) a good idea\\b|\\bgood idea\\?|\\bdoes (?:that|this) make sense\\b|\\bwould it be (?:better|worth|wise)\\b|\\bi wonder (?:if|whether)\\b|\\b(?:best|right|proper) (?:way|approach|shape|design)\\b|\\bhow (?:would|should) (?:you|we|i)\\b|\\bwouldn'?t it\\b|\\bcouldn'?t we\\b|\\b(?:perhaps|maybe|i think|i feel like|it feels like|i'?d say)\\b[^.\\n]{0,60}\\bshould\\b",
+      "flags": "i",
+      "sense": "hearing",
+      "why": "a proposal you authored cannot be judged from inside \u2014 the measurement is nine of ten escapes from a settled wrong reading arriving from outside the turn that formed it, and none from noticing. Consult the record for what was already decided, or a reader who did not write it"
+    },
+    {
+      "name": "existence",
+      "pattern": "\\b(is there (?:a|an|any)|are there|do we have|does .{0,25} exist|what(?:'s| is) in|how many|list (?:the|all|every)|which (?:ones|files|scripts|commands)|any (?:other|more)|anywhere else)\\b",
+      "flags": "i",
+      "sense": "taste",
+      "why": "a claim about a SET is closed by enumerating the set. Point reads sample it, and a sample cannot show what is absent"
+    },
+    {
+      "name": "incident",
+      "pattern": "\\b(?:root cause|post-?mortem)\\b|\\bwhat (?:went wrong|happened here)\\b|\\bwhat caused\\b|\\bwhy did (?:it|this|that|you|the|we)\\b|\\bwhy (?:is|are|was|were) (?:it|this|that|there|the)\\b[^.\\n]{0,40}\\b(?:fail\\w*|broke\\w*|broken|error|wrong|happening|stuck|hanging)\\b|\\b(?:diagnose|troubleshoot)\\b|\\b(?:it|this|that|they) (?:broke|crashed|hung|is broken|are broken|stopped working)\\b|\\b(?:issue|bug|error|failure|crash|problem|defect|regression)\\b[^.\\n]{0,40}\\b(?:you|we|i) (?:caused|created|introduced)\\b|\\bwe (?:also )?have (?:an|a) (?:issue|problem|bug)\\b|\\b(?:i'?m|we'?re) (?:still )?(?:running into|hitting|getting) (?:an? )?(?:issue|error|problem)\\b|\\bcrashed\\b",
+      "flags": "i",
+      "sense": "hearing",
+      "why": "a cause is testimony before it is anything else. Every stated cause \u2014 and above all every claim about WHY an agent did something \u2014 is read off the record it came from: that agent's OUTPUT.md, its transcript, `git log`, the command's own output. A cause inferred from this turn's own reasoning is the tunnel, and a rule proposed on one bans whatever it happens to reach"
+    },
+    {
+      "name": "work",
+      "pattern": "(?:^|(?<=[.!?;:\\n]))\\s*[-*>]?\\s*(?:(?:ok(?:ay)?|so|now|then|and|also|yeah|yes|sure|alright|well|hey|but|first|next|actually|please|just)[,!.]?\\s+)*(?:add|remove|delete|drop|move|rename|make|build|create|write|rewrite|draft|fix|update|change|replace|run|re-?run|start|finish|continue|commit|push|deploy|publish|republish|put|set|generate|render|redo|try|use|install|research|find|look|check|test|show|send|report|implement|process|apply|merge|wire|swap|convert|copy|clean|organi[sz]e|arrange|break|split|list|give|bring|turn|pull|open|close|kill|stop|restart|reach|ask|tell|save|store|keep|mark|file|record|note|draw|design|plan|outline|lay|format|edit|revise|adjust|tweak|fill|hire|retire|audit|review|evaluate|measure|compare|pick|sync|upload|download|fetch|import|export|migrate|port|refactor|rebuild|retry|resume|ship|release|trim|shorten|expand|increase|reduce|lower|raise|enable|disable|switch|point|link|connect|include|exclude|attach|insert|place|resize|crop|scale|clear|reset|undo|revert|restore|archive|sort|group|combine|integrate|wrap|handle|address|solve|resolve|debug|investigate|shut|queue|schedule|deliver|produce|prepare|finali[sz]e)\\b(?!\\s*(?:is|was|are|were|of)\\b)|\\b(?:can|could|would) (?:you|we|u)\\b(?!\\s+(?:tell|explain|describe|say|think|feel|imagine|recommend)\\b)|\\bplease\\b(?!\\s+(?:tell|explain|describe)\\b)|\\b(?:i'?d|i would|i) (?:like|love|want|need)(?: you| us)? to\\b(?!\\s+(?:know|understand|see|be sure|ask)\\b)|\\bi (?:want|need) (?!to\\b)\\w+ (?:to )?(?:add|remove|delete|drop|move|rename|make|build|create|write|rewrite|draft|fix|update|change|replace|run|re-?run|start|finish|continue|commit|push|deploy|publish|republish|put|set|generate|render|redo|try|use|install|research|find|look|check|test|show|send|report|implement|process|apply|merge|wire|swap|convert|copy|clean|organi[sz]e|arrange|break|split|list|give|bring|turn|pull|open|close|kill|stop|restart|reach|ask|tell|save|store|keep|mark|file|record|note|draw|design|plan|outline|lay|format|edit|revise|adjust|tweak|fill|hire|retire|audit|review|evaluate|measure|compare|pick|sync|upload|download|fetch|import|export|migrate|port|refactor|rebuild|retry|resume|ship|release|trim|shorten|expand|increase|reduce|lower|raise|enable|disable|switch|point|link|connect|include|exclude|attach|insert|place|resize|crop|scale|clear|reset|undo|revert|restore|archive|sort|group|combine|integrate|wrap|handle|address|solve|resolve|debug|investigate|shut|queue|schedule|deliver|produce|prepare|finali[sz]e)\\b|\\b(?:we|you) (?:also )?(?:need|have|want|ought) to\\b|\\bwe'?ll (?:also )?(?:need|want|have) to\\b|\\b(?:we|you|i) (?:should|may want to|might want to|'d|would) (?:also |just |now )?(?:add|remove|delete|drop|move|rename|make|build|create|write|rewrite|draft|fix|update|change|replace|run|re-?run|start|finish|continue|commit|push|deploy|publish|republish|put|set|generate|render|redo|try|use|install|research|find|look|check|test|show|send|report|implement|process|apply|merge|wire|swap|convert|copy|clean|organi[sz]e|arrange|break|split|list|give|bring|turn|pull|open|close|kill|stop|restart|reach|ask|tell|save|store|keep|mark|file|record|note|draw|design|plan|outline|lay|format|edit|revise|adjust|tweak|fill|hire|retire|audit|review|evaluate|measure|compare|pick|sync|upload|download|fetch|import|export|migrate|port|refactor|rebuild|retry|resume|ship|release|trim|shorten|expand|increase|reduce|lower|raise|enable|disable|switch|point|link|connect|include|exclude|attach|insert|place|resize|crop|scale|clear|reset|undo|revert|restore|archive|sort|group|combine|integrate|wrap|handle|address|solve|resolve|debug|investigate|shut|queue|schedule|deliver|produce|prepare|finali[sz]e)\\b|\\blet'?s\\b|\\bgo ahead\\b|\\bmake sure\\b|\\byou (?:can|could|should|might|may|need to) (?:go ahead and |also |just |now )?(?:add|remove|delete|drop|move|rename|make|build|create|write|rewrite|draft|fix|update|change|replace|run|re-?run|start|finish|continue|commit|push|deploy|publish|republish|put|set|generate|render|redo|try|use|install|research|find|look|check|test|show|send|report|implement|process|apply|merge|wire|swap|convert|copy|clean|organi[sz]e|arrange|break|split|list|give|bring|turn|pull|open|close|kill|stop|restart|reach|ask|tell|save|store|keep|mark|file|record|note|draw|design|plan|outline|lay|format|edit|revise|adjust|tweak|fill|hire|retire|audit|review|evaluate|measure|compare|pick|sync|upload|download|fetch|import|export|migrate|port|refactor|rebuild|retry|resume|ship|release|trim|shorten|expand|increase|reduce|lower|raise|enable|disable|switch|point|link|connect|include|exclude|attach|insert|place|resize|crop|scale|clear|reset|undo|revert|restore|archive|sort|group|combine|integrate|wrap|handle|address|solve|resolve|debug|investigate|shut|queue|schedule|deliver|produce|prepare|finali[sz]e)\\b|\\b(?:it )?(?:would|might) be (?:nice|good|great|better) (?:to|if)\\b|\\byou (?:never|didn'?t|did not|haven'?t|have not|forgot to|still haven'?t) (?:even |actually |really )?(?:do|did|add|remove|delete|drop|move|rename|make|build|create|write|rewrite|draft|fix|update|change|replace|run|re-?run|start|finish|continue|commit|push|deploy|publish|republish|put|set|generate|render|redo|try|use|install|research|find|look|check|test|show|send|report|implement|process|apply|merge|wire|swap|convert|copy|clean|organi[sz]e|arrange|break|split|list|give|bring|turn|pull|open|close|kill|stop|restart|reach|ask|tell|save|store|keep|mark|file|record|note|draw|design|plan|outline|lay|format|edit|revise|adjust|tweak|fill|hire|retire|audit|review|evaluate|measure|compare|pick|sync|upload|download|fetch|import|export|migrate|port|refactor|rebuild|retry|resume|ship|release|trim|shorten|expand|increase|reduce|lower|raise|enable|disable|switch|point|link|connect|include|exclude|attach|insert|place|resize|crop|scale|clear|reset|undo|revert|restore|archive|sort|group|combine|integrate|wrap|handle|address|solve|resolve|debug|investigate|shut|queue|schedule|deliver|produce|prepare|finali[sz]e)\\b|\\bno \\w+(?: \\w+)? (?:happen\\w*|change\\w*|appear\\w*)\\b|\\b(?:we'?re|we are|it'?s|is|are) (?:still )?missing\\b|\\bneeds? (?:to be )?[a-z]+ed\\b|\\b(?:should|needs? to|has to|must) (?:still |only |also |now |just |really |always )*(?:be|have|go|say|read|point|show|include|use|look|appear|come|sit|stay)\\b",
+      "flags": "i",
+      "sense": "touch",
+      "why": "a result is a fact about the world after the work, and only something that RAN shows it: the command's output, the file as written, the page as published, the measurement against the input. A result described from the turn's own account of what it did is the tunnel"
+    }
+  ],
+  "filters": {
+    "asking": {
+      "pattern": "\\?|^\\s*(?:is|are|was|were|does|do|did|can|could|should|would|has|have|what|which|why|when|who|where|how)\\b|\\b(?:check whether|find out|look up|verify (?:whether|if)|do you know|not sure|i think|might be|i wonder)\\b",
+      "flags": "i"
+    },
+    "injected": {
+      "pattern": "^\\s*(?:Base directory for this skill|Caveat:|This session is being continued|Another Claude session sent a message|Stop hook feedback|\\d+ background agents? (?:was|were) stopped|\\[Cross-session (?:idle|delivery) notice\\]|<(?:[a-z-]+-message|system-reminder|task-notification)\\b)",
+      "flags": "i"
+    },
+    "notification": {
+      "pattern": "^\\s*<task-notification\\b",
+      "flags": "i"
+    }
+  },
+  "note": "Patterns are re.pattern text read from the source, not a hand copy. The JS classifier translates Python's \\A to ^ and nothing else."
+}

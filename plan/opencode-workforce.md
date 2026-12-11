@@ -22,8 +22,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 3 complete; 10.1 complete; the ledger is online (5.5)** |
-| Next open item | **5.1–5.3: the senses reference, the task-kind table and the classifier.** 5.4 is G2; 4.3–4.5 follow for the gate |
+| Current stage | **Stage 3 complete; 10.1 complete; 5.2 task kinds extracted; 5.5 ledger online** |
+| Next open item | **5.3: the JS classifier and its parity test against the Python source.** 5.4 is G2; 5.1 is the reference import |
 | Probe track | **4.2 measured 2026-12-11** (F5–F8 in `owf/platform.md`); the next probe is 4.3 for the gate |
 | Blockers | Stage 6's mechanism is gated on Stage 4 probe P4 |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
@@ -453,8 +453,15 @@ no behavior. Stage 6 and 7 follow the same rule; the file names in those items a
 
 - [ ] 5.1 `owf/references/senses.md` imported from `workforce/references/senses.md` with a
       provenance header and only the Claude-specific passages rewritten.
-- [ ] 5.2 `owf/data/task-kinds.json` extracted from `workforce/bin/wf-task-tag:52` by a generator
+- [x] 5.2 `owf/data/task-kinds.json` extracted from `workforce/bin/wf-task-tag:52` by a generator
       in `tools/extract_task_kinds.py`; patterns byte-identical.
+      *Evidence: `python3 tools/extract_task_kinds.py` writes 7 kinds in source order
+      (history, world, behaviour, judgment, existence, incident, work), the three filters, and
+      HEAD 400 with `incident`/`work` head-only and `work` jury-only. `python3
+      tests/test_task_kinds.py` passes 8 checks, including regeneration byte-for-byte from the
+      pinned source (`9f97ce96`, sha256 `58505701…`) and `re.compile` on every pattern.
+      `bin/owf verify` reports 57 rows and OK; the dry run writes
+      `skills/workforce/data/task-kinds.json`. Provenance row added.*
 - [ ] 5.3 `owf/plugin/classify.ts` matches the JSON table; parity test against the Python
       source on a fixture prompt set (same kinds, same senses).
 - [ ] 5.4 Gate G2, then set the false-positive budgets and the blind sample in
