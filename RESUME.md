@@ -3,10 +3,10 @@
 Handoff updated 2026-12-11. **0.1.0 is a version marker, not a release.**
 
 Stages 1–3 are complete: skeleton, payload, bridge. Stage 10.1 is done, the ledger and gate are
-online, and the jury is seated, records verdicts and reports them behind a switch that is off by
-default; a `no` on a blocking channel sends the turn's one continuation, the seating fixture
-passes, and its cost is measured on one page. Stage 6's background half (6.5) and 5.6 remain open.
-Stage 4's probes are done except 4.3, 4.6, 4.8–4.10.
+online, and the jury is complete: on by default at G3, seated from the ask and the reply's
+claims, recording verdicts with reasons, and sending one continuation on a verified `no`. Stage
+6's background half (6.5) and 5.6 remain open. Stage 4's probes are done except 4.3, 4.6,
+4.8–4.10.
 
 **Operating instruction for an unattended run: read this file to the end, then work exactly one
 numbered item, then commit, then stop.** Every rule below exists because something already went
@@ -16,10 +16,10 @@ wrong once.
 
 | | |
 |---|---|
-| Stage | **Stage 7 built: 7.1 to 7.8 done; 7.9 is G3, the user's call; 6.5 partial** |
-| Next open item | **7.9 (G3): does the jury ship on by default, and at what sample rate?** |
+| Stage | **Stage 7 complete; G3: the jury is on by default; next 10.2** |
+| Next open item | **10.2: the org engine's survey** |
 | Probe track | **4.7 measured 2026-12-11**: F5–F11 in `owf/platform.md`; 7.2's runner measured by P7b; 7.7's seating by P7c |
-| Suite | `bash tests/run.sh` → 9 files, 84 Python checks + 74 JS rules, green |
+| Suite | `bash tests/run.sh` → 9 files, 84 Python checks + 75 JS rules, green |
 | Install | `~/.config/opencode/` — 13 skills, 3 subagents, 5 commands, 3 helpers |
 | Repo | `main`, clean |
 
@@ -54,8 +54,7 @@ wrong once.
 
 | Item | What it is | Gate before the next |
 |---|---|---|
-| **7.9 (G3)** | **Whether the jury ships on by default, and its sample rate. Ask the user. Runs next.** | the user's decision |
-| 10.2–10.12 | The rest of the org engine: survey, design, audit, handbook, hire, org, lint, cold read, roster, fixture. | 10.11's fixture green |
+| **10.2–10.12** | **The rest of the org engine: survey, design, audit, handbook, hire, org, lint, cold read, roster, fixture. Runs next.** | 10.11's fixture green |
 | 5.6, 6.5's background half | The issues file, and the waiting-on-child probe | 6.5 measured, 5.3 parity already green |
 | 4.3, 4.6, 4.8–4.10, then 8.1–8.6 | Permission deny, form, project scope, instructions, then the housekeeping guards | each fact MEASURED, 8.6 fixture |
 | 9.1–9.8 | Docs, images, `COMMANDS.md`, changelog, release command, packaging | suite green, § Definition of done re-run |
@@ -67,6 +66,9 @@ wrong once.
 - **Config and skills hot-reload.** A plugin written into `~/.config/opencode/plugins/` takes
   effect without a restart, and a bad plugin can break the running session. Write plugins into
   this repo first; install them only behind a `--dry-run` and a rollback note.
+- **The jury is on by default (G3).** Every docketed turn and claim trip runs one nested juror
+  (measured 5 to 36 s), and a verified `no` sends one continuation. `OWF_JURY=off` or a project
+  `"jury": false` silences it.
 - **`opencode api get /api/skill` ignores the working directory** and reports the home directory
   (observed 2026-12-11). Project-scope discovery must be tested through a real session.
 - **The subagents have not been observed doing a tool call.** F4 is DOCUMENTED. P2/P3 settle it.

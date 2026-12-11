@@ -34,8 +34,9 @@ class Thresholds(unittest.TestCase):
         self.assertEqual(5, self.data["samples"]["audit"])
         self.assertEqual(20, self.data["samples"]["blind"])
 
-    def test_jury_off(self):
-        self.assertFalse(self.data["jury"]["enabled"])
+    def test_jury_on_after_g3(self):
+        self.assertTrue(self.data["jury"]["enabled"])
+        self.assertIn("G3", self.data["jury"]["note"])
 
     def test_names_its_consumers(self):
         consumers = " ".join(self.data["consumed_by"])

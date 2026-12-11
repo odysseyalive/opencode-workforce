@@ -22,10 +22,10 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 7 built: 7.1 to 7.8 done; 7.9 is G3, the user's call. 6.5 partial** |
-| Next open item | **7.9 (G3): whether the jury ships on by default, and its sample rate.** Stop here: this is a human gate. 5.6 and 6.5's background half stay open |
+| Current stage | **Stage 7 complete: 7.1 to 7.9 done; G3 decided the jury ships on by default. 6.5 partial** |
+| Next open item | **10.2: the org engine's survey.** 5.6 and 6.5's background half stay open |
 | Probe track | **4.7 measured 2026-12-11** (F5–F11 in `owf/platform.md`); the jury's probe is done |
-| Blockers | **G3 (7.9) is open**: the jury stays off until the user decides. Nothing else blocks Stage 7 |
+| Blockers | none |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
 | Conversion ledger | `plan/conversion-inventory.md` — 254 manifest rows, all classified |
 | Repo | git, branch `main` |
@@ -162,7 +162,7 @@ A fresh session does these, in order:
 |---|---|---|
 | **G1** | after Stage 4 | How a turn ends. The probes decide whether an idle-time synthetic message continues the turn. If it does not, the gate either carries to the next turn or does not exist; the user picks. |
 | **G2** | before Stage 5 items 5.4+ | Whether the classifier's measured false-positive budgets and the blind-sample default carry over unchanged (`senses.md:273`). |
-| **G3** | before Stage 7 | Whether the jury ships on by default, and its sample rate. Recommend off in 0.1.0. |
+| **G3** | before Stage 7 | Whether the jury ships on by default, and its sample rate. **Decided 2026-12-11: on by default, matching `claude-workforce`** (see § Delegated decisions). |
 | **G4** | before Stage 9 | Public README identity, name, and which images ship. |
 | **G5** | before any work on Stage 10 | Whether the org engine (design, hire, roster) is wanted at all. |
 
@@ -176,7 +176,7 @@ unattended and on whose authority.
 |---|---|---|
 | **G1** | Decide by measurement: if P4 shows a synthetic message continues the turn, the gate uses it; if not, the flag carries to the next prompt and says so. No third path. **P4 passed 2026-12-11 (F9): the gate uses `session.execution.succeeded` plus one synthetic.** | The plan already frames this as a measured choice; choosing the fallback now would ship a weaker product for a guess. |
 | **G2** | Carry the upstream classifier budgets unchanged, with the blind-sample default, and record them as inherited rather than re-measured. | They were measured on Claude traffic; re-measuring on OpenCode traffic is a Stage 5.3 parity job, not a gate. |
-| **G3** | The jury ships **off** in 0.1.0. | The plan's own recommendation; cost is unmeasured here. |
+| **G3** | **Reopened and answered 2026-12-11 by the user: mimic `claude-workforce`.** The jury ships on by default; the blind sample stays 1 in 20 (1 in 5 after a write); any verified `no` sends one continuation, as `wf-widen-agent` does. | The user asked how the source behaves and chose to match it, after the cost was measured (7.8). The earlier delegated answer (off) was based on unmeasured cost. |
 | **G4** | Keep the name `opencode-workforce`, the current identity, and ship the 16 upstream images in the README with host claims rewritten. | The user owns both projects and asked for a clone; identity questions are answered by that. |
 | **G5** | **Reopened and answered YES, 2026-12-11.** The user, on reading that employees and an org file were deferred: *"I expect to see a true port upon completion."* Stage 10 is in scope and is now the next stage rather than the last. | The earlier answer (defer) treated the engine as a converter. It is also the creator, and the project is named after it. The bridge replaces the destructive half, not the design half. |
 | **P (priority)** | **Senses first, then the gate, 2026-12-11.** The user: *"the senses code is probably the first thing you should implement, along with the hooks that operate it"*, and then *"if you think that you'd get immediate benefit by getting the gate done sooner, please rearrange the todo items order at your will."* The ledger and classifier are online; P4/P5 and Stage 6 now run before 5.1, 5.6, 5.7 and P3. | The gate is the layer that changes a turn while it is still running. The reference import and the issues file can wait; an unused ledger is an observation, not a sense. |
@@ -597,15 +597,18 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       `"jury": true`, or `jury.enabled` in `owf/data/thresholds.json`, still false); with it
       off, `python3 tests/probes/p6_gate.py` still passes (gate-on 1 flag, gate-off 0). The
       live end-to-end case is 7.7.*
-- [x] 7.5 A `no` on a blocking flag sends one synthetic with the reason, capped by the same
-      once-per-turn guard; a `no` on a seat-only trip is recorded and reported, never blocks.
-      *Evidence: `shouldContinue` and `continuationReason` keep the rule at the edge: only a
-      `no` with an unopened blocking channel continues; a `no` on a seat-only trip or the
-      blind sample is recorded and printed by `owf jury --last`, never acted on. `node --test
-      tests/jury.test.mjs` -> 27 checks (4 on the continuation). The plugin shares the gate's
-      `gate.fired.<sessionID>.<turn>` key and the in-memory continuation, so one turn gets one
-      continuation. `python3 tests/probes/p6_gate.py` still passes with the jury off (gate-on
-      1 flag, gate-off 0). The live `no` is exercised by the 7.7 fixture.*
+- [x] 7.5 A `no` sends one synthetic with the reason, capped by the same once-per-turn guard.
+      **Amended at G3 (2026-12-11, user decision):** any verified `no` continues, not only one
+      that coincides with an unopened channel, matching `wf-widen-agent`; a blind or
+      claim-trip `no` acts too.
+      *Evidence: `shouldContinue` accepts any `no`; `continuationReason` names the channel
+      when the gate found one and the unsupported claim when it did not. `node --test
+      tests/jury.test.mjs` -> 29 checks, 5 on the continuation. The shared
+      `gate.fired.<sessionID>.<turn>` key and the in-memory continuation still cap a turn at
+      one. `python3 tests/probes/p6_gate.py` passes (gate-on 1 flag, gate-off 0). The live
+      seat-only `no` was attempted in P7c and the main model refused to emit a knowingly false
+      claim, so that rule is unit-tested; P7b proves a live juror `no`, and the synthetic
+      plumbing is the gate's measured path.*
 - [x] 7.6 `bin/owf jury --last` prints each juror's verdict and reason.
       *Evidence: `python3 tests/test_cli.py` -> 16 checks, 4 on the jury: the last seated
       turn's seats, verdict, reason and notes; only the last turn; `--json`; and a missing
@@ -627,7 +630,12 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       5,177 input. `owf/references/cost.md` states the samples, the host and model conditions,
       the seating bounds and what is not measured (the continuation turn and a per-sense
       split). `node --test tests/jury.test.mjs` -> 28 checks, 2 on usage.*
-- [ ] 7.9 Gate G3 before this ships on by default.
+- [x] 7.9 Gate G3 before this ships on by default.
+      *Decision, 2026-12-11 (user): mimic `claude-workforce`. The jury ships on by default;
+      the blind sample stays 1 in 20 (1 in 5 after a write); any verified `no` sends one
+      continuation. Recorded in `owf/data/thresholds.json` § jury and in
+      `owf/references/cost.md`. Evidence: `python3 tests/test_thresholds.py`; `node --test
+      tests/jury.test.mjs tests/seating.test.mjs`; P7c still seats hearing and touch.*
 
 ## Stage 8 — Housekeeping gates
 

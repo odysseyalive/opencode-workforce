@@ -286,23 +286,26 @@ export function buildArgs(prompt) {
 
 export const VERDICT_STATES = ["yes", "no", "abstain"];
 
-// 7.5: a `no` may continue the turn only when a blocking channel was left unopened. A `no`
-// on a seat-only trip (a claim the reply tripped, or the blind sample) has no flag to act
-// on: it is recorded and reported, never turned into a continuation.
-export function shouldContinue(verdict, missing) {
-  return Boolean(verdict && verdict.ok === "no" &&
-                 Array.isArray(missing) && missing.length);
+// 7.5, amended at G3: a `no` continues the turn, whatever seated the juror. That is what
+// claude-workforce's agent hook does: the flag does not have to be a channel count, and a
+// blind or claim-trip seat can send the turn back once. The once-per-turn guard is the same
+// shared key, so the gate and the jury can never send two continuations for one turn.
+export function shouldContinue(verdict) {
+  return Boolean(verdict && verdict.ok === "no");
 }
 
 export function continuationReason(verdict, missing) {
   const channels = (missing || []).join(", ");
   const said = verdict && verdict.reason ? String(verdict.reason).trim() : "";
   const punctuation = /[.!?]$/.test(said) ? "" : ".";
+  const next = channels
+    ? " The ask named " + channels + " and this turn recorded no call that opens it. " +
+      "Open the channel, or state in one line why it does not apply."
+    : " The evidence does not support the reply's claim. Correct the claim, or state in " +
+      "one line why the verdict does not apply.";
   return "A jury check, not a new request. An outside reader judged this turn's claims and " +
-    "returned no" + (said ? ": " + said + punctuation : ".") +
-    " The ask named " + (channels || "a channel") + " and this turn recorded no call that " +
-    "opens it. Open the channel, or state in one line why it does not apply. This is the " +
-    "only continuation for this turn.";
+    "returned no" + (said ? ": " + said + punctuation : ".") + next +
+    " This is the only continuation for this turn.";
 }
 
 // verdictRecord is the one shape written under .opencode/workforce/jury/. A verdict that is

@@ -196,8 +196,8 @@ test("a docket and a trip with the same sense seat it once", () => {
   assert.equal(result.sources.length, 1);
 });
 
-test("the recorded blind rate is 1 in 20 and the jury is still off", () => {
+test("the recorded blind rate is 1 in 20 and G3 turned the jury on", () => {
   const data = loadThresholds();
   assert.equal(data.samples.blind, 20);
-  assert.equal(data.jury.enabled, false);
+  assert.equal(data.jury.enabled, true);
 });

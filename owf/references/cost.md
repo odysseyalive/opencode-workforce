@@ -26,8 +26,8 @@ time in `ms`, which includes process start, the model's tool step(s) and its ans
 | Sample | Seats | Verdict | Wall | Input | Output | Reasoning | Cache read | Cost |
 |---|---|---|---|---|---|---|---|---|
 | P7b runner, a false claim about a README | sight | no | 5.5 s | 2,781 | 113 | 124 | 2,432 | 0 |
-| P7c judgment, no outside voice | hearing | yes | 9.8 s | 3,587 | 291 | 526 | 5,504 | 0 |
-| P7c work, a result never run | touch | yes | 29.7 s | 5,177 | 492 | 2,000 | 11,392 | 0 |
+| P7c judgment, no outside voice | hearing | yes | 5.8 s | 2,534 | 120 | 317 | 0 | 0 |
+| P7c work, a result never run | touch | yes | 35.7 s | 4,317 | 503 | 3,840 | 5,760 | 0 |
 
 Conditions: OpenCode v2.4.6 on Linux, one private server per case, the user-scope plugin,
 `OWF_JURY=on` for the seating fixture. The model was the session's inherited model (recorded
@@ -43,13 +43,13 @@ travels and the token counts are the ones a reader can reprice.
 ## What the numbers say
 
 - **Wall time is model latency, not tools.** The juror made one or two read-only steps in
-  each sample. The spread from 5.5 s to 29.7 s is the model thinking about the same size of
+  each sample. The spread from 5.5 s to 35.7 s is the model thinking about the same size of
   case, not a tool that ran long.
 - **Input dominates.** The composed prompt is 453 characters in the runner sample, and the
   juror reads a file or two on top of it. Output and reasoning are small by comparison.
 - **A volatile run is bounded.** On one earlier work-case pass the record had not appeared
   after 155 s; the probe's poll was raised to 300 s and the next pass wrote the record at
-  29.7 s. A juror that hangs is stopped by the runner's 180 s timeout and recorded as a
+  35.7 s. A juror that hangs is stopped by the runner's 180 s timeout and recorded as a
   diagnostic, never as a verdict, so the worst case is a delay and a failed seat, not a stuck
   turn.
 - **Three samples are not a rate.** They show the order of magnitude of one call. They do
@@ -65,9 +65,12 @@ The jury runs only when 7.3 seats it:
 - otherwise the blind sample, 1 in 20, and four times as often (1 in 5) on a turn that wrote
   to the tree.
 
-A turn with no docket and no trip is not judged 19 times out of 20. The jury is off by
-default: `jury.enabled` in `owf/data/thresholds.json` is false until G3, and a project opts in
-with `"jury": true` or `OWF_JURY=on` for a probe.
+A turn with no docket and no trip is not judged 19 times out of 20. The jury is on by
+default at G3; `"jury": false` in a project or `OWF_JURY=off` silences it.
+
+A verified `no` from any seat, including the blind sample, sends one continuation with the
+juror's reason. That next turn is normal model work: its cost is not in the samples above,
+and it is the reason a false `no` is the expensive failure mode.
 
 ## Where the numbers live
 

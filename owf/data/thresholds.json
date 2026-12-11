@@ -25,13 +25,14 @@
     "blind_note": "1 in 20: a turn with no docket is still judged, so a silent classifier cannot look clean."
   },
   "jury": {
-    "enabled": false,
-    "note": "G3: the jury ships off in 0.1.0. The samples stay recorded so turning it on is one edit."
+    "enabled": true,
+    "note": "G3, 2026-12-11: on by default, matching claude-workforce. Blind 1 in 20 (1 in 5 after a write), and any verified no sends one continuation."
   },
   "measured_on_opencode": false,
   "consumed_by": [
     "owf/plugin/gate.js (6.1: gate.blocking_budget)",
     "bin/owf flags (6.6)",
-    "owf/plugin/seating.js (7.3: samples.blind)"
+    "owf/plugin/seating.js (7.3: samples.blind)",
+    "owf/plugin/index.js (G3: jury.enabled, samples.blind)"
   ]
 }

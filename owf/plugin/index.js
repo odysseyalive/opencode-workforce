@@ -209,15 +209,15 @@ export default {
       return false;
     }
 
-    // 7.5: the one continuation a `no` may send. It acts only when the gate would have
-    // blocked: a blocking channel on the docket with no call recorded. A `no` on a
-    // seat-only trip or on a blind sample is recorded above and stops there. The gate's own
-    // key and the in-memory continuation are the same once-per-turn guard, so the two
-    // voices can never send two continuations for one turn.
+    // 7.5, amended at G3 to match claude-workforce: a verified `no` sends the turn's one
+    // continuation, whether it came from a docket, a claim trip or the blind sample. When
+    // the gate also found an unopened blocking channel the reason names it; otherwise the
+    // reason says the claim itself was not supported. The gate's key and the in-memory
+    // continuation are the same once-per-turn guard, so the two voices cannot both send.
     async function actOnVerdict(sessionID, state, record) {
       const missing = blockingSenses(state.ask)
         .filter((sense) => !(state.counts && state.counts[sense] > 0));
-      if (!shouldContinue(record.verdict, missing)) return;
+      if (!shouldContinue(record.verdict)) return;
 
       const key = "gate.fired." + sessionID + "." + state.turn;
       try {
@@ -231,7 +231,8 @@ export default {
         await ctx.session.synthetic({
           sessionID: sessionID,
           text: continuationReason(record.verdict, missing),
-          description: "owf jury: " + missing.join(", "),
+          description: "owf jury: " + (missing.length ? missing.join(", ")
+            : (record.seats || []).join(", ")),
         });
       } catch (error) {
         state.continuation = false;
@@ -251,6 +252,8 @@ export default {
         agent: state.agent,
         source: "jury",
         missing: missing,
+        seats: record.seats || [],
+        trips: record.trips || [],
         kinds: (state.ask.kinds || []).map((hit) => hit.kind),
         counts: state.counts,
         reason: record.verdict.reason,

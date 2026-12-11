@@ -324,12 +324,12 @@ test("a no on a blocking channel may continue the turn once", () => {
   assert.equal(shouldContinue({ ok: "no", reason: "no run." }, ["hearing"]), true);
 });
 
-test("a no on a seat-only trip is recorded and never continues", () => {
-  assert.equal(shouldContinue({ ok: "no", reason: "no run." }, []), false);
-  assert.equal(shouldContinue({ ok: "no", reason: "no run." }, null), false);
+test("a no on a seat-only trip also continues, as claude-workforce does", () => {
+  assert.equal(shouldContinue({ ok: "no", reason: "no run." }, []), true);
+  assert.equal(shouldContinue({ ok: "no", reason: "no run." }, null), true);
 });
 
-test("yes and abstain never continue, even with an unopened channel", () => {
+test("yes and abstain never continue", () => {
   assert.equal(shouldContinue({ ok: "yes", reason: "it was run." }, ["touch"]), false);
   assert.equal(shouldContinue({ ok: "abstain", reason: "could not check." }, ["touch"]), false);
   assert.equal(shouldContinue(null, ["touch"]), false);
@@ -343,4 +343,14 @@ test("the continuation carries the juror's reason and the channel", () => {
   assert.match(text, /the record was never read\./);
   assert.match(text, /hearing/);
   assert.match(text, /only continuation/);
+});
+
+test("a seat-only continuation names the unsupported claim, not a channel", () => {
+  const text = continuationReason(
+    { ok: "no", reason: "the retry was never run" },
+    []
+  );
+  assert.match(text, /the retry was never run\./);
+  assert.match(text, /does not support the reply's claim/);
+  assert.doesNotMatch(text, /this turn recorded no call/);
 });

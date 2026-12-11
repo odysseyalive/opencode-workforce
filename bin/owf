@@ -435,6 +435,10 @@ def cmd_flags(argv):
         print("    counts sight %s hearing %s taste %s touch %s"
               % (counts.get("sight", 0), counts.get("hearing", 0),
                  counts.get("taste", 0), counts.get("touch", 0)))
+        print("    seats %s  trips %s  source %s"
+              % (",".join(record.get("seats") or []) or "-",
+                 ",".join(record.get("trips") or []) or "-",
+                 record.get("source") or "gate"))
         reason = (record.get("reason") or "").strip()
         if reason:
             print("    %s" % reason.splitlines()[0][:160])

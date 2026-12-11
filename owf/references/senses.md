@@ -96,19 +96,32 @@ open the channel, or state in one line why it does not apply.
 The continuation is never gated. A child session is skipped. A turn waiting on a running
 child is skipped. `"gate": false` in `opencode.json` or `OWF_GATE=off` silences the gate.
 
-## The jury (not built yet)
+## The jury
 
-Seven jurors, yes or no, no numbers: the six senses and `asks`, which checks that every ask
-in a multi-ask message was addressed. A docket from the user's words seats its juror every
-time; a docket a reply's own claim tripped is sampled. G3 ships the jury off in 0.1.0.
+The source's seven jurors, yes or no, no numbers: six senses here, and `asks`, which checks
+that every ask in a multi-ask message was addressed, waits on the checklist (5.6). A verdict
+always carries a reason, and abstain is not yes.
+
+A docket from the user's words seats its juror every time. A reply-claim trip (`quantified`,
+`relayed`, `handback`, `image`) seats every time too, and never blocks on a channel count. A
+turn with no docket and no trip keeps the blind sample: 1 in 20, four times as often after a
+write, with `smell` and `intuition`. The sample is an audit of what the classifier missed, not
+a score.
+
+G3 (2026-12-11) decided the jury ships on by default and that any verified `no` sends one
+continuation, matching `wf-widen-agent`. The gate and the jury share one once-per-turn guard,
+so a turn is continued once, whichever voice found the fault. `"jury": false` or
+`OWF_JURY=off` silences the jury.
 
 ## What this port does not carry
 
 Named so a later reader can tell an omission from a promise:
 
+- The `asks` juror, which needs the checklist item 5.6 has not ported.
 - The `SubagentStart` ledger link and inherited dockets for hand-backs.
 - Cross-session, teammate and `[agent-msg]` message classification. The classifier's
   injected list does not yet carry the `[agent-msg` prefix.
 - The silent-agent watch, `queued_command` rows, and task-notification turns.
+- The 1-in-5 audit of passing turns whose docket a claim trip raised.
 - The 1,909-prompt and 1,212-prompt corpora. Their rates are inherited, not re-measured on
   OpenCode traffic.
