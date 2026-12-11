@@ -55,7 +55,9 @@ function partsOf(message) {
 // "assistant", "idle") and a `content` array of parts. The turn opens at the last user
 // message, so an earlier turn carried in the same context is not presented as this turn's
 // evidence. The reply is the last non-empty assistant text part: earlier narration is not
-// the claim under judgment.
+// the claim under judgment. `prompt` is the last user message's text when the context
+// carries it; the live plugin also keeps the admitted prompt in memory, because F10's
+// measured user message carried no parts.
 export function collectTurn(messages) {
   const list = Array.isArray(messages) ? messages : [];
   let start = 0;
@@ -67,12 +69,17 @@ export function collectTurn(messages) {
   }
 
   let reply = "";
+  let prompt = "";
   const evidence = [];
   for (let index = start; index < list.length; index += 1) {
     const message = list[index];
     const type = String(message && message.type);
     for (const part of partsOf(message)) {
       if (!part) continue;
+      if (type === "user" && part.type === "text") {
+        const said = String(part.text || "").trim();
+        if (said) prompt = prompt ? prompt + "\n\n" + said : said;
+      }
       if (type === "assistant" && part.type === "text") {
         const text = String(part.text || "").trim();
         if (text) reply = text;
@@ -87,7 +94,7 @@ export function collectTurn(messages) {
       });
     }
   }
-  return { reply: reply, evidence: evidence };
+  return { reply: reply, prompt: prompt, evidence: evidence };
 }
 
 // composePrompt is the four blocks the seating contract names (owf/references/juror-prompt.md):
@@ -248,6 +255,51 @@ export function buildArgs(prompt) {
     "--format", "json",
     String(prompt || ""),
   ];
+}
+
+export const VERDICT_STATES = ["yes", "no", "abstain"];
+
+// verdictRecord is the one shape written under .opencode/workforce/jury/. A verdict that is
+// not the contract's, or that carries no reason, is not recorded as one: the record keeps
+// the diagnostic instead. An invalid verdict accepted as a verdict is the defect this
+// schema exists to prevent, and abstain stays a third state rather than a quiet yes.
+export function verdictRecord(input) {
+  const source = input || {};
+  let verdict = source.verdict || null;
+  let diagnostic = String(source.diagnostic || "");
+  if (verdict) {
+    const ok = String(verdict.ok || "").toLowerCase();
+    const reason = String(verdict.reason || "").trim();
+    if (VERDICT_STATES.indexOf(ok) === -1 || !reason) {
+      verdict = null;
+      if (!diagnostic) diagnostic = "the juror returned an out-of-contract verdict";
+    } else {
+      verdict = {
+        ok: ok,
+        reason: reason,
+        notes: String(verdict.notes || "").trim() || "none",
+      };
+    }
+  } else if (!diagnostic) {
+    diagnostic = "no verdict";
+  }
+  return {
+    v: 1,
+    record: "verdict",
+    at: source.at || new Date().toISOString(),
+    sessionID: source.sessionID || null,
+    turn: typeof source.turn === "number" ? source.turn : null,
+    agent: source.agent || null,
+    docket: Array.isArray(source.docket) ? source.docket.slice() : [],
+    trips: Array.isArray(source.trips) ? source.trips.slice() : [],
+    seats: Array.isArray(source.seats) ? source.seats.slice() : [],
+    sampled: Boolean(source.sampled),
+    verdict: verdict,
+    exit: typeof source.exit === "number" ? source.exit : null,
+    ms: typeof source.ms === "number" ? source.ms : null,
+    promptChars: typeof source.promptChars === "number" ? source.promptChars : null,
+    diagnostic: diagnostic,
+  };
 }
 
 // runJuror resolves; it never rejects into the turn. A juror that cannot start, hangs or

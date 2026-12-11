@@ -19,10 +19,13 @@ import crypto from "node:crypto";
 import { addToCounts, classify, emptyCounts, summariseInput } from "./ledger.js";
 import { classifyPrompt, loadTable } from "./classify.js";
 import { decide } from "./gate.js";
+import { collectTurn, composePrompt, runJuror, verdictRecord } from "./jury.js";
+import { loadThresholds, seat } from "./seating.js";
 
 const VERSION = 1;
 const OFF = process.env.OWF_LEDGER === "off";
 const GATE_OFF = process.env.OWF_GATE === "off";
+const JURY_OFF = process.env.OWF_JURY === "off";
 const NESTED = process.env.OWF_NESTED === "1";
 
 function stateRoot(ctx) {
@@ -35,24 +38,50 @@ function flagPath(ctx) {
   return path.join(ctx.location.directory, ".opencode", "workforce", "flags.jsonl");
 }
 
-// A per-project kill switch: `"gate": false` in opencode.json or .opencode/opencode.json.
-// Read on each turn, so the switch works without a restart. A malformed file is ignored
-// rather than treated as off: the gate stays on its measured default.
-function gateEnabled(root) {
-  for (const name of ["opencode.json", "opencode.jsonc", ".opencode/opencode.json",
-                      ".opencode/opencode.jsonc"]) {
+function juryRoot(ctx) {
+  if (process.env.OWF_JURY_DIR) return process.env.OWF_JURY_DIR;
+  return path.join(ctx.location.directory, ".opencode", "workforce", "jury");
+}
+
+const CONFIG_FILES = ["opencode.json", "opencode.jsonc", ".opencode/opencode.json",
+                      ".opencode/opencode.jsonc"];
+
+// Config is read on each turn, so a switch works without a restart. A malformed file is
+// ignored rather than treated as off: the gate stays on its measured default.
+function projectConfigs(root) {
+  const out = [];
+  for (const name of CONFIG_FILES) {
     const file = path.join(root, name);
     if (!fs.existsSync(file)) continue;
     try {
       const text = fs.readFileSync(file, "utf8")
         .split("\n").filter((line) => !line.trim().startsWith("//")).join("\n");
-      const data = JSON.parse(text);
-      if (data && data.gate === false) return false;
+      out.push(JSON.parse(text));
     } catch (error) {
-      // A config this plugin cannot parse is not a reason to switch the gate off.
+      // A config this plugin cannot parse is not a reason to switch anything off.
     }
   }
+  return out;
+}
+
+// A per-project kill switch: `"gate": false` in opencode.json or .opencode/opencode.json.
+function gateEnabled(root) {
+  for (const data of projectConfigs(root)) {
+    if (data && data.gate === false) return false;
+  }
   return true;
+}
+
+// The jury is off unless G3 turns it on (owf/data/thresholds.json § jury). `OWF_JURY=on`
+// forces it on for a probe, `off` silences it, and a project can opt in with `"jury": true`
+// without changing the machine default.
+function juryEnabled(root, fallback) {
+  if (process.env.OWF_JURY === "on") return true;
+  if (process.env.OWF_JURY === "off") return false;
+  for (const data of projectConfigs(root)) {
+    if (data && typeof data.jury === "boolean") return data.jury;
+  }
+  return Boolean(fallback);
 }
 
 function safeID(value) {
@@ -89,6 +118,19 @@ export default {
       // load, never per turn, and never thrown into a prompt.
       console.error("owf.ledger: " + error.message);
     }
+
+    // The blind rate and the product default come from the recorded G2/G3 data, so turning
+    // the jury on after G3 is one edit there, not a code change. A missing file disables
+    // the blind sample rather than inventing a spend.
+    let thresholds = null;
+    try {
+      thresholds = loadThresholds();
+    } catch (error) {
+      console.error("owf.jury: " + error.message);
+    }
+    const blind = thresholds && thresholds.samples &&
+      Number(thresholds.samples.blind) > 0 ? Number(thresholds.samples.blind) : 0;
+    const juryDefault = Boolean(thresholds && thresholds.jury && thresholds.jury.enabled);
 
     function fileFor(sessionID) {
       return path.join(root, safeID(sessionID) + ".jsonl");
@@ -136,13 +178,25 @@ export default {
       }
     }
 
+    function appendJury(sessionID, record) {
+      try {
+        const root = juryRoot(ctx);
+        fs.mkdirSync(root, { recursive: true });
+        fs.appendFileSync(path.join(root, safeID(sessionID) + ".jsonl"),
+                          JSON.stringify(record) + "\n");
+      } catch (error) {
+        console.error("owf.jury: cannot write a verdict: " + error);
+      }
+    }
+
     // 6.5: a turn waiting on a running child is not judged. The subagent tool is a tool
     // part marked running when the parent has not yet received its report. The skip only
     // subtracts a block; it cannot create one.
-    async function waitingOnChild(sessionID) {
+    async function waitingOnChild(sessionID, messages) {
       try {
-        const messages = await ctx.session.context({ sessionID: sessionID });
-        for (const message of messages || []) {
+        let list = messages;
+        if (!list) list = await ctx.session.context({ sessionID: sessionID });
+        for (const message of list || []) {
           for (const part of message.content || []) {
             if (part.type !== "tool") continue;
             if (part.name !== "subagent" && part.name !== "task") continue;
@@ -153,6 +207,84 @@ export default {
         // Unreadable context is not a reason to block.
       }
       return false;
+    }
+
+    // 7.4: the outside voice. Seating decides which jurors this turn summons (7.3); the
+    // runner does the call (7.2); the verdict is recorded in the contract's shape. The jury
+    // is off until G3, and a recorded verdict does not change the turn here: 7.5 supplies
+    // the one continuation a `no` on a blocking flag may send.
+    async function juryTurnEnded(sessionID) {
+      if (NESTED || JURY_OFF || !sessionID) return;
+      if (inert.has(sessionID)) return;
+      const state = live.get(sessionID);
+      if (!state || !state.ask || !state.prompt) return;
+      if (state.continuation) return; // the gate's continuation was already judged
+      if (!juryEnabled(ctx.location.directory, juryDefault)) return;
+
+      let info = null;
+      try {
+        info = await ctx.session.get({ sessionID: sessionID });
+      } catch (error) {
+        return; // no session, no case
+      }
+      if (info && isJuror(info.agent)) {
+        inert.add(sessionID);
+        return;
+      }
+      if (info && info.parentID) return;
+
+      let messages = [];
+      try {
+        messages = await ctx.session.context({ sessionID: sessionID });
+      } catch (error) {
+        return;
+      }
+      if (await waitingOnChild(sessionID, messages)) return;
+
+      const turn = collectTurn(messages);
+      if (!turn.reply) return;
+      const decision = seat({
+        ask: state.ask,
+        reply: turn.reply,
+        testimony: state.prompt,
+        evidence: turn.evidence,
+        blind: blind,
+        changedTree: state.counts.writes > 0,
+      });
+      if (!decision.seats.length) return;
+
+      const prompt = composePrompt({
+        ask: {
+          prompt: state.prompt,
+          senses: state.ask.senses || [],
+          kinds: state.ask.kinds || [],
+          injected: Boolean(state.ask.injected),
+        },
+        reply: turn.reply,
+        evidence: turn.evidence,
+        docket: { senses: decision.seats },
+      });
+      const result = await runJuror({
+        prompt: prompt,
+        cwd: ctx.location.directory,
+      });
+      const record = verdictRecord({
+        at: now(),
+        sessionID: sessionID,
+        turn: state.turn,
+        agent: state.agent,
+        docket: decision.docket,
+        trips: decision.trips,
+        seats: decision.seats,
+        sampled: decision.sampled,
+        verdict: result.verdict,
+        exit: result.exit,
+        ms: result.ms,
+        diagnostic: result.diagnostic,
+        promptChars: prompt.length,
+      });
+      appendJury(sessionID, record);
+      state.jury = record;
     }
 
     // The gate reads the live counts, not the JSONL: the turn that just ended is the one
@@ -250,6 +382,7 @@ export default {
           turn: turn,
           agent: event.agent || null,
           ask: ask,
+          prompt: text,
           counts: emptyCounts(),
           continuation: false,
         });
@@ -323,7 +456,14 @@ export default {
       try {
         for await (const event of ctx.event.subscribe({ signal: controller.signal })) {
           if (!event || event.type !== "session.execution.succeeded") continue;
-          await turnEnded(event.data && event.data.sessionID);
+          const sessionID = event.data && event.data.sessionID;
+          // The jury is an observer: a failure there must not stop the gate below.
+          try {
+            await juryTurnEnded(sessionID);
+          } catch (error) {
+            console.error("owf.jury: turn end failed: " + error);
+          }
+          await turnEnded(sessionID);
         }
       } catch (error) {
         console.error("owf.ledger: event subscription failed: " + error);

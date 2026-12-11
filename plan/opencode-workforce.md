@@ -22,8 +22,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 3 complete; 10.1 done; the gate is online; 7.1 and 7.2 done; 6.5 partial** |
-| Next open item | **7.3: the seating rules.** The runner and the seating contract are in place; 5.6 and 6.5's background half stay open |
+| Current stage | **Stage 3 complete; 10.1 done; the gate is online; 7.1 to 7.4 done; 6.5 partial** |
+| Next open item | **7.5: the one continuation a `no` may send.** The runner, seating and the verdict record are in place; 5.6 and 6.5's background half stay open |
 | Probe track | **4.7 measured 2026-12-11** (F5–F11 in `owf/platform.md`); the jury's probe is done |
 | Blockers | none; **G3** decides whether the jury ships on by default (recommended off in 0.1.0) |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
@@ -587,8 +587,16 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       question-only and hold-only replies do not become hand-backs; image work is read off
       the tool calls, never the prose; and the blind sample is 1 in 20, four times as often on
       a turn that wrote to the tree, using `samples.blind` from `owf/data/thresholds.json`.*
-- [ ] 7.4 Verdict schema `{ok, reason, notes}` with abstain; a reason is required for every
+- [x] 7.4 Verdict schema `{ok, reason, notes}` with abstain; a reason is required for every
       verdict, including yes (`senses.md:174-180`).
+      *Evidence: `verdictRecord` writes one record per seated turn under
+      `.opencode/workforce/jury/<sessionID>.jsonl`; abstain stays a third state, and an invalid
+      or absent verdict is recorded as a diagnostic, never as a pass. `node --test
+      tests/jury.test.mjs` -> 23 checks (5 on the record). The turn-end wiring in `index.js`
+      seats, runs and records only when the jury is enabled (`OWF_JURY=on`, a project
+      `"jury": true`, or `jury.enabled` in `owf/data/thresholds.json`, still false); with it
+      off, `python3 tests/probes/p6_gate.py` still passes (gate-on 1 flag, gate-off 0). The
+      live end-to-end case is 7.7.*
 - [ ] 7.5 A `no` on a blocking flag sends one synthetic with the reason, capped by the same
       once-per-turn guard; a `no` on a seat-only trip is recorded and reported, never blocks.
 - [ ] 7.6 `bin/owf jury --last` prints each juror's verdict and reason.

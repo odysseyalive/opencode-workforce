@@ -3,8 +3,9 @@
 Handoff updated 2026-12-11. **0.1.0 is a version marker, not a release.**
 
 Stages 1–3 are complete: skeleton, payload, bridge. Stage 10.1 is done, the ledger and gate are
-online, and the jury runner (7.2) exists but is not seated. Stage 6's background half (6.5) and
-5.6 remain open. Stage 4's probes are done except 4.3, 4.6, 4.8–4.10.
+online, and the jury is seated and records verdicts behind a switch that is off by default. No
+verdict changes a turn yet (7.5). Stage 6's background half (6.5) and 5.6 remain open. Stage 4's
+probes are done except 4.3, 4.6, 4.8–4.10.
 
 **Operating instruction for an unattended run: read this file to the end, then work exactly one
 numbered item, then commit, then stop.** Every rule below exists because something already went
@@ -14,10 +15,10 @@ wrong once.
 
 | | |
 |---|---|
-| Stage | **3 of 10 complete; 10.1 done; the gate is online; 7.1 and 7.2 done; 6.5 partial** |
-| Next open item | **7.3: the seating rules** |
+| Stage | **3 of 10 complete; 10.1 done; the gate is online; 7.1 to 7.4 done; 6.5 partial** |
+| Next open item | **7.5: the one continuation a `no` may send** |
 | Probe track | **4.7 measured 2026-12-11**: F5–F11 in `owf/platform.md`; 7.2's runner measured by P7b |
-| Suite | `bash tests/run.sh` → 9 files, 79 Python checks + 45 JS rules, green |
+| Suite | `bash tests/run.sh` → 9 files, 79 Python checks + 69 JS rules, green |
 | Install | `~/.config/opencode/` — 13 skills, 3 subagents, 5 commands, 3 helpers |
 | Repo | `main`, clean |
 
@@ -52,7 +53,7 @@ wrong once.
 
 | Item | What it is | Gate before the next |
 |---|---|---|
-| **7.3, 7.4, 7.5, 7.7, 7.8** | **Seating, the verdict record, the one `no` continuation, the fixture, the cost page. Runs next.** | 7.7 fixture |
+| **7.5, 7.7, 7.8** | **The one `no` continuation, the fixture, the cost page. Runs next.** | 7.7 fixture |
 | **7.9 (G3)** | Whether the jury ships on by default, and its sample rate. Ask the user. | the user's decision |
 | 10.2–10.12 | The rest of the org engine: survey, design, audit, handbook, hire, org, lint, cold read, roster, fixture. | 10.11's fixture green |
 | 5.6, 6.5's background half | The issues file, and the waiting-on-child probe | 6.5 measured, 5.3 parity already green |

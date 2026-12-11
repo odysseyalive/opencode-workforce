@@ -15,6 +15,7 @@ import {
   parseVerdict,
   runJuror,
   verdictFromEvents,
+  verdictRecord,
 } from "../owf/plugin/jury.js";
 
 const user = (text) => ({ type: "user", content: [{ type: "text", text: text }] });
@@ -61,6 +62,7 @@ test("collectTurn takes the reply and evidence from the measured context shape",
     idle(),
   ]);
   assert.equal(turn.reply, "Yes, the README says hello.");
+  assert.equal(turn.prompt, "does README.md say hello?");
   assert.equal(turn.evidence.length, 2);
   assert.deepEqual(turn.evidence[0], {
     name: "read",
@@ -81,6 +83,7 @@ test("collectTurn opens at the last user message, not at the session start", () 
     assistant([text("the reply under judgment")]),
   ]);
   assert.equal(turn.reply, "the reply under judgment");
+  assert.equal(turn.prompt, "the ask under judgment");
   assert.equal(turn.evidence.length, 1);
   assert.equal(turn.evidence[0].name, "grep");
 });
@@ -233,4 +236,59 @@ test("runJuror times out and kills the child", async () => {
   assert.equal(result.verdict, null);
   assert.match(result.diagnostic, /timed out/);
   assert.equal(killed, true);
+});
+
+test("verdictRecord writes the contract's shape and its seating evidence", () => {
+  const record = verdictRecord({
+    at: "2026-12-11T00:00:00Z",
+    sessionID: "ses_test",
+    turn: 2,
+    agent: "build",
+    docket: ["sight"],
+    trips: ["quantified"],
+    seats: ["sight", "taste"],
+    sampled: false,
+    verdict: { ok: "no", reason: "the run was never shown.", notes: "none" },
+    exit: 0,
+    ms: 1200,
+    promptChars: 453,
+  });
+  assert.equal(record.record, "verdict");
+  assert.equal(record.v, 1);
+  assert.deepEqual(record.seats, ["sight", "taste"]);
+  assert.deepEqual(record.trips, ["quantified"]);
+  assert.deepEqual(record.docket, ["sight"]);
+  assert.equal(record.verdict.ok, "no");
+  assert.equal(record.verdict.reason, "the run was never shown.");
+  assert.equal(record.verdict.notes, "none");
+  assert.equal(record.promptChars, 453);
+});
+
+test("abstain is a third verdict, not a quiet yes", () => {
+  const record = verdictRecord({
+    verdict: { ok: "abstain", reason: "the file was not on disk.", notes: "looked twice" },
+  });
+  assert.equal(record.verdict.ok, "abstain");
+  assert.equal(record.verdict.reason, "the file was not on disk.");
+});
+
+test("a verdict with no reason is recorded as no verdict, never as a pass", () => {
+  const record = verdictRecord({
+    verdict: { ok: "yes", reason: "", notes: "none" },
+    diagnostic: "",
+  });
+  assert.equal(record.verdict, null);
+  assert.match(record.diagnostic, /out-of-contract/);
+});
+
+test("a verdict with an unknown state is not a verdict", () => {
+  const record = verdictRecord({ verdict: { ok: "true", reason: "fine" } });
+  assert.equal(record.verdict, null);
+  assert.match(record.diagnostic, /out-of-contract/);
+});
+
+test("a run that produced no verdict keeps its diagnostic", () => {
+  const record = verdictRecord({ diagnostic: "juror timed out after 180000ms" });
+  assert.equal(record.verdict, null);
+  assert.equal(record.diagnostic, "juror timed out after 180000ms");
 });

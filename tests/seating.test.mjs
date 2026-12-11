@@ -14,6 +14,7 @@ import {
   relayedClaims,
   seat,
   blindRate,
+  loadThresholds,
 } from "../owf/plugin/seating.js";
 
 const ask = (over) => Object.assign({ injected: false, senses: [] }, over || {});
@@ -193,4 +194,10 @@ test("a docket and a trip with the same sense seat it once", () => {
   });
   assert.deepEqual(result.seats, ["taste"]);
   assert.equal(result.sources.length, 1);
+});
+
+test("the recorded blind rate is 1 in 20 and the jury is still off", () => {
+  const data = loadThresholds();
+  assert.equal(data.samples.blind, 20);
+  assert.equal(data.jury.enabled, false);
 });
