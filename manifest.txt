@@ -18,6 +18,10 @@
 #   command    fetch into <config-root>/commands/<name>.md — a slash command.
 #   skill      fetch into <skills-root>/<name>/ — a whole skill, discoverable only at
 #              <skills-root>/<name>/SKILL.md. Files under a skill's `bin/` are chmod +x.
+#   workforce  fetch into <config-root>/skills/workforce/<path minus leading "owf/">: the
+#              org engine's own data and references, read by `owf audit`, `owf hire` and
+#              `owf org`. Not a discovered skill: it has no SKILL.md, and the directory is a
+#              home for the files those commands read, not a catalog entry.
 #   retired    NOT fetched, and not a shipped file. A path this project used to install
 #              OUTSIDE the skill directory and no longer ships, kept so a prune can reach a
 #              host whose record predates the record itself.
@@ -111,3 +115,6 @@ command owf/commands/ui-design.md
 exec owf/bin/wf-code-eval
 exec owf/bin/wf-map
 exec owf/bin/wf-memory
+
+# ── The org engine ───────────────────────────────────────────────────────────────────────────
+workforce owf/data/org-config.md

@@ -27,7 +27,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 # The flag set. This tuple is one of the four readers that must be kept in step by hand; the
 # others are the case arms in `install`, `$script:ManifestFlags` in `install.ps1`, and the
 # documentation block at the head of manifest.txt.
-FLAGS = ("keep", "exec", "hook", "agent", "command", "skill", "retired")
+FLAGS = ("keep", "exec", "hook", "agent", "command", "skill", "workforce", "retired")
 
 # A row needs the executable bit when its flag says the host runs it, or when it lives in a
 # skill's bin/ directory (upstream's `exec-sibling`, folded into `skill` here).

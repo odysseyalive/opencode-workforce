@@ -76,6 +76,8 @@ sibling skills, and Stage 5–8 adds the doctrine the runtime cites.
 | `workforce/bin/wf-code-eval` | `9f97ce96` | `0e0c7afbc465677c…` | `owf/bin/wf-code-eval` | a code review that left no stamp, so a commit gate cannot tell it happened |
 | `workforce/bin/wf-map` | `9f97ce96` | `cdaa714b901847b2…` | `owf/bin/wf-map` | answering 'where in the code' by searching again rather than reading the map the files already hold |
 | `workforce/bin/wf-memory` | `9f97ce96` | `c441541f2d238913…` | `owf/bin/wf-memory` | a rule kept only in a config store, invisible to the project and to every other session |
+| `workforce/references/org-config.template.md` | `9f97ce96` | `8eba478d07eeb5ae…` | `owf/data/org-config.md` (rewritten: model pool, effort ladder, budget questions, lane table and employee overrides dropped; departments, tiers, role shapes, caps and markers kept) | a project config that becomes its own source of truth, so a re-audit reads a stale copy back and proposes a model pool the shipped template no longer offers |
+| `workforce/references/org-config.template.md` | `9f97ce96` | `8eba478d07eeb5ae…` | `owf/data/org-config.md` (rewritten: model and effort tables removed for plan Q3) | an org whose departments, caps and markers live only in prose, so a re-audit cannot tell a configured tree from a fresh one and proposes a roster over the user's edits |
 
 ### Authored here, not imported
 

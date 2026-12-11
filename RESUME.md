@@ -13,10 +13,10 @@ wrong once.
 
 | | |
 |---|---|
-| Stage | **3 of 10 complete** |
-| Next open item | **10.1 — the org engine (`owf/data/org-config.md`)**, resequenced first 2026-12-11 |
-| Probe track | **4.1 measured 2026-12-11**: F5/F6 in `owf/platform.md`; the next probe is 4.2 |
-| Suite | `bash tests/run.sh` → 4 files, 44 assertions, green at the last commit |
+| Stage | **3 of 10 complete; 10.1 complete; the senses runtime in progress** |
+| Next open item | **4.2: P2 tool probe, then the ledger (5.x) and its hooks** |
+| Probe track | **4.1 measured 2026-12-11**: F5/F6 in `owf/platform.md`; the next probe is 4.2, in service of the ledger |
+| Suite | `bash tests/run.sh` → 5 files, 61 checks, green at the last commit |
 | Install | `~/.config/opencode/` — 13 skills, 3 subagents, 5 commands, 3 helpers |
 | Repo | `main`, clean |
 
@@ -38,10 +38,12 @@ wrong once.
    was run and passed. "Implemented" is not evidence; a command output is.
 6. **A probe that fails is a finding, not a setback.** Record the measured behavior, adjust the
    design, and note which tracker items it changes. Do not make the gate pretend.
-7. **Stage 10 is in scope and runs FIRST.** G5 was reopened on 2026-12-11: the user expects
-   *"a true port upon completion"*, and the org engine is the half the bridge did not replace. Work
-   through 10.1–10.12 before returning to Stage 4. Do not add the amendment ledger, canaries, or
-   discharge queue: they are named out of scope in the stage.
+7. **The senses runtime runs FIRST, then Stage 10 resumes.** 10.1 is done. On 2026-12-11 the user
+   redirected: *"the senses code is probably the first thing you should implement, along with the
+   hooks that operate it."* Work 4.2–4.5 (the probes the ledger rests on), then Stage 5 (the ledger)
+   and the plugin hooks that feed it, then Stage 6 and 7 as measurement allows. Return to 10.2–10.12
+   once the runtime is online. Do not add the amendment ledger, canaries, or discharge queue: they
+   are named out of scope in the stage.
 8. **Stop at 05:30 local.** If it is later than that, change nothing and leave this file accurate.
    A stopped run with a clean tree is a success; an unfinished commit is not.
 
@@ -49,13 +51,12 @@ wrong once.
 
 | Item | What it is | Gate before the next |
 |---|---|---|
-| **10.1–10.12** | **The org engine: config template, survey, design, audit, handbook, hire, org, verification lint, cold read, roster, fixture.** Runs first. | 10.11's fixture green |
-| 4.1–4.10 | The nine probes (P1–P9) plus the fact register | each fact MEASURED with a command |
-| 5.1–5.8 | Ledger: senses reference, task-kind table, classifier parity, per-turn counts | 5.3 parity test green |
-| 6.1–6.7 | Gate: block once, continue once, kill switch | 6.7 fixture |
-| 7.1–7.9 | Jury: prompt, nested run, seating, verdicts | 7.7 fixture |
+| **4.2–4.5, then 5.x** | **The senses runtime: P2 tool, P3 permission, P4 idle, P5 context, then the ledger and its hooks. Runs first.** | the ledger fixture green |
+| 6.x, 7.x | Gate and jury, once the ledger records a turn | each stage's fixture |
+| 10.2–10.12 | The rest of the org engine: survey, design, audit, handbook, hire, org, lint, cold read, roster, fixture. | 10.11's fixture green |
+| 4.6–4.10 | The remaining probes (form, nested, project scope, instructions) plus the fact register | each fact MEASURED with a command |
 | 8.1–8.6 | Guards: directives, heal, dispatch, chooser, timezone hook | 8.6 fixture each |
-| 9.1–9.6 | Docs, images, `COMMANDS.md`, changelog, release command | suite green, § Definition of done re-run |
+| 9.1–9.8 | Docs, images, `COMMANDS.md`, changelog, release command, packaging | suite green, § Definition of done re-run |
 
 ## Known hazards, measured
 

@@ -22,10 +22,9 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 3 complete**; probe 4.1 measured (F5/F6) |
-| Next open item | **10.1 — the org audit** (resequenced ahead of Stage 4 by the user's decision, 2026-12-11: *"I expect to see a true port upon completion."*) |
-| Probe track | 4.1 measured 2026-12-11; 4.2 next when Stage 10 is done |
-| Probe track | **4.1 measured 2026-12-11** (F5/F6 in `owf/platform.md`); the next probe is 4.2 |
+| Current stage | **Stage 3 complete; 10.1 complete; the senses runtime is now in progress** |
+| Next open item | **4.2: P2 tool probe, then 5.x ledger and its hooks.** Stage 10 items 10.2–10.12 resume after the runtime is online (user priority, 2026-12-11) |
+| Probe track | **4.1 measured 2026-12-11** (F5/F6 in `owf/platform.md`); the next probe is 4.2, now in service of the ledger |
 | Blockers | Stage 6's mechanism is gated on Stage 4 probe P4 |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
 | Conversion ledger | `plan/conversion-inventory.md` — 254 manifest rows, all classified |
@@ -180,6 +179,7 @@ unattended and on whose authority.
 | **G3** | The jury ships **off** in 0.1.0. | The plan's own recommendation; cost is unmeasured here. |
 | **G4** | Keep the name `opencode-workforce`, the current identity, and ship the 16 upstream images in the README with host claims rewritten. | The user owns both projects and asked for a clone; identity questions are answered by that. |
 | **G5** | **Reopened and answered YES, 2026-12-11.** The user, on reading that employees and an org file were deferred: *"I expect to see a true port upon completion."* Stage 10 is in scope and is now the next stage rather than the last. | The earlier answer (defer) treated the engine as a converter. It is also the creator, and the project is named after it. The bridge replaces the destructive half, not the design half. |
+| **P (priority)** | **Senses first, 2026-12-11.** The user: *"the senses code is probably the first thing you should implement, along with the hooks that operate it."* After 10.1, work moves to the ledger and its hooks (4.2–4.5, then Stage 5), and Stage 10 items 10.2–10.12 resume once the runtime is online. | The ledger is the proof every later stage reads. Gate and jury are guesses until the turn can say what it actually did. |
 
 ---
 
@@ -552,9 +552,16 @@ this stage runs on doctrine already imported and subagents already installed; it
 What is ported is the audit's *judgment*, not its 36k lines of machinery. The upstream converter,
 amender, canary and discharge queue stay out until a real need names them.
 
-- [ ] 10.1 `owf/data/org-config.md` — the shipped template, with the model and effort tables
+- [x] 10.1 `owf/data/org-config.md` — the shipped template, with the model and effort tables
       **removed** (one model, inherited). Departments, tiers, role shapes, and the project markers
       that identify a governed tree.
+      *Evidence: `python3 tests/test_org_config.py` passes 16 checks: the six required sections,
+      three tiers, five role shapes (Chief, Lead, IC, Mechanic, Orchestrator), both markers, no
+      model ID, no model or effort assignment, no effort rung, no dash, no invisible Unicode, no
+      `.claude` path, and the manifest and provenance rows. `bin/owf verify` reports 53 rows and
+      OK. `bash install --user --dry-run` prints `would write .../skills/workforce/data/org-config.md`
+      and writes nothing. The `workforce` flag was added to `install`, `FLAGS` and the manifest
+      header together. Text scan: no MUST FIX row.*
 - [ ] 10.2 `owf/audit/survey.py` — read a project and report what would justify each role: languages
       and manifests, test and build commands actually present, existing skills and agents, docs and
       instruction files, git history size. Evidence, not inference.

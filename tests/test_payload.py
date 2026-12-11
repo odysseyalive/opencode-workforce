@@ -38,7 +38,7 @@ class EveryFileIsDeclared(unittest.TestCase):
     def test_no_shipped_file_is_undeclared(self):
         declared = set(path for _, path in manifest_rows())
         undeclared = []
-        for sub in ("skills", "agents", "commands", "bin"):
+        for sub in ("skills", "agents", "commands", "bin", "data", "references"):
             base = os.path.join(ROOT, "owf", sub)
             for current, _, files in os.walk(base):
                 for name in files:
