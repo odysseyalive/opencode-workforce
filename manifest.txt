@@ -122,6 +122,7 @@ exec owf/bin/wf-memory
 # ── The org engine ───────────────────────────────────────────────────────────────────────────
 workforce owf/audit/__init__.py
 workforce owf/audit/survey.py
+workforce owf/audit/design.py
 workforce owf/data/org-config.md
 workforce owf/data/task-kinds.json
 workforce owf/data/thresholds.json

@@ -236,6 +236,7 @@ def walk_project(root, ignore):
         "docs": [],
         "doc_dirs": {},
         "runners": [],
+        "top_dirs": {},
     }
     for current, dirs, files in os.walk(root):
         rel_dir = os.path.relpath(current, root).replace(os.sep, "/")
@@ -257,6 +258,10 @@ def walk_project(root, ignore):
                 continue
             data["files"] += 1
 
+            if first:
+                bucket = data["top_dirs"].setdefault(first, {"files": 0})
+                bucket["files"] += 1
+
             if first in DOC_DIRS:
                 bucket = data["doc_dirs"].setdefault(first, {"files": 0, "bytes": 0})
                 bucket["files"] += 1
@@ -271,9 +276,11 @@ def walk_project(root, ignore):
                 if language:
                     entry = data["languages"].setdefault(
                         language, {"language": language, "files": 0,
-                                   "extensions": set(), "examples": []})
+                                   "extensions": set(), "examples": [],
+                                   "dirs": {}})
                     entry["files"] += 1
                     entry["extensions"].add(ext)
+                    entry["dirs"][first or "."] = entry["dirs"].get(first or ".", 0) + 1
                     if len(entry["examples"]) < 3:
                         entry["examples"].append(rel)
 
@@ -301,10 +308,14 @@ def walk_project(root, ignore):
             "files": entry["files"],
             "extensions": sorted(entry["extensions"]),
             "examples": entry["examples"],
+            "dirs": [{"path": name, "files": count}
+                     for name, count in sorted(entry["dirs"].items())],
         })
     languages.sort(key=lambda item: (-item["files"], item["language"]))
     data["languages"] = languages
     data["skipped_dirs"] = sorted(data["skipped_dirs"])
+    data["top_dirs"] = [{"path": name, "files": bucket["files"]}
+                        for name, bucket in sorted(data["top_dirs"].items())]
     return data
 
 
@@ -578,8 +589,7 @@ def survey(root):
     commands = []
     manifest_commands(root, walked["manifests"], commands)
     for rel in walked["runners"]:
-        commands.append(command("test", "bash " + rel, os.path.dirname(rel),
-                                rel + " test runner"))
+        commands.append(command("test", "bash " + rel, "", rel + " test runner"))
 
     absent = []
     if not walked["languages"]:
@@ -620,6 +630,7 @@ def survey(root):
                       "files": bucket["files"],
                       "bytes": bucket["bytes"]}
                      for name, bucket in sorted(walked["doc_dirs"].items())],
+        "top_dirs": walked["top_dirs"],
         "excluded": {"files": ignore.excluded, "patterns": ignore.report()},
         "skipped_dirs": walked["skipped_dirs"],
         "git": git_info(root),
@@ -683,6 +694,15 @@ def render(report):
             lines.append("  %-36s %s" % (item["path"], item["kind"]))
     else:
         lines.append("  (none found)")
+
+    lines.append("")
+    lines.append("tree (first-level directories)")
+    if report.get("top_dirs"):
+        for item in report["top_dirs"][:20]:
+            lines.append("  %-36s %s file(s)" % (item["path"] + "/",
+                                                format(item["files"], ",")))
+    else:
+        lines.append("  (no subdirectories)")
 
     lines.append("")
     lines.append("commands (test, build, lint, typecheck)")

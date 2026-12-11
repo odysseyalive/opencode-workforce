@@ -22,8 +22,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 10 in progress: 10.1 and 10.2 done; next 10.3. 6.5 partial** |
-| Next open item | **10.3: propose 3 to 8 roles from the survey.** 5.6 and 6.5's background half stay open |
+| Current stage | **Stage 10 in progress: 10.1 to 10.3 done; next 10.4. 6.5 partial** |
+| Next open item | **10.4: `owf audit`, review mode by default.** 5.6 and 6.5's background half stay open |
 | Probe track | **4.7 measured 2026-12-11** (F5–F11 in `owf/platform.md`); the jury's probe is done |
 | Blockers | none |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
@@ -717,10 +717,19 @@ amender, canary and discharge queue stay out until a real need names them.
       before the fix. `bash tests/run.sh` -> 10 files green; `bin/owf verify` -> 67 rows. The module
       ships as `workforce` rows and `test_payload.py` now requires every file under `owf/audit/` to
       be declared.*
-- [ ] 10.3 `owf/audit/design.py` — propose 3–8 roles from that survey. Each proposal names the scope
-      (IN/OUT), the work it owns, and the literal command its Verification will run. A role with no
-      checker in the project is proposed with `Verification: none found` and a stated reason, never
-      a plausible-looking command.
+- [x] 10.3 `owf/audit/design.py` proposes 3 to 8 roles from that survey. Each proposal names the
+      scope (IN/OUT), the work it owns, and the literal command its Verification will run. A role
+      with no checker in the project is proposed with `Verification: none found` and a stated
+      reason, never a plausible-looking command.
+      *Evidence: `python3 -m owf.audit.design --root .` proposes Engineering, Quality and
+      Documentation, each with scope IN/OUT and a verification; Engineering and Quality run
+      `bash tests/run.sh`, Documentation says `none found` with its reason. `python3
+      tests/test_audit_design.py` passes 17 checks: a bare project proposes none, a declared
+      script is the literal check, a test directory without a runner is not a check, a
+      plausible command is never invented, a command is a Mechanic not a hire, style files in a
+      payload or reference area propose no Design role, `.claude` skills are named and not
+      owned, a rich project lands inside the 3 to 8 range, and the tree is byte-identical after
+      a design. `bash tests/run.sh` -> 11 files green; `bin/owf verify` -> 68 rows.*
 - [ ] 10.4 `owf audit` — review mode by default: prints the chart and writes nothing. `--execute`
       writes `.opencode/workforce/org-config.md` and `org-chart.md` (with a Mechanicals table and a
       dated header, per `references/org-chart-format.md`).
@@ -791,6 +800,7 @@ Per stage, by command:
 | 7 | `tests/test_jury.sh` | verdict with reason; abstain never counted as yes |
 | 9 | `tests/run.sh` | whole suite green |
 | 10 | `python3 -m owf.audit.survey --root <project>` | every category names its evidence; an absence is named, not omitted |
+| 10 | `python3 -m owf.audit.design --root <project>` | every role names a literal check or says none found; no role is padded |
 
 ## Open questions
 

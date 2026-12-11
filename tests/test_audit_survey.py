@@ -102,6 +102,9 @@ class NodeProject(TempCase):
         self.assertEqual(1, len(javascript))
         self.assertEqual(4, javascript[0]["files"])
         self.assertIn("src/app.js", javascript[0]["examples"])
+        dirs = dict((entry["path"], entry["files"])
+                    for entry in javascript[0]["dirs"])
+        self.assertEqual({".": 1, "src": 2, "test": 1}, dirs)
 
     def test_declared_scripts_are_the_commands(self):
         report = self.report()
@@ -129,6 +132,8 @@ class NodeProject(TempCase):
         self.assertGreater(claude["bytes"], 0)
         self.assertIn("README.md", [item["path"] for item in report["docs"]])
         self.assertEqual(1, report["doc_dirs"][0]["files"])
+        tree = dict((item["path"], item["files"]) for item in report["top_dirs"])
+        self.assertEqual({"src": 2, "test": 1, "docs": 1, ".opencode": 2}, tree)
 
     def test_git_history_is_measured(self):
         git_report = self.report()["git"]
@@ -186,6 +191,7 @@ class ShellSuite(TempCase):
         test = self.kinds(self.report(), "test")
         self.assertEqual(1, len(test))
         self.assertEqual("bash tests/run.sh", test[0]["command"])
+        self.assertEqual("", test[0]["cwd"], "the runner path is root-relative")
         self.assertIn("tests/run.sh test runner", test[0]["source"])
 
 
