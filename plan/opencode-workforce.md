@@ -1,0 +1,505 @@
+# opencode-workforce — build tracker
+
+Started 2026-12-10. Target host: OpenCode v2.4.6 (`opencode --version`).
+
+This is a native OpenCode project. It imports `claude-workforce`'s **knowledge** — doctrine,
+catalogs, the sense model — and writes its own **runtime** against OpenCode's plugin API. It is
+not a wrapper, and it does not modify any `.claude/` tree anywhere. Every factual claim below
+cites a file and line, a command, or a documentation URL that can be re-run or re-fetched.
+
+`claude-workforce` citations are relative to `~/lab/claude-workforce` at commit `9f97ce96`
+(2026-12-08). `codex-workforce` citations are relative to `~/lab/codex-workforce` at `e3f0b52`.
+
+**Scope.** This tracker plans **v1** and **stops at Stage 10** (the org engine, deferred). The
+file-level disposition of *every* surface the source ships — including everything Stage 10 holds
+back — is in `plan/conversion-inventory.md`. Read it before concluding that a mechanism has been
+forgotten: it is either carried, dropped with a reason, or open with an owner.
+
+---
+
+## Status
+
+| | |
+|---|---|
+| Last updated | 2026-12-10 |
+| Current stage | none begun — the two plan files are the only artifacts |
+| Next open item | 1.1 |
+| Blockers | Stage 6's mechanism is gated on Stage 4 probe P4 |
+| Release | not started |
+| Conversion ledger | `plan/conversion-inventory.md` — 254 manifest rows, all classified |
+
+## State record
+
+This file owns state until Stage 1 creates `VERSION` and `RESUME.md`. After that, `RESUME.md`
+owns the session handoff and `VERSION` owns the release number; this tracker owns the work plan,
+and where they disagree about what is done, `RESUME.md` is right and Status is corrected.
+
+## What this project is, and what it refuses to be
+
+| Decision | Consequence |
+|---|---|
+| Native, not a wrapper | No Claude-shaped payload is synthesized at runtime. No transcript conversion, no `.claude` path patching. |
+| `claude-workforce` is a library, not a dependency | Its files are read at build time for content and provenance; nothing imports or executes it at runtime. |
+| `.claude/` is read-only, everywhere | The installer writes `~/.config/opencode/`. The audit writes `.opencode/`. Neither touches a `.claude/` tree or `CLAUDE.md`. |
+| One install, all projects | The personal scope covers every project; project scope exists for trees that must travel with a clone. |
+| Enforcement is measured | A gate ships only after a probe records the host behavior it depends on, in `owf/platform.md`. |
+
+Why not a wrapper: `codex-workforce` is the receipt. It carries 15,706 lines of new Python and
+9,561 lines of tests, and its own handoff still says *"The overall conversion remains
+incomplete"* (`codex-workforce/RESUME.md:4`). Its adapter patches upstream path constants at
+import (`codex-workforce/cwf/lib/cwf_codex.py:672`) and rewrites host rollouts into Claude-shaped
+JSONL (`.../cwf_codex.py:220`) so 52,230 lines of `claude-workforce/workforce/bin` can run
+unchanged. That is the cost of translating a host you are not on.
+
+---
+
+## Living beside Claude Code in one project
+
+The question this answers: how do two harnesses share a repo without breaking each other?
+
+They already do, because they were designed to different names. The discovery tables are
+published (`/docs/skills`, `/docs/agents`, `/docs/rules`), and only one row overlaps:
+
+| Surface | Claude Code uses | OpenCode uses | Overlap |
+|---|---|---|---|
+| Instructions | `CLAUDE.md` | `AGENTS.md`, else `CLAUDE.md` in that directory | **shared name, one winner** |
+| Skills | `.claude/skills` | `.opencode/skills`, **plus** `.claude/skills` and `.agents/skills` (compat) | **OpenCode reads Claude's tree** |
+| Agents | `.claude/agents` | `.opencode/agents` | none |
+| Commands | `.claude/commands` | `.opencode/commands` | none |
+| Policy | `.claude/settings.json` | `opencode.json`, `.opencode/opencode.json` | none |
+| Hooks | `settings.json` hook entries | plugin files | none |
+| MCP | `.mcp.json` | `mcp` in `opencode.json` | none; duplicate servers if both declare |
+
+So the discipline is naming, not coordination:
+
+- **N1. `.opencode/` is the only place the bridge writes.** Claude Code does not read it, so
+  writing there cannot affect Claude, whatever it contains. This is the structural guarantee
+  behind I1, not a promise.
+- **N2. Never create `AGENTS.md` in a project that has `CLAUDE.md`.** OpenCode falls back to
+  `CLAUDE.md` on its own (`/docs/rules`), so a Claude project needs no file at all for OpenCode to
+  read its instructions. Creating `AGENTS.md` would shadow `CLAUDE.md` and split the truth.
+- **N3. If the project already has an `AGENTS.md`** (Codex writes one), do not edit or delete it.
+  Put `"instructions": ["CLAUDE.md"]` in `.opencode/opencode.json` so both load, and report it.
+  The entry lives in an OpenCode-only file; Claude's side is untouched.
+- **N4. Skills are read-through for other people's skills, owned for ours.** `~/.config/opencode/skills`
+  wins by ID and serves every project; a project's `.claude/skills` is Claude-owned and is allowed
+  to change under us. The one consequence to state in the report: if a Claude-side audit rewrites
+  or deletes a skill, OpenCode's behaviour changes with it, and that is a fact about the project,
+  not a bug in the bridge.
+- **N5. Escape hatch, measured before use:** `OPENCODE_DISABLE_CLAUDE_CODE=1` stops OpenCode reading
+  `.claude` skills at all; `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1` stops the `CLAUDE.md` fallback.
+  Neither is set by default. Both are recorded in `owf/platform.md` as documented, and Stage 4's P9
+  measures the fallback they turn off.
+
+What this buys: an audited project keeps a working Claude install, and OpenCode gets agents,
+commands, permissions, and skills without a single byte under `.claude/` or `CLAUDE.md` changing.
+What it does not buy: one shared roster. Two hosts, two agent lists, kept in step by the bridge's
+ownership record rather than by a shared file.
+
+---
+
+## Definition of done for v1
+
+All of these run on a clean machine and can be re-run by anyone:
+
+1. `bash install --user` writes the payload under `~/.config/opencode/` and prints what it wrote.
+2. `owf verify` reports every `manifest.txt` row present, and repairs a missing executable bit.
+3. `opencode api get /api/agent` lists both shipped subagents with their permissions.
+4. The built-in skill list shows the 13 evaluators plus `workforce`; no `cwf-` duplicates.
+5. `grep -rn '\.claude' owf/ install` returns only the bridge reader and provenance files.
+6. Bridge fixture: `git diff --exit-code -- .claude CLAUDE.md` is clean after a bridge run.
+7. Gate fixture: a reply claiming a result that ran nothing gets exactly one synthetic feedback
+   and one continuation, then stops.
+8. Jury fixture: a `judgment` ask with no outside voice seats the hearing juror, and the verdict
+   with its reason lands in the ledger.
+9. `OWF_NESTED=1 opencode run ...` writes nothing to the ledger (no recursion).
+
+---
+
+## Hard invariants
+
+- **I1. Never write under `.claude/`.** Any scope, any mode, including `--force`.
+- **I2. Never delete or edit `CLAUDE.md` or `AGENTS.md`.** Report precedence conflicts instead
+  (OpenCode gives a directory's `AGENTS.md` priority over its `CLAUDE.md`).
+- **I3. No shipped runtime file mentions `.claude`.** Stage 2.7 enforces it by grep; the bridge
+  reader and the provenance docs are the only allowlisted exceptions.
+- **I4. Every generated file is owned.** A record holds the source path and hash; a re-run
+  rewrites a file only while its bytes still match the record. A hand edit is a conflict to
+  report, never a file to overwrite.
+- **I5. A gate blocks at most once per turn,** and never on the continuation it caused.
+- **I6. Nested runs are inert.** Any process with `OWF_NESTED=1` makes the plugin do nothing.
+- **I7. No enforcement claim without a measured fact.** Each gate names the `platform.md` fact it
+  rests on. A fact that cannot be measured is written as DOCUMENTED and may not gate.
+
+---
+
+## Resume
+
+A fresh session does these, in order:
+
+1. Read **Status** and the state record (`RESUME.md` once it exists). Where they disagree, the
+   state record wins; fix Status.
+2. Re-check the evidence on the most recently ticked items; untick any whose evidence no longer
+   holds.
+3. Put the current stage's open items on this session's Work list. Work them in order, stopping
+   at any human gate before it.
+4. When the stage's last item is done, tick it with evidence, rewrite **Status**, then tell the
+   user to start a fresh session and resume from this file.
+
+---
+
+## Human gates
+
+| Gate | Where | What must be decided |
+|---|---|---|
+| **G1** | after Stage 4 | How a turn ends. The probes decide whether an idle-time synthetic message continues the turn. If it does not, the gate either carries to the next turn or does not exist; the user picks. |
+| **G2** | before Stage 5 items 5.4+ | Whether the classifier's measured false-positive budgets and the blind-sample default carry over unchanged (`senses.md:273`). |
+| **G3** | before Stage 7 | Whether the jury ships on by default, and its sample rate. Recommend off in 0.1.0. |
+| **G4** | before Stage 9 | Public README identity, name, and which images ship. |
+| **G5** | before any work on Stage 10 | Whether the org engine (design, hire, roster) is wanted at all. |
+
+---
+
+## The sense runtime, in one page
+
+This is the part that must survive the port intact. `claude-workforce` defines six senses and
+uses four as evidence channels (`senses.md:13-21`), two as warnings, and one jury of seven
+(`senses.md:137`, with `asks` as the seventh). A turn is tagged before any answer exists
+(`senses.md:78`), counted at the end, and only then judged. The gate is deliberately cheap;
+the jury is the expensive layer (`senses.md:193-200`).
+
+Native mapping:
+
+| Claude mechanism | OpenCode mechanism | Note |
+|---|---|---|
+| `UserPromptSubmit` → `wf-task-tag` (`workforce/bin/wf-task-tag:52`) | `ctx.session.hook("prompt", …)` | Mutable draft before admission; may append context to `prompt.text`. |
+| Transcript scan at `Stop` → `wf-turn-ledger` | `ctx.tool.hook("execute.after", …)` accumulated per turn | The plugin sees each call, its status and its result. No transcript is parsed. |
+| `PreToolUse` deny | `ctx.permission.hook("evaluate", …)` | Runs after configured rules, may set `effect: "deny"` with a message. A configured deny is final and skips the hook. |
+| `Stop` `decision: "block"` (`workforce/bin/wf-widen:1322`) | `ctx.session.synthetic` on `session.idle` | **Unverified**: whether a synthetic message starts a turn. Probe P4. |
+| `type: "agent"` Stop hook (`workforce/bin/wf-settings-apply:329`) | `opencode run --agent owf-juror --archived --format json` with `OWF_NESTED=1` | Same pattern `cwf_juror.py` uses with `codex exec`, and `--agent` exists (`opencode run --help`). |
+| `AskUserQuestion` (`workforce/bin/wf-chooser:32`) | `ctx.session.form.create` | A form the user answers; the plugin can also cancel it. |
+| `SessionStart` heal (`wf-heal`) | `session.created` event | Plus `ctx.storage` for the once-per-session marker. |
+| Post-compaction reminder (skill frontmatter `hooks: PostCompact`) | `ctx.session.hook("compaction")` or `instructions.entry.put` | Keyed entries render as `<context>` at the next step boundary. |
+
+Sense to signal, kept honest:
+
+| Sense | Counts as opened when the turn |
+|---|---|
+| sight | read a file that the reply's claim is about (`read`, or a `grep` whose hit was then read) |
+| hearing | fetched a page, searched the web, spawned a reader, or read a record written to record a decision (a changelog, decision note, `git log`) — `senses.md:34-44` |
+| touch | ran something and got a result: a `shell` call that completed, a test, a build |
+| taste | enumerated a set: `glob`, a recursive listing, a diff, a counted grep |
+| smell | never counted; it selects which sense applies. In practice the claim trips do this work (`senses.md:289-327`). |
+| intuition | never counted; seated as a juror that reads what the turn assumed |
+
+The counting rules are not invented here: `wf-turn-ledger` holds them, including the exclusions
+that stop it counting a `read` as hearing (`workforce/bin/wf-turn-ledger:91`). Stage 5 ports the
+rules, not the transcript.
+
+---
+
+## Stage 1 — Skeleton, provenance, state
+
+**Goal:** a repo that can hold the work and prove what it imported.
+
+- [ ] 1.1 `~/lab/opencode-workforce/` becomes a git repo with `README.md`, `LICENSE` (MIT),
+      `.gitignore`, and `plan/` already present (`plan/opencode-workforce.md`).
+- [ ] 1.2 `manifest.txt` with the flag vocabulary the upstream uses (`manifest.txt:12-45`):
+      `keep`, `exec`, `agent`, `command`, `skill`, `retired`. Header states that both installers
+      branch on every flag.
+- [ ] 1.3 `VERSION` at `0.1.0`; `RESUME.md` with the current-state, evidence, and next-slice
+      sections the upstream handoff uses (`codex-workforce/RESUME.md`).
+- [ ] 1.4 `owf/platform.md` created with the header the upstream keeps (`platform.md:7-12`):
+      `MEASURED-ON`, `MEASURED-AT`, `PYTHON-FLOOR`; empty fact list until Stage 4 fills it.
+- [ ] 1.5 `owf/provenance.md` — one row per imported file: source path, source commit, sha256,
+      and the defect it exists to prevent. A row with no stated defect does not ship.
+- [ ] 1.6 `tests/` with a runner and one passing placeholder, so the suite is never "not yet a
+      test".
+- [ ] 1.7 `bin/owf` dispatcher (`doctor`, `verify`, `bridge`, `version`) with the subcommand
+      list printed on no args.
+
+## Stage 2 — The payload (the rollout)
+
+**Goal:** every project on the machine gets the evaluators, the agents, and the commands under
+OpenCode. This is the deliverable the user asked for first, and it needs no probe.
+
+- [ ] 2.1 `owf/skills/` receives the 13 shipped skills from
+      `claude-workforce/workforce/skills/`: `blueprint`, `build-as-you-go`, `code-evaluator`,
+      `handoff`, `notebooklm-prep`, `reconcile-memory`, `records-code-map`,
+      `security-evaluator`, `shared-artifact`, `text-eval`, `timezone`, `ui-design`,
+      `working-files` (`manifest.txt` sibling rows).
+- [ ] 2.2 Each `SKILL.md` is edited for OpenCode: `allowed-tools` dropped (OpenCode does not
+      read it), `Task`/`Read`/`Grep`/`Glob`/`Bash` prose mapped to `subagent`/`read`/`grep`/
+      `glob`/`shell`, and each `/skill-name` invocation replaced with `@skill-name` or the
+      skill tool. Recorded per file in `owf/provenance.md`.
+- [ ] 2.3 `owf/agents/` receives `code-design-advisor` and `deadcode-gardener` from
+      `workforce/skills/code-evaluator/agents/*/AGENT.md`, rewritten: `tools: Read, Bash` becomes
+      `permissions` allowing `read` and `shell` and denying `edit`; `disallowedTools: Agent`
+      becomes a deny on `subagent`; `model`/`effort` become `provider/model#variant`.
+- [ ] 2.4 `owf/agents/owf-juror.md` — a read-only subagent (`read`, `grep`, `glob`, `shell`
+      limited to read commands; no `edit`, no `subagent`) used in Stage 7.
+- [ ] 2.5 `owf/commands/` gets `owf.md` (routes to the workforce skill), `text-eval.md`,
+      `code-eval.md`, `ui-design.md`, `blueprint.md`.
+- [ ] 2.6 `install` and `install.ps1` with two scopes: `user` writes
+      `~/.config/opencode/{skills,agents,commands}`; `project` writes
+      `./.opencode/{skills,agents,commands}`. `--dry-run` prints the plan.
+- [ ] 2.7 `bin/owf verify` walks `manifest.txt`, reports missing rows, and repairs a lost
+      executable bit; `bin/owf doctor` reports the OpenCode version, the skill and agent
+      discovery roots, and duplicate skill IDs.
+- [ ] 2.8 `tests/test_manifest.py` — every runtime file is in `manifest.txt`; no shipped path
+      contains `.claude`.
+- [ ] 2.9 Payload proof: on this machine, OpenCode's agent list shows both subagents and the
+      skill list shows the 13, with no duplicate IDs.
+
+## Stage 3 — The bridge: adopt a Claude project without touching it
+
+**Goal:** an audit that leaves Claude fully usable in a project and gives OpenCode the connectors
+it needs. This is the requirement that has no upstream equivalent: the upstream audit converts
+and deletes (`README.md:92` — "relocates every instruction in your `CLAUDE.md` ... then deletes
+the file"). The bridge only reads.
+
+Skills need no connector: OpenCode already discovers a project's `.claude/skills` (docs,
+`/docs/skills`). What a project actually needs is agents, commands, policy, and an honest report
+of what a hook loses. Every write lands under `.opencode/` (N1); the instruction rule is N2/N3.
+
+- [ ] 3.1 `owf/bridge/census.py` — read-only enumeration of a project: `.claude/agents/*.md`,
+      `.claude/commands/*.md`, `.claude/skills/*`, `.claude/settings.json` hooks and permissions,
+      `CLAUDE.md`/`AGENTS.md` presence.
+- [ ] 3.2 `owf/bridge/agents.py` — `.claude/agents/<id>.md` to `.opencode/agents/<id>.md`:
+      frontmatter to `description`, `mode: subagent`, `permissions`, `model`. A model with no
+      mapping is reported, never guessed.
+- [ ] 3.3 `owf/bridge/commands.py` — `.claude/commands/<id>.md` to `.opencode/commands/<id>.md`,
+      preserving `$ARGUMENTS`, `$1..$n`, and frontmatter `description`/`agent`.
+- [ ] 3.4 `owf/bridge/policy.py` — `.opencode/opencode.json` with `permissions` derived from the
+      project's `.claude/settings.json` allow/deny lists, plus the plugin entry. Never the root
+      `opencode.json`, never `.claude/settings.json`. When an `AGENTS.md` already exists, add
+      `"instructions": ["CLAUDE.md"]` (N3).
+- [ ] 3.5 `owf/bridge/report.md` — which Claude hooks have an OpenCode equivalent, which are lost
+      (`type: "agent"` Stop hooks are the known loss; `workforce/bin/wf-settings-apply:329`),
+      whether `AGENTS.md` shadows `CLAUDE.md` in this tree and what N3 did about it, and every
+      `.claude/skills` entry OpenCode will inherit read-through (N4).
+- [ ] 3.6 `.opencode/workforce/bridge.json` — the ownership record (I4): source path, source
+      hash, generated path, generated hash.
+- [ ] 3.7 `bin/owf bridge --review` prints the plan; `--execute` writes; both refuse to leave
+      `.opencode/` and the record.
+- [ ] 3.8 Fixture `tests/fixtures/claude-project/` with an agent, a command, a skill, a
+      `settings.json`, and a `CLAUDE.md`. Test: bridge, then
+      `git diff --exit-code -- .claude CLAUDE.md` is clean (I1, I2).
+- [ ] 3.9 Fixture re-run test: a hand-edited generated file is reported as a conflict, not
+      overwritten (I4).
+- [ ] 3.10 Coexistence fixture `tests/fixtures/both-hosts/`: `CLAUDE.md`, `AGENTS.md` with a
+      different marker, `.claude/skills/`, `.claude/settings.json`. Tests: the bridge writes only
+      under `.opencode/`; `git status --porcelain` shows no change outside it; the report names the
+      shadowing and the read-through skills. The N5 env vars are absent from both host configs.
+
+## Stage 4 — Measure the platform
+
+**Goal:** replace every assumption with a fact in `owf/platform.md`.
+
+Each probe is a script under `tests/probes/`, a recorded fact with conditions, and the decision it
+gates.
+
+- [ ] 4.1 **P1 prompt** — does appending to `event.prompt.text` reach the model as context, and
+      does the hook fire for a command-submitted prompt? Gates 5.2.
+- [ ] 4.2 **P2 tool** — what `tool.hook("execute.after")` carries: tool id, input, status,
+      result, error. Does a `shell` result expose the exit code? Gates 5.5.
+- [ ] 4.3 **P3 permission** — can `permission.hook("evaluate")` deny one call with a message the
+      model sees? Does a configured deny skip the hook? Gates 8.1.
+- [ ] 4.4 **P4 idle** — does `session.idle` fire once per turn, and does a `session.synthetic`
+      sent on idle start a turn? Does the synthetic re-run the prompt hook (docs say no)? Gates
+      Stage 6 entirely.
+- [ ] 4.5 **P5 context** — does `ctx.session.context` expose the turn's assistant text and tool
+      calls well enough to confirm the reply and count channels? Gates 6.1.
+- [ ] 4.6 **P6 form** — does `session.form.create` surface in the TUI, and can the plugin settle
+      it? Gates 8.4.
+- [ ] 4.7 **P7 nested** — does `opencode run --agent owf-juror --archived --format json` work
+      read-only, and does `OWF_NESTED=1` keep the plugin inert? Gates 7.2.
+- [ ] 4.8 **P8 project scope** — does a project `.claude/skills` appear in OpenCode without any
+      connector? Gates 3.2's "no connector needed" claim.
+- [ ] 4.9 **P9 instructions** — in a directory holding both, is `CLAUDE.md` really unread when
+      `AGENTS.md` exists, and does `"instructions": ["CLAUDE.md"]` restore it? Does
+      `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1` suppress the fallback? Gates N2/N3 and 3.4.
+- [ ] 4.10 Every fact written to `owf/platform.md` with version, date, conditions, and evidence
+      path; anything unmeasured written as DOCUMENTED and barred from gating (I7).
+
+## Stage 5 — The ledger: tag the ask, count the channels
+
+**Goal:** the turn knows what kind of proof would settle it, and what it actually did.
+
+- [ ] 5.1 `owf/references/senses.md` imported from `workforce/references/senses.md` with a
+      provenance header and only the Claude-specific passages rewritten.
+- [ ] 5.2 `owf/data/task-kinds.json` extracted from `workforce/bin/wf-task-tag:52` by a generator
+      in `tools/extract_task_kinds.py`; patterns byte-identical.
+- [ ] 5.3 `owf/plugin/classify.ts` matches the JSON table; parity test against the Python
+      source on a fixture prompt set (same kinds, same senses).
+- [ ] 5.4 Gate G2, then set the false-positive budgets and the blind sample in
+      `owf/data/thresholds.json`.
+- [ ] 5.5 `owf/plugin/ledger.ts` — per-turn accumulator from `execute.after`: tool id, input
+      digest, status, and the channel it opens. Rules ported from `wf-turn-ledger`, each with
+      the exclusion that stops a false count (`wf-turn-ledger:91`).
+- [ ] 5.6 `owf/plugin/issues.ts` — the issue record and asks checklist under
+      `.opencode/workforce/issues/`, one file per session, matching the upstream's per-session
+      shape (`wf-task-tag:993`).
+- [ ] 5.7 `bin/owf ledger --session <id>` prints the last turn's tag, counts, and docket.
+- [ ] 5.8 Fixture: five prompts that are each one task kind; the classifier returns the kind and
+      the sense the upstream returns.
+
+## Stage 6 — The gate: block once, then continue
+
+**Goal:** the cheapest layer — it names an unopened channel and makes the turn open it, once.
+
+Contingent on G1 and P4.
+
+- [ ] 6.1 `owf/plugin/gate.ts` — on `session.idle`, compare the docket (`ask.senses`) with the
+      ledger's counts; a missing channel writes a flag to `ctx.storage`.
+- [ ] 6.2 If P4 passed: send one `session.synthetic` with the reason, naming what was untouched.
+      If it failed: park the flag for the next turn's prompt hook and say so in the reply.
+- [ ] 6.3 Once-per-turn guard (I5): a `gate.fired.<sessionID>.<turnID>` key, cleared on the next
+      real prompt; a continuation never re-raises.
+- [ ] 6.4 Kill switch: `OWF_GATE=off` and a per-project `gate: false` in `opencode.json`.
+- [ ] 6.5 A gate never fires on a turn waiting on background work, and never on a subagent's own
+      stop (both are upstream-measured exemptions, `senses.md:241-260`).
+- [ ] 6.6 `bin/owf flags` prints open flags and their reasons.
+- [ ] 6.7 Fixture: a reply claiming a result that ran nothing gets exactly one block and one
+      continuation; a second claim in the same turn does not block again.
+
+## Stage 7 — The jury: seat, judge, report
+
+**Goal:** an outside voice that was not part of the turn reads the claim and the evidence.
+
+- [ ] 7.1 `owf/references/juror-prompt.md` ported from
+      `workforce/bin/wf-settings-apply:329` (`AGENT_HOOKS["wf-widen-agent"]`), with Claude tool
+      names replaced and the read-only constraint stated as a permission.
+- [ ] 7.2 `owf/plugin/jury.ts` runs the juror through `opencode run --agent owf-juror
+      --archived --format json` with `OWF_NESTED=1` (pattern: `cwf/lib/cwf_juror.py`).
+- [ ] 7.3 Seating rules ported: a docket from the user's words is always tried; claim trips
+      (`quantified`, `relayed`, `handback`, `image`) seat and never block; the blind sample
+      covers the rest (`senses.md:289-327`, `senses.md:330-345`).
+- [ ] 7.4 Verdict schema `{ok, reason, notes}` with abstain; a reason is required for every
+      verdict, including yes (`senses.md:174-180`).
+- [ ] 7.5 A `no` on a blocking flag sends one synthetic with the reason, capped by the same
+      once-per-turn guard; a `no` on a seat-only trip is recorded and reported, never blocks.
+- [ ] 7.6 `bin/owf jury --last` prints each juror's verdict and reason.
+- [ ] 7.7 Fixture: a `judgment` ask answered with no outside voice seats hearing; a `work` ask
+      whose result was never run seats touch.
+- [ ] 7.8 Cost record: tokens and wall time per juror, one page in `owf/references/cost.md`.
+- [ ] 7.9 Gate G3 before this ships on by default.
+
+## Stage 8 — Housekeeping gates
+
+**Goal:** the small, mechanical guards that pay for themselves everywhere.
+
+- [ ] 8.1 `owf/plugin/directives.ts` — a permission gate on `edit`/`write` whose target contains
+      an `<!-- origin: user | immutable: true -->` block that the write would change. Ported from
+      `workforce/bin/wf-protect-directives`.
+- [ ] 8.2 `owf/plugin/heal.ts` — on `session.created`, ensure `.opencode/workforce/` exists and
+      re-inject the directive reminder after compaction (`instructions.entry.put`).
+- [ ] 8.3 `owf/plugin/dispatch.ts` — the dispatch line, prose only, never a gate (the upstream
+      keeps it prose because a hook has no model: `wf-task-tag`).
+- [ ] 8.4 `owf/plugin/chooser.ts` — on idle, a reply that parks on the user with no `form` gets
+      one; patterns ported from `wf-chooser:43-50`.
+- [ ] 8.5 `owf/plugin/timezone.ts` — `shell.hook("create.before")` sets `TZ` from the project
+      record (OpenCode does not read a settings file for env).
+- [ ] 8.6 Fixture per gate; each names the `platform.md` fact it rests on.
+
+## Stage 9 — Docs, assets, release
+
+**Goal:** the same product, told in OpenCode's terms.
+
+- [ ] 9.1 `README.md` keeps the upstream narrative and images from
+      `claude-workforce/assets/images/` (16 files, MIT, this user's own project), with the host
+      claims rewritten. The senses passage (`README.md:77-83`) is the template.
+- [ ] 9.2 `COMMANDS.md` — the command surface, with `/workforce` renamed to `/owf` or kept.
+- [ ] 9.3 `owf/references/` receives the catalogs actually cited by the runtime: `verification`,
+      `enforcement`, `evaluators`, `conversion-taxonomy`, with provenance rows.
+- [ ] 9.4 `changes/` changelog convention from the upstream, starting at `0.1.0`.
+- [ ] 9.5 `bin/owf release` writes `VERSION`, a changelog entry, and `RESUME.md`.
+- [ ] 9.6 Full suite green; Definition of done re-run on a clean directory.
+
+## Stage 10 — Deferred: the org engine
+
+Not planned here. The upstream audit designs departments, hires employees, authors handbooks,
+and runs cold reads; most of that machinery exists to convert an existing Claude project
+(36k of `workforce/bin`'s 52k lines). Gate G5 decides whether it is wanted. If it is, it is its
+own tracker, written after the senses work proves the runtime.
+
+---
+
+## Files this plan will create
+
+Stage 1: `README.md`, `LICENSE`, `.gitignore`, `manifest.txt`, `VERSION`, `RESUME.md`,
+`owf/platform.md`, `owf/provenance.md`, `bin/owf`, `tests/run.sh`.
+Stage 2: `owf/skills/**`, `owf/agents/**`, `owf/commands/**`, `install`, `install.ps1`,
+`tests/test_manifest.py`, `tests/test_payload.sh`.
+Stage 3: `owf/bridge/*.py`, `bin/owf bridge`, `tests/fixtures/claude-project/**`,
+`tests/test_bridge.py`.
+Stage 4: `owf/platform.md`, `tests/probes/p1..p8.*`.
+Stage 5: `owf/plugin/index.ts`, `owf/plugin/classify.ts`, `owf/plugin/ledger.ts`,
+`owf/plugin/issues.ts`, `owf/data/task-kinds.json`, `owf/data/thresholds.json`,
+`tools/extract_task_kinds.py`, `tests/test_classify.py`.
+Stage 6: `owf/plugin/gate.ts`, `tests/test_gate.py`.
+Stage 7: `owf/plugin/jury.ts`, `owf/references/juror-prompt.md`, `owf/references/cost.md`,
+`tests/test_jury.py`.
+Stage 8: `owf/plugin/{directives,heal,dispatch,chooser,timezone}.ts`, `tests/test_guards.py`.
+Stage 9: `README.md`, `COMMANDS.md`, `owf/references/**`, `changes/**`, `bin/owf release`.
+
+## Verification
+
+Per stage, by command:
+
+| Stage | Command | Passes when |
+|---|---|---|
+| 2 | `bash install --dry-run` then `bash install --user` | every manifest row written; `owf verify` clean |
+| 2 | `opencode api get /api/agent` | both subagents listed with permissions |
+| 2 | `grep -rn '\.claude' owf/ install` | allowlist only |
+| 3 | `owf bridge --execute` in the fixture, then `git diff --exit-code -- .claude CLAUDE.md` | no diff |
+| 4 | `tests/probes/run.sh` | eight facts recorded with evidence paths |
+| 5 | `python3 tests/test_classify.py` | parity with the Python source on the fixture set |
+| 6 | `tests/test_gate.py` | one block, one continuation, no second |
+| 7 | `tests/test_jury.py` | verdict with reason; abstain never counted as yes |
+| 9 | `tests/run.sh` | whole suite green |
+
+## Open questions
+
+1. **Skill IDs: bare or prefixed?** Bare (`text-eval`) overrides a `~/.claude/skills` copy by ID
+   for OpenCode only, giving one advertised skill. Prefixed (`owf-text-eval`) coexists and
+   duplicates the catalog. **Recommend bare**, with `--prefix` available.
+2. **State directory.** `.opencode/workforce/` mirrors the upstream and sits with the rest of the
+   host's config. `.owf/` is shorter and host-neutral. **Recommend `.opencode/workforce/`** so a
+   reader finds every OpenCode artifact in one place.
+3. **Model lanes.** The upstream pool is Anthropic-only (`org-config.template.md:37-40`).
+   **Recommend** shipping `owf/data/lanes.json` with empty provider entries that `owf doctor`
+   fills from `opencode models`, so no stale ID is ever shipped.
+4. **Jury default.** On is expensive and unmeasured here; off is safe but the product's promise
+   is the jury. **Recommend off in 0.1.0**, on by default at 0.2.0 after Stage 7.8's cost page.
+5. **Version.** 0.1.0 matches the Codex port's honesty about completeness.
+6. **Upstream pin.** Vendor `upstream/claude-workforce/` at `9f97ce96` for provenance and fixture
+   replay, or a submodule. **Recommend vendor** so a clone builds without network.
+7. **Destructive takeover.** The upstream's convert-and-delete audit has no place here.
+   **Recommend not building it at all**; a project that wants it can run the Claude edition once.
+
+## Risks
+
+| Risk | If it is wrong | Mitigation |
+|---|---|---|
+| P4 fails: synthetic on idle does not continue the turn | The gate cannot block; the product loses its strongest claim | G1 fallback: carry the flag to the next prompt, report it in the reply. Ship the ledger and jury regardless. |
+| Nested juror run re-enters the plugin | Infinite recursion, runaway cost | I6 env guard plus a hard cap on nested runs per session. |
+| Imported prose asserts Claude tools | The model calls a tool that does not exist | 2.2 edit pass, provenance row per file, and a grep gate in `tests/test_manifest.py`. |
+| OpenCode V2 plugin API changes | The runtime stops loading after an upgrade | Pin the supported version in `owf/platform.md`; `owf doctor` refuses an unmeasured major. |
+| Duplicate skill IDs | Two catalogs advertised, model picks either | Bare IDs (Q1) and the duplicate check in 2.7. |
+| The 21k-line doctrine overstates host guarantees | A shipped rule is false on OpenCode | Import only what the runtime cites, each with a provenance row and a re-verification note. |
+| Jury cost per turn | The gate becomes the tax it was meant to avoid | Sample default, cost page, G3. |
+| Bridge overwrites a user's OpenCode agent | Lost work | I4 ownership record; conflicts reported. |
+
+## Unverified
+
+- Whether an idle-time `session.synthetic` starts a turn — **P4**.
+- Whether `tool.execute.before` can abort a call (permission hooks are the documented path) —
+  **P3**.
+- Whether `session.idle` fires exactly once per turn — **P4**.
+- Whether `shell` results expose an exit code to `execute.after` — **P2**.
+- Whether a nested `opencode run` loads global plugins — **P7**.
+- Juror latency and token cost on this machine — **7.8**.
+- The upstream corpora (`wf-chooser:43-50`, 1,537 transcripts; `senses.md` measurements) were
+  measured on Claude Code traffic, not OpenCode traffic. Their thresholds are inherited, not
+  re-measured here; Stage 5.3's parity test covers the classifier, not the false-positive rate.
