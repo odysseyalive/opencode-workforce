@@ -22,8 +22,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 10 in progress: 10.1 to 10.3 done; next 10.4. 6.5 partial** |
-| Next open item | **10.4: `owf audit`, review mode by default.** 5.6 and 6.5's background half stay open |
+| Current stage | **Stage 10 in progress: 10.1 to 10.4 done; next 10.5. 6.5 partial** |
+| Next open item | **10.5: the handbook template.** 5.6 and 6.5's background half stay open |
 | Probe track | **4.7 measured 2026-12-11** (F5–F11 in `owf/platform.md`); the jury's probe is done |
 | Blockers | none |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
@@ -730,9 +730,19 @@ amender, canary and discharge queue stay out until a real need names them.
       payload or reference area propose no Design role, `.claude` skills are named and not
       owned, a rich project lands inside the 3 to 8 range, and the tree is byte-identical after
       a design. `bash tests/run.sh` -> 11 files green; `bin/owf verify` -> 68 rows.*
-- [ ] 10.4 `owf audit` — review mode by default: prints the chart and writes nothing. `--execute`
+- [x] 10.4 `owf audit`: review mode by default: prints the chart and writes nothing. `--execute`
       writes `.opencode/workforce/org-config.md` and `org-chart.md` (with a Mechanicals table and a
       dated header, per `references/org-chart-format.md`).
+      *Evidence: `bin/owf audit --root <fixture>` prints the chart (dated header, departments,
+      roles, Mechanicals) and leaves the tree byte-identical; `--execute` writes the config from
+      the shipped template with `org-setup: configured`, `org-config-version: 0.1.0` and one row
+      per department, then writes the chart under `.opencode/workforce/audit.json`. A second run
+      reports the chart `same` and the config untouched; a config with a user note is not
+      rewritten and the new Design department is named as drift; a hand-edited chart is a
+      conflict and is not overwritten; `org-setup: declined` silences both modes; a bare project
+      refuses to write an empty org. `python3 tests/test_audit_cli.py` passes 12 checks, including
+      the `bin/owf` dispatcher and the no-`.claude` guard. `bash tests/run.sh` -> 12 files green;
+      `bin/owf verify` -> 70 rows.*
 - [ ] 10.5 `owf/references/handbook.md` — the handbook template, ported from
       `workforce/references/handbook-templates.md` and `procedure-for-procedures.md`. Sections: Role,
       Scope, Directives, Chain of command, Procedure, Verification, Guardrails, Exit criteria,
@@ -781,8 +791,9 @@ Stage 7: `owf/plugin/jury.js`, `owf/plugin/seating.js`, `owf/references/juror-pr
 `tests/seating.test.mjs`, `tests/probes/p7b_jury.mjs`.
 Stage 8: `owf/plugin/{directives,heal,dispatch,chooser,timezone}.ts`, `tests/test_guards.py`.
 Stage 9: `README.md`, `COMMANDS.md`, `owf/references/**`, `changes/**`, `bin/owf release`.
-Stage 10: `owf/audit/{survey,design}.py`, `owf audit|hire|org`, `owf/references/handbook.md`,
-`owf/workforce/roster.md`, `tests/fixtures/auditable-project/**`.
+Stage 10: `owf/audit/{survey,design,chart,cli}.py`, `owf audit|hire|org`,
+`owf/references/handbook.md`, `owf/workforce/roster.md`,
+`tests/fixtures/auditable-project/**`.
 
 ## Verification
 
@@ -801,6 +812,7 @@ Per stage, by command:
 | 9 | `tests/run.sh` | whole suite green |
 | 10 | `python3 -m owf.audit.survey --root <project>` | every category names its evidence; an absence is named, not omitted |
 | 10 | `python3 -m owf.audit.design --root <project>` | every role names a literal check or says none found; no role is padded |
+| 10 | `bin/owf audit`, then `--execute`, in the fixture | review writes nothing; execute writes the two files once |
 
 ## Open questions
 

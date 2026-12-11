@@ -8,6 +8,7 @@
   flags     the gate's flags and the reason each was written
   jury      the last seated turn's verdict, its reason and its notes
   bridge    adopt a Claude project without modifying it
+  audit     propose an org from the project's own evidence; review by default
 
 A subcommand that cannot do its job exits non-zero rather than pretending. `claude-workforce`'s
 worst measured defect was a mechanism that shipped dormant and looked like success, so a stub
@@ -570,6 +571,19 @@ def cmd_bridge(argv):
     return cli.run(argv)
 
 
+def cmd_audit(argv):
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    # The installed audit module cannot see the repo's VERSION; the dispatcher can.
+    os.environ["OWF_VERSION"] = version()
+    try:
+        from owf.audit import cli
+    except ImportError as exc:
+        sys.stderr.write("owf audit: cannot load owf/audit (%s)\n" % exc)
+        return 2
+    return cli.run(argv)
+
+
 SUBCOMMANDS = (
     ("version", "print the version installed here"),
     ("verify", "check every manifest row is present; repair a lost executable bit"),
@@ -577,7 +591,8 @@ SUBCOMMANDS = (
     ("ledger", "print the last turn's senses, targets and outcomes from the plugin"),
     ("flags", "print the gate's flags and their reasons"),
     ("jury", "print the last seated turn's verdict and reason"),
-    ("bridge", "adopt a Claude project without modifying it (Stage 3, not yet)"),
+    ("bridge", "adopt a Claude project without modifying it"),
+    ("audit", "propose an org from the project's evidence; review by default"),
 )
 
 
@@ -611,6 +626,8 @@ def main(argv):
         return cmd_jury(argv[1:])
     if command == "bridge":
         return cmd_bridge(argv[1:])
+    if command == "audit":
+        return cmd_audit(argv[1:])
     sys.stderr.write("owf: unknown command %r\n\n" % command)
     usage(sys.stderr)
     return 2

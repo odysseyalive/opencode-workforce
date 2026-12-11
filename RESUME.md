@@ -2,11 +2,11 @@
 
 Handoff updated 2026-12-11. **0.1.0 is a version marker, not a release.**
 
-Stages 1 to 3 are complete: skeleton, payload, bridge. Stage 10.1 to 10.3 are done (the org
-template, the survey and the design), the ledger and gate are online, and the jury is complete:
-on by default at G3, seated from the ask and the reply's claims, recording verdicts with reasons,
-and sending one continuation on a verified `no`. Stage 6's background half (6.5) and 5.6 remain
-open. Stage 4's probes are done except 4.3, 4.6, 4.8 to 4.10.
+Stages 1 to 3 are complete: skeleton, payload, bridge. Stage 10.1 to 10.4 are done (the org
+template, the survey, the design and the audit), the ledger and gate are online, and the jury is
+complete: on by default at G3, seated from the ask and the reply's claims, recording verdicts
+with reasons, and sending one continuation on a verified `no`. Stage 6's background half (6.5)
+and 5.6 remain open. Stage 4's probes are done except 4.3, 4.6, 4.8 to 4.10.
 
 **Operating instruction for an unattended run: read this file to the end, then work exactly one
 numbered item, then commit, then stop.** Every rule below exists because something already went
@@ -16,10 +16,10 @@ wrong once.
 
 | | |
 |---|---|
-| Stage | **Stage 10 in progress: 10.1 to 10.3 done; next 10.4** |
-| Next open item | **10.4: `owf audit`, review mode by default** |
+| Stage | **Stage 10 in progress: 10.1 to 10.4 done; next 10.5** |
+| Next open item | **10.5: the handbook template** |
 | Probe track | **4.7 measured 2026-12-11**: F5–F11 in `owf/platform.md`; 7.2's runner measured by P7b; 7.7's seating by P7c |
-| Suite | `bash tests/run.sh` → 11 files, 118 Python checks + 75 JS rules, green |
+| Suite | `bash tests/run.sh` → 12 files, 130 Python checks + 75 JS rules, green |
 | Install | `~/.config/opencode/` — 13 skills, 3 subagents, 5 commands, 3 helpers |
 | Repo | `main`, clean |
 
@@ -54,7 +54,7 @@ wrong once.
 
 | Item | What it is | Gate before the next |
 |---|---|---|
-| **10.4 to 10.12** | **The rest of the org engine: audit, handbook, hire, org, lint, cold read, roster, fixture. Runs next.** | 10.11's fixture green |
+| **10.5 to 10.12** | **The rest of the org engine: handbook, hire, org, lint, cold read, roster, fixture. Runs next.** | 10.11's fixture green |
 | 5.6, 6.5's background half | The issues file, and the waiting-on-child probe | 6.5 measured, 5.3 parity already green |
 | 4.3, 4.6, 4.8–4.10, then 8.1–8.6 | Permission deny, form, project scope, instructions, then the housekeeping guards | each fact MEASURED, 8.6 fixture |
 | 9.1–9.8 | Docs, images, `COMMANDS.md`, changelog, release command, packaging | suite green, § Definition of done re-run |
