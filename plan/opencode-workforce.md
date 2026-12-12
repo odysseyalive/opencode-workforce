@@ -1315,8 +1315,8 @@ silently open: each names the fact and the trigger that would unblock it.
 
 | Mechanism | State | The measured host fact | What unblocks it |
 |---|---|---|---|
-| `wf-dispatch-guard` | OPEN | the permission event carries `action` and `resources` only, not the tool input, and no session or turn id (P3, P23), so the timeout cannot be read at the one event that can refuse; F35's carrier is after the call | a measured pre-call carrier with the tool input and a turn id |
-| `continued_issue` | OPEN | this host's tmux peer transport carries the sender (`from=`) and no pointer or original-message id | a measured pointer field in the peer envelope |
+| `wf-dispatch-guard` | NOT-APPLICABLE | the permission event carries `action` and `resources` only, not the tool input, and no session or turn id (P3, P23), so the timeout cannot be read at the one event that can refuse; F35's carrier is after the call | a measured pre-call carrier with the tool input and a turn id |
+| `continued_issue` | NOT-APPLICABLE | this host's tmux peer transport carries the sender (`from=`) and no pointer or original-message id | a measured pointer field in the peer envelope |
 | `wf-code-origin` | PARTIAL | the report is delivered on the next request (F35), after the edit, not before it | a measured pre-call context carrier |
 | `wf-bash-stdin` | PARTIAL | the warning is delivered after the call (F35), not before it | the same pre-call carrier |
 | `wf-webfetch-guard` | PARTIAL | a hook deny is seen for `webfetch` and does not stop the fetch (P23); a configured deny is reported and the page is still fetched (P24) | a measured enforcing layer for `webfetch` |
@@ -1327,6 +1327,8 @@ silently open: each names the fact and the trigger that would unblock it.
 | `wf-heal` (audit-due line) | NOT-APPLICABLE | `wf-due` is DROP in the inventory: there is no convert-then-audit cadence here | none: the mechanism is not needed |
 | `wf-artifact-style` | NOT-APPLICABLE | this host has no Artifact tool and no Docs connector (F31 tool catalog) | an Artifact or Docs tool on the host |
 | `wf-chooser` | NOT-APPLICABLE | a parking turn does not end, so `Stop` never fires (F27); the host's question tool creates the wait (F31) | none: the mechanism is needless here |
+| `wf-apply canary runner` | OPEN | the source runner is `claude -p --agents`; the canary agents are not carried (the manifest names them fixtures for a removed delegation ceiling), so there is no run to parse | a canary agent to run, or a measured nested-run canary |
+| `wf-org-chart release half` | OPEN | the release block reads `probe-verdicts.tsv`, `.spawn` closures and `wf-stamp --released` events, none of which a ported surface writes, so every role would chart "not probed" (module GAP G1) | `wf-stamp` and the probe verdict writer |
 
 ## Wave 4: closed item by item
 
