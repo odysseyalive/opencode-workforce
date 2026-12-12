@@ -370,6 +370,7 @@ export default {
                                     ctx.location.directory, now());
           if (!absorbCarried(target, groups[session], { at: now() })) continue;
           fs.writeFileSync(file, toJSON(target), "utf8");
+          refreshIndex(session, target);
         } catch (error) {
           console.error("owf.issues: cannot land a carried mark for " +
                         safeID(session) + ": " + error);
