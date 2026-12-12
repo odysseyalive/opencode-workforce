@@ -22,18 +22,19 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 10 complete; Stage 6 complete.** Next: the Stage 4 probes |
-| Next open item | **Stage 9: docs, assets, release.** |
-| Probe track | **Stage 4 complete: F15 to F22.** 4.9 measured the system prompt (F19) and instruction precedence (F20), 4.8 project skills (F21), 4.10 the table contract (F22 DOCUMENTED) |
+| Current stage | **All stages complete (1 to 10).** 8.4 is the one item not carried, on a measured fact |
+| Next open item | **none in the tracker.** Next candidate: work-list spawn tracking (`RESUME.md` § Open work) |
+| Probe track | **Stage 4 complete: F1 to F27.** 4.3 the permission hook, 4.6 forms, 4.8 to 4.10 project skills and instruction precedence, F15 to F18 measured, F19 to F22 instructions and the table, F23 to F26 the guards, F27 the chooser's blocker |
 | Blockers | **8.4 is not carried**: a parking turn does not end (F27), so its trigger never fires |
-| Release | not started; `VERSION` is `0.1.0`, a marker |
-| Conversion ledger | `plan/conversion-inventory.md` — 254 manifest rows, all classified |
+| Release | **`0.2.0`, cut 2026-12-11**; `owf update` and its test landed after the cut and wait for the next release |
+| Conversion ledger | `plan/conversion-inventory.md`: 254 manifest rows, all classified; `tools/audit_surfaces.py` now reports 0 promised but absent |
 | Repo | git, branch `main` |
 | Resume trigger | `AGENTS.md` at the repo root names both plan files and the rules that must survive a lost context |
 | State record | `RESUME.md` now owns the session handoff; where it and Status disagree, `RESUME.md` is right |
-| Installed payload | `~/.config/opencode/` — 13 skills, 3 subagents, 5 commands, 3 helpers |
+| Installed payload | `~/.config/opencode/`: 13 skills, 3 subagents, 6 commands, the dispatcher on PATH, 105 install rows |
+| Suite | `bash tests/run.sh` -> 24 files, 303 Python checks; `node --test tests/*.test.mjs` -> 124 JS rules |
 | Model policy | **one model, inherited** — no agent, skill, command, or audit question names a model or an effort level (Q3 resolved 2026-12-11) |
-| Continuation | unattended loop, 2026-12-11 → ~05:30 local; each run works one item from § Resume and commits a green checkpoint |
+| Continuation | the 2026-12-11 unattended loop is complete; it closed every stage and left `owf update` as 9.9 |
 
 ## State record
 
@@ -883,6 +884,26 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       and in `COMMANDS.md`, not in `platform.md`. `tests/test_install.py` covers the installed
       verify and a deleted-file report; on this host `~/.config/opencode/bin/owf verify` prints
       `verify: 104 install rows` and OK.*
+
+- [x] 9.9 **`owf update`**, promised by `plan/conversion-inventory.md` §4 ("`update`/`verify`/`version`
+      become `owf update/verify/version`") and absent until now: `tools/audit_surfaces.py` reported
+      it as the one surface promised and not shipped.
+      *Evidence: `bin/owf update [--source DIR] [--check] [--dry-run] [--user|--project]`. `--check`
+      writes nothing and answers the real question: a version match is not proof the bytes agree, so
+      it runs the install's own dry run and counts the `would write` lines; exit 0 is up to date, 1
+      differs or not installed, 2 cannot check. The default pulls with `git pull --ff-only` and
+      re-runs the tree's `install`; a dirty tree or a failed pull stops before the install, so a
+      half-updated host is not reachable. A tree with no remote is installed as it is (the
+      development checkout), and an installed host needs `--source` because it has no tree.
+      `python3 tests/test_update.py` passes 13 checks against a temporary HOME and config root: not
+      installed, a version difference, a real install checking clean, a hand-edited installed file
+      caught under an unchanged version, `--check` changing no file size, a local bare-repository
+      fast-forward landing the new version, a dirty tree and a diverged pull each leaving the install
+      unrun, `--dry-run` pulling and installing nothing, and the three refusals. The live host caught
+      its own drift with it (`owf update --check` reported `1 file(s) would change` after the
+      dispatcher edit). `python3 tools/audit_surfaces.py` -> OK, 0 promised but absent.
+      `bash tests/run.sh` -> 24 files, 303 Python checks; `node --test tests/*.test.mjs` -> 124 JS
+      rules; `bin/owf verify` -> 105 rows.*
 
 ## Stage 10 — The org engine: audit, chart, hire
 

@@ -100,15 +100,15 @@ proof is in the suite. The bridge runs against a fixture, and every file under `
 
 | | |
 |---|---|
-| Version | 0.1.0 (a marker, not a release) |
-| Stage | Stage 10 complete; 5.6, 5.8, 6.5 and the Stage 8 guards still open |
-| Next | the unmeasured probes (4.3, 4.6, 4.8 to 4.10), then the guards and the release |
-| Suite | `bash tests/run.sh` |
+| Version | 0.2.0 (the first release) |
+| Stage | Stages 1 to 10 complete; 8.4 is the one item not carried, on a measured fact (F27) |
+| Next | work-list spawn tracking; wave 4 (the org's long-tail procedures) stays deferred |
+| Suite | `bash tests/run.sh` (24 files, 303 checks) and `node --test tests/*.test.mjs` (124 rules) |
 
 ## Layout
 
 ```
-bin/owf                  dispatcher: version, verify, doctor, audit, hire, org, roster, lint
+bin/owf                  dispatcher: version, verify, update, doctor, audit, hire, org, roster, lint
 owf/audit/               survey, design, chart, hire, probe, org, roster, lint
 owf/plugin/              ledger, classify, gate, seating, jury
 owf/skills/              the evaluator and page skills, installed at user scope

@@ -38,7 +38,8 @@ class Usage(unittest.TestCase):
     def test_no_args_lists_every_subcommand(self):
         code, out, _ = run()
         self.assertEqual(code, 0)
-        for name in ("version", "verify", "doctor", "ledger", "flags", "jury", "bridge"):
+        for name in ("version", "verify", "update", "doctor", "ledger", "flags", "jury",
+                     "bridge"):
             self.assertIn(name, out, "no-args usage omits %r" % name)
 
     def test_unknown_command_fails(self):

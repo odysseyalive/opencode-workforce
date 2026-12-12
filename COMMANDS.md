@@ -11,6 +11,7 @@ is the one typed most.
 | `/owf` | Report the install: version, host version, skills, agents, and anything `owf doctor` flagged. Routes `audit`, `org`, `hire`, `roster` and `lint` when the request starts with one. |
 | `owf version` | The version installed here. |
 | `owf verify` | Every manifest row is present; repairs a lost executable bit. On an installed host, reads the install record instead. |
+| `owf update [--check]` | Pull the source tree (`--ff-only`) and re-run its install. `--check` compares the install with the tree and writes nothing: exit 0 is up to date, 1 differs, 2 cannot check. `--source DIR` is required on an installed host. A dirty tree or a failed pull stops it before the install. |
 | `owf doctor` | Host version, discovery roots, duplicate skill IDs. |
 | `owf ledger [--session ID]` | The last turn's tag, the four channel counts, the calls and each call's outcome. |
 | `owf flags` | The gate's flags, with the reason each was written. |

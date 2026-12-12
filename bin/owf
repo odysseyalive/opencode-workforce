@@ -3,6 +3,7 @@
 
   version   what is installed here
   verify    every manifest.txt row is present; an executable bit that was lost is repaired
+  update    pull the source tree and re-run its install; --check compares and writes nothing
   doctor    what the host looks like: versions, discovery roots, duplicate skill IDs
   ledger    what the last turn actually looked at, from the plugin's own JSONL
   flags     the gate's flags and the reason each was written
@@ -810,6 +811,167 @@ def cmd_release(argv):
     return 0
 
 
+def cmd_update(argv):
+    """Bring this host's install in step with a source tree.
+
+    `--check` writes nothing and answers "does the install match the tree?", by version and by
+    the install's own dry run, because a tree can change below an unchanged VERSION: an edit to
+    a skill during development is a real difference and a version match is not proof of it.
+
+    The default pulls with `--ff-only` (never a merge, never a rebase) and then re-runs the
+    tree's `install`. A pull that cannot fast-forward stops the command before the install, so
+    a half-updated host is not a reachable state. A tree with no remote is installed as it is:
+    that is the development checkout, and there is nothing to pull.
+    """
+    source = None
+    scope = "user"
+    check = False
+    dry = False
+    while argv:
+        arg = argv.pop(0)
+        if arg == "--source":
+            if not argv:
+                sys.stderr.write("owf update: --source needs a directory\n")
+                return 2
+            source = argv.pop(0)
+        elif arg == "--check":
+            check = True
+        elif arg == "--dry-run":
+            dry = True
+        elif arg == "--project":
+            scope = "project"
+        elif arg == "--user":
+            scope = "user"
+        elif arg in ("-h", "--help"):
+            print("usage: owf update [--source DIR] [--check] [--dry-run] "
+                  "[--user|--project]\n\n"
+                  "Pulls the source tree (git pull --ff-only) and re-runs its install.\n"
+                  "--check compares the install with the tree and writes nothing: exit 0 is\n"
+                  "up to date, 1 differs or not installed, 2 cannot check. --source defaults\n"
+                  "to this tree when this is a checkout, and is required on an installed host.\n")
+            return 0
+        else:
+            sys.stderr.write("owf update: unknown argument %r\n" % arg)
+            return 2
+
+    if source is None:
+        if os.path.exists(os.path.join(ROOT, "manifest.txt")):
+            source = ROOT
+        else:
+            sys.stderr.write("owf update: this host has no source tree; pass --source <dir>\n")
+            return 2
+    source = os.path.realpath(os.path.expanduser(source))
+    if not os.path.isdir(source):
+        sys.stderr.write("owf update: no such directory %s\n" % source)
+        return 2
+    source_version_path = os.path.join(source, "VERSION")
+    if not os.path.isfile(source_version_path):
+        sys.stderr.write("owf update: %s has no VERSION; that is not a source tree\n" % source)
+        return 2
+    install = os.path.join(source, "install")
+    if not os.path.isfile(install):
+        sys.stderr.write("owf update: %s has no install script\n" % source)
+        return 2
+
+    # Where the install lives, and never a path this project does not own.
+    if scope == "project":
+        install_root = os.path.join(os.getcwd(), ".opencode")
+    elif os.path.exists(os.path.join(ROOT, "manifest.txt")):
+        home = os.path.expanduser("~")
+        base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+        install_root = os.path.join(base, "opencode")
+    else:
+        install_root = ROOT
+
+    fresh = read_text(source_version_path).strip()
+    installed_path = os.path.join(install_root, "VERSION")
+    have = read_text(installed_path).strip() if os.path.isfile(installed_path) else None
+
+    print("source      %s (%s)" % (source, fresh))
+    print("installed   %s (%s)" % (install_root, have or "not installed"))
+
+    is_repo = (git(source, "rev-parse", "--is-inside-work-tree") or "").strip() == "true"
+    remotes = []
+    if is_repo:
+        remotes = [l.strip() for l in (git(source, "remote") or "").splitlines() if l.strip()]
+
+    if check:
+        if have is None:
+            print("update: not installed here")
+            return 1
+        if fresh != have:
+            print("update: %s -> %s available" % (have, fresh))
+            return 1
+        # The bytes can differ under an unchanged version. Ask the installer itself.
+        code, out = run_captured(["bash", install, "--" + scope, "--dry-run"])
+        if code != 0:
+            print("update: the install's dry run failed (exit %d)" % code)
+            return 2
+        changed = len([l for l in out.splitlines() if l.startswith("would write ")])
+        if changed:
+            print("update: %d file(s) would change; run `owf update`" % changed)
+            return 1
+        print("update: up to date")
+        return 0
+
+    if dry:
+        if not is_repo:
+            print("would skip  not a git checkout")
+        elif not remotes:
+            print("would skip  no git remote; the local tree is the source")
+        else:
+            print("would pull  %s (git pull --ff-only)" % remotes[0])
+        print("would run   bash %s --%s --dry-run" % (install, scope))
+        return run_passthrough(["bash", install, "--" + scope, "--dry-run"])
+
+    if is_repo and remotes:
+        dirty = [l for l in (git(source, "status", "--porcelain") or "").splitlines()
+                 if l.strip()]
+        if dirty:
+            sys.stderr.write(
+                "owf update: %s has %d uncommitted change(s); commit or stash them first.\n"
+                "            the install was not touched.\n" % (source, len(dirty)))
+            return 1
+        print("pulling     %s" % remotes[0])
+        code, out = run_captured(["git", "-C", source, "pull", "--ff-only"])
+        for line in out.splitlines():
+            print("  " + line)
+        if code != 0:
+            sys.stderr.write("owf update: git pull failed (exit %d); "
+                             "the install was not touched\n" % code)
+            return 1
+    elif is_repo:
+        print("skipping    no git remote; the local tree is the source")
+    else:
+        print("skipping    not a git checkout")
+
+    fresh = read_text(source_version_path).strip()
+    print("running     bash %s --%s" % (install, scope))
+    return run_passthrough(["bash", install, "--" + scope])
+
+
+def run_captured(argv):
+    """(exit code, combined output). A missing program is a nonzero result, never a crash."""
+    sys.stdout.flush()
+    try:
+        proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                universal_newlines=True)
+        out, _ = proc.communicate(timeout=600)
+    except OSError as exc:
+        return 127, str(exc)
+    return proc.returncode, out or ""
+
+
+def run_passthrough(argv):
+    """Run with the terminal attached, so the installer's own progress is the user's."""
+    sys.stdout.flush()
+    try:
+        return subprocess.call(argv)
+    except OSError as exc:
+        sys.stderr.write("owf update: cannot run %s (%s)\n" % (argv[0], exc))
+        return 127
+
+
 def git(root, *args):
     """A git answer from the release root, or None when git or the repository is absent."""
     try:
@@ -919,6 +1081,7 @@ def cmd_lint(argv):
 SUBCOMMANDS = (
     ("version", "print the version installed here"),
     ("verify", "check every manifest row is present; repair a lost executable bit"),
+    ("update", "pull the source tree and re-run its install; --check writes nothing"),
     ("doctor", "report host version, discovery roots, duplicate skill IDs"),
     ("ledger", "print the last turn's senses, targets and outcomes from the plugin"),
     ("flags", "print the gate's flags and their reasons"),
@@ -954,6 +1117,8 @@ def main(argv):
         return 0
     if command == "verify":
         return cmd_verify()
+    if command == "update":
+        return cmd_update(argv[1:])
     if command == "doctor":
         return cmd_doctor()
     if command == "ledger":

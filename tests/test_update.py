@@ -1,0 +1,253 @@
+#!/usr/bin/env python3
+"""`owf update`: promised by plan/conversion-inventory.md §4 and absent until now.
+
+The command has two jobs and each is checked here against a temporary HOME and config root, so
+this tree and the real install are never touched:
+
+* `--check` compares the install with the source tree and writes nothing. A version match is
+  not enough, because a skill can change under an unchanged VERSION, so the install's own dry
+  run decides. Exit 0 is up to date, 1 differs or not installed, 2 cannot check.
+* the default pulls with `--ff-only` and then re-runs the tree's install. A dirty tree or a
+  pull that cannot fast-forward stops before the install, so a half-updated host is not a
+  state the command can leave behind.
+
+The pull cases use a local bare repository and a stand-in installer, so they need no network
+and spend no real install; the real installer is `tests/test_install.py`'s subject.
+"""
+
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+OWF = os.path.join(ROOT, "bin", "owf")
+INSTALL = os.path.join(ROOT, "install")
+
+FAKE_INSTALL = """#!/bin/sh
+set -eu
+root="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
+for arg in "$@"; do
+    if [ "$arg" = "--dry-run" ]; then
+        echo "would write  $root/VERSION"
+        exit 0
+    fi
+done
+mkdir -p "$root"
+cp "$(dirname "$0")/VERSION" "$root/VERSION"
+echo "installed stand-in"
+"""
+
+
+def run(argv, env=None, cwd=None):
+    proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                            universal_newlines=True, env=env, cwd=cwd)
+    out, err = proc.communicate(timeout=300)
+    return proc.returncode, out, err
+
+
+def read(path):
+    with open(path) as handle:
+        return handle.read()
+
+
+def write(path, text):
+    parent = os.path.dirname(path)
+    if parent and not os.path.isdir(parent):
+        os.makedirs(parent)
+    with open(path, "w") as handle:
+        handle.write(text)
+
+
+class Base(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="owf-update-")
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.config = os.path.join(self.tmp, "config")
+        self.home = os.path.join(self.tmp, "home")
+        os.makedirs(self.home)
+        self.env = dict(os.environ, XDG_CONFIG_HOME=self.config, HOME=self.home,
+                        GIT_AUTHOR_NAME="owf test", GIT_AUTHOR_EMAIL="owf@example.invalid",
+                        GIT_COMMITTER_NAME="owf test",
+                        GIT_COMMITTER_EMAIL="owf@example.invalid")
+        self.install_root = os.path.join(self.config, "opencode")
+
+    def update(self, *args, **kwargs):
+        return run([sys.executable, OWF, "update"] + list(args), env=self.env,
+                   cwd=kwargs.get("cwd") or self.tmp)
+
+    def install(self, *args):
+        return run(["bash", INSTALL, "--user"] + list(args), env=self.env, cwd=ROOT)
+
+    def git(self, cwd, *args):
+        code, out, err = run(["git", "-C", cwd] + list(args), env=self.env)
+        if code != 0:
+            raise AssertionError("git %s failed in %s: %s%s" % (args, cwd, out, err))
+        return out
+
+    def source_tree(self, version="0.2.0"):
+        """A stand-in source tree: VERSION plus the installer update is allowed to run."""
+        path = os.path.join(self.tmp, "source")
+        write(os.path.join(path, "VERSION"), version + "\n")
+        write(os.path.join(path, "install"), FAKE_INSTALL)
+        os.chmod(os.path.join(path, "install"), 0o755)
+        return path
+
+    def git_tree(self, version="0.2.0"):
+        """A bare origin, a checkout of it, and a way to push a later commit."""
+        bare = os.path.join(self.tmp, "origin.git")
+        work = os.path.join(self.tmp, "work")
+        self.git(self.tmp, "init", "--bare", bare)
+        self.git(self.tmp, "init", work)
+        write(os.path.join(work, "VERSION"), version + "\n")
+        write(os.path.join(work, "install"), FAKE_INSTALL)
+        os.chmod(os.path.join(work, "install"), 0o755)
+        self.git(work, "add", "VERSION", "install")
+        self.git(work, "commit", "-m", "initial")
+        self.git(work, "remote", "add", "origin", bare)
+        self.git(work, "push", "-u", "origin", "HEAD")
+        return bare, work
+
+    def push_version(self, bare, version):
+        other = os.path.join(self.tmp, "other")
+        self.git(self.tmp, "clone", bare, other)
+        write(os.path.join(other, "VERSION"), version + "\n")
+        self.git(other, "add", "VERSION")
+        self.git(other, "commit", "-m", "release " + version)
+        self.git(other, "push", "origin", "HEAD")
+
+
+class Check(Base):
+    def test_not_installed_exits_1(self):
+        source = self.source_tree("9.9.9")
+        code, out, err = self.update("--source", source, "--check")
+        self.assertEqual(1, code, err)
+        self.assertIn("not installed", out)
+
+    def test_a_different_version_is_reported(self):
+        source = self.source_tree("9.9.9")
+        write(os.path.join(self.install_root, "VERSION"), "0.1.0\n")
+        code, out, err = self.update("--source", source, "--check")
+        self.assertEqual(1, code, err)
+        self.assertIn("0.1.0 -> 9.9.9", out)
+        self.assertIn(source, out)
+        self.assertIn(self.install_root, out)
+
+    def test_a_real_install_checks_clean(self):
+        code, out, err = self.install()
+        self.assertEqual(0, code, err)
+        code, out, err = self.update("--source", ROOT, "--check")
+        self.assertEqual(0, code, err)
+        self.assertIn("up to date", out)
+
+    def test_a_changed_file_is_caught_under_the_same_version(self):
+        code, out, err = self.install()
+        self.assertEqual(0, code, err)
+        victim = os.path.join(self.install_root, "skills", "text-eval", "SKILL.md")
+        write(victim, read(victim) + "\nhand edit\n")
+        code, out, err = self.update("--source", ROOT, "--check")
+        self.assertEqual(1, code, err)
+        self.assertIn("would change", out)
+
+    def test_check_writes_nothing(self):
+        self.install()
+        before = []
+        for current, _dirs, files in os.walk(self.install_root):
+            for name in files:
+                path = os.path.join(current, name)
+                before.append((path, os.path.getsize(path)))
+        code, out, err = self.update("--source", ROOT, "--check")
+        self.assertIn(code, (0, 1), err)
+        self.assertIn("update:", out)
+        after = []
+        for current, _dirs, files in os.walk(self.install_root):
+            for name in files:
+                path = os.path.join(current, name)
+                after.append((path, os.path.getsize(path)))
+        self.assertEqual(sorted(before), sorted(after), "--check changed the install")
+
+
+class Pull(Base):
+    def test_a_fast_forward_pull_lands_the_new_version(self):
+        bare, work = self.git_tree("0.2.0")
+        self.push_version(bare, "0.3.0")
+        code, out, err = self.update("--source", work)
+        self.assertEqual(0, code, err)
+        self.assertIn("pulling", out)
+        self.assertIn("0.3.0", read(os.path.join(self.install_root, "VERSION")))
+        self.assertEqual("0.3.0\n", read(os.path.join(work, "VERSION")))
+
+    def test_a_dirty_tree_stops_before_the_install(self):
+        _bare, work = self.git_tree("0.2.0")
+        write(os.path.join(work, "NOTES.md"), "uncommitted\n")
+        code, _out, err = self.update("--source", work)
+        self.assertEqual(1, code)
+        self.assertIn("uncommitted", err)
+        self.assertIn("not touched", err)
+        self.assertFalse(os.path.exists(self.install_root),
+                         "the install ran despite the dirty tree")
+
+    def test_no_remote_installs_the_local_tree(self):
+        work = os.path.join(self.tmp, "work")
+        self.git(self.tmp, "init", work)
+        write(os.path.join(work, "VERSION"), "0.2.1\n")
+        write(os.path.join(work, "install"), FAKE_INSTALL)
+        os.chmod(os.path.join(work, "install"), 0o755)
+        self.git(work, "add", "VERSION", "install")
+        self.git(work, "commit", "-m", "initial")
+        code, out, err = self.update("--source", work)
+        self.assertEqual(0, code, err)
+        self.assertIn("no git remote", out)
+        self.assertEqual("0.2.1\n", read(os.path.join(self.install_root, "VERSION")))
+
+    def test_a_dry_run_pulls_nothing_and_installs_nothing(self):
+        bare, work = self.git_tree("0.2.0")
+        self.push_version(bare, "0.3.0")
+        code, out, err = self.update("--source", work, "--dry-run")
+        self.assertEqual(0, code, err)
+        self.assertIn("would pull", out)
+        self.assertIn("--dry-run", out)
+        self.assertEqual("0.2.0\n", read(os.path.join(work, "VERSION")))
+        self.assertFalse(os.path.exists(self.install_root),
+                         "a dry run ran the installer for real")
+
+    def test_a_pull_that_cannot_fast_forward_leaves_the_install_alone(self):
+        bare, work = self.git_tree("0.2.0")
+        self.push_version(bare, "0.3.0")
+        write(os.path.join(work, "VERSION"), "0.2.0-local\n")
+        self.git(work, "add", "VERSION")
+        self.git(work, "commit", "-m", "a local commit that diverges")
+        code, _out, err = self.update("--source", work)
+        self.assertEqual(1, code)
+        self.assertIn("pull failed", err)
+        self.assertFalse(os.path.exists(self.install_root),
+                         "the install ran after a failed pull")
+
+
+class Refusals(Base):
+    def test_an_installed_host_needs_a_source(self):
+        installed = os.path.join(self.tmp, "installed")
+        write(os.path.join(installed, "VERSION"), "0.2.0\n")
+        write(os.path.join(installed, "bin", "owf"), read(OWF))
+        code, _out, err = run([sys.executable, os.path.join(installed, "bin", "owf"),
+                               "update"], env=self.env)
+        self.assertEqual(2, code)
+        self.assertIn("--source", err)
+
+    def test_a_directory_without_a_version_is_not_a_source_tree(self):
+        empty = os.path.join(self.tmp, "empty")
+        os.makedirs(empty)
+        code, _out, err = self.update("--source", empty)
+        self.assertEqual(2, code)
+        self.assertIn("not a source tree", err)
+
+    def test_an_unknown_argument_is_refused(self):
+        code, _out, err = self.update("--nonsense")
+        self.assertEqual(2, code)
+        self.assertIn("unknown argument", err)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

@@ -21,17 +21,23 @@ output. Do not run doctor first and do not load a skill:
   every finding. Exit 1 means a ghost, an orphan, or a check that disagrees with the chart.
 - `lint` → `owf lint`. Report every finding with its agent file and reason.
   Exit 1 means a generated Verification cannot run, not that the command crashed.
+- `update` → `owf update`. Run it only when the user asked to update. `owf update --check`
+  writes nothing and says whether the install matches the tree; the default pulls the source
+  tree and reinstalls, and stops before the install when the tree is dirty or the pull cannot
+  fast-forward. Report which of those three happened.
 
 For any other request, run:
 
 ```bash
 owf doctor
 owf verify
+owf update --check
 ```
 
 Summarize in four lines or fewer: version, host version, how many skills and agents are installed,
 and anything doctor flagged (duplicate skill IDs, a missing executable bit, a manifest row with no
-file).
+file). An `update --check` that exits 1 means the install is behind this checkout; say so as a fact,
+not as a failure of the install.
 
 If `$ARGUMENTS` names a task rather than asking for status, do not summarize further. Load the
 skill that owns it and follow that skill:
