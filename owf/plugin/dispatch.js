@@ -9,6 +9,15 @@
 // The chart is read capped and by marker, never through a link: `.opencode/agents/*.md`
 // alone is not an org (a third-party plugin or a hand-made agent puts files there), so a
 // project with agent files and no chart hears the no-org line.
+//
+// THE NO-ORG LINE STILL DISPATCHES (source 1.85.2, `DISPATCH_NO_ORG`, `wf-task-tag:4212`).
+// It was never about the org: MEASURED 2026-11-08 in tmux-revive `2dca2a45`, a project that
+// never ran audit, i1 was worked in the main thread with `agents: []` because the line said
+// nothing about a subagent. The line names the host's `subagent` tool (F28 — measured
+// `subagent`, never Claude's `task`), says the spawn is linked to its issue and that the
+// work list tracks it (5.9, `recordSpawn`), and stays ADVISORY: it is prose, it gates
+// nothing, and it needs no new host fact. The source's `general-purpose` agent name is not
+// repeated here because no probe on this host has measured an agent by that name.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -51,7 +60,10 @@ export function roleSlugs(chart) {
 export function dispatchLine(chart) {
   if (!chart) {
     return " This project has no workforce org, so no employee's handbook fits a job here. " +
-      "Run `owf audit --execute` to propose one, or do the work in this session.";
+      "A job that would hold this session long goes to a plain subagent, spawned with the " +
+      "`subagent` tool so the user's next message is not left waiting; the spawn is linked " +
+      "to the issue it works and the work list tracks it until it hands back. " +
+      "`owf audit --execute` proposes an org.";
   }
   const roles = roleSlugs(chart);
   if (!roles.length) return "";

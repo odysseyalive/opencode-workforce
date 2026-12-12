@@ -32,8 +32,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | Resume trigger | `AGENTS.md` at the repo root names both plan files and the rules that must survive a lost context |
 | State record | The newest handoff under `.opencode/workforce/jobs/` owns the session handoff; where it and Status disagree, the handoff is right. `RESUME.md` was deleted 2026-12-12 as a superseded artifact |
 | Installed payload | `~/.config/opencode/`: 13 skills, 4 subagents, 16 commands (one per skill, plus `/owf`, its upstream alias `/workforce`, and `/wrap`), the dispatcher on PATH, 166 install rows (`owf verify` OK) |
-| Suite | `bash tests/run.sh` -> 41 files (Python + shell); `node --test tests/*.test.mjs` -> 301 JS rules; `bash tests/e2e/run.sh` -> 121 e2e checks; `python3 tools/audit_rules.py` -> 113 mechanism rows, 96 ported / 6 partial / 8 open / 3 not-applicable; `python3 tools/audit_mutations.py` -> 96 PORTED rows, 96 killed, 0 survivors |
-| E2E suite | `tests/e2e/` follows e2e-proof-mcp's methodology; `e2e-features.json` maps every working feature to its tests; fast tier 117 checks proven, live tier 12/12 probes green; a skip is never a pass |
+| Suite | `bash tests/run.sh` -> 41 files (Python + shell); `node --test tests/*.test.mjs` -> 301 JS rules; `bash tests/e2e/run.sh` -> the live tier is the proof, `--fast` -> 121 smoke checks that exit 4 and are never proof; `python3 tools/audit_rules.py` -> 113 mechanism rows, 96 ported / 6 partial / 8 open / 3 not-applicable; `python3 tools/audit_mutations.py` -> 96 PORTED rows, 96 killed, 0 survivors |
+| E2E suite | `tests/e2e/` follows e2e-proof-mcp's methodology; `e2e-features.json` maps every working feature to its tests; the live tier (13 probes) is the only proof, the fast tier is a smoke check that exits 4; a skip is never a pass |
 | Model policy | **one model, inherited**, no agent, skill, command, or audit question names a model or an effort level (Q3 resolved 2026-12-11) |
 | Continuation | the 2026-12-11 unattended loop is complete; it closed every stage and left `owf update` as 9.9 |
 
@@ -836,7 +836,7 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       keeps it prose because a hook has no model: `wf-task-tag`).
       *Evidence: shipped as `owf/plugin/dispatch.js`, appended in the prompt hook when the
       project has a chart (marker-checked, capped at 64 KB, role names only) and a no-org line
-      when it has none. `node --test tests/dispatch_tz.test.mjs` passes 10 rules across 8.3 and
+      when it has none. `node --test tests/dispatch_tz.test.mjs` passes 11 rules across 8.3 and
       8.5. Live (`python3 tests/probes/p14_dispatch_tz.py`): the persisted user text carries the
       line and the role name `engineering` (F25). Kill switches `OWF_DISPATCH=off` and a project
       `"dispatch": false`. It decides nothing; `owf audit` and `owf hire` remain the only creators

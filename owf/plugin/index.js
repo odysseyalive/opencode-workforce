@@ -812,7 +812,18 @@ export default {
       if (NESTED || !sessionID) return true;
       if (inert.has(sessionID)) return true;
       const state = live.get(sessionID);
-      if (!state) return true;
+      if (!state) {
+        // NO LIVE STATE IS NOT A CONTINUATION. `live` is memory: a server restart empties it
+        // between the user's message and its turn end, and a synthetic continuation opens a
+        // turn whose prompt hook never runs (F39). This stage cannot judge such a turn — it
+        // has no ask, no counts and no cycle — and it sends nothing, so it answers false and
+        // the turn-end order goes on to the work list, which rebuilds what it needs from the
+        // ledger. Answering true here was measured on 2026-12-12 as the loop stopping at the
+        // first turn end after a restart. A nested run and an inert juror are refused above;
+        // a child session is refused by the work list's own read, because this stage has no
+        // state to check it against here.
+        return false;
+      }
       if (state.continuation) {
         // I5: the continuation the gate or the jury caused is never gated, whatever it
         // recorded. It is a new assistant turn, so the guard advances here. The flag stays
@@ -960,6 +971,50 @@ export default {
       return unusedInstruments(found, usedNames(messages));
     }
 
+    // The host's own answer to "whose turn is this": a juror writes no ledger and raises no
+    // gate (I6, F11), and a child session is a subagent's own end (6.5). `unknown` is a
+    // session this process cannot read, which is not a licence to guess.
+    async function sessionVoice(sessionID) {
+      try {
+        const info = await ctx.session.get({ sessionID: sessionID });
+        if (info && isJuror(info.agent)) {
+          inert.add(sessionID);
+          return "juror";
+        }
+        if (info && info.parentID) return "child";
+        return "main";
+      } catch (error) {
+        return "unknown";
+      }
+    }
+
+    // The work list's state when `live` has none. A turn end can arrive with no entry: the
+    // server restarted between the user's message and its end, or a synthetic continuation
+    // opened a turn whose prompt hook never ran (F39). The list needs a state, so one is
+    // rebuilt from the ledger and INSTALLED, not passed in and dropped: `plannedRow` and
+    // `worklistContinues` must carry to the next turn end, or every end would plan the same
+    // row again and the cap would never be reached — a loop instead of a plan turn and a work
+    // turn. What is not rebuilt is what only the user's words carried: the ask, the prompt
+    // and the counts. They stay empty, so the gate's sense half and the jury stay silent for
+    // this session rather than judging it from a guess. The work list does not read them.
+    async function restoreState(sessionID) {
+      if (NESTED || !sessionID) return null;
+      if ((await sessionVoice(sessionID)) !== "main") return null;
+      const state = {
+        turn: lastTurn(sessionID),
+        cycle: 0,
+        agent: null,
+        ask: null,
+        prompt: "",
+        counts: emptyCounts(),
+        continuation: false,
+        worklistContinues: 0,
+        plannedRow: "",
+      };
+      live.set(sessionID, state);
+      return state;
+    }
+
     // The user's continuation: a turn that ends with rows still open is sent one message
     // naming them. It runs last (I8), only when no other voice sent a continuation, and it
     // has its own counter, so this loop is the guarded one; the gate's one-skip guard must
@@ -967,8 +1022,9 @@ export default {
     async function worklistTurnEnded(sessionID) {
       if (NESTED || !sessionID) return false;
       if (inert.has(sessionID)) return false;
-      const state = live.get(sessionID);
-      if (!state) return false;
+      let state = live.get(sessionID);
+      if (!state) state = await restoreState(sessionID);
+      if (!state) return false; // a juror, a child, or a session we cannot read: silence
       // This stage runs last, so it is the turn's boundary: the continuation the gate or
       // the jury sent has now been skipped by both of them, and the next turn is judged
       // normally. Clearing here is what makes the flag cover exactly one turn.

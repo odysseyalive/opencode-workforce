@@ -5,21 +5,29 @@
 #     42 passed, 0 failed
 #
 # Usage:
-#   bash tests/e2e/run.sh          the fast tier: CLI and file features, no model call
-#   bash tests/e2e/run.sh --live   add the probes that drive a real opencode session
+#   bash tests/e2e/run.sh          the proof: the live case, through a real opencode serve
+#   bash tests/e2e/run.sh --fast   the smoke tier: CLI and file checks, no model call, exit 4
 #
-# A live case that SKIPPED (no opencode on PATH, or the probe says so) is counted apart. A
-# --live run where every live check skipped exits 3: no live check ran, so the contract is
-# unproven and the run is not green.
+# The fast tier is a smoke check and is never proof. A live case that SKIPPED (no opencode on
+# PATH, or the probe says so) is counted apart. A live run where every live check skipped exits
+# 3: no live check ran, so the contract is unproven and the run is not green.
 #
-# The report goes to $E2E_PROOF_REPORT when the proof loop sets it, else tests/e2e/last-run.log.
+# The report goes to $E2E_PROOF_REPORT when the proof loop sets it, else tests/e2e/last-run.log
+# for the live run and tests/e2e/last-smoke.log for a fast run.
 set -uo pipefail
 
 cd "$(dirname "$0")/../.." || exit 1
 ROOT="$PWD"
+MODE=live
+case "${1:-}" in
+    ""|--live) MODE=live ;;
+    --fast) MODE=fast ;;
+    *) echo "usage: bash tests/e2e/run.sh [--fast]" >&2; exit 2 ;;
+esac
 REPORT="${E2E_PROOF_REPORT:-$ROOT/tests/e2e/last-run.log}"
-LIVE=0
-[ "${1:-}" = "--live" ] && LIVE=1
+if [ "$MODE" = fast ] && [ -z "${E2E_PROOF_REPORT:-}" ]; then
+    REPORT="$ROOT/tests/e2e/last-smoke.log"
+fi
 
 mkdir -p "$(dirname "$REPORT")"
 : > "$REPORT"
@@ -31,7 +39,7 @@ cases=0
 live_ran=0
 live_skipped=0
 
-echo "e2e suite ($([ "$LIVE" -eq 1 ] && echo "fast + live" || echo "fast"))"
+echo "e2e suite ($([ "$MODE" = live ] && echo "live, proof" || echo "fast, SMOKE ONLY"))"
 echo
 
 for case_file in "$ROOT"/tests/e2e/cases/*.sh; do
@@ -39,8 +47,14 @@ for case_file in "$ROOT"/tests/e2e/cases/*.sh; do
     name="$(basename "$case_file")"
     case "$name" in
         *-live.sh)
-            if [ "$LIVE" -ne 1 ]; then
+            if [ "$MODE" != live ]; then
                 echo "  skip (live) $name"
+                continue
+            fi
+            ;;
+        *)
+            if [ "$MODE" = live ]; then
+                echo "  skip (fast) $name"
                 continue
             fi
             ;;
@@ -85,7 +99,11 @@ printf '%s\n' "$passed passed, $failed failed" | tee -a "$REPORT"
 if [ "$skipped" -gt 0 ]; then
     echo "$skipped skipped (a skip is not a pass)"
 fi
-if [ "$LIVE" -eq 1 ] && [ "$live_ran" -eq 0 ]; then
+if [ "$MODE" = fast ]; then
+    echo "SMOKE ONLY: a fast run is not proof; run bash tests/e2e/run.sh for the live proof"
+    exit 4
+fi
+if [ "$live_ran" -eq 0 ]; then
     echo "SKIPPED: no live check ran, so the live contract is unproven"
     exit 3
 fi

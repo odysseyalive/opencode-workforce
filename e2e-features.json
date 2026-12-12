@@ -1,5 +1,7 @@
 {
   "version": 1,
+  "proof": "live",
+  "proofNote": "Only the live tier is proof. The fast tier is a smoke check: `bash tests/e2e/run.sh --fast`, 121 checks, exit 4, never filed as proof.",
   "areas": [
     {
       "id": "host",
@@ -694,6 +696,23 @@
           ]
         },
         {
+          "id": "senses.cadence",
+          "title": "One row: plan, judge at the turn end, then work",
+          "status": "working",
+          "foreignInput": "opencode session events",
+          "tests": [
+            {
+              "runner": "node",
+              "file": "tests/plugin-gate.test.mjs"
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p31_cadence.py",
+              "live": true
+            }
+          ]
+        },
+        {
           "id": "senses.jury",
           "title": "Seat a juror and record a verdict",
           "status": "working",
@@ -1113,6 +1132,10 @@
             {
               "runner": "bash",
               "file": "tests/e2e/cases/05-plugin-live.sh"
+            },
+            {
+              "runner": "bash",
+              "file": "tests/e2e/cases/06-gate-path-live.sh"
             }
           ]
         }

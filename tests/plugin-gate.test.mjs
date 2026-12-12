@@ -13,6 +13,12 @@
 // wiring that calls it is removed, so this file drives `owf/plugin/index.js` through the real
 // turn-end event with a fake host: the gate fires, its continuation is consumed, the work
 // list runs, and the next plan is judged under a new key.
+//
+// The third defect, measured live on 2026-12-12: `gateTurnEnded` answered true when `live`
+// held nothing for the session, and `turnEnd` reads true as "this stage sent a continuation".
+// The map is memory, so after a server restart the first turn end reached no voice at all and
+// the loop stopped until the user wrote again. A turn with no live state is now answered false
+// by the gate and the work list rebuilds its own state; that is the third test.
 
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -205,6 +211,33 @@ test("the ASKS line is checked once per user message, not once per plan turn", a
     const asksKeys = [...h.storage.keys()].filter((key) => key.startsWith("asks.checked."));
     assert.deepEqual(asksKeys, ["asks.checked." + SESSION + ".1"],
                      "one ask check for the one message");
+  } finally {
+    h.dispose();
+  }
+});
+
+test("the work list runs at a turn end with no live state, as after a restart", async () => {
+  const h = await boot();
+  try {
+    // NO prompt hook: `live` stays empty, which is what a server restart leaves behind (the
+    // map is memory, the ledger is a file). The checklist file is written straight into the
+    // directory the plugin scans, because the prompt hook is what normally writes it.
+    const dir = path.join(h.dir, ".opencode", "workforce", "asks");
+    fs.mkdirSync(dir, { recursive: true });
+    writeRow(h, path.join(dir, SESSION + ".i1.json"), "port the passages module");
+
+    await endTurn(h, 1);
+    assert.equal(h.synthetic[0].description, "owf gate: worklist",
+                 "a turn with no live state still reaches the work list");
+    assert.match(h.synthetic[0].text, /PLAN THIS ROW/,
+                 "the row is planned, because no plan was ever sent for it");
+
+    // The rebuilt state is installed, so the next end works the row it just planned instead
+    // of planning it again, and the gate does not read the empty state as a continuation.
+    await endTurn(h, 2);
+    assert.equal(h.synthetic[1].description, "owf gate: worklist");
+    assert.match(h.synthetic[1].text, /Do it now/,
+                 "the second end works the planned row, so the plan/work cycle survives");
   } finally {
     h.dispose();
   }

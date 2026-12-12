@@ -24,6 +24,13 @@ Then work the current stage's open items in order, stopping at any human gate be
   is intended. The work list yields to a seated jury and runs only after its verdict, because
   redoing a turn costs more than waiting. Do not move the jury to the background to keep the loop
   fast.
+- **All shell scripts run in the background, except a workforce function whose confirmation gates
+  the next step.** Every script run (install, tests, e2e, probes, audits) starts detached with its
+  output captured; the session keeps working and answering while it runs, and reads the result when
+  it lands. A script that belongs to a workforce function and whose result must be confirmed before
+  the work can proceed is waited on: `owf verify` after an install, `owf audit --execute`, a hire or
+  convert that writes the project. A script that holds the turn without gating the next step is the
+  defect this rule prevents.
 - **The unit of conversion is the rule, not the file.** Every carried script gets a provenance row
   naming the defect it exists to prevent. A rule that cannot name its defect does not cross.
 - **A handoff or a plan becomes one row per entry.** Picking one up puts every `## Open items`,

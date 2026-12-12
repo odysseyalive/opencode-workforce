@@ -64,6 +64,20 @@ not a weaker check — it is the one that can tell the author something the suit
 assertions cannot, and running the suite between edits buys a green line about work that is not
 finished.
 
+## Proof is the live run
+
+**A suite that drives a host has two kinds of run, and only one is proof.** The live run starts the
+host and exercises the product's own path; a no-model run inspects files and exits. The no-model run
+is a smoke check: run it early, count its checks as nothing, and never file it as the evidence that a
+change works.
+
+**`proof_run` must show that the live checks ran.** Where every live check skipped, the run is not
+green; where the host never started, the product was never exercised. The 2026-12-12 defect this
+closes: `tests/e2e/run.sh` defaulted to its no-model tier and `proof_run` filed that tier as the
+proof, while the live tier was opt-in (`--live`) and the gate fix had only a fake-host unit test. A
+check that cannot fail on the product because it never starts the product is the decorative negative
+this file already rejects.
+
 ---
 
 ## Judgment roles — the calibration tier
