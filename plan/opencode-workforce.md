@@ -1190,10 +1190,11 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
       `tests/issues.test.mjs`. `python3 tests/probes/p19_midturn_entry.py` measured F33: the
       display cannot ride an entry mid-turn, so the turn is told to print the file it wrote.
       Evidence of divergence: the juror's list on this date (kept below as the porting
-      checklist). NOT yet ported: `track_message`, `judge_issue`/`close_finished`, the
-      `stale_*`/`heal_empty` lifecycle, `see_label`/`working_label`'s agent labels, peer and
-      repeat issues, the `continues` write-back in `absorb_items`, and the source's `agents`
-      array; `wf-turn-budget` (the `handoff` state and its 1,373 lines) is a separate item.*
+      checklist). Since then: `track_message`, `judge_issue`/`close_finished`, the
+      `stale_*`/`heal_empty` lifecycle, `current_issue`, the `agents` array and the `continues`
+      field are ported; `repeat_of` folds on this host's tmux sender and body; `see_label` is
+      rendered. What remains is in § Blocked on the host (a measured fact per row) or the
+      wave-4 set gated on G5.*
 - [x] 11.5 **The work-list continuation (user direction, 2026-12-12).** The source's rule is
       that "the asks checklist never blocks" (`wf-widen`, ef16aca). The user asked for the
       opposite here: a turn that ends with rows still open is sent one message naming them and

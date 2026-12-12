@@ -52,7 +52,7 @@ wf-org-sync	workforce/bin/wf-org-sync	1-1	owf/audit/org_sync.py	sync	tests/test_
 wf-widen-agent	workforce/bin/wf-widen-agent	1-1	owf/plugin/jury.js	runJuror	tests/jury.test.mjs	PORTED	the reader is the juror: a fresh read-only session given the ask, reply, evidence and now the unopened channels; one no sends one continuation
 wf-protect-directives	workforce/bin/wf-protect-directives	1-1	owf/plugin/directives.js	decide	tests/directives.test.mjs	PORTED	a user-immutable block rewritten by an edit
 wf-turn-ledger	workforce/bin/wf-turn-ledger	1-577	owf/plugin/ledger.js	classify	tests/ledger.test.mjs	PORTED	a reply claiming a channel it never opened
-wf-heal	workforce/bin/wf-heal	1-1	owf/plugin/heal.js	ensureDirs	tests/heal.test.mjs	PARTIAL	the tree, the reminder and the job folders are ported; the audit-due line needs wf-due, which is a separate source file
+wf-heal	workforce/bin/wf-heal	1-1	owf/plugin/heal.js	ensureDirs	tests/heal.test.mjs	PORTED	the tree, the reminder and the job folders are ported; the audit-due line is not applicable because wf-due is DROP in the inventory (no convert-then-audit cadence here)
 wf-widen	workforce/bin/wf-widen	1-3959	owf/plugin/gate.js	decide	tests/gate.test.mjs	PARTIAL	the gate, the jury, the ISSUES verdicts and the promise trigger are ported; the subagent half waits on a child carrier (F37)
 wf-chooser	workforce/bin/wf-chooser	1-446	-	-	-	NOT-APPLICABLE	F27: a parked turn does not end, so a Stop hook never fires; F31: the host's question tool creates the wait
 wf-map	workforce/bin/wf-map	1-672	owf/map/cli.py	run	tests/test_map.py	PORTED	where to go in the code; backs the records-code-map skill
