@@ -1,14 +1,16 @@
 # Command surface
 
 What this install gives you, in OpenCode's terms. The upstream called the dispatcher
-`/workforce`; here it is `/owf`, because the package is `opencode-workforce` and the short name
-is the one typed most.
+`/workforce`; here the short name is `/owf`, because the package is `opencode-workforce`. Both
+entries exist and route to the same procedure, so a project written against the upstream names
+keeps working.
 
 ## The dispatcher
 
 | Command | What it does |
 |---|---|
 | `/owf` | Report the install: version, host version, skills, agents, and anything `owf doctor` flagged. Routes `audit`, `org`, `hire`, `roster` and `lint` when the request starts with one. |
+| `/workforce` | The upstream name for the same entry, so `workforce update`, `workforce audit` and the rest work as typed in claude-workforce. It routes to `/owf` and does not hold a second copy of the procedure. With no arguments it lists what can be run. |
 | `owf version` | The version installed here. |
 | `owf verify` | Every manifest row is present; repairs a lost executable bit. On an installed host, reads the install record instead. |
 | `owf update [--check]` | Pull the source tree (`--ff-only`) and re-run its install. `--check` compares the install with the tree and writes nothing: exit 0 is up to date, 1 differs, 2 cannot check. `--source DIR` is required on an installed host. A dirty tree or a failed pull stops it before the install. |
@@ -42,6 +44,19 @@ is the one typed most.
 | `/code-eval` | Review code for dead code, duplication and complexity hotspots. |
 | `/text-eval` | Evaluate prose for AI-generation tells and register drift. |
 | `/ui-design` | Set a rendered interface's direction, or review what shipped. |
+| `/build-as-you-go` | Build one shareable page piece by piece, republishing on the same link. |
+| `/handoff` | Write a handoff a later session can pick up, or pick one up. |
+| `/notebooklm-prep` | Prepare sources, checked links and an Audio Overview prompt for NotebookLM. |
+| `/reconcile-memory` | Find rules kept outside the project and apply them in the project's own files. |
+| `/records-code-map` | Map a file's sections, the files that mention a topic, and what covers a file. |
+| `/security-evaluator` | Security-review a change: injection, XSS, SSRF, authz, deserialization. |
+| `/shared-artifact` | The house style for a shareable page, report or brief. |
+| `/timezone` | Set the time zone commands and turn times are shown in. |
+| `/working-files` | Decide where a working file goes, and clean up when the job ends. |
+
+Every command carries a `description:`, because that line is what the command menu shows. A
+command with no arguments names what its skill does and stops, so typing the name alone is a
+safe way to discover it.
 
 ## Skills
 

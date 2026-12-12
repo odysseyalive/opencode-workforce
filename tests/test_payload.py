@@ -139,10 +139,15 @@ class Agents(unittest.TestCase):
 
 
 class Commands(unittest.TestCase):
-    def test_six_commands_with_description(self):
+    def test_every_command_with_description(self):
+        """Every ported skill has a command entry, so it is invocable and in the menu."""
         names = sorted(os.listdir(os.path.join(ROOT, "owf", "commands")))
-        self.assertEqual(["blueprint.md", "code-eval.md", "owf.md", "text-eval.md",
-                          "ui-design.md", "wrap.md"], names)
+        self.assertEqual(["blueprint.md", "build-as-you-go.md", "code-eval.md",
+                          "handoff.md", "notebooklm-prep.md", "owf.md",
+                          "reconcile-memory.md", "records-code-map.md",
+                          "security-evaluator.md", "shared-artifact.md",
+                          "text-eval.md", "timezone.md", "ui-design.md",
+                          "workforce.md", "working-files.md", "wrap.md"], names)
         for name in names:
             self.assertIn("description:", read("owf", "commands", name), name)
 

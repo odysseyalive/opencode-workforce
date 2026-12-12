@@ -116,6 +116,16 @@ agent owf/agents/doctrine-auditor.md
 command owf/commands/blueprint.md
 command owf/commands/code-eval.md
 command owf/commands/owf.md
+command owf/commands/workforce.md
+command owf/commands/build-as-you-go.md
+command owf/commands/handoff.md
+command owf/commands/notebooklm-prep.md
+command owf/commands/reconcile-memory.md
+command owf/commands/records-code-map.md
+command owf/commands/security-evaluator.md
+command owf/commands/shared-artifact.md
+command owf/commands/timezone.md
+command owf/commands/working-files.md
 command owf/commands/text-eval.md
 command owf/commands/ui-design.md
 command owf/commands/wrap.md

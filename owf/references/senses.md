@@ -93,6 +93,13 @@ compares the docket with the counts the ledger recorded. A blocking channel with
 gets one synthetic continuation, naming what was untouched and offering the honest exit:
 open the channel, or state in one line why it does not apply.
 
+The gate and the amount of response are one design, not two: the gate can speak only at
+a turn end, so every added response is another chance to redirect the work before it is
+done. That is why the work list splits a row into a plan turn and a work turn, and why a
+reply opens by saying what it is about to do: the plan is what the gate judges, before
+the work exists. A single large reply at the end gives the gate exactly one look, at the
+only moment when nothing can be changed.
+
 The continuation is never gated. A child session is skipped. A turn waiting on a running
 child is skipped. `"gate": false` in `opencode.json` or `OWF_GATE=off` silences the gate.
 
