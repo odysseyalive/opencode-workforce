@@ -17,6 +17,7 @@ import {
   carryLine,
   carry,
   earlier,
+  foreignCarried,
   headLine,
   indexRows,
   itemDone,
@@ -251,6 +252,33 @@ test("absorbCarried moves an unfinished status, and only on the named issue", ()
   absorbCarried(led, [{ issue: "i1", ask: "in flight", status: "blocked" }], { at: null });
   assert.equal(led.issues[0].items[0].status, "blocked");
   assert.equal(led.issues[1].items[0].status, "open");
+});
+
+// The measured defect (2026-12-12): 17 carried rows from two ended sessions could not be
+// closed from a later session, because `absorbCarried` skips foreign rows and nothing wrote
+// the other ledger. The caller now groups them and lands each group in its own record.
+test("a carried row from another session is grouped for its own ledger", () => {
+  const rows = [
+    { session: "ses_1", issue: "i1", ask: "mine", status: "done" },
+    { session: "ses_2", issue: "i1", ask: "theirs", status: "done" },
+    { issue: "i1", ask: "no session", status: "open" },
+    { session: "ses_2", issue: "i2", ask: "second", status: "dropped" },
+  ];
+  const groups = foreignCarried(rows, "ses_1");
+  assert.deepEqual(Object.keys(groups), ["ses_2"]);
+  assert.equal(groups.ses_2.length, 2);
+});
+
+test("the grouped row lands on the other session's ledger, not this one", () => {
+  const mine = ledger([issue("i1", "open", [row("theirs", "open")])]);
+  const theirs = { version: 1, sessionID: "ses_2",
+                   issues: [issue("i1", "open", [row("theirs", "open")])] };
+  const groups = foreignCarried(
+    [{ session: "ses_2", issue: "i1", ask: "theirs", status: "done" }], "ses_1");
+  assert.equal(absorbCarried(mine, groups.ses_2, { at: null }), false);
+  assert.equal(absorbCarried(theirs, groups.ses_2, { at: null }), true);
+  assert.equal(theirs.issues[0].items[0].status, "done");
+  assert.equal(mine.issues[0].items[0].status, "open");
 });
 
 test("absorbTitles lands on an open, untitled issue only", () => {

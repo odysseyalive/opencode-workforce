@@ -20,15 +20,15 @@ import os from "node:os";
 
 import { SENSES, addToCounts, classify, emptyCounts, summariseInput } from "./ledger.js";
 import { decide as decideDirectives, readFile as readDirectiveFile } from "./directives.js";
-import { REMINDER, REMINDER_KEY, ensureDirs } from "./heal.js";
+import { REMINDER, REMINDER_KEY, ensureDirs, jobNote, jobRows } from "./heal.js";
 import { ENTRY_KEY, dispatchLine, readChart } from "./dispatch.js";
 import { applyZone, projectZone } from "./tz.js";
 import { classifyPrompt, loadTable } from "./classify.js";
 import { decide, blockingSenses, waitingOnParts } from "./gate.js";
 import { collectTurn, composePrompt, runJuror, verdictRecord, shouldContinue, continuationReason } from "./jury.js";
 import { ENTRY_KEY as WORKLIST_KEY, render as renderWorkList } from "./worklist.js";
-import { absorbFile as absorbAsks, carry as carryAsks, earlier as earlierAsks,
-         headLine as asksHead, indexRows, openFile as openAsks,
+import { absorbFile as absorbAsks, absorbCarried, carry as carryAsks, earlier as earlierAsks,
+         foreignCarried, headLine as asksHead, indexRows, openFile as openAsks,
          askWords, carryFile, carryLine, landFile as landAsks, opensIssue,
          peerFrom, pathFor as asksPath, pruneFile, readFile as readAsksFile,
          relatedIssue, restoreCarried, untitledIssues } from "./asks.js";
@@ -356,6 +356,27 @@ export default {
       }
     }
 
+    // A carried mark from another session lands in THAT session's ledger, never this one
+    // (`absorbCarried` skips foreign rows). The row came from the project index, so the mark
+    // goes back to the record it names. A session with no file is skipped: there is no record
+    // to correct, and inventing one would be a new ledger for a session that is not here.
+    function landForeignCarried(rows, currentSession) {
+      const groups = foreignCarried(rows, currentSession);
+      for (const session of Object.keys(groups)) {
+        try {
+          const file = path.join(issuesRoot(ctx), safeID(session) + ".json");
+          if (!fs.existsSync(file)) continue;
+          const target = readLedger(fs.readFileSync(file, "utf8"), session,
+                                    ctx.location.directory, now());
+          if (!absorbCarried(target, groups[session], { at: now() })) continue;
+          fs.writeFileSync(file, toJSON(target), "utf8");
+        } catch (error) {
+          console.error("owf.issues: cannot land a carried mark for " +
+                        safeID(session) + ": " + error);
+        }
+      }
+    }
+
     // The project index: one row per session, so a session that has never seen the others'
     // ledgers still shows their open work. Ported from `wf-task-tag` `refresh_index` and
     // `index.json`. A malformed index is not a reason to fail a turn.
@@ -494,6 +515,7 @@ export default {
             written = true;
           }
           landAsks(ledger, asFile.issue, asFile, { turn: state ? state.turn : 0, at: now() });
+          landForeignCarried(asFile.carried, sessionID);
           landed = true;
         }
       } catch (error) {
@@ -950,22 +972,24 @@ export default {
           }
         }
         // Source `wf-heal` (`SessionStart`): the job folders other sessions left, and the
-        // newest handoff, named once per session. It deletes none of them.
+        // newest handoff, named once per session. A `handoff: closed` job is done and is not
+        // named; a `consumed` one is an ordinary job again; only `open` is offered as the
+        // handoff to pick up. It deletes none of them.
         if (!HEAL_OFF && !jobsShown.has(sessionID)) {
           jobsShown.add(sessionID);
           try {
             const root = path.join(ctx.location.directory, ".opencode", "workforce", "jobs");
-            const rows = fs.readdirSync(root)
-              .filter((name) => fs.existsSync(path.join(root, name, "JOB.md")))
-              .map((name) => ({ name: name,
-                                at: fs.statSync(path.join(root, name, "JOB.md")).mtime }))
-              .sort((a, b) => b.at - a.at).slice(0, 5)
-              .map((row) => row.name + " (" + row.at.toISOString().slice(0, 10) + ")");
-            if (rows.length) {
+            const names = fs.readdirSync(root);
+            const read = (name) => {
+              const file = path.join(root, name, "JOB.md");
+              return fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null;
+            };
+            const mtime = (name) => fs.statSync(path.join(root, name, "JOB.md")).mtimeMs;
+            const listed = jobRows(names, read, mtime, 5);
+            const value = jobNote(listed.rows, listed.handoff);
+            if (value) {
               await ctx.session.instructions.entry.put({
-                sessionID: sessionID, key: "owf.jobs",
-                value: "Job folders in this project, newest first: " + rows.join(", ") +
-                  ". Read one before resuming its work; none is deleted by this line.",
+                sessionID: sessionID, key: "owf.jobs", value: value,
               });
             }
           } catch (error) {
@@ -1019,6 +1043,7 @@ export default {
           // already on the record takes only its forward marks (`landFile`).
           for (const file of files) {
             landAsks(issues, file.issue, file, { turn: turn, at: now() });
+            landForeignCarried(file.carried, sessionID);
           }
         } catch (error) {
           // No asks directory yet: nothing to carry late.
@@ -1316,6 +1341,7 @@ export default {
               saveIssues(sessionID);
               refreshIndex(sessionID, ledger);
             }
+            if (asFile) landForeignCarried(asFile.carried, sessionID);
             // The file is the list the session prints: drop the rows it just finished, so
             // the next print shows what is left. The record keeps them for closure.
             if (written) {

@@ -289,6 +289,20 @@ export function absorbCarried(ledger, rows, opts) {
   return changed;
 }
 
+// The carried rows that belong to OTHER sessions, grouped by their own session id. A row
+// with no session is this turn's own. `absorbCarried` skips foreign rows so this ledger is
+// never written with them; the caller loads each named ledger and calls `absorbCarried`
+// there, which is what "written back into that session's own ledger" means.
+export function foreignCarried(rows, sessionID) {
+  const out = {};
+  for (const row of (Array.isArray(rows) ? rows : [])) {
+    if (!row || !row.session || row.session === sessionID) continue;
+    if (!out[row.session]) out[row.session] = [];
+    out[row.session].push(row);
+  }
+  return out;
+}
+
 // Titles land on the OPEN, UNTITLED issue they name, cut to `TITLE_MAX` (source
 // `absorb_titles` + `plain_text`).
 export function absorbTitles(ledger, titles) {

@@ -36,3 +36,44 @@ export function ensureDirs(root, exists, make) {
   }
   return created;
 }
+
+// A job folder's handoff state, from its JOB.md. The grammar is `open`, `consumed <time>`,
+// `closed <time>` (source `wf-prune` `job_closed`); any other word is not a handoff, and a
+// folder with no JOB.md or no handoff line is an ordinary job.
+export function jobState(text) {
+  const match = /^handoff:[ \t]*(\S+)/m.exec(String(text || ""));
+  return match ? match[1].trim().toLowerCase() : "";
+}
+
+// A closed job is done. `consumed` is NOT closed: the source says a picked-up handoff is an
+// ordinary job again, still offered, and `wf-heal` names only the newest `open` one.
+export function jobClosed(text) {
+  return jobState(text) === "closed";
+}
+
+// The folders worth naming, newest first. `list` gives names; `read(name)` returns the JOB.md
+// text or null when the folder has none; `mtime(name)` is milliseconds. A closed job is
+// dropped, and the newest still-`open` handoff is returned separately so the line can name it.
+export function jobRows(list, read, mtime, max) {
+  const rows = [];
+  for (const name of list || []) {
+    const text = read(name);
+    if (text === null || text === undefined) continue;
+    if (jobClosed(text)) continue;
+    rows.push({ name: name, at: Number(mtime(name)) || 0, state: jobState(text) });
+  }
+  rows.sort((a, b) => b.at - a.at);
+  const cap = Number(max) > 0 ? Number(max) : 5;
+  const kept = rows.slice(0, cap);
+  const handoff = kept.find((row) => row.state === "open") || null;
+  return { rows: kept, handoff: handoff };
+}
+
+export function jobNote(rows, handoff) {
+  if (!Array.isArray(rows) || !rows.length) return "";
+  const names = rows.map((row) => row.name + " (" +
+    new Date(row.at).toISOString().slice(0, 10) + ")");
+  return "Job folders in this project, newest first: " + names.join(", ") +
+    ". Read one before resuming its work; none is deleted by this line." +
+    (handoff ? " The newest handoff not yet picked up is " + handoff.name + "." : "");
+}

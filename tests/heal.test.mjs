@@ -4,7 +4,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { DIRS, REMINDER, REMINDER_KEY, ensureDirs } from "../owf/plugin/heal.js";
+import { DIRS, REMINDER, REMINDER_KEY, ensureDirs, jobClosed, jobNote, jobRows,
+         jobState } from "../owf/plugin/heal.js";
 
 test("every missing directory is created once", () => {
   const made = [];
@@ -38,4 +39,39 @@ test("the reminder names the marker and the closer", () => {
 
 test("the reminder key is namespaced", () => {
   assert.equal(REMINDER_KEY, "owf.directives");
+});
+
+// The measured defect (2026-12-12): a `handoff: picked-up` folder and a closed one were both
+// listed as live, and no line ever named the newest handoff a session should pick up.
+test("a closed job is dropped, a consumed one stays, and only open is named", () => {
+  const files = {
+    "handoff-a": "handoff: closed 2026-12-11 10:00\n",
+    "handoff-b": "handoff: consumed 2026-12-11 09:00\n",
+    "handoff-c": "handoff: open\n",
+    "other": "goal: no handoff line\n",
+  };
+  const times = { "handoff-a": 40, "handoff-b": 30, "handoff-c": 20, other: 10 };
+  const listed = jobRows(Object.keys(files), (name) => files[name],
+                         (name) => times[name], 5);
+  assert.deepEqual(listed.rows.map((row) => row.name), ["handoff-b", "handoff-c", "other"]);
+  assert.equal(listed.handoff.name, "handoff-c");
+  assert.match(jobNote(listed.rows, listed.handoff), /newest handoff not yet picked up is handoff-c/);
+  assert.equal(jobNote(listed.rows, listed.handoff).indexOf("handoff-a"), -1);
+});
+
+test("a folder with no JOB.md is not a job, and the cap keeps the newest", () => {
+  const files = { a: "handoff: open\n", b: "goal: x\n", c: "goal: y\n" };
+  const times = { a: 1, b: 2, c: 3 };
+  const listed = jobRows(["a", "b", "c", "gone"], (name) => files[name] === undefined ? null
+    : files[name], (name) => times[name], 2);
+  assert.deepEqual(listed.rows.map((row) => row.name), ["c", "b"]);
+  assert.equal(listed.handoff, null);
+});
+
+test("the state word is read from the handoff line only", () => {
+  assert.equal(jobState("goal: x\nhandoff: consumed 2026-12-11 10:00\n"), "consumed");
+  assert.equal(jobState("handoff:   open  "), "open");
+  assert.equal(jobState("goal: handoff: open\n"), "");
+  assert.equal(jobClosed("handoff: closed 2026-12-11 10:00"), true);
+  assert.equal(jobClosed("handoff: consumed 2026-12-11 10:00"), false);
 });
