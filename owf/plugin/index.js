@@ -982,21 +982,6 @@ export default {
           return true;
         }
       }
-
-      // THE PRE-WORK GATE. A `work` ask is jury-only, so the sense docket is empty by design
-      // and the plan turn would otherwise pass with nothing judged. The work list sends the
-      // plan before the work, so this compares the plan with the ask it was told to plan. A
-      // failed plan clears `plannedRow`, so the work list sends a plan again, never the work.
-      // It runs after the sense gate, so a docket that blocks keeps its priority, and it is
-      // not silenced by OWF_GATE because it is not the sense gate.
-      if (!blockedBefore && state.plannedRow) {
-        const miss = planCheck(replyText(messages), state.plannedRow);
-        if (miss) {
-          state.plannedRow = "";
-          await fireContinuation(sessionID, state, key, miss, [], "plan");
-          return true;
-        }
-      }
       return false;
     }
 
@@ -1090,6 +1075,17 @@ export default {
       const running = (ledger.issues || []).reduce((count, issue) =>
         count + (issue.agents || []).filter((agent) => agent.state === "running").length, 0);
       const key = guardKey(sessionID, state);
+      // THE PRE-WORK GATE, in the last stage so it reads the context the jury just read. A
+      // `work` ask has no blocking docket; the work list sent the plan, and this checks it
+      // before the work turn. A failed plan clears `plannedRow`, so the work list plans again.
+      if (state.plannedRow) {
+        const miss = planCheck(replyText(messages), state.plannedRow);
+        if (miss) {
+          state.plannedRow = "";
+          await fireContinuation(sessionID, state, key, miss, [], "plan");
+          return true;
+        }
+      }
       const current = (ledger.issues || []).find((issue) => issue.lastTurn === state.turn) ||
         currentIssue(ledger);
       // The ledger can be stale (the live session showed turns whose absorb never landed),
