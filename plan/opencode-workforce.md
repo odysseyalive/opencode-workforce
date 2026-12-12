@@ -24,7 +24,7 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | Last updated | 2026-12-11 |
 | Current stage | **All stages complete (1 to 10).** 8.4 is the one item not carried, on a measured fact |
 | Next open item | **none in the tracker.** Next candidate: 8.4's final disposition, then the wave-4 set |
-| Probe track | **Stage 4 complete: F1 to F28.** 4.3 the permission hook, 4.6 forms, 4.8 to 4.10 project skills and instruction precedence, F15 to F18 measured, F19 to F22 instructions and the table, F23 to F26 the guards, F27 the chooser's blocker, F28 the spawn shape |
+| Probe track | **Stage 4 complete: F1 to F30.** 4.3 the permission hook, 4.6 forms, 4.8 to 4.10 project skills and instruction precedence, F15 to F18 measured, F19 to F22 instructions and the table, F23 to F26 the guards, F27 the chooser's blocker, F28 the spawn shape, F29 the dispatch channel, F30 work list and verdict visibility |
 | Blockers | **8.4 is not carried**: a parking turn does not end (F27), so its trigger never fires |
 | Release | **`0.2.0`, cut 2026-12-11**; `owf update` and its test landed after the cut and wait for the next release |
 | Conversion ledger | `plan/conversion-inventory.md`: 254 manifest rows, all classified; `tools/audit_surfaces.py` now reports 0 promised but absent |
@@ -606,6 +606,29 @@ no behavior. Stage 6 and 7 follow the same rule; the file names in those items a
       `MAX_SPAWNS` (8) keeps open rows and drops the oldest done ones. `node --test
       tests/issues.test.mjs` -> 17 rules, 5 on spawns. `owf issues` prints the row as
       `spawn <agent> <child> <outcome>`, so the command a person reads needed no new flag.*
+- [x] 5.10 **The work list is said to the user.** The record existed and nothing showed it, which is
+      the gap the user reported: no work list in the conversation. `owf/plugin/worklist.js` renders
+      one row per open issue (`i6  judgment,work  owes hearing,touch`) and the prompt hook publishes
+      it as the instruction entry `owf.worklist`, with an empty value when nothing is owed so a
+      previous turn's rows cannot linger. A plugin reload also drops the in-memory turn state, so a
+      `sweep` now closes any open issue that owes nothing before the new issue opens; the five empty
+      open issues this session left behind are that defect.
+      *Evidence: `node --test tests/worklist.test.mjs` -> 5 rules (nothing owed renders nothing, a
+      row names kinds and what it owes, a spawn row keeps its label, the cap keeps the newest and
+      says how many it hid, a malformed ledger renders nothing). `node --test
+      tests/issues.test.mjs` -> 19 rules, 2 on the sweep. Live: `python3
+      tests/probes/p18_worklist_jury.py` -> the system prompt carries "Open work for this session"
+      and the seeded `open taste`, and the user message is exactly the prompt (F30).*
+- [x] 5.11 **The junor's verdict is said to the user once.** The record was written and never read
+      back: a `yes` was silent, and this session's one live juror run timed out after 180 s with
+      nothing said. `owf/plugin/juryline.js` turns the newest record into one sentence (`supported`,
+      `did NOT support`, `abstained`, or the diagnostic when there is no verdict) and the prompt hook
+      publishes it as `owf.juryline` on the next turn, then clears it, so a verdict is shown once.
+      *Evidence: `node --test tests/juryline.test.mjs` -> 9 rules (yes, no, abstain, timeout, a
+      missing reason, the clip, no record, and `parseLast` skipping a torn tail). Live:
+      `python3 tests/probes/p18_worklist_jury.py` -> the system prompt carries "Last juror pass" and
+      the seeded reason (F30). The timeout is visible now instead of silent: `owf jury --last` still
+      prints the diagnostic, and the conversation carries it too.*
 
 ## Stage 6 — The gate: block once, then continue
 
@@ -778,6 +801,11 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       line and the role name `engineering` (F25). Kill switches `OWF_DISPATCH=off` and a project
       `"dispatch": false`. It decides nothing; `owf audit` and `owf hire` remain the only creators
       of an org.
+      **Amended 2026-12-12 after the user reported the line in their own message:** the append put
+      the plugin's sentence in the user's text, which is not what the upstream does. The line now
+      rides `session.instructions.entry.put` under `owf.dispatch`, so the model reads it as context
+      and the user's message is byte-identical to what they typed. `p14` was rewritten to check
+      both halves: system prompt carries the line and the role, user text does not (F29).*
 - [ ] 8.4 `owf/plugin/chooser.ts` — **not carried:** on idle, a reply that parks on the user with
       no `form` gets one; patterns ported from `wf-chooser:43-50`.
       *Measured blocker (`python3 tests/probes/p15_chooser.py`): a turn whose reply parks on the

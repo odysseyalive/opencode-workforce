@@ -180,4 +180,6 @@ hook owf/plugin/heal.js
 hook owf/plugin/dispatch.js
 hook owf/plugin/tz.js
 hook owf/plugin/issues.js
+hook owf/plugin/worklist.js
+hook owf/plugin/juryline.js
 hook owf/plugin/package.json

@@ -220,8 +220,24 @@ function trimSpawns(issue) {
   });
 }
 
-// The cap keeps the newest issues and never drops one that is still open unless the cap
-// itself forces it: an open issue is the thing the ledger exists to remember.
+// The sweep closes an issue that owes nothing. It runs at the start of a prompt, before the
+// new issue opens, because a plugin reload drops the in-memory turn state: without a sweep,
+// an issue opened just before a reload stays open forever with an empty checklist. An issue
+// with no open items is done, which is the rule `absorb` already applies at a turn end.
+export function sweep(ledger, { turn, at }) {
+  const closed = [];
+  for (const issue of ledger.issues) {
+    if (issue.state !== "open") continue;
+    if ((issue.items || []).some((item) => item && item.state === "open")) continue;
+    issue.state = "done";
+    issue.closedTurn = turn;
+    issue.closedAt = at || null;
+    closed.push(issue.id);
+  }
+  return closed;
+}
+
+// The cap keeps the newest issues and never drops one that is still open unless the cap// itself forces it: an open issue is the thing the ledger exists to remember.
 export function trim(ledger) {
   if (ledger.issues.length <= MAX_ISSUES) return ledger;
   const keep = [];

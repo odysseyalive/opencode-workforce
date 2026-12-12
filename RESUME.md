@@ -18,11 +18,12 @@ wrong once.
 |---|---|
 | Stage | **All stages complete; 8.4 measured as not carried (F27)** |
 | Next open item | **none in the tracker.** Next candidate: 8.4's disposition, then the wave-4 set |
-| Probe track | **Stage 4 complete, F15 to F28**: permission hook and glob semantics (F15-F17), forms (F18), the system prompt and instruction precedence (F19/F20), project `.claude/skills` (F21), TUI forms as DOCUMENTED (F22), the guard probes (F23-F26), F27 the chooser's blocker, F28 the spawn shape |
+| Probe track | **Stage 4 complete, F15 to F30**: permission hook and glob semantics (F15-F17), forms (F18), the system prompt and instruction precedence (F19/F20), project `.claude/skills` (F21), TUI forms as DOCUMENTED (F22), the guard probes (F23-F26), F27 the chooser's blocker, F28 the spawn shape, F29 the dispatch channel, F30 work list and verdict visibility |
 | Suite | `bash tests/run.sh` → 24 files, 303 Python checks; `node --test tests/*.test.mjs` → 124 JS rules, green |
 | Install | `~/.config/opencode/`: 13 skills, 3 subagents, 6 commands, the dispatcher on PATH, 105 install rows verified |
 | Surfaces | `python3 tools/audit_surfaces.py` → OK: 252 upstream paths, 0 unclassified, 0 promised but absent |
 | Repo | `main`, clean |
+| Conversation | the work list and the last verdict are published as instruction entries, so they appear in the reply; the dispatch line is context, never the user's text |
 
 ## The unattended protocol
 

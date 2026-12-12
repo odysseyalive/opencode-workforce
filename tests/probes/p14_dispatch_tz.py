@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""P14: the dispatch line reaches the prompt, and a project zone reaches the shell.
+"""P14: the dispatch line reaches the model's context, and a project zone reaches the shell.
 
 8.3 and 8.5 in one run. The probe puts a chart and a `timezone` in a throwaway project,
-runs one turn under the repository's own plugin, and checks two things: the persisted user
-message carries the dispatch sentence (the same append path F5 measured), and a shell's
-`date +%Z` reports the project's zone rather than the host's.
+runs one turn under the repository's own plugin, and checks three things: the outgoing system
+prompt carries the dispatch sentence, the persisted USER message does not (the line is
+context, never the user's own words: appending it to `prompt.text` showed the plugin's
+sentence as if the user had typed it), and a shell's `date +%Z` reports the project's zone
+rather than the host's.
 
 Writes `tests/probes/evidence/p14_dispatch_tz.json`. Exits 2 when `opencode` is not on PATH.
 
@@ -61,10 +63,35 @@ def main():
     workdir = tempfile.mkdtemp(prefix="owf-p14-")
     logdir = tempfile.mkdtemp(prefix="owf-p14-logs-")
     server = None
-    result = {"user_text": "", "assistant": "", "problem": None}
+    result = {"user_text": "", "assistant": "", "system": "", "problem": None}
     try:
-        shutil.copytree(os.path.join(ROOT, "owf", "plugin"),
-                        os.path.join(workdir, ".opencode", "plugins", "owf"))
+        plugin = os.path.join(workdir, ".opencode", "plugins", "owf")
+        shutil.copytree(os.path.join(ROOT, "owf", "plugin"), plugin)
+        index = os.path.join(plugin, "index.js")
+        with open(index) as handle:
+            source = handle.read()
+        marker = "async setup(ctx) {\n"
+        observer = (
+            "    if (process.env.OWF_P14_SYSTEM) {\n"
+            "      await ctx.session.hook(\"context\", (event) => {\n"
+            "        try {\n"
+            "          const system = typeof event.system === \"string\"\n"
+            "            ? event.system : JSON.stringify(event.system || \"\");\n"
+            "          fs.appendFileSync(process.env.OWF_P14_SYSTEM,\n"
+            "            JSON.stringify({ sessionID: event.sessionID,\n"
+            "              hasLine: system.indexOf(\"workforce org\") !== -1,\n"
+            "              hasRole: system.indexOf(\"engineering\") !== -1,\n"
+            "              chars: system.length,\n"
+            "              system: system.slice(-20000) }) + \"\\n\");\n"
+            "        } catch (error) {\n"
+            "          // no file, no probe\n"
+            "        }\n"
+            "      });\n"
+            "    }\n")
+        if marker not in source:
+            raise RuntimeError("p14: setup marker not found")
+        with open(index, "w") as handle:
+            handle.write(source.replace(marker, marker + observer, 1))
         write(os.path.join(workdir, ".opencode", "workforce", "org-chart.md"), CHART)
         write(os.path.join(workdir, ".opencode", "opencode.json"),
               json.dumps({"timezone": ZONE}) + "\n")
@@ -78,6 +105,7 @@ def main():
         env = dict(os.environ)
         env["OWF_TASK_KINDS"] = os.path.join(ROOT, "owf", "data", "task-kinds.json")
         env["OWF_JURY"] = "off"
+        env["OWF_P14_SYSTEM"] = os.path.join(logdir, "system.jsonl")
         env["XDG_CONFIG_HOME"] = os.path.join(logdir, "config")
         server, url, password, serve_log = harness.start_server(workdir, env)
         created = harness.api(url, password, "post", "/api/session", {})
@@ -92,6 +120,25 @@ def main():
                                "/api/session/%s/message" % session_id)
         result["user_text"] = harness.user_text(messages)
         result["assistant"] = harness.assistant_text(messages)
+        contexts = []
+        try:
+            with open(env["OWF_P14_SYSTEM"]) as handle:
+                for line in handle:
+                    line = line.strip()
+                    if not line:
+                        continue
+                    record = json.loads(line)
+                    if record.get("sessionID") == session_id:
+                        contexts.append(record)
+        except (IOError, ValueError):
+            pass
+        result["contexts"] = contexts
+        result["system"] = contexts[-1].get("system") if contexts else ""
+        try:
+            with open(serve_log) as handle:
+                result["server_log"] = handle.read()[-3000:]
+        except IOError:
+            pass
     except Exception as exc:
         result["problem"] = "run failed: %s" % exc
     finally:
@@ -99,10 +146,12 @@ def main():
         shutil.rmtree(workdir, ignore_errors=True)
         shutil.rmtree(logdir, ignore_errors=True)
 
+    contexts = result.get("contexts") or []
     checks = {
-        "the_dispatch_line_reached_the_persisted_prompt":
-            "workforce org" in result["user_text"],
-        "it_named_the_chart_role": "engineering" in result["user_text"],
+        "the_dispatch_line_reached_the_system_prompt":
+            any(c.get("hasLine") for c in contexts),
+        "it_named_the_chart_role": any(c.get("hasRole") for c in contexts),
+        "the_user_message_is_unchanged": result["user_text"].strip() == PROMPT.strip(),
         "the_shell_reported_the_project_zone":
             "JST" in result["assistant"],
     }
@@ -113,6 +162,12 @@ def main():
         "zone": ZONE,
         "prompt": PROMPT,
         "user_text": result["user_text"][-800:],
+        "system_chars": len(result["system"]),
+        "context_events": [{"hasLine": c.get("hasLine"), "chars": c.get("chars")}
+                           for c in result.get("contexts") or []],
+        "server_log": result.get("server_log", "")[-1500:],
+        "system_carries_dispatch": any(c.get("hasLine") for c in contexts),
+        "system_carries_role": any(c.get("hasRole") for c in contexts),
         "assistant": result["assistant"],
         "checks": checks,
         "problem": result["problem"],

@@ -15,6 +15,7 @@ import {
   readLedger,
   recordSpawn,
   summarise,
+  sweep,
   toJSON,
   trim,
 } from "../owf/plugin/issues.js";
@@ -211,4 +212,27 @@ test("a spawn on an unknown issue is a no-op, not a throw", () => {
   const ledger = emptyLedger("ses_1", "/p");
   assert.equal(recordSpawn(ledger, "i9", { turn: 1, agent: "general",
                                            status: "completed" }), null);
+});
+
+// The sweep exists because a plugin reload drops the in-memory turn state, which leaves an
+// issue open with an empty checklist forever. An issue that owes nothing is done.
+test("the sweep closes open issues that owe nothing and keeps the rest", () => {
+  const ledger = emptyLedger("ses_1", "/p");
+  const stale = opened(ledger, "a".repeat(64), 1).issue;
+  const owing = opened(ledger, "b".repeat(64), 2).issue;
+  absorb(ledger, owing.id, { turn: 2, opened: [], missing: ["taste"] });
+  const closed = sweep(ledger, { turn: 3, at: "2026-12-11T00:00:03Z" });
+  assert.deepEqual(closed, [stale.id]);
+  assert.equal(stale.state, "done");
+  assert.equal(stale.closedTurn, 3);
+  assert.equal(owing.state, "open");
+});
+
+test("the sweep leaves a done issue alone", () => {
+  const ledger = emptyLedger("ses_1", "/p");
+  const issue = opened(ledger, "a".repeat(64), 1).issue;
+  absorb(ledger, issue.id, { turn: 1, opened: [], missing: [] });
+  assert.deepEqual(sweep(ledger, { turn: 2 }), []);
+  assert.equal(issue.state, "done");
+  assert.equal(issue.closedTurn, 1);
 });

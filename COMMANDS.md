@@ -15,7 +15,7 @@ is the one typed most.
 | `owf doctor` | Host version, discovery roots, duplicate skill IDs. |
 | `owf ledger [--session ID]` | The last turn's tag, the four channel counts, the calls and each call's outcome. |
 | `owf flags` | The gate's flags, with the reason each was written. |
-| `owf jury --last` | The last seated turn's verdict, reason and notes. |
+| `owf jury --last` | The last seated turn's verdict, reason and notes. The newest verdict is also said in the conversation, once, on the following turn. |
 | `owf issues [--session ID]` | The issue record: one ask per issue, the channels it still owes, and each spawn linked to the child it handed back from. |
 | `owf bridge` | Adopt a Claude project without modifying it: review by default, `--execute` writes under `.opencode/`. |
 | `owf audit` | Propose an org from the project's evidence; review by default, `--execute` writes the chart and config. |

@@ -19,13 +19,15 @@ import crypto from "node:crypto";
 import { SENSES, addToCounts, classify, emptyCounts, summariseInput } from "./ledger.js";
 import { decide as decideDirectives, readFile as readDirectiveFile } from "./directives.js";
 import { REMINDER, REMINDER_KEY, ensureDirs } from "./heal.js";
-import { dispatchLine, readChart } from "./dispatch.js";
+import { ENTRY_KEY, dispatchLine, readChart } from "./dispatch.js";
 import { applyZone, projectZone } from "./tz.js";
 import { classifyPrompt, loadTable } from "./classify.js";
 import { decide, blockingSenses, waitingOnParts } from "./gate.js";
 import { collectTurn, composePrompt, runJuror, verdictRecord, shouldContinue, continuationReason } from "./jury.js";
+import { ENTRY_KEY as WORKLIST_KEY, render as renderWorkList } from "./worklist.js";
+import { ENTRY_KEY as JURYLINE_KEY, parseLast, render as renderJuryLine } from "./juryline.js";
 import { loadThresholds, seat } from "./seating.js";
-import { absorb, emptyLedger, openIssue, readLedger, recordSpawn, toJSON, SPAWN_TOOLS } from "./issues.js";
+import { absorb, emptyLedger, openIssue, readLedger, recordSpawn, sweep, toJSON, SPAWN_TOOLS } from "./issues.js";
 
 const VERSION = 1;
 const OFF = process.env.OWF_LEDGER === "off";
@@ -36,6 +38,7 @@ const DIRECTIVES_OFF = process.env.OWF_DIRECTIVES === "off";
 const HEAL_OFF = process.env.OWF_HEAL === "off";
 const DISPATCH_OFF = process.env.OWF_DISPATCH === "off";
 const TZ_OFF = process.env.OWF_TZ === "off";
+const WORKLIST_OFF = process.env.OWF_WORKLIST === "off";
 const NESTED = process.env.OWF_NESTED === "1";
 
 function stateRoot(ctx) {
@@ -129,6 +132,9 @@ export default {
     const turns = new Map();
     const live = new Map();
     const inert = new Set();
+    // The newest juror record `at` already published for a session (5.11): a verdict is said
+    // once, and the next prompt clears the entry instead of repeating it.
+    const shownJury = new Map();
     let table = null;
     try {
       table = loadTable();
@@ -545,14 +551,23 @@ export default {
         } catch (error) {
           // If the session cannot be read, keep observing; the gate's own check repeats it.
         }
-        let text = (event.prompt && event.prompt.text) || "";
-        // 8.3: one prose line about who does a job. It informs; it never gates.
-        if (!DISPATCH_OFF && !configOff(ctx.location.directory, "dispatch") &&
-            text.indexOf("workforce org") === -1) {
+        const text = (event.prompt && event.prompt.text) || "";
+        // 8.3: one prose line about who does a job. It informs the model through the
+        // instruction channel and never touches the user's own message: appending it to
+        // `prompt.text` made the plugin's sentence read as if the user had typed it, which
+        // is the defect reported on 2026-12-11. F24 measured an entry reaching the system
+        // prompt; F29 measures this line doing it and the user text staying clean.
+        if (!DISPATCH_OFF && !configOff(ctx.location.directory, "dispatch")) {
           const line = dispatchLine(readChart(ctx.location.directory));
           if (line) {
-            text = text + "\n" + line;
-            if (event.prompt) event.prompt.text = text;
+            try {
+              await ctx.session.instructions.entry.put({
+                sessionID: sessionID, key: ENTRY_KEY, value: line.trim(),
+              });
+            } catch (error) {
+              // An instruction the host refuses is reported, not thrown into the turn.
+              console.error("owf.dispatch: cannot put the line: " + error);
+            }
           }
         }
         const turn = lastTurn(sessionID) + 1;
@@ -570,9 +585,46 @@ export default {
           }
         }
         const issues = loadIssues(sessionID);
+        sweep(issues, { turn: turn, at: now() });
         openIssue(issues, { ask: ask, turn: turn, sha256: digest(text),
                             chars: text.length, at: now() });
         saveIssues(sessionID);
+        // 5.10: the open work, said to the user through the instruction channel. An empty
+        // list is published as an empty value, so the previous turn's rows cannot linger.
+        if (!WORKLIST_OFF) {
+          const work = configOff(ctx.location.directory, "worklist")
+            ? "" : renderWorkList(issues);
+          try {
+            await ctx.session.instructions.entry.put({
+              sessionID: sessionID, key: WORKLIST_KEY, value: work,
+            });
+          } catch (error) {
+            console.error("owf.worklist: cannot put the list: " + error);
+          }
+        }
+        // 5.11: the last verdict, once. The record is written at the previous turn's end, so
+        // this is the first prompt that can carry it; the following prompt clears the entry.
+        if (!JURY_OFF && juryEnabled(ctx.location.directory, juryDefault)) {
+          let record = null;
+          try {
+            record = parseLast(fs.readFileSync(
+              path.join(juryRoot(ctx), safeID(sessionID) + ".jsonl"), "utf8"));
+          } catch (error) {
+            record = null;
+          }
+          let line = "";
+          if (record && record.at && shownJury.get(sessionID) !== record.at) {
+            shownJury.set(sessionID, record.at);
+            line = renderJuryLine(record);
+          }
+          try {
+            await ctx.session.instructions.entry.put({
+              sessionID: sessionID, key: JURYLINE_KEY, value: line,
+            });
+          } catch (error) {
+            console.error("owf.juryline: cannot put the verdict: " + error);
+          }
+        }
         live.set(sessionID, {
           turn: turn,
           agent: event.agent || null,
