@@ -37,6 +37,7 @@ import { loadThresholds, seat } from "./seating.js";
 import { fetchDenied, fetchReason } from "./guards.js";
 import { report as codeOrigin } from "./code-origin.js";
 import { stdinWarning } from "./warnings.js";
+import { unfinished } from "./stop.js";
 import { memoryFiles, note as memoryNote, readLedger as readMemoryLedger,
          uncarried } from "./memory.js";
 import { absorb, carriedDocket, closeFinished, currentIssue, emptyLedger, healEmpty,
@@ -666,6 +667,51 @@ export default {
 
     // The gate reads the live counts, not the JSONL: the turn that just ended is the one
     // this process accumulated, and a file read can race the final tool append.
+    // One block per turn, whichever trigger caused it: the unopened sense or the promise the
+    // turn made and did not keep.
+    async function fireContinuation(sessionID, state, key, reason, missing, source) {
+      state.continuation = true;
+      try {
+        await ctx.storage.set(key, { at: now(), missing: missing });
+      } catch (error) {
+        // The in-memory flag still holds for this process.
+      }
+      appendFlag({
+        v: VERSION,
+        at: now(),
+        sessionID: sessionID,
+        turn: state.turn,
+        agent: state.agent,
+        missing: missing,
+        kinds: (state.ask && state.ask.kinds ? state.ask.kinds : []).map((hit) => hit.kind),
+        counts: state.counts,
+        source: source || "gate",
+        reason: reason,
+      });
+      try {
+        await ctx.session.synthetic({
+          sessionID: sessionID,
+          text: reason,
+          description: "owf gate: " + (missing && missing.length ? missing.join(", ") : source),
+        });
+      } catch (error) {
+        state.continuation = false;
+        console.error("owf.ledger: gate synthetic failed: " + error);
+      }
+    }
+
+    function replyText(messages) {
+      let text = "";
+      for (const message of messages || []) {
+        if (!message || message.role !== "assistant") continue;
+        const parts = Array.isArray(message.parts) ? message.parts : [];
+        const say = parts.filter((part) => part && part.type === "text")
+          .map((part) => part.text || "").join("");
+        if (say) text = say;
+      }
+      return text;
+    }
+
     async function turnEnded(sessionID) {
       if (GATE_OFF || NESTED || !sessionID) return;
       if (inert.has(sessionID)) return;
@@ -698,6 +744,26 @@ export default {
         // in-memory continuation flag, which is already the primary guard.
       }
 
+      // Source `wf-widen` § THE SECOND TRIGGER: the reply promised work and the turn ended.
+      // A hold (a child still running, with words that say so) is exempt; the source's own
+      // measured case is a report-back promise over a running child.
+      let messages = [];
+      try {
+        messages = await ctx.session.context({ sessionID: sessionID });
+      } catch (error) {
+        messages = [];
+      }
+      const ledger = loadIssues(sessionID);
+      const running = (ledger.issues || []).reduce((count, issue) =>
+        count + (issue.agents || []).filter((agent) => agent.state === "running").length, 0);
+      const promise = unfinished(replyText(messages), { running: running });
+      if (promise) {
+        await fireContinuation(sessionID, state, key,
+          "You said you would " + promise + ", and the turn ended. Do it now, or say in one " +
+          "line what you are waiting on and why the turn cannot continue.", [], "promise");
+        return;
+      }
+
       const decision = decide({
         ask: state.ask,
         counts: state.counts,
@@ -706,34 +772,7 @@ export default {
       });
       if (!decision.block) return;
       if (await waitingOnChild(sessionID)) return;
-
-      state.continuation = true;
-      try {
-        await ctx.storage.set(key, { at: now(), missing: decision.missing });
-      } catch (error) {
-        // The in-memory flag still holds for this process.
-      }
-      appendFlag({
-        v: VERSION,
-        at: now(),
-        sessionID: sessionID,
-        turn: state.turn,
-        agent: state.agent,
-        missing: decision.missing,
-        kinds: (state.ask.kinds || []).map((hit) => hit.kind),
-        counts: state.counts,
-        reason: decision.reason,
-      });
-      try {
-        await ctx.session.synthetic({
-          sessionID: sessionID,
-          text: decision.reason,
-          description: "owf gate: " + decision.missing.join(", "),
-        });
-      } catch (error) {
-        state.continuation = false;
-        console.error("owf.ledger: gate synthetic failed: " + error);
-      }
+      await fireContinuation(sessionID, state, key, decision.reason, decision.missing, "gate");
     }
 
     await ctx.session.hook("prompt", async (event) => {

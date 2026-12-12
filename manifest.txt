@@ -199,6 +199,7 @@ hook owf/plugin/guards.js
 hook owf/plugin/memory.js
 hook owf/plugin/code-origin.js
 hook owf/plugin/warnings.js
+hook owf/plugin/stop.js
 hook owf/plugin/worklist.js
 hook owf/plugin/juryline.js
 hook owf/plugin/package.json

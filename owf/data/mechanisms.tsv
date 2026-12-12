@@ -53,6 +53,7 @@ wf-widen-agent	workforce/bin/wf-widen-agent	1-1	owf/plugin/jury.js	runJuror	test
 wf-protect-directives	workforce/bin/wf-protect-directives	1-1	owf/plugin/directives.js	decide	tests/directives.test.mjs	PORTED	a user-immutable block rewritten by an edit
 wf-turn-ledger	workforce/bin/wf-turn-ledger	1-577	owf/plugin/ledger.js	classify	tests/ledger.test.mjs	PORTED	a reply claiming a channel it never opened
 wf-heal	workforce/bin/wf-heal	1-1	owf/plugin/heal.js	ensureDirs	tests/heal.test.mjs	PARTIAL	the tree, the reminder and the job folders are ported; the audit-due line needs wf-due, which is a separate source file
-wf-widen	workforce/bin/wf-widen	1-3959	owf/plugin/gate.js	decide	tests/gate.test.mjs	PARTIAL	the gate, the jury and the ISSUES verdicts in the display are ported; the subagent calling in flight shape needs the child events (11.2)
+wf-widen	workforce/bin/wf-widen	1-3959	owf/plugin/gate.js	decide	tests/gate.test.mjs	PARTIAL	the gate, the jury, the ISSUES verdicts and the promise trigger are ported; the subagent half waits on a child carrier (F37)
 wf-chooser	workforce/bin/wf-chooser	1-446	-	-	-	NOT-APPLICABLE	F27: a parked turn does not end, so a Stop hook never fires; F31: the host's question tool creates the wait
 wf-map	workforce/bin/wf-map	1-672	owf/map/cli.py	run	tests/test_map.py	PORTED	where to go in the code; backs the records-code-map skill
+second trigger (promise)	workforce/bin/wf-widen	690-881	owf/plugin/stop.js	unfinished	tests/stop.test.mjs	PORTED	a turn that says it is continuing and then ends; a hold (a child running, with words that say so) is exempt

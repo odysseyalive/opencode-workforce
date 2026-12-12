@@ -550,6 +550,10 @@
               "runner": "probe",
               "file": "tests/probes/p6c_background.py",
               "live": true
+            },
+            {
+              "runner": "node",
+              "file": "tests/stop.test.mjs"
             }
           ]
         },
