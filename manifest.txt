@@ -145,5 +145,6 @@ hook owf/plugin/classify.js
 hook owf/plugin/gate.js
 hook owf/plugin/seating.js
 hook owf/plugin/jury.js
+hook owf/plugin/directives.js
 hook owf/plugin/issues.js
 hook owf/plugin/package.json

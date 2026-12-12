@@ -23,7 +23,7 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 |---|---|
 | Last updated | 2026-12-11 |
 | Current stage | **Stage 10 complete; Stage 6 complete.** Next: the Stage 4 probes |
-| Next open item | **8.1: the directives guard.** |
+| Next open item | **8.2: the heal guard.** |
 | Probe track | **Stage 4 complete: F15 to F22.** 4.9 measured the system prompt (F19) and instruction precedence (F20), 4.8 project skills (F21), 4.10 the table contract (F22 DOCUMENTED) |
 | Blockers | none |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
@@ -725,9 +725,22 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
 
 **Goal:** the small, mechanical guards that pay for themselves everywhere.
 
-- [ ] 8.1 `owf/plugin/directives.ts` — a permission gate on `edit`/`write` whose target contains
+- [x] 8.1 `owf/plugin/directives.ts` — a permission gate on `edit`/`write` whose target contains
       an `<!-- origin: user | immutable: true -->` block that the write would change. Ported from
       `workforce/bin/wf-protect-directives`.
+      *Evidence: shipped as `owf/plugin/directives.js` (Stage 5 note), wired to
+      `ctx.permission.hook("evaluate")`. The evaluation's `metadata.files[].patch` is a unified
+      diff (F23), so the guard judges the exact lines: a replacement of line 4 inside the block is
+      a hit, a change below the block is not, an indented marker is documentation, an unclosed
+      block protects nothing, and a file it cannot read is skipped rather than guessed. A hit sets
+      `effect: deny` with the line numbers and "Do not retry this edit"; kill switches are
+      `OWF_DIRECTIVES=off` and a project `"directives": false`. `node --test
+      tests/directives.test.mjs` passes 11 rules. Live (`python3 tests/probes/p11_directives.py`):
+      a `write` that would delete the block is refused by the shipped guard, the model's tool
+      error carries the reason, and `notes.md` is byte-identical afterwards. The probe runs with a
+      sanitized config directory because a project copy of the plugin shares its id with the
+      installed one and is otherwise shadowed. `bin/owf verify` -> 78 rows; `node --test
+      tests/*.test.mjs` -> 109 rules; `bash tests/run.sh` -> 20 files, 265 Python checks.*
 - [ ] 8.2 `owf/plugin/heal.ts` — on `session.created`, ensure `.opencode/workforce/` exists and
       re-inject the directive reminder after compaction (`instructions.entry.put`).
 - [ ] 8.3 `owf/plugin/dispatch.ts` — the dispatch line, prose only, never a gate (the upstream

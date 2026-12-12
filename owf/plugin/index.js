@@ -17,6 +17,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 
 import { SENSES, addToCounts, classify, emptyCounts, summariseInput } from "./ledger.js";
+import { decide as decideDirectives, readFile as readDirectiveFile } from "./directives.js";
 import { classifyPrompt, loadTable } from "./classify.js";
 import { decide, blockingSenses, waitingOnParts } from "./gate.js";
 import { collectTurn, composePrompt, runJuror, verdictRecord, shouldContinue, continuationReason } from "./jury.js";
@@ -28,6 +29,7 @@ const OFF = process.env.OWF_LEDGER === "off";
 const GATE_OFF = process.env.OWF_GATE === "off";
 const JURY_OFF = process.env.OWF_JURY === "off";
 const ISSUES_OFF = process.env.OWF_ISSUES === "off";
+const DIRECTIVES_OFF = process.env.OWF_DIRECTIVES === "off";
 const NESTED = process.env.OWF_NESTED === "1";
 
 function stateRoot(ctx) {
@@ -72,11 +74,15 @@ function projectConfigs(root) {
 }
 
 // A per-project kill switch: `"gate": false` in opencode.json or .opencode/opencode.json.
-function gateEnabled(root) {
+function configOff(root, key) {
   for (const data of projectConfigs(root)) {
-    if (data && data.gate === false) return false;
+    if (data && data[key] === false) return true;
   }
-  return true;
+  return false;
+}
+
+function gateEnabled(root) {
+  return !configOff(root, "gate");
 }
 
 // The jury is off unless G3 turns it on (owf/data/thresholds.json § jury). `OWF_JURY=on`
@@ -183,6 +189,28 @@ export default {
       } catch (error) {
         console.error("owf.ledger: cannot write a gate flag: " + error);
       }
+    }
+
+    // 8.1: an edit may not rewrite a block the user marked immutable. The evaluation's
+    // metadata carries the patch (F23), so the guard judges the change, not the file.
+    if (!DIRECTIVES_OFF) {
+      await ctx.permission.hook("evaluate", async (event) => {
+        try {
+          if (event.action !== "edit" && event.action !== "write") return;
+          const files = event.metadata && event.metadata.files;
+          if (!files || !files.length) return;
+          if (configOff(ctx.location.directory, "directives")) return;
+          const verdict = decideDirectives(files, ctx.location.directory,
+                                           readDirectiveFile);
+          if (!verdict.deny) return;
+          event.effect = "deny";
+          event.message = verdict.reason;
+        } catch (error) {
+          // A guard that throws must not become a silent allow; it reports and lets the
+          // call through, because it cannot read the patch it would need to refuse it.
+          console.error("owf.directives: evaluation failed: " + error);
+        }
+      });
     }
 
     // 5.6: one issue file per session. Loaded once, then kept in memory and rewritten on
