@@ -39,7 +39,7 @@ import { report as codeOrigin } from "./code-origin.js";
 import { stdinWarning } from "./warnings.js";
 import { unfinished } from "./stop.js";
 import { orderExpectation } from "./subagent.js";
-import { shouldContinue as worklistContinue, MAX_CONTINUES } from "./worklist-continue.js";
+import { effectiveIssue, shouldContinue as worklistContinue, MAX_CONTINUES } from "./worklist-continue.js";
 import { memoryFiles, note as memoryNote, readLedger as readMemoryLedger,
          uncarried } from "./memory.js";
 import { absorb, carriedDocket, closeFinished, currentIssue, emptyLedger, healEmpty,
@@ -248,12 +248,20 @@ export default {
     // ported command; the plugin runs it detached so a slow read never delays a turn.
     function syncChart() {
       if (process.env.OWF_ORG_SYNC === "off") return;
+      // `spawn` reports ENOENT as an async 'error' event, which a try/catch cannot see and
+      // which crashed the host once when `owf` was not on the server's PATH. Resolve the
+      // installed link first and never let the event go unhandled.
+      const bin = process.env.OWF_BIN ||
+        path.join(os.homedir(), ".local", "bin", "owf");
+      if (!fs.existsSync(bin)) return;
       try {
-        spawn("owf", ["org", "--sync", "--execute"], {
+        const child = spawn(bin, ["org", "--sync", "--execute"], {
           cwd: ctx.location.directory, detached: true, stdio: "ignore",
-        }).unref();
+        });
+        child.on("error", () => {});
+        child.unref();
       } catch (error) {
-        // No `owf` on PATH is not a reason to fail a session.
+        // No `owf` is not a reason to fail a session.
       }
     }
     syncChart();
@@ -790,10 +798,24 @@ export default {
       // The user's continuation: a turn that ends with rows still open is sent one message
       // naming them. It has its own counter, so this loop is the guarded one; the gate's
       // one-skip guard would otherwise let every second end through untouched.
-      const current = (ledger.issues || []).find((issue) => issue.lastTurn === state.turn);
+      const current = (ledger.issues || []).find((issue) => issue.lastTurn === state.turn) ||
+        currentIssue(ledger);
+      // The ledger row is the record, but a turn can end before the absorb lands (the live
+      // session showed exactly that: turns 23-26 held only the fallback). The file the session
+      // wrote is the list, so it is read directly and used when it has rows.
+      let wlIssue = current;
+      if (current) {
+        try {
+          const file = asksPath(asksRoot(ctx), sessionID, current.id);
+          const written = readAsksFile(fs.readFileSync(file, "utf8"));
+          wlIssue = effectiveIssue(current, written);
+        } catch (error) {
+          // No file this turn: the ledger row is all there is.
+        }
+      }
       const cap = worklistCap(ctx.location.directory);
       const wl = worklistContinue({
-        issue: current,
+        issue: wlIssue,
         reply: replyText(messages),
         running: running,
         done: state.worklistContinues || 0,

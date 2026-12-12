@@ -32,6 +32,14 @@ export const HANDOFF = new RegExp(
   "\\?|\\byour call\\b|\\bunless you\\b|\\bsay the word\\b|\\blet me know\\b|\\bwant me to\\b" +
   "|\\bwhich (?:one|way)\\b|\\bdo you want\\b|\\bshould i\\b", "i");
 
+// The rows to judge: the ledger's record, or the checklist file the session wrote when it has
+// rows. The live session showed a turn ending before the absorb landed, so the file is the
+// truth for "what the list says now".
+export function effectiveIssue(issue, file) {
+  if (file && Array.isArray(file.items) && file.items.length) return { items: file.items };
+  return issue;
+}
+
 // `shouldContinue` answers whether to send the continuation, and with what words.
 export function shouldContinue(options) {
   const opts = options || {};
