@@ -1,0 +1,28 @@
+{
+  "checks": {
+    "the_directive_reminder_reached_the_system_prompt": true,
+    "the_reminder_is_scoped_to_one_session": true,
+    "the_workforce_tree_exists_after_the_session": true
+  },
+  "contexts": [
+    {
+      "chars": 99348,
+      "hasReminder": true,
+      "kind": "context",
+      "sessionID": "ses_d97b90442ffeS56nFXAAKh13zM"
+    }
+  ],
+  "directories": {
+    "issues": true,
+    "jury": true,
+    "ledger": true,
+    "work": true
+  },
+  "entries": null,
+  "entries_note": "the instruction-entry list was attempted at a guessed HTTP path; the system prompt, not the listing, is the evidence",
+  "host": "opencode v2.4.6",
+  "measured_at": "2026-12-11T19:23:37-0800",
+  "probe": "P13 heal: the workforce tree and the directive reminder",
+  "problem": null,
+  "prompt": "Reply with exactly HEAL-DONE and nothing else."
+}

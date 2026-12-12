@@ -18,6 +18,7 @@ import crypto from "node:crypto";
 
 import { SENSES, addToCounts, classify, emptyCounts, summariseInput } from "./ledger.js";
 import { decide as decideDirectives, readFile as readDirectiveFile } from "./directives.js";
+import { REMINDER, REMINDER_KEY, ensureDirs } from "./heal.js";
 import { classifyPrompt, loadTable } from "./classify.js";
 import { decide, blockingSenses, waitingOnParts } from "./gate.js";
 import { collectTurn, composePrompt, runJuror, verdictRecord, shouldContinue, continuationReason } from "./jury.js";
@@ -30,6 +31,7 @@ const GATE_OFF = process.env.OWF_GATE === "off";
 const JURY_OFF = process.env.OWF_JURY === "off";
 const ISSUES_OFF = process.env.OWF_ISSUES === "off";
 const DIRECTIVES_OFF = process.env.OWF_DIRECTIVES === "off";
+const HEAL_OFF = process.env.OWF_HEAL === "off";
 const NESTED = process.env.OWF_NESTED === "1";
 
 function stateRoot(ctx) {
@@ -190,6 +192,18 @@ export default {
         console.error("owf.ledger: cannot write a gate flag: " + error);
       }
     }
+
+    // 8.2: the bookkeeping tree exists before anything writes into it, and the directive
+    // reminder is re-stated as a session instruction so a compaction cannot summarize it away.
+    if (!HEAL_OFF) {
+      try {
+        ensureDirs(ctx.location.directory, fs.existsSync,
+                   (full) => fs.mkdirSync(full, { recursive: true }));
+      } catch (error) {
+        console.error("owf.heal: cannot create the workforce tree: " + error);
+      }
+    }
+    const reminded = new Set();
 
     // 8.1: an edit may not rewrite a block the user marked immutable. The evaluation's
     // metadata carries the patch (F23), so the guard judges the change, not the file.
@@ -519,6 +533,17 @@ export default {
         const turn = lastTurn(sessionID) + 1;
         turns.set(sessionID, turn);
         const ask = table ? classifyPrompt(text, table) : null;
+        if (!HEAL_OFF && !reminded.has(sessionID)) {
+          reminded.add(sessionID);
+          try {
+            await ctx.session.instructions.entry.put({
+              sessionID: sessionID, key: REMINDER_KEY, value: REMINDER,
+            });
+          } catch (error) {
+            // An instruction the host refuses is reported, not thrown into the turn.
+            console.error("owf.heal: cannot put the directive reminder: " + error);
+          }
+        }
         const issues = loadIssues(sessionID);
         openIssue(issues, { ask: ask, turn: turn, sha256: digest(text),
                             chars: text.length, at: now() });

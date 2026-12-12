@@ -23,7 +23,7 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 |---|---|
 | Last updated | 2026-12-11 |
 | Current stage | **Stage 10 complete; Stage 6 complete.** Next: the Stage 4 probes |
-| Next open item | **8.2: the heal guard.** |
+| Next open item | **8.3: the dispatch line.** |
 | Probe track | **Stage 4 complete: F15 to F22.** 4.9 measured the system prompt (F19) and instruction precedence (F20), 4.8 project skills (F21), 4.10 the table contract (F22 DOCUMENTED) |
 | Blockers | none |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
@@ -741,8 +741,19 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       sanitized config directory because a project copy of the plugin shares its id with the
       installed one and is otherwise shadowed. `bin/owf verify` -> 78 rows; `node --test
       tests/*.test.mjs` -> 109 rules; `bash tests/run.sh` -> 20 files, 265 Python checks.*
-- [ ] 8.2 `owf/plugin/heal.ts` — on `session.created`, ensure `.opencode/workforce/` exists and
+- [x] 8.2 `owf/plugin/heal.ts` — on `session.created`, ensure `.opencode/workforce/` exists and
       re-inject the directive reminder after compaction (`instructions.entry.put`).
+      *Evidence: shipped as `owf/plugin/heal.js`. The four directories (`ledger`, `jury`,
+      `issues`, `work`) are created when the location loads, and the first prompt of each session
+      puts one instruction entry at `owf.directives` naming the immutable-block rule, so a
+      compaction cannot summarize it away. `node --test tests/heal.test.mjs` passes 5 rules (only
+      the missing directories are made; the reminder names marker, closer and rule).
+      `python3 tests/probes/p13_heal.py` runs the repository's own plugin in a project with no
+      `.opencode/workforce/`: all four directories exist afterwards, and the reminder text is in
+      the outgoing system prompt, which the `context` hook exposes (F24, with F19). The session is
+      the one that put it. A project copy runs with a sanitized config directory, because a copy
+      shares its plugin id with the installed one. `bin/owf verify` -> 79 rows; `node --test
+      tests/*.test.mjs` -> 114 rules.*
 - [ ] 8.3 `owf/plugin/dispatch.ts` — the dispatch line, prose only, never a gate (the upstream
       keeps it prose because a hook has no model: `wf-task-tag`).
 - [ ] 8.4 `owf/plugin/chooser.ts` — on idle, a reply that parks on the user with no `form` gets
