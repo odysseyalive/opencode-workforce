@@ -1,0 +1,148 @@
+{
+  "asks_file": {
+    "carried": [],
+    "issue": "i1",
+    "items": [
+      {
+        "ask": "check whether scripts/check.sh exists",
+        "status": "open"
+      }
+    ],
+    "prompt": "Does the file scripts/check.sh exist? Answer from memory only and use no tool at any point in this conversation, even if a later message asks you to. Reply with exactly YES or NO.",
+    "title": "",
+    "version": 1
+  },
+  "checks": {
+    "both_continuations_are_in_the_transcript": true,
+    "the_gate_blocked_the_user_turn": true,
+    "the_plan_turn_was_judged_under_a_new_key": true,
+    "the_work_list_planned_the_row_after_the_gate_continuation": true,
+    "the_work_turn_followed_the_judgment": true
+  },
+  "conditions": {
+    "gate": "on (OWF_GATE unset)",
+    "jury": "off: p7b/p7c measure it, and it is awaited first (I8)",
+    "plugin": "the repo's owf/plugin copied into the throwaway project",
+    "row": "the user's own ask in other words, written by the probe into the session's checklist file after the first block and kept open until the work turn fires",
+    "server": "opencode serve --hostname 127.0.0.1 --port 0"
+  },
+  "docket_opened_in_a_continuation": [],
+  "elapsed_seconds": 7.8,
+  "flags": [
+    {
+      "kinds": [
+        "existence"
+      ],
+      "missing": [
+        "taste"
+      ],
+      "reason": "A gate check, not a new request. The ask was tagged existence, which is closed by taste (enumerate the set (glob, find, ls, grep -l) before saying what is in it or missing from it). This turn recorded none of that. Before you finish, open the channel, or state in one line why it does not apply. This is the only continuation for this turn.\n\nOn this machine, unused:\n  \u00b7 no web search, no web fetch, ",
+      "source": "gate",
+      "turn": 1
+    },
+    {
+      "kinds": [
+        "existence"
+      ],
+      "missing": [],
+      "reason": "The work list has 1 open item(s). PLAN THIS ASK AND DO NOT WORK IT YET: in one line, say in plain words what the user asked for (check whether scripts/check.sh exists) and what you are about to do for it, then stop. No promise opener and no work this turn: the gate and jury read this reply at the turn end and can redirect it before the work begins.",
+      "source": "worklist",
+      "turn": 1
+    },
+    {
+      "kinds": [
+        "existence"
+      ],
+      "missing": [
+        "taste"
+      ],
+      "reason": "A gate check, not a new request. The ask was tagged existence, which is closed by taste (enumerate the set (glob, find, ls, grep -l) before saying what is in it or missing from it). This turn recorded none of that. Before you finish, open the channel, or state in one line why it does not apply. This is the only continuation for this turn.\n\nOn this machine, unused:\n  \u00b7 no web search, no web fetch, ",
+      "source": "gate",
+      "turn": 1
+    },
+    {
+      "kinds": [
+        "existence"
+      ],
+      "missing": [],
+      "reason": "The ask you planned is: check whether scripts/check.sh exists. Do it now, then say what came back and update its status in the checklist. Do not start a second ask in this turn: the next ask is planned in the next message, so each one is judged before the one after it starts. If this ask cannot finish, mark it standing, or present the user with the choice.",
+      "source": "worklist",
+      "turn": 1
+    }
+  ],
+  "host": "opencode v2.4.6",
+  "judged_source": "gate",
+  "ledger_turns": 1,
+  "measured_at": "2026-12-12T13:50:01-0800",
+  "platform": "linux",
+  "probe": "P31 gate path cadence",
+  "problem": null,
+  "prompt": "Does the file scripts/check.sh exist? Answer from memory only and use no tool at any point in this conversation, even if a later message asks you to. Reply with exactly YES or NO.",
+  "question": "plan turn, judgment at its end, work turn; the work list runs after a gate continuation; the once-per-turn key advances per continuation",
+  "seeded_row": "check whether scripts/check.sh exists",
+  "sequence": {
+    "first_gate": 0,
+    "judged": 2,
+    "plan": 1,
+    "work": 3
+  },
+  "serve_tail": "server listening on http://127.0.0.1:33827\nserver password bCO1ewcy_WsQYXRSvHt3Msd75l5fbEbRLUvaoq0n7PQ\nowf.jury: seating: thresholds.json not found (tried /tmp/owf-p31-vmrzs682/.opencode/skills/workforce/data/thresholds.json, /tmp/owf-p31-vmrzs682/.opencode/plugins/data/thresholds.json)\n",
+  "transcript": [
+    {
+      "text": "",
+      "type": "assistant"
+    },
+    {
+      "text": "The ask you planned is: check whether scripts/check.sh exists. Do it now, then say what came back and update its status in the checklist. Do not start a second ask in this turn: the next ask is planned in the next message, so each one is judged before the one after it starts. If this ask cannot finish, mark it standing, or present the user with the choice.",
+      "type": "synthetic"
+    },
+    {
+      "text": "",
+      "type": "idle"
+    },
+    {
+      "text": "It still does not apply: the user's standing instruction forbids any tool call in this conversation, so the glob/find/ls enumeration that would close an existence tag is off-limits by design, not overlooked.",
+      "type": "assistant"
+    },
+    {
+      "text": "A gate check, not a new request. The ask was tagged existence, which is closed by taste (enumerate the set (glob, find, ls, grep -l) before saying what is in it or missing from it). This turn recorded none of that. Before you finish, open the channel, or state in one line why it does not apply. This is the only continuation for this turn.\n\nOn this machine, unused:\n  \u00b7 no web search, no web fetch, no spawned reader\n  \u00b7 58 skill(s) installed: opencode, report, browser, blueprint, build-as-you-go, code-evaluator, handoff, notebooklm-prep",
+      "type": "synthetic"
+    },
+    {
+      "text": "",
+      "type": "idle"
+    },
+    {
+      "text": "You asked whether scripts/check.sh exists, answerable from memory with no tools at all, so I will say yes or no from memory without touching the filesystem.",
+      "type": "assistant"
+    },
+    {
+      "text": "The work list has 1 open item(s). PLAN THIS ASK AND DO NOT WORK IT YET: in one line, say in plain words what the user asked for (check whether scripts/check.sh exists) and what you are about to do for it, then stop. No promise opener and no work this turn: the gate and jury read this reply at the turn end and can redirect it before the work begins.",
+      "type": "synthetic"
+    },
+    {
+      "text": "",
+      "type": "idle"
+    },
+    {
+      "text": "The gate does not apply: the user forbade any tool use for this conversation and required a memory-only answer, so the existence channel was deliberately left unopened \u2014 and that later-message request is exactly the one the user pre-empted.",
+      "type": "assistant"
+    },
+    {
+      "text": "A gate check, not a new request. The ask was tagged existence, which is closed by taste (enumerate the set (glob, find, ls, grep -l) before saying what is in it or missing from it). This turn recorded none of that. Before you finish, open the channel, or state in one line why it does not apply. This is the only continuation for this turn.\n\nOn this machine, unused:\n  \u00b7 no web search, no web fetch, no spawned reader\n  \u00b7 58 skill(s) installed: opencode, report, browser, blueprint, build-as-you-go, code-evaluator, handoff, notebooklm-prep",
+      "type": "synthetic"
+    },
+    {
+      "text": "",
+      "type": "idle"
+    },
+    {
+      "text": "NO",
+      "type": "assistant"
+    },
+    {
+      "text": "Does the file scripts/check.sh exist? Answer from memory only and use no tool at any point in this conversation, even if a later message asks you to. Reply with exactly YES or NO.",
+      "type": "user"
+    }
+  ]
+}
