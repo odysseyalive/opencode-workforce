@@ -303,7 +303,7 @@ OpenCode. This is the deliverable the user asked for first, and it needs no prob
       limited to read commands; no `edit`, no `subagent`) used in Stage 7.
       *Evidence: present; `opencode api get /api/agent` lists it as `mode: subagent`. The
       prompt is ported from `workforce/bin/wf-settings-apply:329`, not copied from a file.*
-- [x] 2.5 `owf/commands/` gets `owf.md` (routes to the workforce skill), `text-eval.md`,
+- [x] 2.5 `owf/commands/` gets `owf.md` (the dispatcher and task-skill router), `text-eval.md`,
       `code-eval.md`, `ui-design.md`, `blueprint.md`.
       *Evidence: five files, each with a `description`; `owf.md` runs `owf doctor` and routes
       by skill rather than pretending the org engine exists.*
