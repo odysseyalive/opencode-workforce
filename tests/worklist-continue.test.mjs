@@ -48,7 +48,7 @@ test("one row per message, planned first: the first row is named and a second is
   });
   assert.equal(result.phase, "plan");
   assert.equal(result.row, "wire the gate");
-  assert.match(result.reason, /PLAN THIS ROW AND DO NOT WORK IT YET/);
+  assert.match(result.reason, /PLAN THIS ASK AND DO NOT WORK IT YET/);
   assert.match(result.reason, /wire the gate/);
   assert.doesNotMatch(result.reason, /planned is: wire the gate\. then the jury/);
 });
@@ -59,8 +59,8 @@ test("the planned row is worked on the next message, and only that row", () => {
     planned: "wire the gate",
   });
   assert.equal(result.phase, "work");
-  assert.match(result.reason, /The row you planned is: wire the gate\./);
-  assert.match(result.reason, /Do not start a second row in this turn/);
+  assert.match(result.reason, /The ask you planned is: wire the gate\./);
+  assert.match(result.reason, /Do not start a second ask in this turn/);
 });
 
 test("a new first row is planned again rather than worked unplanned", () => {

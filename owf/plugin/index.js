@@ -24,7 +24,7 @@ import { REMINDER, REMINDER_KEY, ensureDirs, jobNote, jobRows } from "./heal.js"
 import { ENTRY_KEY, dispatchLine, readChart } from "./dispatch.js";
 import { applyZone, projectZone } from "./tz.js";
 import { classifyPrompt, loadTable } from "./classify.js";
-import { decide, blockingSenses, planCheck, waitingOnParts } from "./gate.js";
+import { decide, blockingSenses, gateLine, planCheck, waitingOnParts } from "./gate.js";
 import { collectTurn, composePrompt, runJuror, verdictRecord, shouldContinue, continuationReason } from "./jury.js";
 import { ENTRY_KEY as WORKLIST_KEY, render as renderWorkList } from "./worklist.js";
 import { absorbFile as absorbAsks, absorbCarried, carry as carryAsks, earlier as earlierAsks,
@@ -55,6 +55,7 @@ const VERSION = 1;
 // file to write, the other is the list it shows. Separate keys so replacing the display
 // never drops the sentence that produced it.
 const ASKS_KEY = "owf.asks";
+const GATELINE_KEY = "owf.gateline";
 const OFF = process.env.OWF_LEDGER === "off";
 const GATE_OFF = process.env.OWF_GATE === "off";
 const JURY_OFF = process.env.OWF_JURY === "off";
@@ -233,6 +234,29 @@ export default {
       } catch (error) {
         console.error("owf.ledger: cannot write a gate flag: " + error);
       }
+    }
+
+    // lastFlag is the newest record this session wrote for the turn that just ended, or null.
+    // It is the gate's own status line for the prompt: a flag from an older turn must not be
+    // reported as this turn's work, so only the previous turn's record counts.
+    function lastFlag(sessionID, turn) {
+      try {
+        const lines = fs.readFileSync(flagPath(ctx), "utf8")
+          .split("\n").filter((line) => line.trim());
+        for (let index = lines.length - 1; index >= 0; index -= 1) {
+          try {
+            const record = JSON.parse(lines[index]);
+            if (record && record.sessionID === sessionID) {
+              return record.turn === turn ? record : null;
+            }
+          } catch (error) {
+            // one torn line must not hide a good record behind it
+          }
+        }
+      } catch (error) {
+        // no flags file yet is a clean gate
+      }
+      return null;
     }
 
     // 8.5: the project's zone on every shell it runs, unless the command sets its own.
@@ -849,6 +873,18 @@ export default {
       } catch (error) {
         messages = [];
       }
+      // THE FINAL MESSAGE CAN LAND AFTER THE EXECUTION EVENT. The promise, ASKS and plan
+      // voices read the reply, and a live turn measured on 2026-12-12 showed `replyText`
+      // empty at `session.execution.succeeded` while the reply existed. Wait for it briefly
+      // before calling the turn silent; verification outranks the few hundred milliseconds.
+      for (let attempt = 0; attempt < 5 && !replyText(messages); attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        try {
+          messages = await ctx.session.context({ sessionID: sessionID });
+        } catch (error) {
+          // keep the last readable list; the next attempt may succeed
+        }
+      }
       const ledger = loadIssues(sessionID);
       const running = (ledger.issues || []).reduce((count, issue) =>
         count + (issue.agents || []).filter((agent) => agent.state === "running").length, 0);
@@ -1319,6 +1355,18 @@ export default {
           } catch (error) {
             console.error("owf.juryline: cannot put the verdict: " + error);
           }
+        }
+        // The gate's own line, every prompt: the reply says it in the block after the work
+        // list, so a gate that ran and found nothing is visibly distinct from one that never
+        // ran. It reads the last flag this session wrote; no flag is a clean gate.
+        try {
+          await ctx.session.instructions.entry.put({
+            sessionID: sessionID, key: GATELINE_KEY,
+            value: gateLine(lastFlag(sessionID, lastTurn(sessionID))) +
+              " Say this line in the block after the work list.",
+          });
+        } catch (error) {
+          console.error("owf.gateline: cannot put the line: " + error);
         }
         live.set(sessionID, {
           turn: turn,

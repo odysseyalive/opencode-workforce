@@ -6,7 +6,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { blockingSenses, decide, planCheck, reasonFor, waitingOnParts } from "../owf/plugin/gate.js";
+import { blockingSenses, decide, gateLine, planCheck, reasonFor, waitingOnParts } from "../owf/plugin/gate.js";
 
 const ask = (kinds) => ({ injected: false, kinds });
 const counts = (over) => Object.assign(
@@ -93,6 +93,14 @@ test("a plan that names the ask but says nothing about the work fails", () => {
 
 test("an empty plan fails", () => {
   assert.match(planCheck("", "port the passages module"), /ended with no plan/);
+});
+
+test("the gate line says a clean turn, a block, a plan retry and a work-list continuation", () => {
+  assert.match(gateLine(null), /clean/);
+  assert.match(gateLine({ turn: 3, source: "gate", missing: ["taste"] }),
+               /blocked on taste/);
+  assert.match(gateLine({ turn: 4, source: "plan" }), /re-planned/);
+  assert.match(gateLine({ turn: 5, source: "worklist" }), /work list continued/);
 });
 
 test("only the untouched channel is named", () => {

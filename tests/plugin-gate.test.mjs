@@ -173,7 +173,7 @@ test("the work list runs after a gate continuation, and the plan turn is judged 
     await endTurn(h, 2);
     assert.equal(h.synthetic[1].description, "owf gate: worklist",
                  "the work list still runs after the gate's continuation");
-    assert.match(h.synthetic[1].text, /PLAN THIS ROW/);
+    assert.match(h.synthetic[1].text, /PLAN THIS ASK/);
 
     // The plan turn ends. The gate must judge it, even though the previous turn was a
     // continuation of the same user message: the guard advanced with the continuation.
@@ -230,7 +230,7 @@ test("the work list runs at a turn end with no live state, as after a restart", 
     await endTurn(h, 1);
     assert.equal(h.synthetic[0].description, "owf gate: worklist",
                  "a turn with no live state still reaches the work list");
-    assert.match(h.synthetic[0].text, /PLAN THIS ROW/,
+    assert.match(h.synthetic[0].text, /PLAN THIS ASK/,
                  "the row is planned, because no plan was ever sent for it");
 
     // A plan that names the ask and says what it will do passes the pre-work gate.
@@ -251,13 +251,15 @@ test("the plan turn is gated on the ask, and a bad plan is re-planned", async ()
   const h = await boot();
   try {
     await prompt(h, WORK);
+    assert.match(String(h.entries["owf.gateline"] || ""), /Gate: clean/,
+                 "the prompt publishes the gate's status line for the reply");
     const file = asksFile(h);
     writeRow(h, file, "port the passages module");
 
     h.setReply("The ask is planned.");
     await endTurn(h, 1);
     assert.equal(h.synthetic[0].description, "owf gate: worklist");
-    assert.match(h.synthetic[0].text, /PLAN THIS ROW/);
+    assert.match(h.synthetic[0].text, /PLAN THIS ASK/);
 
     h.setReply("Done, moving on.");
     await endTurn(h, 2);
@@ -268,11 +270,11 @@ test("the plan turn is gated on the ask, and a bad plan is re-planned", async ()
     await endTurn(h, 3);
     assert.equal(h.synthetic[2].description, "owf gate: worklist",
                  "a failed plan sends a plan again, not the work");
-    assert.match(h.synthetic[2].text, /PLAN THIS ROW/);
+    assert.match(h.synthetic[2].text, /PLAN THIS ASK/);
 
     await endTurn(h, 4);
     assert.equal(h.synthetic[3].description, "owf gate: worklist");
-    assert.match(h.synthetic[3].text, /The row you planned is: port the passages module/,
+    assert.match(h.synthetic[3].text, /The ask you planned is: port the passages module/,
                  "the good plan is followed by the work");
   } finally {
     h.dispose();

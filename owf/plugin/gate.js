@@ -105,6 +105,29 @@ export function planCheck(plan, row) {
   return "";
 }
 
+// gateLine is the one-line status the reply shows after the work list, so a gate that ran and
+// found nothing is visibly distinct from a gate that never ran. `record` is the last flag this
+// session wrote, or null.
+export function gateLine(record) {
+  if (!record || typeof record !== "object") {
+    return "Gate: clean, no channel missing.";
+  }
+  const turn = record.turn === undefined || record.turn === null ? "?" : String(record.turn);
+  const source = String(record.source || "gate");
+  const missing = Array.isArray(record.missing) ? record.missing.filter(Boolean) : [];
+  if (source === "gate") {
+    return "Gate (turn " + turn + "): blocked on " + (missing.join(", ") || "an unopened channel") + ".";
+  }
+  if (source === "plan") {
+    return "Gate (turn " + turn + "): the plan did not name the ask, so it was re-planned.";
+  }
+  if (source === "asks") return "Gate (turn " + turn + "): the ASKS line fired.";
+  if (source === "promise") return "Gate (turn " + turn + "): the reply promised work and ended.";
+  if (source === "jury") return "Gate (turn " + turn + "): the jury sent the continuation.";
+  if (source === "worklist") return "Gate (turn " + turn + "): the work list continued an ask.";
+  return "Gate (turn " + turn + "): " + source + " continuation.";
+}
+
 // decide is pure: same ask, counts and flags give the same answer. `continuation` is true on
 // the turn the gate itself caused; it is never gated, whatever its counts.
 export function decide(input) {

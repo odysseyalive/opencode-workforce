@@ -32,7 +32,7 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | Resume trigger | `AGENTS.md` at the repo root names both plan files and the rules that must survive a lost context |
 | State record | The newest handoff under `.opencode/workforce/jobs/` owns the session handoff; where it and Status disagree, the handoff is right. `RESUME.md` was deleted 2026-12-12 as a superseded artifact |
 | Installed payload | `~/.config/opencode/`: 13 skills, 4 subagents, 16 commands (one per skill, plus `/owf`, its upstream alias `/workforce`, and `/wrap`), the dispatcher on PATH, 166 install rows (`owf verify` OK) |
-| Suite | `bash tests/run.sh` -> 41 files (Python + shell); `node --test tests/*.test.mjs` -> 301 JS rules; `bash tests/e2e/run.sh` -> the live tier is the proof, `--fast` -> 121 smoke checks that exit 4 and are never proof; `python3 tools/audit_rules.py` -> 113 mechanism rows, 96 ported / 6 partial / 8 open / 3 not-applicable; `python3 tools/audit_mutations.py` -> 96 PORTED rows, 96 killed, 0 survivors |
+| Suite | `bash tests/run.sh` -> 41 files (Python + shell); `node --test tests/*.test.mjs` -> 309 JS rules; `bash tests/e2e/run.sh` -> the live tier is the proof, `--fast` -> 121 smoke checks that exit 4 and are never proof; `python3 tools/audit_rules.py` -> 113 mechanism rows, 96 ported / 6 partial / 8 open / 3 not-applicable; `python3 tools/audit_mutations.py` -> 96 PORTED rows, 96 killed, 0 survivors |
 | E2E suite | `tests/e2e/` follows e2e-proof-mcp's methodology; `e2e-features.json` maps every working feature to its tests; the live tier (13 probes) is the only proof, the fast tier is a smoke check that exits 4; a skip is never a pass |
 | Model policy | **one model, inherited**, no agent, skill, command, or audit question names a model or an effort level (Q3 resolved 2026-12-11) |
 | Continuation | the 2026-12-11 unattended loop is complete; it closed every stage and left `owf update` as 9.9 |
@@ -719,11 +719,11 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       continuation, and a failed plan clears `plannedRow` so the work list plans again rather than
       starting the work. It runs after the sense gate, so a blocking docket keeps its priority,
       and it is not silenced by `OWF_GATE` because it is not the sense gate.
-      *Evidence: `node --test tests/gate.test.mjs tests/plugin-gate.test.mjs` -> 26 checks, 4 on
-      `planCheck` and 1 on the turn-end cycle (a bad plan is re-planned, a good plan is followed
-      by the work). `node --test tests/*.test.mjs` -> 308 rules. The live cadence probe
-      `tests/probes/p31_cadence.py` and case `06-gate-path-live.sh` are the i7 row and are not yet
-      green, so the unit and turn-end checks are the evidence here.*
+      *Evidence: `node --test tests/gate.test.mjs tests/plugin-gate.test.mjs` -> 27 checks, 4 on
+      `planCheck`, 1 on the gate line and 1 on the turn-end cycle (a bad plan is re-planned, a
+      good plan is followed by the work). `node --test tests/*.test.mjs` -> 309 rules. The live
+      cadence probe `tests/probes/p31_cadence.py` and case `06-gate-path-live.sh` are the i7 row
+      and are not yet green, so the unit and turn-end checks are the evidence here.*
 
 ## Stage 7, The jury: seat, judge, report
 

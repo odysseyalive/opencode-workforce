@@ -104,11 +104,11 @@ export function shouldContinue(options) {
       rows: names,
       row: row,
       phase: "plan",
-      reason: "The work list has " + names.length + " open item(s). PLAN THIS ROW AND DO " +
-        "NOT WORK IT YET: in one line, name the row — " + row + " — and say what you are " +
-        "about to do for it and why it is what the user asked. No promise opener and no " +
-        "work this turn: the gate and jury read this reply at the turn end and can redirect " +
-        "it before the work begins." + runningNote,
+      reason: "The work list has " + names.length + " open item(s). PLAN THIS ASK AND DO " +
+        "NOT WORK IT YET: in one line, say in plain words what the user asked for (" + row +
+        ") and what you are about to do for it, then stop. No promise opener and no work " +
+        "this turn: the gate and jury read this reply at the turn end and can redirect it " +
+        "before the work begins." + runningNote,
     };
   }
   return {
@@ -116,10 +116,10 @@ export function shouldContinue(options) {
     rows: names,
     row: row,
     phase: "work",
-    reason: "The row you planned is: " + row + ". Do it now, then say what came back and " +
-      "update its status in the checklist. Do not start a second row in this turn: the next " +
-      "row is planned in the next message, so each one is judged before the one after it " +
-      "starts. If this row cannot finish, mark it standing, or present the user with the " +
+    reason: "The ask you planned is: " + row + ". Do it now, then say what came back and " +
+      "update its status in the checklist. Do not start a second ask in this turn: the next " +
+      "ask is planned in the next message, so each one is judged before the one after it " +
+      "starts. If this ask cannot finish, mark it standing, or present the user with the " +
       "choice." + runningNote,
   };
 }
