@@ -15,9 +15,11 @@ Keyed on FINDINGS, never totals: two integers cannot tell "fixed one, introduced
 "nothing changed". A baseline captured before a token joined the known set cannot have
 contained its findings, which is what makes INHERITED decidable without a version number.
 
-The source's detector is `wf-remainder.dead_scripts` (another wave-4 script). This port
-detects `owf preflight`'s findings instead, under the token `PASS-PREFLIGHT`; the detector is
-a parameter of the mechanism, so the source's token can join the set when its script lands.
+The source's detector is `wf-remainder.dead_scripts`, a wave-4 script this port DROPs as a
+whole but whose detector is carried on its own at `owf/audit/dead_scripts.py` (the function,
+not the manifest). It is bound here under the source's own token, `PASS-DEAD-SCRIPT`; preflight
+findings ride the second token, `PASS-PREFLIGHT`. The detector set is a parameter of the
+mechanism, so a later pass joins by adding its token to `KNOWN` and its rows to `findings()`.
 
 Python 3.6 floor: no f-strings, no capture_output=, no text=.
 """
@@ -33,7 +35,7 @@ HDR_RX = re.compile(r"^captured-passes:\s*(.*)$", re.M)
 # are one pair: reading unescapes, writing escapes, so a value round-trips unchanged.
 CELL_SPLIT_RX = re.compile(r"(?<!\\)\|")
 
-KNOWN = ["PASS-PREFLIGHT"]
+KNOWN = ["PASS-DEAD-SCRIPT", "PASS-PREFLIGHT"]
 
 
 def read(path):
@@ -48,27 +50,41 @@ def read(path):
 def findings(root):
     """The host-side findings, keyed (token, artifact, locus, verdict).
 
-    The artifact is the path a preflight message names before its colon; the locus is the
-    rest. A message with no path is keyed to `-`, so it still has a stable identity.
+    Two detectors, each under its own pass token. A preflight message names its artifact before
+    the colon and its locus after it; a dead-script row is keyed on the skill file and the token,
+    because the verdict behind it (UNRESOLVED or MISROUTED) can change without the finding being
+    a different one. A message with no path is keyed to `-`, so it still has a stable identity.
     """
+    out = []
     try:
         from owf.audit import preflight
     except ImportError:
-        return []
-    raw = []
-    for check in (preflight.check_config, preflight.check_agents,
-                  preflight.check_skills, preflight.check_chart):
+        preflight = None
+    if preflight is not None:
+        raw = []
+        for check in (preflight.check_config, preflight.check_agents,
+                      preflight.check_skills, preflight.check_chart):
+            try:
+                raw.extend(check(root) or [])
+            except Exception:                              # noqa: BLE001 - a diagnostic
+                continue
+        for message in raw:
+            text = str(message)
+            artifact, _sep, locus = text.partition(": ")
+            if not _sep:
+                artifact, locus = "-", text
+            out.append(("PASS-PREFLIGHT", artifact.strip(), locus.strip(), "REPORT"))
+    try:
+        from owf.audit import dead_scripts
+    except ImportError:
+        dead_scripts = None
+    if dead_scripts is not None:
         try:
-            raw.extend(check(root) or [])
+            rows = dead_scripts.dead_scripts(root)
         except Exception:                                  # noqa: BLE001 - a diagnostic
-            continue
-    out = []
-    for message in raw:
-        text = str(message)
-        artifact, _sep, locus = text.partition(": ")
-        if not _sep:
-            artifact, locus = "-", text
-        out.append(("PASS-PREFLIGHT", artifact.strip(), locus.strip(), "REPORT"))
+            rows = []
+        for skill, token, verdict in rows:
+            out.append(("PASS-DEAD-SCRIPT", skill, token, verdict))
     return sorted(out)
 
 

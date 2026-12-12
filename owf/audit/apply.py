@@ -803,7 +803,33 @@ def phase_d_verdict(run, pin):
 # The integration registers the port's passes here. None is registered by default: the
 # audit's detectors are `lint` and `preflight`, and a catalog this module invented would
 # be a second catalog.
-PASSES = []
+def detect_dead_scripts(root):
+    """`PASS-DEAD-SCRIPT`: path-shaped script tokens a skill names that resolve to nothing.
+
+    The detector is `owf/audit/dead_scripts.py`, the function carried out of `wf-remainder`
+    without the manifest that surrounded it (`plan/conversion-inventory.md` § Claude-migration
+    machinery DROPs the script, not this detector). Every row is REPORT: the upstream measured
+    this pass at 0.50 precision, because a token can name a real file inside another server.
+    """
+    from owf.audit import dead_scripts
+    return [("%s  %s  %s" % row, "REPORT") for row in dead_scripts.dead_scripts(root)]
+
+
+# A REPORT pass is a detector bound to its measured reason, and it is printed rather than
+# applied. The registry shipped empty while every pass's detector lived in an unported wave-4
+# script; this one does not, so the registry has a member and `owf apply` no longer refuses for
+# want of a registered pass.
+PASSES = [
+    Pass(
+        token="PASS-DEAD-SCRIPT",
+        verdict="REPORT",
+        detect=detect_dead_scripts,
+        edit=None,
+        reason="0.50 precision - 1 true of 2 unique references on odyssey-alive 2026-08-05; "
+               "the false one names a real file inside the playwright-mcp server, so rewriting "
+               "on this evidence would edit a correct sentence and re-running cannot undo it",
+    ),
+]
 
 
 def main(argv):

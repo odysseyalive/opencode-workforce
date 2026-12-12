@@ -14,6 +14,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 sys.path.insert(0, ROOT)
 
+from owf.audit import dead_scripts  # noqa: E402
 from owf.audit import ratchet  # noqa: E402
 
 
@@ -112,6 +113,86 @@ class Cli(unittest.TestCase):
             sys.stdout = saved
         self.assertEqual(code, 1)
         self.assertIn("REGRESSION", out)
+
+
+class DeadScripts(unittest.TestCase):
+    """The ported `wf-remainder.dead_scripts`, bound under the source's own pass token.
+
+    The defect: a SKILL.md tells its reader to run `scripts/x.sh` after the file is renamed,
+    and the instruction still reads as a live command. Each filter below is a false positive
+    the source already paid for, so each gets its own case rather than one happy path.
+    """
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp(prefix="owf-dead-")
+        self.addCleanup(shutil.rmtree, self.root, True)
+
+    def skill(self, name, body, files=()):
+        base = os.path.join(self.root, ".opencode", "skills", name)
+        write(os.path.join(base, "SKILL.md"), body)
+        for rel in files:
+            write(os.path.join(base, rel), "x\n")
+
+    def test_a_resolving_script_is_not_a_finding(self):
+        self.skill("ok", "Run `scripts/one.sh`.\n", ["scripts/one.sh"])
+        self.assertEqual([], dead_scripts.dead_scripts(self.root))
+
+    def test_a_missing_script_is_unresolved(self):
+        self.skill("bad", "Run `scripts/gone.sh`.\n")
+        skill_md = os.path.join(".opencode", "skills", "bad", "SKILL.md")
+        self.assertEqual([(skill_md, "scripts/gone.sh", "UNRESOLVED")],
+                         dead_scripts.dead_scripts(self.root))
+
+    def test_a_bare_filename_is_a_mention_not_a_path(self):
+        self.skill("mentions", "Pass `ping.sh` to the helper.\n")
+        self.assertEqual([], dead_scripts.dead_scripts(self.root))
+
+    def test_a_script_moved_elsewhere_is_misrouted_and_names_where(self):
+        self.skill("moved", "Run `scripts/forge.sh`.\n")
+        write(os.path.join(self.root, "tools", "forge.sh"), "x\n")
+        rows = dead_scripts.dead_scripts(self.root)
+        self.assertEqual(1, len(rows))
+        self.assertEqual("scripts/forge.sh", rows[0][1])
+        self.assertTrue(rows[0][2].startswith("MISROUTED  -> "))
+        self.assertIn(os.path.join("tools", "forge.sh"), rows[0][2])
+
+    def test_a_bin_row_is_maintainer_only_when_asked_for(self):
+        self.skill("maintainer", "Run `bin/tool.py`.\n")
+        self.assertEqual([], dead_scripts.dead_scripts(self.root))
+        rows = dead_scripts.dead_scripts(self.root, include_maintainer=True)
+        self.assertEqual("MAINTAINER", rows[0][2])
+
+    def test_the_claude_root_is_scanned_while_discovery_can_be_on(self):
+        base = os.path.join(self.root, ".claude", "skills", "claude-side")
+        write(os.path.join(base, "SKILL.md"), "Run `scripts/gone.sh`.\n")
+        rows = dead_scripts.dead_scripts(self.root)
+        self.assertEqual(1, len(rows))
+        self.assertEqual(os.path.join(".claude", "skills", "claude-side", "SKILL.md"),
+                         rows[0][0])
+
+    def test_ratchet_reports_the_row_under_the_source_token(self):
+        self.skill("bad", "Run `scripts/gone.sh`.\n")
+        found = ratchet.findings(self.root)
+        self.assertIn(("PASS-DEAD-SCRIPT",
+                       os.path.join(".opencode", "skills", "bad", "SKILL.md"),
+                       "scripts/gone.sh", "UNRESOLVED"), found)
+        self.assertIn("PASS-DEAD-SCRIPT", ratchet.KNOWN,
+                      "a finding under an unknown token would read as INHERITED forever")
+
+    def test_the_finding_is_a_regression_against_a_baseline_without_it(self):
+        self.assertEqual(ratchet.run(["--root", self.root, "--capture"]), 0)
+        self.skill("bad", "Run `scripts/gone.sh`.\n")
+        import io
+        saved = sys.stdout
+        sys.stdout = io.StringIO()
+        try:
+            code = ratchet.run(["--root", self.root])
+            out = sys.stdout.getvalue()
+        finally:
+            sys.stdout = saved
+        self.assertEqual(1, code)
+        self.assertIn("REGRESSION", out)
+        self.assertIn("scripts/gone.sh", out)
 
 
 if __name__ == "__main__":

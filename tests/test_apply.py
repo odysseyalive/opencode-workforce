@@ -266,6 +266,46 @@ class CanaryRecord(unittest.TestCase):
         self.assertFalse(os.path.exists(self.path))
 
 
+class Registry(unittest.TestCase):
+    """The registry binds a detector instead of shipping empty.
+
+    The defect the row names: every pass the source ships detects through an unported wave-4
+    script, so `owf apply` refused with "no pass is registered" - a flag with no remedy. The
+    dead-script detector is the one that did come across, so the registry has a member and the
+    refusal is gone.
+    """
+
+    def test_the_registry_binds_the_dead_script_pass(self):
+        tokens = [item.token for item in apply_module.PASSES]
+        self.assertIn("PASS-DEAD-SCRIPT", tokens)
+        item = [p for p in apply_module.PASSES if p.token == "PASS-DEAD-SCRIPT"][0]
+        self.assertEqual("REPORT", item.verdict)
+        self.assertTrue(item.reason, "a REPORT pass owes its measured reason")
+        self.assertIsNone(item.edit, "a REPORT pass never edits")
+
+    def test_the_detector_reports_a_dead_script_and_spares_a_live_one(self):
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root, True)
+        write(root, os.path.join(".opencode", "skills", "bad", "SKILL.md"),
+              "Run `scripts/gone.sh`.\n")
+        write(root, os.path.join(".opencode", "skills", "good", "SKILL.md"),
+              "Run `scripts/one.sh`.\n")
+        write(root, os.path.join(".opencode", "skills", "good", "scripts", "one.sh"), "x\n")
+        rows = apply_module.detect_dead_scripts(root)
+        self.assertEqual(1, len(rows), "only the unresolved script is a finding")
+        self.assertIn("scripts/gone.sh", rows[0][0])
+        self.assertEqual("REPORT", rows[0][1])
+        self.assertNotIn("scripts/one.sh", rows[0][0])
+
+    def test_main_no_longer_refuses_for_want_of_a_pass(self):
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root, True)
+        code, out = output(apply_module.main, ["--root", root])
+        self.assertEqual(0, code)
+        self.assertIn("PASS-DEAD-SCRIPT", out)
+        self.assertNotIn("no pass is registered", out)
+
+
 class PythonFloor(unittest.TestCase):
     """The module runs on python3.6: no f-strings, no 3.7-only subprocess keywords."""
 
