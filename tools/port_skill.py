@@ -16,7 +16,7 @@ nobody tested.
 Every substitution is listed with its reason. This is a ONE-SHOT IMPORTER, not a sync: it rebuilds
 the destination from the source, so re-running discards the hand edits made after the first import.
 It refuses to run when `owf/skills/` already exists unless `--rebuild` is passed, and prints that
-warning. The hand edits that a rebuild would lose are recorded in RESUME.md under Stage 2 and in
+warning. The hand edits that a rebuild would lose are recorded in plan/opencode-workforce.md under Stage 2 and in
 `owf/provenance.md`; if the port is ever redone, re-apply them and improve this file instead of
 editing the output again.
 
@@ -171,7 +171,7 @@ def main():
         sys.stderr.write(
             "refusing to rebuild %s: it already exists.\n"
             "This importer overwrites hand edits made after the first import.\n"
-            "Re-run with --rebuild only after reading RESUME.md § Stage 2 decisions.\n" % skills_dest)
+            "Re-run with --rebuild only after reading plan/opencode-workforce.md § Stage 2 decisions.\n" % skills_dest)
         return 2
     bin_dest = os.path.join(DEST, "owf", "bin")
     os.makedirs(bin_dest, exist_ok=True)

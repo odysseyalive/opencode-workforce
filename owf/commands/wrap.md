@@ -36,9 +36,8 @@ OWF=bin/owf; [ -x "$OWF" ] || OWF=owf
    "$OWF" release --bump <patch|minor|major>
    ```
 
-   That writes `VERSION`, creates `changes/<version>.md` from the commit subjects, and
-   updates `RESUME.md`'s version line and date. A note that already exists is kept, never
-   rewritten.
+   That writes `VERSION` and creates `changes/<version>.md` from the commit subjects. A note
+   that already exists is kept, never rewritten.
 
 4. **Fill the two sections that commits cannot supply.** Open `changes/<version>.md` and
    replace the italic placeholders under `## What it cost` and `## What was measured` with

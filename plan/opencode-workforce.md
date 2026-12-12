@@ -30,7 +30,7 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | Conversion ledger | `plan/conversion-inventory.md`: 254 manifest rows, classified at file level. `tools/audit_surfaces.py` counts files, so it reported 0 promised-but-absent while a carried file had lost most of its mechanism; Stage 11 adds the mechanism rows |
 | Repo | git, branch `main` |
 | Resume trigger | `AGENTS.md` at the repo root names both plan files and the rules that must survive a lost context |
-| State record | `RESUME.md` now owns the session handoff; where it and Status disagree, `RESUME.md` is right |
+| State record | The newest handoff under `.opencode/workforce/jobs/` owns the session handoff; where it and Status disagree, the handoff is right. `RESUME.md` was deleted 2026-12-12 as a superseded artifact |
 | Installed payload | `~/.config/opencode/`: 13 skills, 4 subagents, 6 commands, the dispatcher on PATH, 146 install rows (`owf verify` OK) |
 | Suite | `bash tests/run.sh` -> 41 files (Python + shell); `node --test tests/*.test.mjs` -> 271 JS rules; `bash tests/e2e/run.sh` -> 117 e2e checks (not re-run by the wave-4 commits); `python3 tools/audit_rules.py` -> 103 mechanism rows, 88 ported / 7 partial / 5 open / 3 not-applicable; `python3 tools/audit_mutations.py` -> 88 PORTED rows, 88 killed, 0 survivors |
 | E2E suite | `tests/e2e/` follows e2e-proof-mcp's methodology; `e2e-features.json` maps every working feature to its tests; fast tier 117 checks proven, live tier 12/12 probes green; a skip is never a pass |
@@ -39,9 +39,10 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 
 ## State record
 
-This file owns state until Stage 1 creates `VERSION` and `RESUME.md`. After that, `RESUME.md`
-owns the session handoff and `VERSION` owns the release number; this tracker owns the work plan,
-and where they disagree about what is done, `RESUME.md` is right and Status is corrected.
+`VERSION` owns the release number and the newest handoff under `.opencode/workforce/jobs/`
+owns the session state; this tracker owns the work plan. Where the handoff and Status disagree
+about what is done, the handoff is right and Status is corrected. `RESUME.md` was a duplicate
+state record and was deleted on 2026-12-12; nothing recreates it.
 
 ## What this project is, and what it refuses to be
 
@@ -149,8 +150,8 @@ All of these run on a clean machine and can be re-run by anyone:
 
 A fresh session does these, in order:
 
-1. Read **Status** and the state record (`RESUME.md` once it exists). Where they disagree, the
-   state record wins; fix Status.
+1. Read **Status** and the newest handoff under `.opencode/workforce/jobs/`. Where they
+   disagree, the handoff wins; fix Status.
 2. Re-check the evidence on the most recently ticked items; untick any whose evidence no longer
    holds.
 3. Put the current stage's open items on this session's Work list. Work them in order, stopping
@@ -232,7 +233,7 @@ rules, not the transcript.
 - [x] 1.1 `~/lab/opencode-workforce/` becomes a git repo with `README.md`, `LICENSE` (MIT),
       `.gitignore`, and `plan/` already present (`plan/opencode-workforce.md`).
       *Evidence: `git branch --show-current` → `main`; `git ls-files` lists README.md, LICENSE,
-      .gitignore, plan/*, AGENTS.md, bin/owf, manifest.txt, owf/*, RESUME.md, tests/*.
+      .gitignore, plan/*, AGENTS.md, bin/owf, manifest.txt, owf/*, tests/*.
       `.gitignore` anchors `/.claude/` and re-attaches `tests/fixtures/**` (test_repo_shape).*
 - [x] 1.2 `manifest.txt` with the flag vocabulary the upstream uses (`manifest.txt:12-45`):
       `keep`, `exec`, `agent`, `command`, `skill`, `retired`. Header states that both installers
@@ -244,8 +245,10 @@ rules, not the transcript.
       and the header disagree. Zero rows, because nothing ships yet.*
 - [x] 1.3 `VERSION` at `0.1.0`; `RESUME.md` with the current-state, evidence, and next-slice
       sections the upstream handoff uses (`codex-workforce/RESUME.md`).
-      *Evidence: `bin/owf version` → `owf 0.1.0`; RESUME.md has § Current state, § Evidence and
-      limits, § Remaining work and next session, plus the decisions taken and their reasons.*
+      *Evidence: `bin/owf version` → `owf 0.1.0`; RESUME.md had § Current state, § Evidence and
+      limits, § Remaining work and next session, plus the decisions taken and their reasons.
+      **Amended 2026-12-12:** RESUME.md was deleted as a duplicate state record; the newest
+      handoff under `.opencode/workforce/jobs/` owns it now.*
 - [x] 1.4 `owf/platform.md` created with the header the upstream keeps (`platform.md:7-12`):
       `MEASURED-ON`, `MEASURED-AT`, `PYTHON-FLOOR`; empty fact list until Stage 4 fills it.
       *Evidence: `bin/owf doctor` → `facts  no measured facts yet (Stage 4)`; header reads
@@ -882,11 +885,11 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       written from memory is not one; `changes/0.1.0.md` describes what is here, what is not (the
       chooser, with F27 named), and what was measured (27 facts, one DOCUMENTED). The upstream
       names its notes by version the same way.*
-- [x] 9.5 `bin/owf release` writes `VERSION`, a changelog entry, and `RESUME.md`.
+- [x] 9.5 `bin/owf release` writes `VERSION` and a changelog entry.
       *Evidence: `bin/owf release <version> [--root DIR] [--dry-run]` writes `VERSION`, creates
-      `changes/<version>.md` from a three-question stub only when it does not exist, and updates
-      `RESUME.md`'s version line and date. `python3 tests/test_release.py` passes 6 checks: a dry
-      run writes nothing (and creates no `changes/`), a real run writes all three, an existing note
+      `changes/<version>.md` from a three-question stub only when it does not exist. `python3
+      tests/test_release.py` passes 10 checks: a dry run writes nothing (and creates no
+      `changes/`), a real run writes both files and does not create `RESUME.md`, an existing note
       is kept with `keep` printed, a malformed version exits 2 without touching `VERSION`, and the
       dispatcher's help lists the command. **Amended in 9.5 after the user's correction:** the
       upstream's `wrap` incremented the version and wrote the update information, and a stub was
@@ -1331,7 +1334,7 @@ repo: the scaffold writes `.claude/skills/`, and I1 forbids a byte there.
 
 ## Files this plan will create
 
-Stage 1: `README.md`, `LICENSE`, `.gitignore`, `manifest.txt`, `VERSION`, `RESUME.md`,
+Stage 1: `README.md`, `LICENSE`, `.gitignore`, `manifest.txt`, `VERSION`,
 `owf/platform.md`, `owf/provenance.md`, `bin/owf`, `tests/run.sh`.
 Stage 2: `owf/skills/**`, `owf/agents/**`, `owf/commands/**`, `install`, `install.ps1`,
 `tests/test_manifest.py`, `tests/test_payload.sh`.

@@ -14,7 +14,7 @@
   hire      write one .opencode/agents/<role>.md, or --probe it cold
   org       report drift between the chart and the agent files on disk
   roster    who works here: one line per role, reconciled against the chart
-  release   write VERSION, a changelog stub, and RESUME's header
+  release   write VERSION and a changelog stub
   lint      check every generated agent's Verification command
   retire    remove a role's agent file and chart row, only while the record owns them
   preflight refuse the config that fails silently before a run
@@ -684,9 +684,9 @@ def cmd_release(argv):
         elif arg in ("-h", "--help"):
             print("usage: owf release [<version> | --bump patch|minor|major] "
                   "[--root DIR] [--review]\n\n"
-                  "Writes VERSION, a note built from the commit subjects since the last\n"
-                  "VERSION change, and RESUME.md's version line and date. An existing note\n"
-                  "is not rewritten. --review prints the census and writes nothing.\n")
+                  "Writes VERSION and a note built from the commit subjects since the last\n"
+                  "VERSION change. An existing note is not rewritten. --review prints the\n"
+                  "census and writes nothing.\n")
             return 0
         elif arg.startswith("-"):
             sys.stderr.write("owf release: unknown argument %r\n" % arg)
@@ -738,7 +738,6 @@ def cmd_release(argv):
     status = git(root, "status", "--porcelain")
     dirty = len([line for line in (status or "").splitlines() if line.strip()])
 
-    today = datetime.date.today().isoformat()
     note_path = os.path.join(root, "changes", version + ".md")
     if os.path.exists(note_path):
         note = None
@@ -784,21 +783,6 @@ def cmd_release(argv):
     writes.append((version_path, version + "\n"))
     if note is not None:
         writes.append((note_path, note))
-    resume_path = os.path.join(root, "RESUME.md")
-    if os.path.isfile(resume_path):
-        with open(resume_path, "r") as handle:
-            text = handle.read()
-        updated = re.sub(r"^# Resume: opencode-workforce \S+",
-                         "# Resume: opencode-workforce " + version, text, count=1,
-                         flags=re.M)
-        updated = re.sub(r"^Handoff updated \S+\.", "Handoff updated %s." % today,
-                         updated, count=1, flags=re.M)
-        if updated != text:
-            writes.append((resume_path, updated))
-    else:
-        writes.append((resume_path, "# Resume: opencode-workforce %s\n\nHandoff updated %s.\n"
-                       % (version, today)))
-
     for path, content in writes:
         name = os.path.relpath(path, root)
         if content is None:
@@ -1228,7 +1212,7 @@ SUBCOMMANDS = (
     ("hire", "write one .opencode/agents/<role>.md, or --probe it cold"),
     ("org", "report drift between the chart and the agent files on disk"),
     ("roster", "who works here: one line per role, reconciled against the chart"),
-    ("release", "write VERSION, a changelog stub, and RESUME's header"),
+    ("release", "write VERSION and a changelog stub"),
     ("lint", "check every generated agent's Verification command"),
     ("retire", "remove a role's agent file and chart row, only while the record owns them"),
     ("preflight", "refuse the config that fails silently before a run"),
