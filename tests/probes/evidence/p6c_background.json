@@ -1,0 +1,49 @@
+{
+  "flags_for_the_main_turn": [],
+  "host": "opencode v2.4.6",
+  "main_tools": [
+    {
+      "name": "subagent",
+      "status": "completed"
+    },
+    {
+      "name": "shell",
+      "status": "completed"
+    }
+  ],
+  "measured_at": "2026-12-11T18:52:56-0800",
+  "probe": "P6c: can a turn end while its own work is still running",
+  "problem": null,
+  "prompt": "Use the task tool with the explore subagent. Give it exactly this order: 'Read README.md and reply with its first line.' Then run the shell command `sleep 3 && printf done`. Finally reply with exactly PARENT-DONE.",
+  "turn_ends": [
+    {
+      "agent": "explore",
+      "kind": "turn-end",
+      "parentID": "ses_d97d535cbffe2969RJ0tUwPWA0",
+      "running": 0,
+      "sessionID": "ses_d97d527feffe3RO0nlPdeFwo4p",
+      "tools": [
+        {
+          "name": "read",
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "kind": "turn-end",
+      "running": 0,
+      "sessionID": "ses_d97d535cbffe2969RJ0tUwPWA0",
+      "tools": [
+        {
+          "name": "subagent",
+          "status": "completed"
+        },
+        {
+          "name": "shell",
+          "status": "completed"
+        }
+      ]
+    }
+  ],
+  "turn_ends_with_a_running_part": 0
+}

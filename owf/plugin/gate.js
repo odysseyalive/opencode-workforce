@@ -49,6 +49,25 @@ export function reasonFor(missing, ask) {
   );
 }
 
+// waitingOnParts is 6.5's background half, as a pure question about the messages a turn
+// left behind: is a child still running? The upstream spares such a turn because a turn
+// that is waiting has run nothing, and the gate would fail it by construction.
+//
+// Measured on v2.4.6 (F14, tests/probes/p6c_background.py): the state never occurred at a
+// turn end, even with a `task` call and a slow shell in the same turn. The question is kept
+// because it can only prevent a false block, and it is answered from the parts the host
+// reports rather than from the tool being synchronous by reputation.
+export function waitingOnParts(messages) {
+  for (const message of messages || []) {
+    for (const part of message.content || []) {
+      if (!part || part.type !== "tool") continue;
+      if (part.name !== "subagent" && part.name !== "task") continue;
+      if (part.state && part.state.status === "running") return true;
+    }
+  }
+  return false;
+}
+
 // decide is pure: same ask, counts and flags give the same answer. `continuation` is true on
 // the turn the gate itself caused; it is never gated, whatever its counts.
 export function decide(input) {

@@ -6,7 +6,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { blockingSenses, decide, reasonFor } from "../owf/plugin/gate.js";
+import { blockingSenses, decide, reasonFor, waitingOnParts } from "../owf/plugin/gate.js";
 
 const ask = (kinds) => ({ injected: false, kinds });
 const counts = (over) => Object.assign(
@@ -119,4 +119,37 @@ test("the reason offers the honest exit", () => {
   const reason = reasonFor(["taste"], ask([{ kind: "existence", sense: "taste" }]));
   assert.match(reason, /open the channel/);
   assert.match(reason, /one line why it does not apply/);
+});
+
+// 6.5's background half: a child still running is not judged.
+const turn = (parts) => [{ role: "assistant", content: parts }];
+
+test("a running subagent part means the turn is waiting", () => {
+  assert.equal(waitingOnParts(turn([
+    { type: "tool", name: "subagent", state: { status: "running" } },
+  ])), true);
+});
+
+test("a completed subagent part is not a wait", () => {
+  assert.equal(waitingOnParts(turn([
+    { type: "tool", name: "subagent", state: { status: "completed" } },
+  ])), false);
+});
+
+test("a running tool that is not a child is not a wait", () => {
+  assert.equal(waitingOnParts(turn([
+    { type: "tool", name: "shell", state: { status: "running" } },
+  ])), false);
+});
+
+test("a running part in any message is found, and no messages is not a wait", () => {
+  const messages = [
+    { role: "user", content: [{ type: "text", text: "do it" }] },
+    { role: "assistant", content: [
+      { type: "tool", name: "task", state: { status: "running" } },
+    ] },
+  ];
+  assert.equal(waitingOnParts(messages), true);
+  assert.equal(waitingOnParts([]), false);
+  assert.equal(waitingOnParts(null), false);
 });

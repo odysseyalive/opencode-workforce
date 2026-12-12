@@ -2,12 +2,12 @@
 
 Handoff updated 2026-12-11. **0.1.0 is a version marker, not a release.**
 
-**Stage 10 is complete.** Stages 1 to 3 (skeleton, payload, bridge) and 10.1 to 10.12 (the org
-template, survey, design, audit, handbook, hire, org drift, verification lint, cold read, roster
-and fixture) are done; the ledger and gate are online, and the jury is complete: on by default at
-G3, seated from the ask and the reply's claims, recording verdicts with reasons, and sending one
-continuation on a verified `no`. Stage 6's background half (6.5) is the last sense item open;
-then Stage 4's probes except 4.3, 4.6, 4.8 to 4.10, the Stage 8 guards, and Stage 9's release.
+**Stages 1 to 3, 5, 6 and 10 are complete.** Skeleton, payload and bridge; the ledger, classifier,
+issues record and classifier fixture; the gate with both exemptions measured; and 10.1 to 10.12
+(the org template, survey, design, audit, handbook, hire, org drift, verification lint, cold read,
+roster and fixture). The jury is on by default at G3, seated from the ask and the reply's claims,
+recording verdicts with reasons, and sending one continuation on a verified `no`. What remains: the
+Stage 4 probes (4.3, 4.6, 4.8 to 4.10), the Stage 8 guards, and Stage 9's release.
 
 **Operating instruction for an unattended run: read this file to the end, then work exactly one
 numbered item, then commit, then stop.** Every rule below exists because something already went
@@ -17,10 +17,10 @@ wrong once.
 
 | | |
 |---|---|
-| Stage | **Stage 10 complete; next 6.5 (background-work probe)** |
-| Next open item | **6.5: the background-work probe** |
-| Probe track | **10.9 measured 2026-12-11**: F12 project-scope discovery, F13 the map-form permissions vanish; F4 upgraded to MEASURED. F5 to F11 from the earlier probes |
-| Suite | `bash tests/run.sh` → 19 files, 257 Python checks; `node --test tests/*.test.mjs` → 94 JS rules, green |
+| Stage | **Stages 1-3, 5, 6 and 10 complete; next 4.3 (permission deny)** |
+| Next open item | **4.3: the permission-deny probe** |
+| Probe track | **6.5 measured F14**: no turn ends with a part still running, so the background skip is a no-op. 10.9 measured F12/F13 and upgraded F4; F5 to F11 earlier |
+| Suite | `bash tests/run.sh` → 19 files, 257 Python checks; `node --test tests/*.test.mjs` → 98 JS rules, green |
 | Install | `~/.config/opencode/` — 13 skills, 3 subagents, 5 commands, 3 helpers |
 | Repo | `main`, clean |
 
@@ -55,7 +55,6 @@ wrong once.
 
 | Item | What it is | Gate before the next |
 |---|---|---|
-| 6.5's background half | The waiting-on-background-work probe and the gate's skip | 6.5 measured |
 | 4.3, 4.6, 4.8–4.10, then 8.1–8.6 | Permission deny, form, project scope, instructions, then the housekeeping guards | each fact MEASURED, 8.6 fixture |
 | 9.1–9.8 | Docs, images, `COMMANDS.md`, changelog, release command, packaging | suite green, § Definition of done re-run |
 

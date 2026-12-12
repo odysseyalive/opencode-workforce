@@ -22,9 +22,9 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 10 complete.** 6.5's background half still open |
-| Next open item | **6.5: the background-work probe.** |
-| Probe track | **4.7 measured 2026-12-11** (F5 to F13 in `owf/platform.md`); 10.9 measured F12/F13 and upgraded F4 |
+| Current stage | **Stage 10 complete; Stage 6 complete.** Next: the Stage 4 probes |
+| Next open item | **4.3: the permission deny probe.** |
+| Probe track | **10.9 measured F12/F13, 6.5 measured F14**; F4 upgraded to MEASURED. F5 to F11 earlier |
 | Blockers | none |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
 | Conversion ledger | `plan/conversion-inventory.md` — 254 manifest rows, all classified |
@@ -573,11 +573,23 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       the project switch is re-read on every turn.*
 - [ ] 6.5 A gate never fires on a turn waiting on background work, and never on a subagent's own
       stop (both are upstream-measured exemptions, `senses.md:241-260`).
-      *Partial, measured 2026-12-11: `python3 tests/probes/p6b_subagent.py` → one child session
-      with a `parentID`, an existence/taste docket and no tools, and zero flags for it; the main
-      turn also wrote zero. The background-work half is implemented as a skip when a `subagent`
-      or `task` tool part is still `running` at the turn end; no probe has produced that waiting
-      state yet, so that half is unmeasured.*
+      *Evidence, both halves. **Subagent:** `python3 tests/probes/p6b_subagent.py` -> one child
+      session with a `parentID`, an existence/taste docket and no tools, zero flags for it; the
+      main turn also wrote zero. **Background work:**
+      `python3 tests/probes/p6c_background.py` -> a turn that called `task` and then `sleep 3 &&
+      printf done` produced 2 turn ends (1 main, 1 child); the main turn end carried both parts
+      `completed` and none `running`, and the main turn wrote no flag. So the waiting state did not
+      occur at the event the gate uses: `session.execution.succeeded` is per session and arrives
+      after the tool parts settle (F14). The skip is therefore a defensive no-op rather than a rule
+      doing work, and that is stated rather than implied. It lives in `gate.js` as
+      `waitingOnParts(messages)`, called by both the gate and the jury path, and `node --test
+      tests/gate.test.mjs` passes 14 rules, 4 of them on it (a running `subagent` is a wait; a
+      completed one is not; a running `shell` is not; a running part in any message is). The
+      upstream's second path, a `task-notification` that opened the turn, has no analogue on this
+      host and is not carried. The unclosed background shell the upstream still flags is not
+      visible at a turn end, because the shell part completes while its process lives; that is a
+      housekeeping guard (Stage 8), not this exemption. `bash tests/run.sh` -> 19 files, 257 Python
+      checks; `node --test tests/*.test.mjs` -> 98 JS rules; `bin/owf verify` -> 77 rows.*
 - [x] 6.6 `bin/owf flags` prints open flags and their reasons.
       *Evidence: `tests/test_cli.py` → two checks, one with a flag and one with none; the
       command prints session, turn, missing channel, kinds and counts.*

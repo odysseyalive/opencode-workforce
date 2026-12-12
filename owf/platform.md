@@ -43,6 +43,7 @@ the payload could not be proven without them.
 | F10 | At `session.execution.succeeded`, `ctx.session.context({sessionID})` returns the turn's messages, including the final assistant text and one `tool` part per call with `name`, `state.status`, `state.input` and `state.output`. The gate and jury can read the reply and the calls from the session's own record | MEASURED | `python3 tests/probes/p5_context.py` on 2026-12-11, v2.4.6: 4 messages, tool parts `read` and `shell`, both `completed` with input, reply text `P5-DONE` present; evidence `tests/probes/evidence/p5_context.json` | 6.1, 7.1 |
 | F11 | `opencode run --agent owf-juror --archived --format json` runs the read-only juror, exits 0, and prints a JSON stream whose text event carries `ok: \| no \| abstain`, `reason:` and `notes:`. The plugin writes no ledger for that session because the session's agent is `owf-juror`. **`OWF_NESTED=1` in the client does not reach a shared server's plugin process**, so the agent id is the guard that holds | MEASURED | `python3 tests/probes/p7_nested.py` on 2026-12-11, v2.4.6: exit 0, tool `shell`, verdict `ok: no` with a reason, README unchanged, no ledger file; evidence `tests/probes/evidence/p7_nested.json` | 7.2 |
 | F12 | A project-scope agent at `<project>/.opencode/agents/<slug>.md`, with `mode: subagent` and a list-form `permissions` block, is discovered by `opencode run --standalone --agent <slug> --archived --format json` run from the project root: the session uses the `read` tool and replies with the fixture's token, exit 0 | MEASURED | `python3 tests/probes/p10_cold_read.py` on 2026-12-11, v2.4.6: `could_act=True`, one `read` completed, reply `ORANGE-7413`; evidence `tests/probes/evidence/p10_cold_read.json` | 10.9 |
+| F14 | A turn end (`session.execution.succeeded`) never arrives while that session's own tool part is still `running`. On a turn that called `task` (a subagent) and then a slow `shell`, the main turn end carried both parts `completed`, no part `running`, and the child's end arrived separately with a `parentID` | MEASURED | `python3 tests/probes/p6c_background.py` on 2026-12-11, v2.4.6: 2 turn ends (1 main, 1 child), main tools `subagent` and `shell`, running count 0, no flag for the main turn; evidence `tests/probes/evidence/p6c_background.json` | 6.5 |
 | F13 | An agent whose `permissions:` is written as a map (`read: allow`) instead of a list of `{action, resource, effect}` is not discovered at all: `opencode run --agent <slug>` exits 1 with `Agent not found`, while the identical file with the list form is found. A wrong shape makes the agent vanish, not degrade | MEASURED | Same probe, case `map_form`: exit 1, `Agent not found: "mapform"`; evidence `tests/probes/evidence/p10_cold_read.json` | 10.9 |
 
 F4 was DOCUMENTED until 10.9: the pattern is the one the host's own agents use, and the
@@ -53,6 +54,13 @@ holding one plugin and one command, and the host's own admission API. Delivery i
 `context` hook, which sees the exact messages of the outgoing model call, and at the persisted user
 message read back through `/api/session/{id}/message`. The probe also recorded exactly one prompt
 hook call per admission in all three cases.
+
+F14 answers the question the upstream's background-work exemption rests on. The upstream reads
+`background_tasks` because its Stop hook fires while an agent is still out; this host's turn end is
+per session and arrived after both parts completed, so the waiting state did not occur once in the
+probe. The upstream's second path, a task notification that opened the turn, has no analogue here:
+no `task-notification` prompt was ever observed, and the classifier's `notification` filter matches
+a harness artifact this host does not emit.
 
 F12 and F13 come from one probe in a throwaway project, and the two cases differ only in the
 `permissions:` block. The probe runs through a private server (`--standalone`) with a config copy

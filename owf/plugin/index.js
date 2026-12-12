@@ -18,7 +18,7 @@ import crypto from "node:crypto";
 
 import { SENSES, addToCounts, classify, emptyCounts, summariseInput } from "./ledger.js";
 import { classifyPrompt, loadTable } from "./classify.js";
-import { decide, blockingSenses } from "./gate.js";
+import { decide, blockingSenses, waitingOnParts } from "./gate.js";
 import { collectTurn, composePrompt, runJuror, verdictRecord, shouldContinue, continuationReason } from "./jury.js";
 import { loadThresholds, seat } from "./seating.js";
 import { absorb, emptyLedger, openIssue, readLedger, toJSON } from "./issues.js";
@@ -261,17 +261,11 @@ export default {
       try {
         let list = messages;
         if (!list) list = await ctx.session.context({ sessionID: sessionID });
-        for (const message of list || []) {
-          for (const part of message.content || []) {
-            if (part.type !== "tool") continue;
-            if (part.name !== "subagent" && part.name !== "task") continue;
-            if (part.state && part.state.status === "running") return true;
-          }
-        }
+        return waitingOnParts(list);
       } catch (error) {
         // Unreadable context is not a reason to block.
+        return false;
       }
-      return false;
     }
 
     // 7.5, amended at G3 to match claude-workforce: a verified `no` sends the turn's one
