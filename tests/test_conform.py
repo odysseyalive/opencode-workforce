@@ -451,6 +451,33 @@ class Conform(unittest.TestCase):
         self.assertIsInstance(data["rows"], list)
 
 
+class EntryPoint(unittest.TestCase):
+    """`main` is what the dispatcher calls. A suite that only calls `run` cannot kill it.
+
+    The mutation guard found exactly that on 2026-12-12: renaming `main` left every test
+    green, because nothing went through the entry the CLI actually uses.
+    """
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp(prefix="owf-conform-main-")
+
+    def tearDown(self):
+        for current, dirs, files in os.walk(self.root, topdown=False):
+            for name in files:
+                os.unlink(os.path.join(current, name))
+            for name in dirs:
+                os.rmdir(os.path.join(current, name))
+        os.rmdir(self.root)
+
+    def test_main_forwards_the_root_and_returns_the_exit_code(self):
+        handbook(self.root)
+        self.assertEqual(0, conform_module.main(["--root", self.root, "--quiet"]))
+
+    def test_main_returns_1_on_a_finding(self):
+        handbook(self.root, body=strip_section(good_body(), "## Guardrails"))
+        self.assertEqual(1, conform_module.main(["--root", self.root, "--quiet"]))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
 
