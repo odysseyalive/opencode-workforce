@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 
 import {
   claimTrips,
+  gateTrips,
   holdOnly,
   imageWork,
   questionOnly,
@@ -200,4 +201,30 @@ test("the recorded blind rate is 1 in 20 and G3 turned the jury on", () => {
   const data = loadThresholds();
   assert.equal(data.samples.blind, 20);
   assert.equal(data.jury.enabled, true);
+});
+
+// The two set claims that also gate (wf-widen:2498-2501, 2623-2651). The port had left them
+// out, so a reply claiming "no other hook" neither seated a juror nor blocked.
+test("an absence claim trips and gates on taste", () => {
+  const trips = claimTrips({ reply: "There is no other hook in this repo." }).trips;
+  assert.ok(trips.indexOf("absence") !== -1);
+  assert.ok(trips.indexOf("universal") !== -1);
+  const kinds = gateTrips(trips).map((hit) => hit.kind);
+  assert.deepEqual(kinds, ["absence", "universal"]);
+  assert.deepEqual(gateTrips(trips).map((hit) => hit.sense), ["taste", "taste"]);
+  const seated = seat({ ask: ask(), reply: "There is no other hook in this repo.", blind: 0 });
+  assert.ok(seated.seats.indexOf("taste") !== -1);
+});
+
+test("a quoted set claim trips absence but not universal", () => {
+  const trips = claimTrips({
+    reply: 'The audit said "there is no other hook in this repo" today.',
+  }).trips;
+  assert.ok(trips.indexOf("absence") !== -1);
+  assert.equal(trips.indexOf("universal"), -1);
+});
+
+test("the seat-only trips never add a gate kind", () => {
+  assert.deepEqual(gateTrips(["quantified", "relayed", "handback", "image"]), []);
+  assert.deepEqual(gateTrips(["universal"]).map((hit) => hit.kind), ["universal"]);
 });

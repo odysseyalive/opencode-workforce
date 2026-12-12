@@ -649,7 +649,7 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       `ctx.storage` under `gate.fired.<sessionID>.<turn>`.
       *Evidence: `python3 tests/probes/p6_gate.py` → the gate-on case wrote exactly one flag,
       `missing: ["taste"]`, `kinds: ["existence"]`, with the live counts at zero. Unit rules in
-      `tests/gate.test.mjs` (11 checks).*
+      `tests/gate.test.mjs` (16 checks, 2 on the set-claim trip kind).*
 - [x] 6.2 P4 passed, so the gate sends one `session.synthetic` naming the untouched channel.
       *Evidence: the same fixture: the synthetic is in the transcript, and the continuation
       enumerated the set with `glob` and `ls`, then corrected a wrong "NO".*
@@ -708,14 +708,21 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       runner returned `ok: no` with a reason and notes, README unchanged and no ledger for the
       juror session in 5.7s; evidence `tests/probes/evidence/p7b_jury.json`.*
 - [x] 7.3 Seating rules ported: a docket from the user's words is always tried; claim trips
-      (`quantified`, `relayed`, `handback`, `image`) seat and never block; the blind sample
-      covers the rest (`senses.md:289-327`, `senses.md:330-345`).
+      `absence` and `universal` (a claim about a whole set, "there is no other hook") seat AND
+      gate on taste, at the source's measured 0.5% and 1.5% false-positive rates; `quantified`,
+      `relayed`, `handback` and `image` seat and never block; the blind sample covers the rest
+      (`senses.md:289-327`, `senses.md:330-345`).
       *Evidence: `owf/plugin/seating.js` ports the patterns from `wf-widen:2422-2508` and
-      `wf-turn-ledger:244-253`. `node --test tests/seating.test.mjs` -> 18 checks: a docket
-      always seats; quantified, relayed, hand-back and image trips seat and never gate;
-      question-only and hold-only replies do not become hand-backs; image work is read off
-      the tool calls, never the prose; and the blind sample is 1 in 20, four times as often on
-      a turn that wrote to the tree, using `samples.blind` from `owf/data/thresholds.json`.*
+      `wf-turn-ledger:244-253`. The first port carried only the four seat-only trips, so a
+      reply claiming "no other hook" neither seated nor blocked; added 2026-12-12 with
+      `gateTrips` and wired into the Stop gate (`owf/plugin/index.js`). `node --test
+      tests/seating.test.mjs` -> 22 checks: a docket always seats; absence and universal gate
+      on taste while the four seat-only trips never add a gate kind; a quoted set claim trips
+      absence but not universal; question-only and hold-only replies do not become hand-backs;
+      image work is read off the tool calls, never the prose; and the blind sample is 1 in 20,
+      four times as often on a turn that wrote to the tree, using `samples.blind` from
+      `owf/data/thresholds.json`. `node --test tests/gate.test.mjs` -> 16 checks, 2 of them on
+      the set-claim trip kind blocking at zero taste and passing at one.*
 - [x] 7.4 Verdict schema `{ok, reason, notes}` with abstain; a reason is required for every
       verdict, including yes (`senses.md:174-180`).
       *Evidence: `verdictRecord` writes one record per seated turn under

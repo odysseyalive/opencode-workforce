@@ -33,7 +33,7 @@ import { absorbFile as absorbAsks, carry as carryAsks, earlier as earlierAsks,
          peerFrom, pathFor as asksPath, pruneFile, readFile as readAsksFile,
          relatedIssue, restoreCarried, untitledIssues } from "./asks.js";
 import { ENTRY_KEY as JURYLINE_KEY, parseLast, render as renderJuryLine } from "./juryline.js";
-import { loadThresholds, seat } from "./seating.js";
+import { claimTrips, gateTrips, loadThresholds, seat } from "./seating.js";
 import { fetchDenied, fetchReason } from "./guards.js";
 import { report as codeOrigin } from "./code-origin.js";
 import { stdinWarning } from "./warnings.js";
@@ -806,11 +806,23 @@ export default {
 
       // The sense gate is OPTIONAL: OWF_GATE=off or a project switch disables this and
       // nothing else. The work-list loop below must not live behind it.
-      const sense = !GATE_OFF && gateEnabled(ctx.location.directory) &&
-        state.ask && !state.ask.injected;
+      const sense = !GATE_OFF && gateEnabled(ctx.location.directory) && state.ask;
       if (sense && !blockedBefore) {
+        // The docket from the user's words, plus the reply's own set claims. `absence` and
+        // `universal` gate (wf-widen:2498-2501); the other trips only seat. An injected ask
+        // contributes no docket, because a carried hit never gates (wf-widen:2633-2638).
+        const turn = collectTurn(messages);
+        const trips = claimTrips({
+          reply: turn.reply,
+          testimony: state.prompt,
+          injected: Boolean(state.ask.injected),
+          evidence: turn.evidence,
+        }).trips;
         const decision = decide({
-          ask: state.ask,
+          ask: {
+            injected: false,
+            kinds: (state.ask.injected ? [] : (state.ask.kinds || [])).concat(gateTrips(trips)),
+          },
           counts: state.counts,
           continuation: false,
           enabled: true,

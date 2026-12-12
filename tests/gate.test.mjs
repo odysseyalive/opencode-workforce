@@ -153,3 +153,27 @@ test("a running part in any message is found, and no messages is not a wait", ()
   assert.equal(waitingOnParts([]), false);
   assert.equal(waitingOnParts(null), false);
 });
+
+// The port had only the docket; the reply's two set claims now arrive as trip kinds
+// (seating `gateTrips`), and `blockingSenses` already reads kind/sense/juryOnly.
+test("a set-claim trip kind blocks when taste is zero", () => {
+  const result = decide({
+    ask: ask([{ kind: "absence", sense: "taste", juryOnly: false }]),
+    counts: counts(),
+    continuation: false,
+    enabled: true,
+  });
+  assert.equal(result.block, true);
+  assert.deepEqual(result.missing, ["taste"]);
+  assert.match(result.reason, /absence/);
+});
+
+test("the same set-claim docket passes once taste is counted", () => {
+  const result = decide({
+    ask: ask([{ kind: "universal", sense: "taste", juryOnly: false }]),
+    counts: counts({ taste: 1 }),
+    continuation: false,
+    enabled: true,
+  });
+  assert.equal(result.block, false);
+});

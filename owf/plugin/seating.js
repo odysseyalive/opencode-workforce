@@ -4,12 +4,13 @@
 // claude-workforce/workforce/references/senses.md § The jury:
 //
 //   1. A docket taken from the user's own words, before any answer existed, is always tried.
-//   2. A claim the REPLY trips seats its juror every time and never blocks. Four trips are
-//      ported here: `quantified` and `relayed` (senses.md § Quantified and relayed claims),
-//      `handback` (a turn opened by injected testimony, senses.md § A turn that starts from
-//      a worker's report), and `image` (senses.md § An image is judged where it is shown).
-//      A seat costs one jury call; a block costs the user a round trip, so none of these may
-//      ever gate.
+//   2. A claim the REPLY trips. Six trips are ported. `absence` and `universal` are claims
+//      about a whole set ("there is no other hook", "the only place"), and their zero count
+//      ALSO gates (`gateTrips`), at the source's measured 0.5% and 1.5% false-positive rates.
+//      `quantified` and `relayed` (senses.md § Quantified and relayed claims), `handback`
+//      (a turn opened by injected testimony, senses.md § A turn that starts from a worker's
+//      report), and `image` (senses.md § An image is judged where it is shown) seat only:
+//      a seat costs one jury call, a block costs the user a round trip.
 //   3. A turn with no docket at all keeps the blind sample: 1 in 20, four times as often on a
 //      turn that wrote to the tree, and it is assigned the two senses that need no channel
 //      (`smell`, `intuition`). Classification must not be the only door to the jury.
@@ -47,11 +48,24 @@ export function loadThresholds() {
 
 // The sense that settles each trip (wf-widen CLAIM_SENSE).
 export const TRIP_SENSE = {
+  absence: "taste",
+  universal: "taste",
   quantified: "taste",
   relayed: "sight",
   image: "sight",
 };
+// The trips that SEAT ONLY, never gate (wf-widen:2423). `absence` and `universal` are missing
+// here on purpose: they are the two whose zero count blocks.
+export const JURY_ONLY_TRIPS = ["quantified", "relayed", "handback", "image"];
 export const HANDBACK_DOCKET = ["sight", "intuition"];
+
+// The trip hits the gate adds to a turn's docket: every trip outside JURY_ONLY_TRIPS, in the
+// shape gate.js reads (`kind`, `sense`, `juryOnly`).
+export function gateTrips(trips) {
+  return (Array.isArray(trips) ? trips : [])
+    .filter((trip) => JURY_ONLY_TRIPS.indexOf(trip) === -1 && TRIP_SENSE[trip])
+    .map((trip) => ({ kind: trip, sense: TRIP_SENSE[trip], juryOnly: false }));
+}
 
 const IMAGE_EXTS = "png|jpe?g|webp|gif|avif|heic|heif|tiff?|bmp";
 const IMAGE_PATH = new RegExp(
@@ -93,6 +107,27 @@ export const CARDINAL = new RegExp(
   "|eleven|twelve|both|all|every|each)\\b",
   "gi"
 );
+
+// A claim about what the tree HOLDS: the phrases must sit within 70 characters of a project
+// noun, because "the only reason" is prose and "the only hook" is a claim the tree answers
+// (wf-turn-ledger:218-233). ABSENCE reads the code-masked reply, quotes included; UNIVERSAL
+// reads the same text with quoted spans blanked too. The two share a pattern and differ only
+// in that input, which is the source's `claim_trips` (`wf-widen:2498-2501`): a quoted "there
+// is no other hook" is an absence claim the turn repeats, not a universal claim of its own.
+// Both are measured: absence 0.5% false positives, universal 1.5%, over 1,495 turns.
+const PROJECT_NOUN =
+  "file|files|script|scripts|command|commands|hook|hooks|procedure|procedures" +
+  "|path|paths|skill|skills|agent|agents|handbook|handbooks|org|repo|repository" +
+  "|reference|references|manifest|assertion|assertions|check|checks|employee";
+const SET_PHRASE =
+  "the only|no other|the sole|only way|only place|there is no|there are no" +
+  "|does(?:n't| not) need|was never|were never";
+export const ABSENCE = new RegExp(
+  "\\b(?:" + SET_PHRASE + ")\\b[^.\\n]{0,70}?\\b(?:" + PROJECT_NOUN + ")\\b" +
+  "|\\b(?:" + PROJECT_NOUN + ")\\b[^.\\n]{0,70}?\\b(?:" + SET_PHRASE + ")\\b",
+  "i"
+);
+export const UNIVERSAL = ABSENCE;
 
 // A declared hold that makes no claim (wf-widen:768-790). A hold that also reports a result
 // is tried: the result is what the jury should read.
@@ -304,6 +339,8 @@ export function claimTrips(input) {
   const unquoted = masked.replace(QUOTED, (match) => " ".repeat(match.length));
   const trips = [];
 
+  if (ABSENCE.test(masked)) trips.push("absence");
+  if (UNIVERSAL.test(unquoted)) trips.push("universal");
   if (QUANTIFIED.test(unquoted)) trips.push("quantified");
   if (source.injected && testimony && relayedClaims(reply, testimony).length) {
     trips.push("relayed");
