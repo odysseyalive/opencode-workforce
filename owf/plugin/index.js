@@ -825,7 +825,7 @@ export default {
       if (wl.continue) {
         state.worklistContinues = (state.worklistContinues || 0) + 1;
         await fireContinuation(sessionID, state, key + ".worklist", wl.reason, [],
-                               "worklist", false);
+                               wl.choice ? "worklist-choice" : "worklist", false);
       }
     }
 

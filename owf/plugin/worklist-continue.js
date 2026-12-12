@@ -10,11 +10,13 @@
 //   * only rows the SESSION wrote (never the fallback, never the gate's channel debt);
 //   * `standing` rows never count, because an open-ended instruction has no finish;
 //   * a reply that asks the user something is a handoff, not a stop, and is left alone;
-//   * a running child means the work is in flight, and the gate already waits on it;
-//   * at most `MAX_CONTINUES` messages per user turn, so a row that cannot close cannot
-//     spin the session forever. The cap is the difference between a loop and a runaway.
+//   * a running child does NOT stop it: the next row that does not depend on the child is
+//     taken, and a row that does depend on it is named as the reason to present a choice;
+//   * at most `MAX_CONTINUES` messages per user turn. The cap does not silently stop: it
+//     sends one message that presents the user with the choice, which is the only thing the
+//     user allows a stop for.
 
-export const MAX_CONTINUES = 5;
+export const MAX_CONTINUES = 25;
 
 // The rows that owe work: session-written, unfinished, and not standing.
 export function openRows(issue) {
@@ -46,18 +48,32 @@ export function shouldContinue(options) {
   if (opts.enabled === false) return { continue: false };
   const rows = openRows(opts.issue);
   if (!rows.length) return { continue: false };
-  if (Number(opts.running) > 0) return { continue: false };
+  // A question is the user's turn, and it is the ONE stop the user allows. Everything else
+  // continues, including while a child runs.
   if (HANDOFF.test(String(opts.reply || "").slice(-400))) return { continue: false };
   const cap = Number(opts.cap) > 0 ? Number(opts.cap) : MAX_CONTINUES;
-  if (Number(opts.done || 0) >= cap) return { continue: false, exhausted: true, rows: rows };
   const names = rows.map((item) => String(item.ask));
+  if (Number(opts.done || 0) >= cap) {
+    return {
+      continue: true,
+      choice: true,
+      rows: names,
+      reason: "The work list still has " + names.length + " open item(s): " +
+        names.join("; ") + ". The continuation cap for this message is reached, so present " +
+        "the user with the choice now: continue with the list, or stop. Do not start another " +
+        "row in this turn.",
+    };
+  }
+  const runningNote = Number(opts.running) > 0
+    ? " A child is still running: take the next row that does not depend on it, and name " +
+      "the dependency if the next row does." : "";
   return {
     continue: true,
     rows: names,
     reason: "The work list still has " + names.length + " open item(s): " +
       names.join("; ") + ". Continue with the next one now, and update its status in the " +
       "checklist as you finish it. Do not stop while a row is open; mark a row standing " +
-      "only if it has no finish condition, or ask the user one direct question if the work " +
-      "cannot continue without an answer.",
+      "only if it has no finish condition, or present the user with the choice if the work " +
+      "cannot continue without one." + runningNote,
   };
 }

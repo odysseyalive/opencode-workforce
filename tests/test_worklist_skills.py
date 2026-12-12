@@ -41,7 +41,7 @@ class WorkListSkills(unittest.TestCase):
     def test_the_reference_says_the_write_is_the_trigger(self):
         text = read("owf", "references", "work-list.md")
         self.assertIn("write is the trigger", text)
-        self.assertIn("five continuations", text)
+        self.assertIn("continuation cap", text)
 
 
 if __name__ == "__main__":

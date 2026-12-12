@@ -35,16 +35,19 @@ test("a reply that asks the user is a handoff, not a stop", () => {
   assert.equal(result.continue, false);
 });
 
-test("a running child is in flight, so no message is sent over it", () => {
-  assert.equal(shouldContinue({ issue: issue([OPEN]), reply: "", running: 1 }).continue, false);
+test("a running child does not stop it: the next row is taken, the dependency named", () => {
+  const result = shouldContinue({ issue: issue([OPEN]), reply: "", running: 1 });
+  assert.equal(result.continue, true);
+  assert.match(result.reason, /child is still running/);
 });
 
-test("the cap ends the loop, and says it is exhausted", () => {
+test("the cap presents a choice instead of stopping", () => {
   const result = shouldContinue({ issue: issue([OPEN]), reply: "", done: MAX_CONTINUES });
-  assert.equal(result.continue, false);
-  assert.equal(result.exhausted, true);
-  assert.equal(shouldContinue({ issue: issue([OPEN]), reply: "", done: 2, cap: 2 }).continue,
-               false);
+  assert.equal(result.continue, true);
+  assert.equal(result.choice, true);
+  assert.match(result.reason, /present the user with the choice/);
+  assert.equal(shouldContinue({ issue: issue([OPEN]), reply: "", done: 2, cap: 2 }).choice,
+               true);
 });
 
 test("the switch turns it off without touching the rows", () => {

@@ -78,8 +78,9 @@ never points at a deleted job.
 - A finished row is dropped from the list: once its status is written, the plugin absorbs it
   into the issue record and rewrites the file without it. The record keeps the finished row
   for the close-out; the list shows what is left. Do not print a finished row again.
-- The plugin continues the turn while session-written rows are open (five continuations per
-  user turn, then it stops and says so). A row that cannot close must be marked `standing` or
-  `dropped`; leaving it `open` is what keeps the turn alive.
-- A question for the user is not work: keep the row `open`, ask the question plainly, and the
-  plugin treats the reply as a handoff rather than forcing another turn.
+- The plugin continues the turn while session-written rows are open. The only stop is a
+  question that presents the user with a choice; a running child does not stop it (the next
+  row is taken, and the dependency named). The continuation cap (25 per user turn) does not
+  stop it either: it sends one message that presents the choice to continue or stop.
+- A row that cannot close must be marked `standing` or `dropped`; leaving it `open` is what
+  keeps the turn alive.
