@@ -1229,8 +1229,10 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
       opposite here: a turn that ends with rows still open is sent one message naming them and
       told to continue. `owf/plugin/worklist-continue.js` carries the guard that makes it a loop
       rather than a runaway: only session-written rows count, `standing` never counts, a
-      question or an offer is a handoff, a running child is in flight, and at most five
-      continuations per user turn (`worklist_continue` in the project config, or 0 to disable).
+      question or an offer is a handoff, a running child is named rather than waited on, and at
+      most 25 continuations per user turn (`MAX_CONTINUES`; `worklist_continue` in the project
+      config, or 0 to disable). The cap does not stop silently: it sends one message that puts
+      the continue-or-stop choice to the user.
       *Evidence: `node --test tests/worklist-continue.test.mjs` -> 12 rules: the 7 guards, and
       5 on the stale-file defect measured here on 2026-12-12 (a row finished through a later
       message's carried list was still `open` in its own file, and the Stop scan read that file
