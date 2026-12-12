@@ -1,0 +1,1070 @@
+{
+  "checks": {
+    "a_child_was_spawned": true,
+    "an_event_names_the_parent": true,
+    "the_child_has_its_own_events": true,
+    "the_child_reached_a_turn_end": false
+  },
+  "child": "ses_d96e7c3dcffe8EiMu89gzFkc5E",
+  "host": "opencode v2.4.6",
+  "measured_at": "2026-12-11T23:12:09-0800",
+  "probe": "P26 child session events",
+  "problem": null,
+  "prompt": "Use the subagent tool once, with agent explore, to read README.md and report its first line. Then reply DONE with what it said.",
+  "records": [
+    {
+      "kind": "start"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": null,
+      "type": "skill.updated"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": null,
+      "type": "mcp.status.changed"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": null,
+      "type": "integration.updated"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": null,
+      "type": "provider.updated"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": null,
+      "type": "model.updated"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": null,
+      "type": "agent.updated"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": null,
+      "type": "command.updated"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": null,
+      "type": "artifact.updated"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": null,
+      "type": "websearch.updated"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": null,
+      "type": "reference.updated"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": null,
+      "type": "plugin.updated"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.inbox.enqueued"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.execution.started"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.instructions.updated"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.inbox.delivered"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": null,
+      "type": "model.updated"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.usage.updated"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.renamed"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": null,
+      "type": "mcp.resources.changed"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": null,
+      "type": "mcp.status.changed"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.step.started"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.step.first-token"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.started"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.tool.input.started"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.ended"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.tool.input.ended"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.tool.called"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.step.streamed"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.tool.success"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.step.ended"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.usage.updated"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.step.started"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.step.first-token"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.started"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.tool.input.started"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.ended"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.tool.input.ended"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.tool.called"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.step.streamed"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.tool.success"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.step.ended"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.usage.updated"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.step.started"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.step.first-token"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.tool.input.started"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.tool.input.ended"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.tool.called"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.step.streamed"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "sessionID": "ses_d96e7c3dcffe8EiMu89gzFkc5E",
+      "type": "session.created"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.tool.progress"
+    },
+    {
+      "child": "ses_d96e7c3dcffe8EiMu89gzFkc5E",
+      "kind": "spawn",
+      "status": "completed"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7c3dcffe8EiMu89gzFkc5E",
+      "type": "session.inbox.enqueued"
+    },
+    {
+      "info": {
+        "agent": "Explore",
+        "parentID": null
+      },
+      "kind": "event",
+      "parentID": null,
+      "sessionID": null,
+      "type": "experimental.job.updated"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.tool.success"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.step.ended"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.usage.updated"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7c3dcffe8EiMu89gzFkc5E",
+      "type": "session.execution.started"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7c3dcffe8EiMu89gzFkc5E",
+      "type": "session.instructions.updated"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7c3dcffe8EiMu89gzFkc5E",
+      "type": "session.inbox.delivered"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.step.started"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.step.first-token"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.started"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7c3dcffe8EiMu89gzFkc5E",
+      "type": "session.step.started"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7c3dcffe8EiMu89gzFkc5E",
+      "type": "session.step.first-token"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7c3dcffe8EiMu89gzFkc5E",
+      "type": "session.reasoning.started"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7c3dcffe8EiMu89gzFkc5E",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7c3dcffe8EiMu89gzFkc5E",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.text.started"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.text.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7c3dcffe8EiMu89gzFkc5E",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.text.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7c3dcffe8EiMu89gzFkc5E",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.text.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7c3dcffe8EiMu89gzFkc5E",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7c3dcffe8EiMu89gzFkc5E",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.text.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.text.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7c3dcffe8EiMu89gzFkc5E",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.text.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7c3dcffe8EiMu89gzFkc5E",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.text.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7c3dcffe8EiMu89gzFkc5E",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.text.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.reasoning.ended"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.text.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.text.ended"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.step.streamed"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.step.ended"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.usage.updated"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7f969ffegTHCEXAV7Y4Wwo",
+      "type": "session.execution.succeeded"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7c3dcffe8EiMu89gzFkc5E",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7c3dcffe8EiMu89gzFkc5E",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7c3dcffe8EiMu89gzFkc5E",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7c3dcffe8EiMu89gzFkc5E",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7c3dcffe8EiMu89gzFkc5E",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7c3dcffe8EiMu89gzFkc5E",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7c3dcffe8EiMu89gzFkc5E",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7c3dcffe8EiMu89gzFkc5E",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "info": null,
+      "kind": "event",
+      "parentID": null,
+      "sessionID": "ses_d96e7c3dcffe8EiMu89gzFkc5E",
+      "type": "session.reasoning.delta"
+    }
+  ],
+  "spawns": [
+    {
+      "child": "ses_d96e7c3dcffe8EiMu89gzFkc5E",
+      "kind": "spawn",
+      "status": "completed"
+    }
+  ]
+}

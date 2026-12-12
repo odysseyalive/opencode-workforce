@@ -1,0 +1,11 @@
+{
+  "checks": {
+    "the_child_saw_the_midrun_marker": false
+  },
+  "host": "opencode v2.4.6",
+  "measured_at": "2026-12-11T23:13:59-0800",
+  "probe": "P27 child mid-run carrier",
+  "problem": null,
+  "prompt": "Use the subagent tool once with agent explore and this prompt: \"Run the shell tool to run exactly: echo hi. Then reply P27 SEEN if your system instructions contain P27-MARK, otherwise reply P27 NOT.\" Then report what it replied.",
+  "reply": "OPEN FROM EARLIER SESSIONS\n  ses_d96e66f35ffexZrchnR9U8brxt i1  Subagent marker probe  open  Spawn one explore subagent with the given echo/P27-MARK prompt\n  ses_d96e66f35ffexZrchnR9U8brxt i1  Subagent marker probe  open  Report back what the subagent replied\n\nP27 NOT\n\nThe `echo hi` ran and printed `hi`. My system instructions contain `p27` only inside file paths such as `/tmp/owf-p27-m9v7t1xb`; the literal marker `P27-MARK` does not appear anywhere in them."
+}

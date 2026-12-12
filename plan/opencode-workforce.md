@@ -24,7 +24,7 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | Last updated | 2026-12-12 |
 | Current stage | **Stage 11, rule-level reconciliation: 46 of 58 mechanism rows ported.** 7 partial, 2 open, 3 not applicable; every remaining row names the measured host fact that blocks it (§ Blocked on the host) |
 | Next open item | **11.2 the child-session events** (`SubagentStart`/`SubagentStop`): they gate the turn budget's notice carrier, the widen half on a subagent, and the `handoff` state. No probe has measured a child start/end pair yet |
-| Probe track | **F1 to F35.** F33 and F34 are negatives (an entry and a tool result do not reach the same turn); F35 is the carrier that does (a `context`-hook system part on the next request), and the display, guards and memory notes ride it |
+| Probe track | **F1 to F37.** F33 and F34 are negatives (an entry and a tool result do not reach the same turn); F35 is the carrier that does (a `context`-hook system part on the next request), and the display, guards and memory notes ride it |
 | Blockers | none. 8.4 is closed as not applicable: the host's native question tool creates the form and waits (F31) |
 | Release | **`0.2.0`, cut 2026-12-11**; `owf update` and its test landed after the cut and wait for the next release |
 | Conversion ledger | `plan/conversion-inventory.md`: 254 manifest rows, classified at file level. `tools/audit_surfaces.py` counts files, so it reported 0 promised-but-absent while a carried file had lost most of its mechanism; Stage 11 adds the mechanism rows |
@@ -1220,9 +1220,9 @@ silently open: each names the fact and the trigger that would unblock it.
 | `wf-bash-stdin` | PARTIAL | the warning is delivered after the call (F35), not before it | the same pre-call carrier |
 | `wf-webfetch-guard` | PARTIAL | a hook deny is seen for `webfetch` and does not stop the fetch (P23); a configured deny is reported and the page is still fetched (P24) | a measured enforcing layer for `webfetch` |
 | `repeat_of` | PARTIAL | the tmux transport has sender and body, no delivery id | the same pointer field as `continued_issue` |
-| `wf-turn-budget` | PARTIAL | no `maxTurns` on an agent, no child transcript path, no `SubagentStart`/`SubagentStop` pair, no mid-run carrier (turn-budget HOST GAPS 1-9) | the child-session event measurement (11.2) and a cap signal |
+| `wf-turn-budget` | PARTIAL | no `maxTurns` on an agent and no mid-run carrier into a child (F37); the child’s events and transcript are measured (F36), and its stop is the spawn result | a measured cap signal and a child carrier |
 | agent state `handoff` | NOT-APPLICABLE | there is no cap signal to write it | the same cap measurement |
-| `wf-widen` (subagent half) | PARTIAL | no child stop event measured | 11.2 |
+| `wf-widen` (subagent half) | PARTIAL | the child’s reply is readable (F36) but the child has no stop event and no carrier (F37); the parent’s jury already sees the spawn in its evidence | the same child carrier |
 | `wf-heal` (audit-due line) | PARTIAL | needs `wf-due` (697 lines) which is not ported | a `wf-due` port |
 | `wf-artifact-style` | NOT-APPLICABLE | this host has no Artifact tool and no Docs connector (F31 tool catalog) | an Artifact or Docs tool on the host |
 | `wf-chooser` | NOT-APPLICABLE | a parking turn does not end, so `Stop` never fires (F27); the host's question tool creates the wait (F31) | none: the mechanism is needless here |

@@ -672,6 +672,11 @@
               "runner": "probe",
               "file": "tests/probes/p21_result_shape.py",
               "live": true
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p19_midturn_entry.py",
+              "live": true
             }
           ]
         },
@@ -841,6 +846,14 @@
               "runner": "probe",
               "file": "tests/probes/p24_fetch_deny.py",
               "live": true
+            },
+            {
+              "runner": "node",
+              "file": "tests/code-origin.test.mjs"
+            },
+            {
+              "runner": "node",
+              "file": "tests/warnings.test.mjs"
             }
           ]
         },
@@ -863,6 +876,16 @@
             {
               "runner": "node",
               "file": "tests/turn-budget.test.mjs"
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p26_child_events.py",
+              "live": true
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p27_child_carrier.py",
+              "live": true
             }
           ]
         }

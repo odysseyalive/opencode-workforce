@@ -1049,6 +1049,31 @@ export default {
               refreshIndex(sessionID, ledger);
               const shown = renderWorkList(ledger, { turn: turn, current: current.id });
               if (shown) queue(sessionID, shown);
+              // F36: a child's own transcript is readable through `ctx.session.context`, and
+              // its hand-back is the spawn result, not a `session.execution.succeeded` for the
+              // child. Count its turns and keep its last report, which is what the source's
+              // turn budget reads from the child transcript.
+              if (entry && entry.agent_id && spawn.status === "completed") {
+                try {
+                  const child = await ctx.session.context({ sessionID: entry.agent_id });
+                  let turns = 0;
+                  let report = "";
+                  for (const message of child || []) {
+                    const parts = message && Array.isArray(message.parts) ? message.parts : [];
+                    if (message && message.role === "assistant") {
+                      if (parts.some((part) => part && part.type === "tool")) turns += 1;
+                      const text = parts.filter((part) => part && part.type === "text")
+                        .map((part) => part.text || "").join("");
+                      if (text) report = text;
+                    }
+                  }
+                  entry.turns = turns;
+                  entry.report = report.slice(0, 2000);
+                  entry.report_sha = digest(report);
+                } catch (error) {
+                  // A child context the plugin cannot read is not a turn failure.
+                }
+              }
             }
           } catch (error) {
             console.error("owf.issues: spawn row failed: " + error);
