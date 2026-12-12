@@ -22,8 +22,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 10 in progress: 10.1 to 10.11 done; next 10.12. 6.5 partial** |
-| Next open item | **10.12: the README paragraph.** 5.6, 5.8 and 6.5's background half stay open |
+| Current stage | **Stage 10 complete.** 6.5 partial; 5.6 and 5.8 open |
+| Next open item | **5.6: the issues record.** 5.8 and 6.5's background half stay open |
 | Probe track | **4.7 measured 2026-12-11** (F5 to F13 in `owf/platform.md`); 10.9 measured F12/F13 and upgraded F4 |
 | Blockers | none |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
@@ -867,7 +867,15 @@ amender, canary and discharge queue stay out until a real need names them.
       `Findings: none.` on the page. `bash tests/run.sh` -> 19 files, 257 Python checks + 75 JS
       rules; `bin/owf verify` -> 76 rows. Text scan: no prose was added outside the fixture README,
       which carries no MUST FIX row.*
-- [ ] 10.12 `README.md` states the company in one paragraph, with the images already carried.
+- [x] 10.12 `README.md` states the company in one paragraph, with the images already carried.
+      *Evidence: the Stage 3 paragraph is replaced by "The company exists": `owf audit` proposes
+      and `--execute` writes the chart, `owf hire` writes one agent per role with its handbook and
+      its Scope as permissions, `owf hire --probe` runs it cold, `owf org` and `owf roster`
+      reconcile, `owf lint` refuses a Verification nobody can run, and the senses runtime is on.
+      The Current state table now reads "Stage 10 complete; 5.6, 5.8, 6.5 and the Stage 8 guards
+      still open"; the Layout block lists `owf/audit/`, `owf/plugin/`, `owf/skills/`,
+      `owf/agents/` and `owf/commands/`. The sixteen carried images are untouched (G4). Text scan:
+      `wf-text-scan README.md` -> no MUST FIX row. **Stage 10 closes here.***
 
 **What this stage does not include, and why:** amendment ledger, cure/defect loop, canaries,
 discharge queue, split/retire transactions, calibration against recorded verdicts. Each is a

@@ -8,10 +8,13 @@ channel its own question needs. A company of agent employees with handbooks and 
 
 ![A conductor standing before a diverse orchestra in a warm-lit hall, hands raised mid-gesture, directing many specialists](assets/images/conductor.png)
 
-**Stage 3 of 10.** The evaluators are installed at user scope and the read-only bridge works. Point
-it at a Claude Code project and it adopts the project without changing a byte. The org engine comes
-next. That is the audit which writes an org chart and hires employees. After that, the senses
-runtime that makes an employee prove its work.
+**The company exists.** `owf audit` reads the project and proposes departments, roles and the
+command that proves each role's work; `--execute` writes the chart. `owf hire` writes one agent
+per role: the handbook as its system prompt, its Scope as an enforced permission list. `owf hire
+--probe` then runs that handbook in a fresh subagent and says whether it could act. `owf org` and
+`owf roster` reconcile the chart against the files on disk, and `owf lint` refuses a Verification
+nobody can run. The senses runtime is on: a reply that claims work it did not do is flagged once
+and continued, and the jury reads the evidence and records a verdict with its reason.
 
 ## Read this first
 
@@ -72,20 +75,25 @@ proof is in the suite. The bridge runs against a fixture, and every file under `
 | | |
 |---|---|
 | Version | 0.1.0 (a marker, not a release) |
-| Stage | 3 of 10 complete (skeleton, payload, bridge) |
-| Next | Stage 10, the org engine (`owf audit`, `owf org`, `owf hire`) |
+| Stage | Stage 10 complete; 5.6, 5.8, 6.5 and the Stage 8 guards still open |
+| Next | the unmeasured probes (4.3, 4.6, 4.8 to 4.10), then the guards and the release |
 | Suite | `bash tests/run.sh` |
 
 ## Layout
 
 ```
-bin/owf                  dispatcher: version, verify, doctor, bridge
+bin/owf                  dispatcher: version, verify, doctor, audit, hire, org, roster, lint
+owf/audit/               survey, design, chart, hire, probe, org, roster, lint
+owf/plugin/              ledger, classify, gate, seating, jury
+owf/skills/              the evaluator and page skills, installed at user scope
+owf/agents/              the read-only subagents: juror, advisors
+owf/commands/            the slash commands
 owf/bridge/              census, convert, report: the read-only adoption
-owf/platform.md          MEASURED OpenCode facts so far; the Stage 4 probes extend it
+owf/platform.md          MEASURED OpenCode facts, F1 to F13
 owf/provenance.md        one row per imported file, with the defect it prevents
 manifest.txt             every file the installer ships, and its flag
 plan/                    the tracker and the conversion ledger
-tests/                   the suite and the fixtures
+tests/                   the suite and its fixtures
 ```
 
 ## License
