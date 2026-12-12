@@ -303,3 +303,31 @@ test("the work list continues on an open carried row when the session has no ite
     h.dispose();
   }
 });
+
+test("a carried row closed in the newest checklist is not reworked from an older copy", async () => {
+  const h = await boot();
+  try {
+    await prompt(h, WORK);
+    const dir = path.join(h.dir, ".opencode", "workforce", "asks");
+    const older = path.join(dir, SESSION + ".i1.json");
+    const newer = path.join(dir, SESSION + ".i2.json");
+    const row = (status) => JSON.stringify({
+      version: 1, issue: "i1", items: [],
+      carried: [{ issue: "i9", ask: "port the passages module", status: status,
+                  session: "ses_other" }],
+    }, null, 2);
+    fs.writeFileSync(older, row("open"));
+    fs.writeFileSync(newer, row("done"));
+    const now = Date.now() / 1000;
+    fs.utimesSync(older, now - 10, now - 10);
+    fs.utimesSync(newer, now, now);
+
+    h.bus.queue.push({ type: "session.execution.succeeded", data: { sessionID: SESSION } });
+    if (h.bus.wake) { const wake = h.bus.wake; h.bus.wake = null; wake(); }
+    await sleep(150);
+    assert.equal(h.synthetic.length, 0,
+                 "the newest checklist's done status wins over the older open copy");
+  } finally {
+    h.dispose();
+  }
+});

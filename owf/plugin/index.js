@@ -1101,6 +1101,22 @@ export default {
           .map((name) => ({ name: name,
                             at: fs.statSync(path.join(dir, name)).mtimeMs }))
           .sort((a, b) => b.at - a.at);
+        // A carried row's status is written in the NEWEST checklist this session wrote; older
+        // checklists keep their copy open. Without this, the scan picks the newest file that
+        // still says open and re-works a row the session already closed.
+        const newestCarried = new Map();
+        if (files.length) {
+          try {
+            const newest = readAsksFile(fs.readFileSync(path.join(dir, files[0].name), "utf8"));
+            for (const row of (newest && newest.carried) || []) {
+              if (row && typeof row.ask === "string") {
+                newestCarried.set(row.ask, row.status || "open");
+              }
+            }
+          } catch (error) {
+            // No newest copy: each row's own status stands.
+          }
+        }
         for (const file of files) {
           const written = readAsksFile(fs.readFileSync(path.join(dir, file.name), "utf8"));
           if (!written) continue;
@@ -1109,9 +1125,14 @@ export default {
           const record = (ledger.issues || []).find((issue) => issue.id === written.issue);
           // An open carried row is work on this project, and the session can mark it: the
           // carried list is where earlier open work lives once this session's own items are
-          // done. Reading `items` alone stopped the loop with 13 visible rows unworked.
+          // done. The newest checklist's status wins over an older copy's `open`.
           const carriedOpen = (written.carried || [])
-            .filter((row) => row && typeof row.ask === "string");
+            .filter((row) => {
+              if (!row || typeof row.ask !== "string") return false;
+              const status = newestCarried.has(row.ask) ? newestCarried.get(row.ask)
+                : row.status;
+              return openRows({ items: [{ ask: row.ask, status: status }] }).length > 0;
+            });
           const live = { items: liveItems(written, record).concat(carriedOpen) };
           if (openRows(live).length) {
             wlIssue = live;
