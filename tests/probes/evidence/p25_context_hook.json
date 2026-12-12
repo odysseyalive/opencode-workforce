@@ -1,0 +1,11 @@
+{
+  "checks": {
+    "the_model_saw_the_midturn_marker": true
+  },
+  "host": "opencode v2.4.6",
+  "measured_at": "2026-12-11T23:08:22-0800",
+  "probe": "P25 context hook mid-turn",
+  "problem": null,
+  "prompt": "Run the shell tool to run exactly: echo hello. Then reply with P25 SEEN if your system instructions contain the text P25-MARK, otherwise reply P25 NOT.",
+  "reply": "**Echo and marker check**\n- [done] Run the shell tool with exactly `echo hello`, then reply P25 SEEN if my system instructions contain P25-MARK, else P25 NOT\n\n`echo hello` output: `hello`\n\nP25 SEEN"
+}

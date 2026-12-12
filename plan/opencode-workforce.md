@@ -22,9 +22,9 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-12 |
-| Current stage | **Stages 1 to 10 built; the port is not complete.** Pass 1 (file-level) is done and Pass 2 (rule-level) is open. Stage 11 is the mechanism-level reconciliation the user asked for: `wf-task-tag`'s issue-ledger block is the first surface |
-| Next open item | **11.1 port `wf-task-tag`'s issue ledger** (the block from line 970 to 4433): the checklist, its absorb, titles, carried rows, `index.json`, the display, `track_message`, `judge_issue`. 5.6 and 5.10 were ticked against a narrower claim than the source makes |
-| Probe track | **F1 to F34.** F33 and F34 are measured negatives: neither an instruction entry nor a tool-result mutation reaches the same turn mid-turn, so the display is printed by the session from its checklist (5.12) |
+| Current stage | **Stage 11, rule-level reconciliation: 46 of 58 mechanism rows ported.** 7 partial, 2 open, 3 not applicable; every remaining row names the measured host fact that blocks it (§ Blocked on the host) |
+| Next open item | **11.2 the child-session events** (`SubagentStart`/`SubagentStop`): they gate the turn budget's notice carrier, the widen half on a subagent, and the `handoff` state. No probe has measured a child start/end pair yet |
+| Probe track | **F1 to F35.** F33 and F34 are negatives (an entry and a tool result do not reach the same turn); F35 is the carrier that does (a `context`-hook system part on the next request), and the display, guards and memory notes ride it |
 | Blockers | none. 8.4 is closed as not applicable: the host's native question tool creates the form and waits (F31) |
 | Release | **`0.2.0`, cut 2026-12-11**; `owf update` and its test landed after the cut and wait for the next release |
 | Conversion ledger | `plan/conversion-inventory.md`: 254 manifest rows, classified at file level. `tools/audit_surfaces.py` counts files, so it reported 0 promised-but-absent while a carried file had lost most of its mechanism; Stage 11 adds the mechanism rows |
@@ -32,7 +32,7 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | Resume trigger | `AGENTS.md` at the repo root names both plan files and the rules that must survive a lost context |
 | State record | `RESUME.md` now owns the session handoff; where it and Status disagree, `RESUME.md` is right |
 | Installed payload | `~/.config/opencode/`: 13 skills, 4 subagents, 6 commands, the dispatcher on PATH, 112 install rows |
-| Suite | `bash tests/run.sh` -> 26 files (Python + shell); `node --test tests/*.test.mjs` -> 174 JS rules; `bash tests/e2e/run.sh` -> 117 e2e checks; `python3 tools/audit_rules.py` -> 57 mechanism rows, 23 ported / 7 partial / 26 open / 1 not-applicable |
+| Suite | `bash tests/run.sh` -> 26 files (Python + shell); `node --test tests/*.test.mjs` -> 234 JS rules; `bash tests/e2e/run.sh` -> 117 e2e checks; `python3 tools/audit_rules.py` -> 58 mechanism rows, 46 ported / 7 partial / 2 open / 3 not-applicable |
 | E2E suite | `tests/e2e/` follows e2e-proof-mcp's methodology; `e2e-features.json` maps every working feature to its tests; fast tier 117 checks proven, live tier 12/12 probes green; a skip is never a pass |
 | Model policy | **one model, inherited**, no agent, skill, command, or audit question names a model or an effort level (Q3 resolved 2026-12-11) |
 | Continuation | the 2026-12-11 unattended loop is complete; it closed every stage and left `owf update` as 9.9 |
@@ -1205,6 +1205,27 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
 - [ ] 11.4 **The rest of the split files.** `wf-widen` (3,959) → gate/jury: check every named
       mechanism, not only the gate. `wf-chooser` (446) → forms: the host does 8.4, so the row is
       NOT-APPLICABLE with F31, and nothing else in the file may be silently dropped.
+
+## Blocked on the host
+
+Every row below is a mechanism the source ships and this port cannot finish as written, because
+an OpenCode measurement says the surface it needs does not exist or does not act. None is
+silently open: each names the fact and the trigger that would unblock it.
+
+| Mechanism | State | The measured host fact | What unblocks it |
+|---|---|---|---|
+| `wf-dispatch-guard` | OPEN | the permission event carries `action` and `resources` only, not the tool input, and no session or turn id (P3, P23), so the timeout cannot be read at the one event that can refuse; F35's carrier is after the call | a measured pre-call carrier with the tool input and a turn id |
+| `continued_issue` | OPEN | this host's tmux peer transport carries the sender (`from=`) and no pointer or original-message id | a measured pointer field in the peer envelope |
+| `wf-code-origin` | PARTIAL | the report is delivered on the next request (F35), after the edit, not before it | a measured pre-call context carrier |
+| `wf-bash-stdin` | PARTIAL | the warning is delivered after the call (F35), not before it | the same pre-call carrier |
+| `wf-webfetch-guard` | PARTIAL | a hook deny is seen for `webfetch` and does not stop the fetch (P23); a configured deny is reported and the page is still fetched (P24) | a measured enforcing layer for `webfetch` |
+| `repeat_of` | PARTIAL | the tmux transport has sender and body, no delivery id | the same pointer field as `continued_issue` |
+| `wf-turn-budget` | PARTIAL | no `maxTurns` on an agent, no child transcript path, no `SubagentStart`/`SubagentStop` pair, no mid-run carrier (turn-budget HOST GAPS 1-9) | the child-session event measurement (11.2) and a cap signal |
+| agent state `handoff` | NOT-APPLICABLE | there is no cap signal to write it | the same cap measurement |
+| `wf-widen` (subagent half) | PARTIAL | no child stop event measured | 11.2 |
+| `wf-heal` (audit-due line) | PARTIAL | needs `wf-due` (697 lines) which is not ported | a `wf-due` port |
+| `wf-artifact-style` | NOT-APPLICABLE | this host has no Artifact tool and no Docs connector (F31 tool catalog) | an Artifact or Docs tool on the host |
+| `wf-chooser` | NOT-APPLICABLE | a parking turn does not end, so `Stop` never fires (F27); the host's question tool creates the wait (F31) | none: the mechanism is needless here |
 
 ## Wave 4: closed item by item
 

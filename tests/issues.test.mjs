@@ -56,13 +56,25 @@ test("an issue keeps the ask it shows, with the digest and length beside it", ()
   assert.equal(issue.items[0].fallback, true);
 });
 
-test("the same ask while open updates the turn instead of opening a twin", () => {
+test("a peer message delivered twice opens no twin, and counts the repeat", () => {
   const ledger = emptyLedger("ses_1", "/p");
-  opened(ledger, "a".repeat(64), 1);
-  const { issue, created } = opened(ledger, "a".repeat(64), 2);
-  assert.equal(created, false);
-  assert.equal(ledger.issues.length, 1);
-  assert.equal(issue.lastTurn, 2);
+  const first = openIssue(ledger, { ask: ASK, turn: 1, sha256: "p".repeat(64), chars: 5,
+    at: "x", prompt: "[agent-msg from=dev] do it", peer: { from: "dev" } });
+  const again = openIssue(ledger, { ask: ASK, turn: 2, sha256: "p".repeat(64), chars: 5,
+    at: "x", prompt: "[agent-msg from=dev] do it", peer: { from: "dev" } });
+  assert.equal(again.created, false);
+  assert.equal(again.issue.id, first.issue.id);
+  assert.equal(again.issue.repeats, 1);
+});
+
+test("a user repeating the same words opens a new issue, as the source does", () => {
+  const ledger = emptyLedger("ses_1", "/p");
+  const one = openIssue(ledger, { ask: ASK, turn: 1, sha256: "q".repeat(64), chars: 5,
+    at: "x", prompt: "do it" });
+  const two = openIssue(ledger, { ask: ASK, turn: 2, sha256: "q".repeat(64), chars: 5,
+    at: "x", prompt: "do it" });
+  assert.equal(two.created, true);
+  assert.notEqual(two.issue.id, one.issue.id);
 });
 
 test("a different ask opens a second issue, numbered in order", () => {

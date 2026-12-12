@@ -88,12 +88,22 @@ const PICK_UP_REQUEST = /^\s*(?:please\s+|can\s+you\s+|could\s+you\s+|let'?s\s+)
 // Source `opens_issue`: whether this message opens an issue AND a checklist. Injected text
 // never does; under twelve words a message is almost always one ask and not new work, unless
 // it is a slash command or a handoff pick-up.
+// Source `peer_request` / `peer_sender` for this host's transport: a tmux `agent-say`
+// message arrives as `[agent-msg from=NAME ...]`. That is a structured sender, which is what
+// `repeat_of` needs; the source's other peer fields (delivery id, pointer) are absent.
+export function peerFrom(text) {
+  const match = /^\s*\[agent-msg\s+from=([^\s\]]+)/i.exec(String(text || ""));
+  return match ? { from: match[1] } : null;
+}
+
 export function isInjected(text) {
   return INJECTED.test(String(text || ""));
 }
 
 export function opensIssue(prompt) {
   const text = String(prompt || "");
+  // Source `peer_request`: a peer's request is an ask even when it looks injected.
+  if (peerFrom(text)) return true;
   if (isInjected(text)) return false;
   return text.trim().split(/\s+/).filter(Boolean).length >= CHECKLIST_MIN_WORDS ||
     SLASH_COMMAND.test(text) || PICK_UP_REQUEST.test(text);

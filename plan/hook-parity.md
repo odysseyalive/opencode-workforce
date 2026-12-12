@@ -37,9 +37,10 @@ Source pin: `~/lab/claude-workforce` at `9f97ce96`. OpenCode target: v2.4.6.
 1. **Neither `entry.put` nor the tool result carries an injection mid-turn.** F33 measured
    that an entry put mid-turn does not reach the same turn's later requests, and F34 measured
    that a mutation of `event.result` does not reach the stored transcript (only `metadata`
-   does). Claude Code's `PostToolUse` `additionalContext` has no measured equivalent here:
-   the turn must print the list it wrote, and the plugin's entry serves the next prompt.
-   Rows 7 and 20 depend on this.
+   does). F35 later measured the equivalent: a part pushed onto `event.system` from a
+   `context` hook on a later request IS seen by the model. The display and the advisory
+   guards ride that carrier; the entry still serves the next prompt. Rows 7, 9, 10, 11, 14
+   and 20 depend on this.
 2. **A denying `PreToolUse` has no direct hook.** `tool.execute.before` can inspect and
    rewrite but not refuse; refusal is the permission hook (F15-F17 measured it for
    edit/write). Rows 9, 10, 12, 13, 16 and 21 are guards, so each needs its own measured

@@ -29,12 +29,14 @@ import { collectTurn, composePrompt, runJuror, verdictRecord, shouldContinue, co
 import { ENTRY_KEY as WORKLIST_KEY, render as renderWorkList } from "./worklist.js";
 import { absorbFile as absorbAsks, carry as carryAsks, earlier as earlierAsks,
          headLine as asksHead, indexRows, openFile as openAsks,
-         askWords, carryFile, carryLine, lateMarks, opensIssue,
+         askWords, carryFile, carryLine, lateMarks, opensIssue, peerFrom,
          pathFor as asksPath, readFile as readAsksFile, relatedIssue,
          restoreCarried, untitledIssues } from "./asks.js";
 import { ENTRY_KEY as JURYLINE_KEY, parseLast, render as renderJuryLine } from "./juryline.js";
 import { loadThresholds, seat } from "./seating.js";
 import { fetchDenied, fetchReason } from "./guards.js";
+import { report as codeOrigin } from "./code-origin.js";
+import { stdinWarning } from "./warnings.js";
 import { memoryFiles, note as memoryNote, readLedger as readMemoryLedger,
          uncarried } from "./memory.js";
 import { absorb, carriedDocket, closeFinished, currentIssue, emptyLedger, healEmpty,
@@ -293,6 +295,27 @@ export default {
     // 5.6: one issue file per session. Loaded once, then kept in memory and rewritten on
     // each change, so a reader always sees the state the last turn left.
     const issueLedgers = new Map();
+
+    // F35: a `context`-hook part pushed on a later request of a turn IS seen by the model
+    // (P25), which is the carrier F33 and F34 found absent for an entry and a tool result.
+    // One line per session, consumed by the next request: the same lifetime as Claude Code's
+    // `additionalContext`.
+    const pending = new Map();
+    function queue(sessionID, text) {
+      if (!text) return;
+      const prior = pending.get(sessionID);
+      pending.set(sessionID, prior ? prior + "\n\n" + text : text);
+    }
+    await ctx.session.hook("context", (event) => {
+      try {
+        const text = pending.get(event.sessionID);
+        if (!text) return;
+        pending.delete(event.sessionID);
+        event.system.push({ type: "text", text: text });
+      } catch (error) {
+        // A refused part must not wedge the request.
+      }
+    });
 
     function loadIssues(sessionID) {
       if (issueLedgers.has(sessionID)) return issueLedgers.get(sessionID);
@@ -827,9 +850,10 @@ export default {
         // Source `opens_issue`: injected text and chatter under twelve words open no issue
         // and no checklist. They still get the carry-only list when earlier work is open.
         const admitted = opensIssue(text);
+        const peer = peerFrom(text);
         const opened = admitted
           ? openIssue(issues, { ask: ask, turn: turn, sha256: digest(text),
-                                chars: text.length, at: now(), prompt: text })
+                                chars: text.length, at: now(), prompt: text, peer: peer })
           : { issue: null };
         const index = refreshIndex(sessionID, issues);
         // Source `related_issue`: the same ask open in another session is named, never merged.
@@ -1023,10 +1047,51 @@ export default {
               });
               saveIssues(sessionID);
               refreshIndex(sessionID, ledger);
+              const shown = renderWorkList(ledger, { turn: turn, current: current.id });
+              if (shown) queue(sessionID, shown);
             }
           } catch (error) {
             console.error("owf.issues: spawn row failed: " + error);
           }
+        }
+        // Source `wf-code-origin`: whose lines are in the file just edited. The source says
+        // it before the edit; F35's carrier says it on the next request, before any further
+        // edit of the same file.
+        if (["edit", "write", "patch"].indexOf(String(event.tool || "").toLowerCase()) !== -1 &&
+            event.status !== "error") {
+          try {
+            const full = path.resolve(ctx.location.directory,
+                                       String((event.input || {}).path || ""));
+            const rel = path.relative(ctx.location.directory, full);
+            let settled = null;
+            try {
+              settled = JSON.parse(fs.readFileSync(
+                path.join(ctx.location.directory, ".claude", "code-origin.json"),
+                "utf8")).unmarked_after_ai;
+            } catch (error) {
+              settled = null;
+            }
+            queue(sessionID, codeOrigin(ctx.location.directory, rel, settled));
+          } catch (error) {
+            // Outside git, or git unavailable: no report.
+          }
+        }
+        // Source `wf-bash-stdin`, the portable half: a completed shell call whose text holds
+        // `<` and no `</dev/null` leaves stdin on the socket the host keeps open. The source
+        // fires before the call; F35's carrier fires on the next request, so the warning names
+        // the call that just ran and the form to add next time.
+        if (String(event.tool || "").toLowerCase() === "shell") {
+          const command = String((event.input || {}).command || "");
+          queue(sessionID, stdinWarning(command));
+        }
+        // Source `wf-memory` (PostToolUse): a rule written under a memory store is named in
+        // the project at the next request, so the session can reconcile it.
+        const writePath = String((event.input || {}).path || "");
+        if (writePath.indexOf("/memory/") !== -1 && writePath.endsWith(".md") &&
+            writePath.indexOf("MEMORY.md") === -1) {
+          queue(sessionID, "A rule was just saved to Claude memory (" +
+            writePath.split("/").slice(-2).join("/") + "). Apply it in this project through " +
+            "the reconcile-memory skill and record it in the carried-memory ledger.");
         }
         // 5.10: the session wrote its checklist. Absorb the rows onto the issue and put the
         // list in front of the session at the next step boundary, which is where the user
@@ -1058,6 +1123,12 @@ export default {
                                                { turn: turn, at: now() })) {
               saveIssues(sessionID);
               refreshIndex(sessionID, ledger);
+            }
+            // The list rides the next request of this turn (F35), which is where the source's
+            // PostToolUse `additionalContext` lands.
+            if (target) {
+              const shown = renderWorkList(ledger, { turn: turn, current: target.id });
+              if (shown) queue(sessionID, shown);
             }
             // The list goes back on the write's own result: the model reads it in this
             // turn and prints it before working (F34).

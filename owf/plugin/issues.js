@@ -94,14 +94,19 @@ function sensesOf(ask) {
 
 // A new ask opens an issue unless the same ask is still open. The identity is the prompt's
 // sha256, so a repeated ask updates `lastTurn` instead of opening a twin.
-export function openIssue(ledger, { ask, turn, sha256, chars, at, prompt }) {
-  for (const issue of ledger.issues) {
-    if (issue.state !== "open" || issue.sha256 !== sha256) continue;
-    issue.lastTurn = turn;
-    issue.updated = at || issue.updated;
-    if (prompt && !issue.ask) issue.ask = askCut(prompt);
-    ledger.updated = at || ledger.updated;
-    return { ledger: ledger, issue: issue, created: false };
+export function openIssue(ledger, { ask, turn, sha256, chars, at, prompt, peer }) {
+  // Source `repeat_of`: a peer's message delivered again opens no twin. The identity is the
+  // same sender and the same body; the source's delivery id is not in this host's transport.
+  if (peer) {
+    for (const issue of ledger.issues) {
+      if (issue.state !== "open" || issue.sha256 !== sha256) continue;
+      if (!issue.peer || issue.peer.from !== peer.from) continue;
+      issue.lastTurn = turn;
+      issue.repeats = (issue.repeats || 0) + 1;
+      issue.updated = at || issue.updated;
+      ledger.updated = at || ledger.updated;
+      return { ledger: ledger, issue: issue, created: false };
+    }
   }
   const text = askCut(prompt);
   const issue = {
@@ -115,6 +120,7 @@ export function openIssue(ledger, { ask, turn, sha256, chars, at, prompt }) {
     updated: at || null,
     kinds: kindsOf(ask),
     senses: sensesOf(ask),
+    ...(peer ? { peer: peer } : {}),
     state: "open",
     items: text ? [{
       ask: text,

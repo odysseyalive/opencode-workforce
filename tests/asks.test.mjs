@@ -31,6 +31,7 @@ import {
   relatedIssue,
   stampItem,
   pathFor,
+  peerFrom,
   readFile,
   restoreCarried,
   statusOf,
@@ -351,4 +352,10 @@ test("a message that opens no list still gets the carried rows and no items", ()
   assert.equal(file.items.length, 0);
   assert.equal(file.carried.length, 1);
   assert.match(carryLine("/p/x.json", 1), /opens none of its own/);
+});
+
+test("a tmux agent message names its sender and is admitted as an ask", () => {
+  assert.deepEqual(peerFrom("[agent-msg from=watch-local 15:54] long"), { from: "watch-local" });
+  assert.equal(peerFrom("no marker"), null);
+  assert.equal(opensIssue("[agent-msg from=dev] short"), true);
 });

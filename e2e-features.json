@@ -111,6 +111,17 @@
               "file": "tests/test_cli.py"
             }
           ]
+        },
+        {
+          "id": "host.map",
+          "title": "Where in a file, which files mention it, what covers it",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "python3",
+              "file": "tests/test_map.py"
+            }
+          ]
         }
       ]
     },
@@ -310,6 +321,17 @@
               "live": true
             }
           ]
+        },
+        {
+          "id": "org.sync",
+          "title": "Keep an existing chart in step with the agent files",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "python3",
+              "file": "tests/test_org_sync.py"
+            }
+          ]
         }
       ]
     },
@@ -378,6 +400,10 @@
             {
               "runner": "bash",
               "file": "tests/e2e/cases/04-integrity.sh"
+            },
+            {
+              "runner": "python3",
+              "file": "tests/test_audit_rules.py"
             }
           ]
         },
@@ -631,6 +657,21 @@
               "runner": "probe",
               "file": "tests/probes/p22_worklist_lifecycle.py",
               "live": true
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p25_context_hook.py",
+              "live": true
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p20_tool_result.py",
+              "live": true
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p21_result_shape.py",
+              "live": true
             }
           ]
         },
@@ -752,6 +793,76 @@
             {
               "runner": "python3",
               "file": "tests/test_thresholds.py"
+            }
+          ]
+        },
+        {
+          "id": "senses.lifecycle",
+          "title": "Judge, close, track and heal the issue record",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "node",
+              "file": "tests/issues.test.mjs"
+            }
+          ]
+        },
+        {
+          "id": "senses.checklist",
+          "title": "The per-message checklist and its display",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "node",
+              "file": "tests/asks.test.mjs"
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p22_worklist_lifecycle.py",
+              "live": true
+            }
+          ]
+        },
+        {
+          "id": "senses.guard",
+          "title": "Refuse a fetch where the MCP fetch is configured",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "node",
+              "file": "tests/guards.test.mjs"
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p23_guard_hooks.py",
+              "live": true
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p24_fetch_deny.py",
+              "live": true
+            }
+          ]
+        },
+        {
+          "id": "senses.memory",
+          "title": "Name every uncarried memory rule",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "node",
+              "file": "tests/memory.test.mjs"
+            }
+          ]
+        },
+        {
+          "id": "senses.turnbudget",
+          "title": "A capped worker is warned and resumed",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "node",
+              "file": "tests/turn-budget.test.mjs"
             }
           ]
         }
