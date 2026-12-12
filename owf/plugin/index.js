@@ -1311,13 +1311,18 @@ export default {
           } catch (error) {
             console.error("owf.issues: turn end failed: " + error);
           }
-          // The jury is an observer: a failure there must not stop the gate below.
+          // THE GATE AND THE WORK-LIST LOOP RUN FIRST. The jury is an observer, and a
+          // seated juror is a nested run that can take minutes (up to the 300 s cap); it
+          // was awaited here, so every continuation sat behind it and the user saw a stop.
+          // The loop must never wait on a verdict.
           try {
-            await juryTurnEnded(sessionID);
+            await turnEnded(sessionID);
           } catch (error) {
-            console.error("owf.jury: turn end failed: " + error);
+            console.error("owf.ledger: turn end failed: " + error);
           }
-          await turnEnded(sessionID);
+          void juryTurnEnded(sessionID).catch((error) => {
+            console.error("owf.jury: turn end failed: " + error);
+          });
         }
       } catch (error) {
         console.error("owf.ledger: event subscription failed: " + error);
