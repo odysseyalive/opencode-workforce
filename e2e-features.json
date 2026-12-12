@@ -685,6 +685,10 @@
               "runner": "probe",
               "file": "tests/probes/p19_midturn_entry.py",
               "live": true
+            },
+            {
+              "runner": "node",
+              "file": "tests/worklist-continue.test.mjs"
             }
           ]
         },

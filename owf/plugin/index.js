@@ -39,6 +39,7 @@ import { report as codeOrigin } from "./code-origin.js";
 import { stdinWarning } from "./warnings.js";
 import { unfinished } from "./stop.js";
 import { orderExpectation } from "./subagent.js";
+import { shouldContinue as worklistContinue, MAX_CONTINUES } from "./worklist-continue.js";
 import { memoryFiles, note as memoryNote, readLedger as readMemoryLedger,
          uncarried } from "./memory.js";
 import { absorb, carriedDocket, closeFinished, currentIssue, emptyLedger, healEmpty,
@@ -668,10 +669,20 @@ export default {
 
     // The gate reads the live counts, not the JSONL: the turn that just ended is the one
     // this process accumulated, and a file read can race the final tool append.
+    // Source: the user's direction, against the source's "the checklist never blocks". The
+    // cap is the loop guard; 0 turns the whole trigger off.
+    function worklistCap(root) {
+      if (process.env.OWF_WORKLIST_CONTINUE === "off") return 0;
+      const config = projectConfigs(root)[0] || {};
+      if (config.worklist_continue === false) return 0;
+      const value = Number(config.worklist_continue);
+      return value > 0 ? value : MAX_CONTINUES;
+    }
+
     // One block per turn, whichever trigger caused it: the unopened sense or the promise the
     // turn made and did not keep.
-    async function fireContinuation(sessionID, state, key, reason, missing, source) {
-      state.continuation = true;
+    async function fireContinuation(sessionID, state, key, reason, missing, source, guard) {
+      if (guard !== false) state.continuation = true;
       try {
         await ctx.storage.set(key, { at: now(), missing: missing });
       } catch (error) {
@@ -771,9 +782,29 @@ export default {
         continuation: false,
         enabled: true,
       });
-      if (!decision.block) return;
-      if (await waitingOnChild(sessionID)) return;
-      await fireContinuation(sessionID, state, key, decision.reason, decision.missing, "gate");
+      if (decision.block) {
+        if (await waitingOnChild(sessionID)) return;
+        await fireContinuation(sessionID, state, key, decision.reason, decision.missing, "gate");
+        return;
+      }
+      // The user's continuation: a turn that ends with rows still open is sent one message
+      // naming them. It has its own counter, so this loop is the guarded one; the gate's
+      // one-skip guard would otherwise let every second end through untouched.
+      const current = (ledger.issues || []).find((issue) => issue.lastTurn === state.turn);
+      const cap = worklistCap(ctx.location.directory);
+      const wl = worklistContinue({
+        issue: current,
+        reply: replyText(messages),
+        running: running,
+        done: state.worklistContinues || 0,
+        cap: cap,
+        enabled: cap > 0,
+      });
+      if (wl.continue) {
+        state.worklistContinues = (state.worklistContinues || 0) + 1;
+        await fireContinuation(sessionID, state, key + ".worklist", wl.reason, [],
+                               "worklist", false);
+      }
     }
 
     await ctx.session.hook("prompt", async (event) => {
@@ -992,6 +1023,7 @@ export default {
           prompt: text,
           counts: emptyCounts(),
           continuation: false,
+          worklistContinues: 0,
         });
         append(sessionID, {
           record: "turn",

@@ -1,0 +1,55 @@
+// worklist-continue — keep the turn alive while the checklist still has open rows.
+//
+// The user's direction, 2026-12-12: when the turn ends and the work list still has open
+// items, the session is sent one message to continue. This deliberately overrides the
+// source's rule that "the asks checklist never blocks" (`wf-widen`, ef16aca), which was
+// written for Claude Code's loop; the user asked for the opposite here, so the loop is
+// bounded instead of absent.
+//
+// THE GUARDS ARE THE MECHANISM:
+//   * only rows the SESSION wrote (never the fallback, never the gate's channel debt);
+//   * `standing` rows never count, because an open-ended instruction has no finish;
+//   * a reply that asks the user something is a handoff, not a stop, and is left alone;
+//   * a running child means the work is in flight, and the gate already waits on it;
+//   * at most `MAX_CONTINUES` messages per user turn, so a row that cannot close cannot
+//     spin the session forever. The cap is the difference between a loop and a runaway.
+
+export const MAX_CONTINUES = 5;
+
+// The rows that owe work: session-written, unfinished, and not standing.
+export function openRows(issue) {
+  const items = issue && Array.isArray(issue.items) ? issue.items : [];
+  return items.filter((item) => item && !item.channel && item.fallback !== true &&
+    typeof item.ask === "string" && item.ask.trim() &&
+    String(item.status || "").trim().toLowerCase() !== "standing" &&
+    ["done", "complete", "completed", "closed", "fixed", "shipped", "answered",
+     "dropped", "withdrawn", "cancelled", "canceled", "n/a", "not needed", "superseded"]
+      .indexOf(String(item.status || "").trim().toLowerCase().replace(/\.+$/, "")) === -1);
+}
+
+// A question or an offer is the user's turn, not a stop to continue past.
+export const HANDOFF = new RegExp(
+  "\\?|\\byour call\\b|\\bunless you\\b|\\bsay the word\\b|\\blet me know\\b|\\bwant me to\\b" +
+  "|\\bwhich (?:one|way)\\b|\\bdo you want\\b|\\bshould i\\b", "i");
+
+// `shouldContinue` answers whether to send the continuation, and with what words.
+export function shouldContinue(options) {
+  const opts = options || {};
+  if (opts.enabled === false) return { continue: false };
+  const rows = openRows(opts.issue);
+  if (!rows.length) return { continue: false };
+  if (Number(opts.running) > 0) return { continue: false };
+  if (HANDOFF.test(String(opts.reply || "").slice(-400))) return { continue: false };
+  const cap = Number(opts.cap) > 0 ? Number(opts.cap) : MAX_CONTINUES;
+  if (Number(opts.done || 0) >= cap) return { continue: false, exhausted: true, rows: rows };
+  const names = rows.map((item) => String(item.ask));
+  return {
+    continue: true,
+    rows: names,
+    reason: "The work list still has " + names.length + " open item(s): " +
+      names.join("; ") + ". Continue with the next one now, and update its status in the " +
+      "checklist as you finish it. Do not stop while a row is open; mark a row standing " +
+      "only if it has no finish condition, or ask the user one direct question if the work " +
+      "cannot continue without an answer.",
+  };
+}

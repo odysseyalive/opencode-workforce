@@ -1194,6 +1194,14 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
       `stale_*`/`heal_empty` lifecycle, `see_label`/`working_label`'s agent labels, peer and
       repeat issues, the `continues` write-back in `absorb_items`, and the source's `agents`
       array; `wf-turn-budget` (the `handoff` state and its 1,373 lines) is a separate item.*
+- [x] 11.5 **The work-list continuation (user direction, 2026-12-12).** The source's rule is
+      that "the asks checklist never blocks" (`wf-widen`, ef16aca). The user asked for the
+      opposite here: a turn that ends with rows still open is sent one message naming them and
+      told to continue. `owf/plugin/worklist-continue.js` carries the guard that makes it a loop
+      rather than a runaway: only session-written rows count, `standing` never counts, a
+      question or an offer is a handoff, a running child is in flight, and at most five
+      continuations per user turn (`worklist_continue` in the project config, or 0 to disable).
+      *Evidence: `node --test tests/worklist-continue.test.mjs` -> 7 rules.*
 - [ ] 11.2 **`wf-turn-budget`** (`workforce/bin/wf-turn-budget`, 1,373 lines). Marked
       CARRIED-runtime in the inventory and absent from the plugin. It owns the `handoff` agent
       state, so the port cannot claim the third state until this lands.
