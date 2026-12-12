@@ -22,8 +22,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 10 in progress: 10.1 to 10.7 done; next 10.8. 6.5 partial** |
-| Next open item | **10.8: the verification lint.** 5.6 and 6.5's background half stay open |
+| Current stage | **Stage 10 in progress: 10.1 to 10.8 done; next 10.9. 6.5 partial** |
+| Next open item | **10.9: the cold read.** 5.6, 5.8 and 6.5's background half stay open |
 | Probe track | **4.7 measured 2026-12-11** (F5–F11 in `owf/platform.md`); the jury's probe is done |
 | Blockers | none |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
@@ -779,9 +779,27 @@ amender, canary and discharge queue stay out until a real need names them.
       `python3 tests/test_audit_org.py` passes 11 checks, including the `bin/owf` dispatcher.
       `bash tests/run.sh` -> 15 files green; `bin/owf verify` -> 73 rows. Text scan: no MUST FIX
       row.*
-- [ ] 10.8 Verification lint — every generated handbook's Verification must name a literal command
+- [x] 10.8 Verification lint — every generated handbook's Verification must name a literal command
       that exists in the project, or say `none found`. This is the rule the upstream learned by
       shipping `"Review the output for quality"` as a check.
+      *Evidence: `bin/owf lint [--root DIR]` reads every `.opencode/agents/*.md`, finds its
+      `## Verification`, and requires either `- Check: \`<command>\`` (executable on PATH, or a
+      script that is a real file under the project, a `cd` target that exists, no placeholder, no
+      wildcard, no escaping path) or `Verification: none found - <reason>`. On a 3-agent fixture it
+      prints `agents 3 checked`, `ok` for engineering and quality on `bash tests/run.sh`, `ok` for
+      documentation on `none found - no documentation check command was found ...`, `lint: OK`,
+      exit 0. Replacing engineering's check with `Review the output for quality` prints
+      `not on PATH: Review` and exits 1 with `lint: FAILED (1 finding(s))`; `bash missing.sh` prints
+      `does not exist: missing.sh`, and the same command in a `- Regression:` line is the same
+      finding; `cd nowhere && ...` prints `cd target does not exist: nowhere`; `<exact command>`
+      prints `placeholder`; an empty backtick prints `no literal Check command`; stripping the
+      reason off the documentation line prints `without the reason that justifies it`; a file with
+      no `## Verification` prints `no ## Verification section`; a project with no agents prints
+      `agents 0 checked` and exits 0; `--root` pointing at no directory exits 2. It writes nothing
+      (snapshot before and after). `python3 tests/test_audit_lint.py` passes 17 checks, including
+      the `bin/owf` dispatcher. `owf lint` is routed in `owf/commands/owf.md`; provenance row added
+      to `owf/provenance.md`. `bash tests/run.sh` -> 16 files, 201 Python checks + 75 JS rules;
+      `bin/owf verify` -> 74 rows. Text scan: `owf/commands/owf.md` has no MUST FIX row.*
 - [ ] 10.9 Cold read — `owf hire --probe <role>` runs the drafted handbook in a fresh subagent
       against one real ask and reports whether it could act. The handbook is accepted only if it
       could; the upstream's `handbook-cold-reader` idea, at one probe instead of a panel.

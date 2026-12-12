@@ -5,7 +5,7 @@ description: Report the workforce install, route a skill, or run the org command
 Report the state of the opencode-workforce install, route the request, or run an org
 subcommand.
 
-If `$ARGUMENTS` starts with `audit`, `org`, or `hire`, run that subcommand and report its
+If `$ARGUMENTS` starts with `audit`, `org`, `hire`, or `lint`, run that subcommand and report its
 output. Do not run doctor first and do not load a skill:
 
 - `audit` → `owf audit`. Review is the default and writes nothing; add `--execute` only when
@@ -16,6 +16,8 @@ output. Do not run doctor first and do not load a skill:
 - `hire <role>` → `owf hire <role>`. Report the file, its check and whether it may spawn. A
   role the chart does not list is refused; re-run `owf audit --execute` first if the chart is
   stale.
+- `lint` → `owf lint`. Report every finding with its agent file and reason.
+  Exit 1 means a generated Verification cannot run, not that the command crashed.
 
 For any other request, run:
 

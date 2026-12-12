@@ -11,6 +11,7 @@
   audit     propose an org from the project's own evidence; review by default
   hire      write one .opencode/agents/<role>.md from the chart and the handbook
   org       report drift between the chart and the agent files on disk
+  lint      check every generated agent's Verification command
 
 A subcommand that cannot do its job exits non-zero rather than pretending. `claude-workforce`'s
 worst measured defect was a mechanism that shipped dormant and looked like success, so a stub
@@ -609,6 +610,17 @@ def cmd_org(argv):
     return org.run(argv)
 
 
+def cmd_lint(argv):
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    try:
+        from owf.audit import lint
+    except ImportError as exc:
+        sys.stderr.write("owf lint: cannot load owf/audit (%s)\n" % exc)
+        return 2
+    return lint.run(argv)
+
+
 SUBCOMMANDS = (
     ("version", "print the version installed here"),
     ("verify", "check every manifest row is present; repair a lost executable bit"),
@@ -620,6 +632,7 @@ SUBCOMMANDS = (
     ("audit", "propose an org from the project's evidence; review by default"),
     ("hire", "write one .opencode/agents/<role>.md from the chart and the handbook"),
     ("org", "report drift between the chart and the agent files on disk"),
+    ("lint", "check every generated agent's Verification command"),
 )
 
 
@@ -659,6 +672,8 @@ def main(argv):
         return cmd_hire(argv[1:])
     if command == "org":
         return cmd_org(argv[1:])
+    if command == "lint":
+        return cmd_lint(argv[1:])
     sys.stderr.write("owf: unknown command %r\n\n" % command)
     usage(sys.stderr)
     return 2
