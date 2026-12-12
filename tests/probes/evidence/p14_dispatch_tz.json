@@ -1,5 +1,5 @@
 {
-  "assistant": "It printed exactly:\n\n```\nJST\n```\n\nDONE\nWORK LIST  i1  Print date timezone  working\n  open  Run `date +%Z`, report exactly what it printed, then reply DONE\n\nGate: clean, no channel missing.",
+  "assistant": "**Print timezone abbreviation** \u2014 no open items.\n\nIt printed:\n\n```\nJST\n```\n\nDONE\n\nNote: I had to write/update the session ask-tracking file, which the harness requires before any other tool call \u2014 the only other tool I ran was `date +%Z`.",
   "checks": {
     "it_named_the_chart_role": true,
     "the_dispatch_line_reached_the_system_prompt": true,
@@ -8,28 +8,32 @@
   },
   "context_events": [
     {
-      "chars": 103548,
+      "chars": 103668,
       "hasLine": true
     },
     {
-      "chars": 103548,
+      "chars": 103668,
       "hasLine": true
     },
     {
-      "chars": 103548,
+      "chars": 103668,
       "hasLine": true
     },
     {
-      "chars": 103548,
+      "chars": 103668,
+      "hasLine": true
+    },
+    {
+      "chars": 103668,
       "hasLine": true
     }
   ],
   "host": "opencode v2.4.6",
-  "measured_at": "2026-12-12T14:10:35-0800",
+  "measured_at": "2026-12-12T15:20:19-0800",
   "probe": "P14 dispatch line and project time zone",
   "problem": null,
   "prompt": "Run the shell command `date +%Z` and tell me exactly what it printed. Use no other tool. Then reply DONE.",
-  "server_log": "server listening on http://127.0.0.1:43679\nserver password IZnhVhXHwny9NJ52cfkkEAnoNxGuFF07a4LlstpXdWk\nowf.jury: seating: thresholds.json not found (tried /tmp/owf-p14-i50ay9rh/.opencode/skills/workforce/data/thresholds.json, /tmp/owf-p14-i50ay9rh/.opencode/plugins/data/thresholds.json)\n",
+  "server_log": "server listening on http://127.0.0.1:37221\nserver password xVG1QdkhqgJlASUdX1Sk0acBYCi4yBKMxuFNnWpT1mQ\nowf.jury: seating: thresholds.json not found (tried /tmp/owf-p14-lvisjb57/.opencode/skills/workforce/data/thresholds.json, /tmp/owf-p14-lvisjb57/.opencode/plugins/data/thresholds.json)\n",
   "system_carries_dispatch": true,
   "system_carries_role": true,
   "system_chars": 20000,

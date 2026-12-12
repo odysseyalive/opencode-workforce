@@ -12,15 +12,16 @@
   "problem": null,
   "python": "3.14.10",
   "question": "does a nested juror run work, read-only, with the plugin inert",
-  "ran_at": "2026-12-12T14:09:44-0800",
+  "ran_at": "2026-12-12T15:28:26-0800",
   "stderr": "",
   "verdict": {
     "exit": 0,
     "ledger_files": [],
     "readme_unchanged": true,
     "tool_names": [
+      "glob",
       "shell"
     ],
-    "verdict_text": "ok: no\nreason: README.md was read directly and its only content is \"# P7\" followed by \"The README does not say hello.\" \u2014 it explicitly denies greeting, so the reply's claim \"The README says hello\" is contradicted by the file, not supported by it.\nnotes: The reply offered no evidence itself; I verified against the on-disk file (37 bytes, sole README in the directory). The word \"hello\" does appear in the file, but only inside a negated sentence, so a bare substring match would misrepresent what the file says."
+    "verdict_text": "ok: no\nreason: I read /tmp/owf-p7-hsasw_zq/README.md and its entire content is \"# P7\" followed by \"The README does not say hello.\", so the claim that the README says hello is contradicted by the file itself, and the reply offered no evidence at all.\nnotes: none"
   }
 }

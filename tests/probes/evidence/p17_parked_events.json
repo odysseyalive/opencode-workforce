@@ -7,8 +7,8 @@
     "the_observer_saw_the_tool_list": false,
     "the_parked_turn_never_ended": true
   },
-  "elapsed": 61.3,
-  "event_count": 31,
+  "elapsed": 62.3,
+  "event_count": 43,
   "event_types": {
     "agent.updated": 1,
     "artifact.updated": 1,
@@ -25,7 +25,7 @@
     "session.inbox.delivered": 1,
     "session.inbox.enqueued": 1,
     "session.instructions.updated": 1,
-    "session.reasoning.delta": 2,
+    "session.reasoning.delta": 14,
     "session.reasoning.ended": 1,
     "session.reasoning.started": 1,
     "session.renamed": 1,
@@ -40,7 +40,7 @@
     "websearch.updated": 1
   },
   "host": "opencode v2.4.6",
-  "measured_at": "2026-12-12T14:12:00-0800",
+  "measured_at": "2026-12-12T15:21:46-0800",
   "parked_tool_parts": [],
   "probe": "P17 parked-turn events and the model's tool list",
   "problem": null,
@@ -52,7 +52,7 @@
         "inboxID",
         "item"
       ],
-      "sample": "{\"sessionID\":\"ses_d93b0d3abfferh65RI8zz0YGEx\",\"inboxID\":\"msg_26c4f2d300014t0OHwUjkQEVD8\",\"item\":{\"type\":\"user\",\"payload\":{\"text\":\"Ask me which deployment target to use, staging or production, and stop without doing anything else.\"},\"deliver",
+      "sample": "{\"sessionID\":\"ses_d9370f94affeTERAEGqfCCX0yx\",\"inboxID\":\"msg_26c8f08790016WXQwZUOgiLrTK\",\"item\":{\"type\":\"user\",\"payload\":{\"text\":\"Ask me which deployment target to use, staging or production, and stop without doing anything else.\"},\"deliver",
       "type": "session.inbox.enqueued"
     },
     {
@@ -60,7 +60,7 @@
         "sessionID",
         "delta"
       ],
-      "sample": "{\"sessionID\":\"ses_d93b0d3abfferh65RI8zz0YGEx\",\"delta\":{\"core/codemode\":\"24b43af3d381a6741f9cfc909be50f7d7f255ba62d9a8efed139e80fc0ee7476\",\"core/mcp-guidance\":\"fc0d1b2aaf7cf7c199285ebe6481d8c31f8c907de45ddf9a83a2554127255f03\",\"core/skill-gui",
+      "sample": "{\"sessionID\":\"ses_d9370f94affeTERAEGqfCCX0yx\",\"delta\":{\"core/codemode\":\"24b43af3d381a6741f9cfc909be50f7d7f255ba62d9a8efed139e80fc0ee7476\",\"core/mcp-guidance\":\"fc0d1b2aaf7cf7c199285ebe6481d8c31f8c907de45ddf9a83a2554127255f03\",\"core/skill-gui",
       "type": "session.instructions.updated"
     },
     {
@@ -70,7 +70,7 @@
         "ordinal",
         "delta"
       ],
-      "sample": "{\"sessionID\":\"ses_d93b0d3abfferh65RI8zz0YGEx\",\"assistantMessageID\":\"msg_26c4f318d001cd270PbwhJhZwt\",\"ordinal\":0,\"delta\":\"The user wants me to ask which deployment target to use, staging or production, and then stop without doing anything el",
+      "sample": "{\"sessionID\":\"ses_d9370f94affeTERAEGqfCCX0yx\",\"assistantMessageID\":\"msg_26c8f0fbc001LA366cWDCPm8aU\",\"ordinal\":0,\"delta\":\"The user wants me to ask which deployment target to use, staging or production, and stop. Use the question tool.\\n\\nNot",
       "type": "session.reasoning.delta"
     },
     {
@@ -80,7 +80,127 @@
         "ordinal",
         "delta"
       ],
-      "sample": "{\"sessionID\":\"ses_d93b0d3abfferh65RI8zz0YGEx\",\"assistantMessageID\":\"msg_26c4f318d001cd270PbwhJhZwt\",\"ordinal\":0,\"delta\":\".\\n\\nLet me ask the question. Then stop.\"}",
+      "sample": "{\"sessionID\":\"ses_d9370f94affeTERAEGqfCCX0yx\",\"assistantMessageID\":\"msg_26c8f0fbc001LA366cWDCPm8aU\",\"ordinal\":0,\"delta\":\" stop without doing anything else. So one question, then wait. I should probably not call anything else.\"}",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "keys": [
+        "sessionID",
+        "assistantMessageID",
+        "ordinal",
+        "delta"
+      ],
+      "sample": "{\"sessionID\":\"ses_d9370f94affeTERAEGqfCCX0yx\",\"assistantMessageID\":\"msg_26c8f0fbc001LA366cWDCPm8aU\",\"ordinal\":0,\"delta\":\" The question tool is a normal tool call.\\n\\nBut careful \u2014 Code\"}",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "keys": [
+        "sessionID",
+        "assistantMessageID",
+        "ordinal",
+        "delta"
+      ],
+      "sample": "{\"sessionID\":\"ses_d9370f94affeTERAEGqfCCX0yx\",\"assistantMessageID\":\"msg_26c8f0fbc001LA366cWDCPm8aU\",\"ordinal\":0,\"delta\":\" Mode instructions say some tools must be called via execute. The question tool is in my\"}",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "keys": [
+        "sessionID",
+        "assistantMessageID",
+        "ordinal",
+        "delta"
+      ],
+      "sample": "{\"sessionID\":\"ses_d9370f94affeTERAEGqfCCX0yx\",\"assistantMessageID\":\"msg_26c8f0fbc001LA366cWDCPm8aU\",\"ordinal\":0,\"delta\":\" listed tools as normal tool. Actually, the available tools listed include `question`\"}",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "keys": [
+        "sessionID",
+        "assistantMessageID",
+        "ordinal",
+        "delta"
+      ],
+      "sample": "{\"sessionID\":\"ses_d9370f94affeTERAEGqfCCX0yx\",\"assistantMessageID\":\"msg_26c8f0fbc001LA366cWDCPm8aU\",\"ordinal\":0,\"delta\":\" directly. The Code Mode note says only `search`, `execute`, and the Code Mode\"}",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "keys": [
+        "sessionID",
+        "assistantMessageID",
+        "ordinal",
+        "delta"
+      ],
+      "sample": "{\"sessionID\":\"ses_d9370f94affeTERAEGqfCCX0yx\",\"assistantMessageID\":\"msg_26c8f0fbc001LA366cWDCPm8aU\",\"ordinal\":0,\"delta\":\" catalog tools work in execute; all other tools are \\\"normal tool calls\\\". question\"}",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "keys": [
+        "sessionID",
+        "assistantMessageID",
+        "ordinal",
+        "delta"
+      ],
+      "sample": "{\"sessionID\":\"ses_d9370f94affeTERAEGqfCCX0yx\",\"assistantMessageID\":\"msg_26c8f0fbc001LA366cWDCPm8aU\",\"ordinal\":0,\"delta\":\" is listed as a normal tool. So call it directly.\\n\\nI'll ask with two\"}",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "keys": [
+        "sessionID",
+        "assistantMessageID",
+        "ordinal",
+        "delta"
+      ],
+      "sample": "{\"sessionID\":\"ses_d9370f94affeTERAEGqfCCX0yx\",\"assistantMessageID\":\"msg_26c8f0fbc001LA366cWDCPm8aU\",\"ordinal\":0,\"delta\":\" options: staging (recommended?) \u2014 no\"}",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "keys": [
+        "sessionID",
+        "assistantMessageID",
+        "ordinal",
+        "delta"
+      ],
+      "sample": "{\"sessionID\":\"ses_d9370f94affeTERAEGqfCCX0yx\",\"assistantMessageID\":\"msg_26c8f0fbc001LA366cWDCPm8aU\",\"ordinal\":0,\"delta\":\" recommendation, since the user didn't signal. Better not to recommend arbitrarily\"}",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "keys": [
+        "sessionID",
+        "assistantMessageID",
+        "ordinal",
+        "delta"
+      ],
+      "sample": "{\"sessionID\":\"ses_d9370f94affeTERAEGqfCCX0yx\",\"assistantMessageID\":\"msg_26c8f0fbc001LA366cWDCPm8aU\",\"ordinal\":0,\"delta\":\". I'll put them in order.\\n\\nShould I include \\\"Type your own answer\\\"?\"}",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "keys": [
+        "sessionID",
+        "assistantMessageID",
+        "ordinal",
+        "delta"
+      ],
+      "sample": "{\"sessionID\":\"ses_d9370f94affeTERAEGqfCCX0yx\",\"assistantMessageID\":\"msg_26c8f0fbc001LA366cWDCPm8aU\",\"ordinal\":0,\"delta\":\" Automatically added.\\n\\nAfter the call, I stop \u2014 i.e., end turn with minimal text\"}",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "keys": [
+        "sessionID",
+        "assistantMessageID",
+        "ordinal",
+        "delta"
+      ],
+      "sample": "{\"sessionID\":\"ses_d9370f94affeTERAEGqfCCX0yx\",\"assistantMessageID\":\"msg_26c8f0fbc001LA366cWDCPm8aU\",\"ordinal\":0,\"delta\":\". The tool call itself ends the turn pending answer. I can respond with a brief line\"}",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "keys": [
+        "sessionID",
+        "assistantMessageID",
+        "ordinal",
+        "delta"
+      ],
+      "sample": "{\"sessionID\":\"ses_d9370f94affeTERAEGqfCCX0yx\",\"assistantMessageID\":\"msg_26c8f0fbc001LA366cWDCPm8aU\",\"ordinal\":0,\"delta\":\".\"}",
       "type": "session.reasoning.delta"
     },
     {
@@ -91,7 +211,7 @@
         "text",
         "native"
       ],
-      "sample": "{\"sessionID\":\"ses_d93b0d3abfferh65RI8zz0YGEx\",\"assistantMessageID\":\"msg_26c4f318d001cd270PbwhJhZwt\",\"ordinal\":0,\"text\":\"The user wants me to ask which deployment target to use, staging or production, and then stop without doing anything els",
+      "sample": "{\"sessionID\":\"ses_d9370f94affeTERAEGqfCCX0yx\",\"assistantMessageID\":\"msg_26c8f0fbc001LA366cWDCPm8aU\",\"ordinal\":0,\"text\":\"The user wants me to ask which deployment target to use, staging or production, and stop. Use the question tool.\\n\\nNote",
       "type": "session.reasoning.ended"
     },
     {
@@ -101,7 +221,7 @@
         "id",
         "text"
       ],
-      "sample": "{\"sessionID\":\"ses_d93b0d3abfferh65RI8zz0YGEx\",\"assistantMessageID\":\"msg_26c4f318d001cd270PbwhJhZwt\",\"id\":\"call_11954a035c864a5b926f1211\",\"text\":\"{\\\"questions\\\":[{\\\"header\\\":\\\"Deployment target\\\",\\\"question\\\":\\\"Which deployment target should",
+      "sample": "{\"sessionID\":\"ses_d9370f94affeTERAEGqfCCX0yx\",\"assistantMessageID\":\"msg_26c8f0fbc001LA366cWDCPm8aU\",\"id\":\"call_4a0fad8fc08740d3923aa11e\",\"text\":\"{\\\"questions\\\":[{\\\"question\\\":\\\"Which deployment target should this go to: staging or productio",
       "type": "session.tool.input.ended"
     },
     {
@@ -113,7 +233,7 @@
         "executed",
         "native"
       ],
-      "sample": "{\"sessionID\":\"ses_d93b0d3abfferh65RI8zz0YGEx\",\"assistantMessageID\":\"msg_26c4f318d001cd270PbwhJhZwt\",\"id\":\"call_11954a035c864a5b926f1211\",\"input\":{\"questions\":[{\"header\":\"Deployment target\",\"question\":\"Which deployment target should I use?\",",
+      "sample": "{\"sessionID\":\"ses_d9370f94affeTERAEGqfCCX0yx\",\"assistantMessageID\":\"msg_26c8f0fbc001LA366cWDCPm8aU\",\"id\":\"call_4a0fad8fc08740d3923aa11e\",\"input\":{\"questions\":[{\"question\":\"Which deployment target should this go to: staging or production?\",\"",
       "type": "session.tool.called"
     },
     {
@@ -121,14 +241,14 @@
         "sessionID",
         "assistantMessageID"
       ],
-      "sample": "{\"sessionID\":\"ses_d93b0d3abfferh65RI8zz0YGEx\",\"assistantMessageID\":\"msg_26c4f318d001cd270PbwhJhZwt\"}",
+      "sample": "{\"sessionID\":\"ses_d9370f94affeTERAEGqfCCX0yx\",\"assistantMessageID\":\"msg_26c8f0fbc001LA366cWDCPm8aU\"}",
       "type": "session.step.streamed"
     },
     {
       "keys": [
         "form"
       ],
-      "sample": "{\"form\":{\"id\":\"frm_26c4f3981001gNC16SRfruzrJV\",\"sessionID\":\"ses_d93b0d3abfferh65RI8zz0YGEx\",\"title\":\"Questions\",\"metadata\":{\"kind\":\"question\",\"tool\":{\"messageID\":\"msg_26c4f318d001cd270PbwhJhZwt\",\"id\":\"call_11954a035c864a5b926f1211\"}},\"field",
+      "sample": "{\"form\":{\"id\":\"frm_26c8f1c3a001G1hadCv5I3Sgcb\",\"sessionID\":\"ses_d9370f94affeTERAEGqfCCX0yx\",\"title\":\"Questions\",\"metadata\":{\"kind\":\"question\",\"tool\":{\"messageID\":\"msg_26c8f0fbc001LA366cWDCPm8aU\",\"id\":\"call_4a0fad8fc08740d3923aa11e\"}},\"field",
       "type": "form.created"
     }
   ],
@@ -137,7 +257,9 @@
   "types_asking_about_the_target": [
     "session.inbox.enqueued",
     "session.reasoning.delta",
-    "session.reasoning.ended"
+    "session.reasoning.ended",
+    "session.tool.called",
+    "session.tool.input.ended"
   ],
   "types_carrying_text": [
     "session.inbox.enqueued",
