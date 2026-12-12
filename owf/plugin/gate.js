@@ -7,6 +7,8 @@
 // `work` is jury-only: a request for a draft or a plan is work no command closes, so a zero
 // touch count on that kind is not a fact. Only a docket from the user's words blocks; a
 // reply's own claim does not reach this module yet.
+
+import { appendUnused } from "./instruments.js";
 //
 // Budget: G2 carried the upstream 1.5% false-block budget unchanged. A gate that fires on a
 // good turn costs the user a round trip, which is why the message offers the honest exit:
@@ -36,17 +38,21 @@ export function blockingSenses(ask) {
   return out;
 }
 
-export function reasonFor(missing, ask) {
+// reasonFor is the source's block payload, narrowed to one sentence plus the registry
+// (`wf-widen:2382-2419`). The reason is the whole deliverable: it names the channel the ask
+// required and recorded zero calls for, then the instruments that were here and untouched.
+// When the turn left nothing to name, the channel sentence stands alone; it is still a fact.
+export function reasonFor(missing, ask, unused, counts) {
   const kinds = (ask && ask.kinds ? ask.kinds : []).map((hit) => hit.kind);
   const channels = missing.map((sense) => sense + " (" + (SENSE_HOW[sense] || "open it") + ")");
-  return (
+  const text =
     "A gate check, not a new request. The ask was tagged " +
     (kinds.length ? kinds.join(", ") : "with a docket") +
     ", which is closed by " +
     channels.join(" and ") +
     ". This turn recorded none of that. Before you finish, open the channel, or state in " +
-    "one line why it does not apply. This is the only continuation for this turn."
-  );
+    "one line why it does not apply. This is the only continuation for this turn.";
+  return appendUnused(text, unused, counts);
 }
 
 // waitingOnParts is 6.5's background half, as a pure question about the messages a turn
@@ -71,9 +77,9 @@ export function waitingOnParts(messages) {
 // decide is pure: same ask, counts and flags give the same answer. `continuation` is true on
 // the turn the gate itself caused; it is never gated, whatever its counts.
 export function decide(input) {
-  const { ask, counts, continuation, enabled } = input || {};
+  const { ask, counts, continuation, enabled, unused } = input || {};
   if (enabled === false || continuation) return { block: false, missing: [] };
   const missing = blockingSenses(ask).filter((sense) => !(counts && counts[sense] > 0));
   if (!missing.length) return { block: false, missing: [] };
-  return { block: true, missing: missing, reason: reasonFor(missing, ask) };
+  return { block: true, missing: missing, reason: reasonFor(missing, ask, unused, counts) };
 }

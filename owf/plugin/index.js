@@ -39,6 +39,8 @@ import { report as codeOrigin } from "./code-origin.js";
 import { stdinWarning } from "./warnings.js";
 import { unfinished } from "./stop.js";
 import { orderExpectation } from "./subagent.js";
+import { turnEnd } from "./turn-end.js";
+import { listInstruments, unusedInstruments, usedNames } from "./instruments.js";
 import { effectiveIssue, liveItems, openRows, shouldContinue as worklistContinue,
          MAX_CONTINUES } from "./worklist-continue.js";
 import { memoryFiles, note as memoryNote, readLedger as readMemoryLedger,
@@ -582,14 +584,14 @@ export default {
     // the gate also found an unopened blocking channel the reason names it; otherwise the
     // reason says the claim itself was not supported. The gate's key and the in-memory
     // continuation are the same once-per-turn guard, so the two voices cannot both send.
-    async function actOnVerdict(sessionID, state, record) {
+    async function actOnVerdict(sessionID, state, record, unused) {
       const missing = blockingSenses(state.ask)
         .filter((sense) => !(state.counts && state.counts[sense] > 0));
-      if (!shouldContinue(record.verdict)) return;
+      if (!shouldContinue(record.verdict)) return false;
 
       const key = "gate.fired." + sessionID + "." + state.turn;
       try {
-        if (await ctx.storage.get(key)) return;
+        if (await ctx.storage.get(key)) return false;
       } catch (error) {
         // An unreadable marker must not become a second block; the in-memory flag holds.
       }
@@ -598,14 +600,14 @@ export default {
       try {
         await ctx.session.synthetic({
           sessionID: sessionID,
-          text: continuationReason(record.verdict, missing),
+          text: continuationReason(record.verdict, missing, unused, state.counts),
           description: "owf jury: " + (missing.length ? missing.join(", ")
             : (record.seats || []).join(", ")),
         });
       } catch (error) {
         state.continuation = false;
         console.error("owf.jury: continuation failed: " + error);
-        return;
+        return false;
       }
       try {
         await ctx.storage.set(key, { at: now(), source: "jury", missing: missing });
@@ -626,42 +628,48 @@ export default {
         counts: state.counts,
         reason: record.verdict.reason,
       });
+      return true;
     }
 
     // 7.4 and 7.5: the outside voice. Seating decides which jurors this turn summons
     // (7.3); the runner does the call (7.2); the verdict is recorded in the contract's
     // shape; and a `no` on a blocking flag may send the turn's one continuation. The jury
     // is off until G3.
-    async function juryTurnEnded(sessionID) {
-      if (NESTED || JURY_OFF || !sessionID) return;
-      if (inert.has(sessionID)) return;
+    //
+    // I8: this is awaited by turn-end.js, not backgrounded. It returns true when a verified
+    // `no` sent the continuation, which is what stops the work list from following it; it
+    // returns false immediately when it is disabled, unseated, or out of order, so an
+    // unseated turn continues at once.
+    async function juryTurnEnded(sessionID, stage) {
+      if (NESTED || JURY_OFF || !sessionID) return false;
+      if (inert.has(sessionID)) return false;
       const state = live.get(sessionID);
-      if (!state || !state.ask || !state.prompt) return;
-      if (state.continuation) return; // the gate's continuation was already judged
-      if (!juryEnabled(ctx.location.directory, juryDefault)) return;
+      if (!state || !state.ask || !state.prompt) return false;
+      if (state.continuation) return false; // the gate's continuation was already judged
+      if (!juryEnabled(ctx.location.directory, juryDefault)) return false;
 
       let info = null;
       try {
         info = await ctx.session.get({ sessionID: sessionID });
       } catch (error) {
-        return; // no session, no case
+        return false; // no session, no case
       }
       if (info && isJuror(info.agent)) {
         inert.add(sessionID);
-        return;
+        return false;
       }
-      if (info && info.parentID) return;
+      if (info && info.parentID) return false;
 
       let messages = [];
       try {
         messages = await ctx.session.context({ sessionID: sessionID });
       } catch (error) {
-        return;
+        return false;
       }
-      if (await waitingOnChild(sessionID, messages)) return;
+      if (await waitingOnChild(sessionID, messages)) return false;
 
       const turn = collectTurn(messages);
-      if (!turn.reply) return;
+      if (!turn.reply) return false;
       const docket = (state.ask.senses || []).length ? state.ask.senses
         : carriedDocket(loadIssues(sessionID));
       const decision = seat({
@@ -672,7 +680,7 @@ export default {
         blind: blind,
         changedTree: state.counts.writes > 0,
       });
-      if (!decision.seats.length) return;
+      if (!decision.seats.length) return false;
 
       const missing = blockingSenses(state.ask)
         .filter((sense) => !(state.counts && state.counts[sense] > 0));
@@ -714,7 +722,7 @@ export default {
       });
       appendJury(sessionID, record);
       state.jury = record;
-      await actOnVerdict(sessionID, state, record);
+      return actOnVerdict(sessionID, state, record, stage && stage.unused);
     }
 
     // The gate reads the live counts, not the JSONL: the turn that just ended is the one
@@ -774,26 +782,32 @@ export default {
       return text;
     }
 
-    async function turnEnded(sessionID) {
-      if (NESTED || !sessionID) return;
-      if (inert.has(sessionID)) return;
+    // The first two voices at a turn end: the promise the reply made and did not keep, then
+    // the sense gate. It answers one question — did this stage send the turn's continuation?
+    // A true also covers the turns that must not be judged at all (a nested run, a juror, a
+    // child session, the continuation turn itself), because none of them should reach the
+    // work list either.
+    async function gateTurnEnded(sessionID, stage) {
+      if (NESTED || !sessionID) return true;
+      if (inert.has(sessionID)) return true;
       const state = live.get(sessionID);
-      if (!state) return;
+      if (!state) return true;
       if (state.continuation) {
-        // I5: the continuation the gate caused is never gated, whatever it recorded.
+        // I5: the continuation the gate or the jury caused is never gated, whatever it
+        // recorded.
         state.continuation = false;
-        return;
+        return true;
       }
       try {
         const info = await ctx.session.get({ sessionID: sessionID });
         if (info && isJuror(info.agent)) {
           inert.add(sessionID);
-          return;
+          return true;
         }
         // A child session is a subagent's own end, not the user's turn (6.5).
-        if (info && info.parentID) return;
+        if (info && info.parentID) return true;
       } catch (error) {
-        return; // no session, no docket: silence, not a guess
+        return true; // no session, no docket: silence, not a guess
       }
 
       let messages = [];
@@ -823,7 +837,7 @@ export default {
           await fireContinuation(sessionID, state, key,
             "You said you would " + promise + ", and the turn ended. Do it now, or present " +
             "the user with the choice if the work cannot continue without one.", [], "promise");
-          return;
+          return true;
         }
       }
 
@@ -841,6 +855,9 @@ export default {
           injected: Boolean(state.ask.injected),
           evidence: turn.evidence,
         }).trips;
+        // The reason names the instruments that were here and untouched
+        // (wf-widen:2382-2419), read off the machine now rather than from a stored list.
+        stage.unused = await unusedFor(messages);
         const decision = decide({
           ask: {
             injected: false,
@@ -849,18 +866,61 @@ export default {
           counts: state.counts,
           continuation: false,
           enabled: true,
+          unused: stage.unused,
         });
         if (decision.block) {
-          if (await waitingOnChild(sessionID)) return;
+          // A turn waiting on a running child has run nothing; judging it would fail it by
+          // construction (6.5), and nothing after this should speak for it either.
+          if (await waitingOnChild(sessionID)) return true;
           await fireContinuation(sessionID, state, key, decision.reason,
                                  decision.missing, "gate");
-          return;
+          return true;
         }
       }
+      return false;
+    }
 
-      // The user's continuation: a turn that ends with rows still open is sent one message
-      // naming them. It has its own counter, so this loop is the guarded one; the gate's
-      // one-skip guard must not swallow every second end.
+    // What this machine had and this turn did not spend. The skills come from the host's own
+    // list (F21) so the reason names what the model was actually shown; the agents come from
+    // the two discovery roots, read at this moment rather than from a stored list.
+    async function unusedFor(messages) {
+      const roots = [
+        path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"), "opencode"),
+        path.join(ctx.location.directory, ".opencode"),
+      ];
+      const found = listInstruments(roots);
+      try {
+        const listed = await ctx.skill.list();
+        const list = Array.isArray(listed) ? listed
+          : (listed && (listed.data || listed.skills)) || [];
+        const names = list.map((skill) => String((skill && (skill.id || skill.name)) || ""))
+          .filter(Boolean);
+        if (names.length) found.skills = names;
+      } catch (error) {
+        // A host with no skill.list keeps the directory walk.
+      }
+      return unusedInstruments(found, usedNames(messages));
+    }
+
+    // The user's continuation: a turn that ends with rows still open is sent one message
+    // naming them. It runs last (I8), only when no other voice sent a continuation, and it
+    // has its own counter, so this loop is the guarded one; the gate's one-skip guard must
+    // not swallow every second end.
+    async function worklistTurnEnded(sessionID) {
+      if (NESTED || !sessionID) return false;
+      if (inert.has(sessionID)) return false;
+      const state = live.get(sessionID);
+      if (!state) return false;
+      let messages = [];
+      try {
+        messages = await ctx.session.context({ sessionID: sessionID });
+      } catch (error) {
+        messages = [];
+      }
+      const ledger = loadIssues(sessionID);
+      const running = (ledger.issues || []).reduce((count, issue) =>
+        count + (issue.agents || []).filter((agent) => agent.state === "running").length, 0);
+      const key = "gate.fired." + sessionID + "." + state.turn;
       const current = (ledger.issues || []).find((issue) => issue.lastTurn === state.turn) ||
         currentIssue(ledger);
       // The ledger can be stale (the live session showed turns whose absorb never landed),
@@ -900,11 +960,11 @@ export default {
         cap: cap,
         enabled: cap > 0,
       });
-      if (wl.continue) {
-        state.worklistContinues = (state.worklistContinues || 0) + 1;
-        await fireContinuation(sessionID, state, key + ".worklist", wl.reason, [],
-                               wl.choice ? "worklist-choice" : "worklist", false);
-      }
+      if (!wl.continue) return false;
+      state.worklistContinues = (state.worklistContinues || 0) + 1;
+      await fireContinuation(sessionID, state, key + ".worklist", wl.reason, [],
+                             wl.choice ? "worklist-choice" : "worklist", false);
+      return true;
     }
 
     await ctx.session.hook("prompt", async (event) => {
@@ -1384,17 +1444,19 @@ export default {
           } catch (error) {
             console.error("owf.issues: turn end failed: " + error);
           }
-          // THE GATE AND THE WORK-LIST LOOP RUN FIRST. The jury is an observer, and a
-          // seated juror is a nested run that can take minutes (up to the 300 s cap); it
-          // was awaited here, so every continuation sat behind it and the user saw a stop.
-          // The loop must never wait on a verdict.
-          try {
-            await turnEnded(sessionID);
-          } catch (error) {
-            console.error("owf.ledger: turn end failed: " + error);
-          }
-          void juryTurnEnded(sessionID).catch((error) => {
-            console.error("owf.jury: turn end failed: " + error);
+          // THE ORDER AT A TURN END, which is I8 and the rule that keeps one turn from
+          // receiving two continuations: the promise, then the gate, then the seated jury —
+          // AWAITED, because a `no` that lands after the work list started sends a second
+          // continuation into a turn already working — and the work list only if none of them
+          // fired. The jury returns at once when it is disabled or unseated, so an ordinary
+          // turn is not slowed; when a juror sits, the turn is held open on purpose.
+          const stage = { unused: null };
+          await turnEnd({
+            gate: () => gateTurnEnded(sessionID, stage),
+            jury: () => juryTurnEnded(sessionID, stage),
+            worklist: () => worklistTurnEnded(sessionID),
+          }, (name, error) => {
+            console.error("owf.turn-end: " + name + " failed: " + error);
           });
         }
       } catch (error) {

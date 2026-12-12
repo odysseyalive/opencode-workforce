@@ -19,6 +19,8 @@
 
 import { spawn } from "node:child_process";
 
+import { appendUnused } from "./instruments.js";
+
 export const JUROR_AGENT = "owf-juror";
 // The source's juror is an agent the harness runs with no fixed cap; this port owns the cap
 // because it spawns the nested run itself. 180 s was chosen without data and six turns of
@@ -312,7 +314,7 @@ export function shouldContinue(verdict) {
   return Boolean(verdict && verdict.ok === "no");
 }
 
-export function continuationReason(verdict, missing) {
+export function continuationReason(verdict, missing, unused, counts) {
   const channels = (missing || []).join(", ");
   const said = verdict && verdict.reason ? String(verdict.reason).trim() : "";
   const punctuation = /[.!?]$/.test(said) ? "" : ".";
@@ -321,9 +323,10 @@ export function continuationReason(verdict, missing) {
       "Open the channel, or state in one line why it does not apply."
     : " The evidence does not support the reply's claim. Correct the claim, or state in " +
       "one line why the verdict does not apply.";
-  return "A jury check, not a new request. An outside reader judged this turn's claims and " +
+  const text = "A jury check, not a new request. An outside reader judged this turn's claims and " +
     "returned no" + (said ? ": " + said + punctuation : ".") + next +
     " This is the only continuation for this turn.";
+  return appendUnused(text, unused, counts);
 }
 
 // verdictRecord is the one shape written under .opencode/workforce/jury/. A verdict that is

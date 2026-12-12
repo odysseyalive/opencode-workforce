@@ -121,6 +121,30 @@ test("the reason offers the honest exit", () => {
   assert.match(reason, /one line why it does not apply/);
 });
 
+test("a gate block hands the turn the instrument that was here and untouched", () => {
+  const result = decide({
+    ask: ask([{ kind: "history", sense: "hearing", juryOnly: false }]),
+    counts: counts(),
+    continuation: false,
+    enabled: true,
+    unused: { agents: ["owf-juror"], skills: [] },
+  });
+  assert.match(result.reason, /On this machine, unused:/);
+  assert.match(result.reason, /owf-juror/);
+});
+
+test("a gate block with nothing left to name still states the channel", () => {
+  const result = decide({
+    ask: ask([{ kind: "existence", sense: "taste", juryOnly: false }]),
+    counts: counts({ hearing: 1 }),
+    continuation: false,
+    enabled: true,
+    unused: { agents: [], skills: [] },
+  });
+  assert.doesNotMatch(result.reason, /On this machine/);
+  assert.match(result.reason, /taste/);
+});
+
 // 6.5's background half: a child still running is not judged.
 const turn = (parts) => [{ role: "assistant", content: parts }];
 

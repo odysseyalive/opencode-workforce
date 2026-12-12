@@ -368,6 +368,29 @@ test("a seat-only continuation names the unsupported claim, not a channel", () =
   assert.doesNotMatch(text, /this turn recorded no call/);
 });
 
+test("a verdict hands the turn the agent and skill it did not use, by name", () => {
+  const text = continuationReason(
+    { ok: "no", reason: "the retry was never run" },
+    [],
+    { agents: ["owf-juror"], skills: ["text-eval"] },
+    { hearing: 1 }
+  );
+  assert.match(text, /On this machine, unused:/);
+  assert.match(text, /owf-juror/);
+  assert.match(text, /text-eval/);
+});
+
+test("a turn with no unused instrument is sent back on its claim alone", () => {
+  const text = continuationReason(
+    { ok: "no", reason: "the retry was never run" },
+    [],
+    { agents: [], skills: [] },
+    { hearing: 1 }
+  );
+  assert.doesNotMatch(text, /On this machine/);
+  assert.match(text, /the retry was never run\./);
+});
+
 test("the juror's cap is configurable and defaults above the measured verdict times", () => {
   assert.equal(DEFAULT_TIMEOUT_MS, 300000);
   const saved = process.env.OWF_JUROR_TIMEOUT_MS;

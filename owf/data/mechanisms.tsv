@@ -54,6 +54,9 @@ wf-protect-directives	workforce/bin/wf-protect-directives	1-1	owf/plugin/directi
 wf-turn-ledger	workforce/bin/wf-turn-ledger	1-577	owf/plugin/ledger.js	classify	tests/ledger.test.mjs	PORTED	a reply claiming a channel it never opened
 wf-heal	workforce/bin/wf-heal	1-1	owf/plugin/heal.js	ensureDirs	tests/heal.test.mjs	PORTED	the tree, the reminder and the job folders are ported; the audit-due line is not applicable because wf-due is DROP in the inventory (no convert-then-audit cadence here)
 wf-widen	workforce/bin/wf-widen	1-3959	owf/plugin/gate.js	decide	tests/gate.test.mjs	PARTIAL	the gate, the jury, the ISSUES verdicts and the promise trigger are ported; the subagent half waits on a child carrier (F37)
+instruments	workforce/bin/wf-widen	603-627	owf/plugin/instruments.js	listInstruments	tests/instruments.test.mjs	PORTED	a stored list of what could have been used, believed over the machine that was here (the source records two such lists, both wrong)
+widen_reason	workforce/bin/wf-widen	2382-2419	owf/plugin/instruments.js	unusedNote	tests/instruments.test.mjs	PORTED	"insufficient, try harder" as the block reason, instead of the agents, skills and web search on the machine and untouched
+stop block order	workforce/bin/wf-widen	3063-3083	owf/plugin/turn-end.js	turnEnd	tests/turn-end.test.mjs	PORTED	a jury or work-list continuation landing after another one was sent, so one turn gets two
 wf-chooser	workforce/bin/wf-chooser	1-446	-	-	-	NOT-APPLICABLE	F27: a parked turn does not end, so a Stop hook never fires; F31: the host's question tool creates the wait
 wf-map	workforce/bin/wf-map	1-672	owf/map/cli.py	run	tests/test_map.py	PORTED	where to go in the code; backs the records-code-map skill
 second trigger (promise)	workforce/bin/wf-widen	690-881	owf/plugin/stop.js	unfinished	tests/stop.test.mjs	PORTED	a turn that says it is continuing and then ends; a hold (a child running, with words that say so) is exempt
