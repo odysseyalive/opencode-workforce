@@ -76,9 +76,15 @@ unchanged=0
 skipped=0
 bad=0
 RECORD="$ROOT/workforce/installed.tsv"
+[ "$DRY" -eq 0 ] && mkdir -p "$(dirname "$RECORD")"
+# The record lists what this host HAS, so each run rebuilds it from the manifest. An append
+# across runs kept a row per run, which `owf verify` read as 181 installed files.
+[ "$DRY" -eq 0 ] && : > "$RECORD"
 
 record_line() {
-    # flag, source, destination, hash
+    # flag, source, destination, hash. The directory is made before the loop because a
+    # redirect into a missing directory fails silently, which left this file header-only
+    # from Stage 2 until 9.7 found it.
     [ "$DRY" -eq 1 ] && return 0
     printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" >> "$RECORD"
 }
@@ -96,7 +102,7 @@ while IFS= read -r line; do
 
     case "$flag" in
         retired) skipped=$((skipped + 1)); continue ;;
-        skill|agent|command|exec|hook|keep|workforce|"") ;;
+        skill|agent|command|exec|hook|keep|workforce|package|"") ;;
         *) echo "install: unknown flag '$flag' for $path" >&2; bad=$((bad + 1)); continue ;;
     esac
 
@@ -119,6 +125,9 @@ while IFS= read -r line; do
         workforce)
             rel="${path#owf/}"
             dest="$ROOT/skills/workforce/$rel"; mode=644 ;;
+        package)
+            rel="${path#owf/}"
+            dest="$ROOT/owf/$rel"; mode=644 ;;
         keep|"") dest="$ROOT/$(basename "$path")"; mode=644 ;;
     esac
 
@@ -132,11 +141,16 @@ while IFS= read -r line; do
     esac
 
     if [ "$flag" = "keep" ] && [ -e "$dest" ]; then
-        skipped=$((skipped + 1)); continue
+        skipped=$((skipped + 1))
+        record_line "$flag" "$path" "$dest" "$(sha256sum "$dest" | cut -d' ' -f1)"
+        continue
     fi
 
     if [ -f "$dest" ] && cmp -s "$HERE/$path" "$dest"; then
         unchanged=$((unchanged + 1))
+        # An unchanged file is still installed, so it is still recorded: the record is the
+        # host's list of what it has, not a log of this run's writes.
+        record_line "$flag" "$path" "$dest" "$(sha256sum "$dest" | cut -d' ' -f1)"
         continue
     fi
 
@@ -181,6 +195,16 @@ if [ "$bad" -ne 0 ]; then
 fi
 if [ "$DRY" -eq 1 ]; then
     say "dry run    nothing was written"
+fi
+if [ "$SCOPE" = "user" ]; then
+    BIN_DIR="$HOME/.local/bin"
+    if [ "$DRY" -eq 1 ]; then
+        say "would link   $BIN_DIR/owf"
+    elif [ -d "$BIN_DIR" ] && [ -w "$BIN_DIR" ]; then
+        ln -sf "$ROOT_ABS/bin/owf" "$BIN_DIR/owf" && say "linked       $BIN_DIR/owf"
+    else
+        say "path         put $ROOT_ABS/bin/owf on PATH; no writable $BIN_DIR, and no profile was edited"
+    fi
 fi
 say ""
 say "Next: opencode api get /api/agent  — the two evaluator agents and owf-juror should be listed."

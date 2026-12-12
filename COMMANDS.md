@@ -1,0 +1,49 @@
+# Command surface
+
+What this install gives you, in OpenCode's terms. The upstream called the dispatcher
+`/workforce`; here it is `/owf`, because the package is `opencode-workforce` and the short name
+is the one typed most.
+
+## The dispatcher
+
+| Command | What it does |
+|---|---|
+| `/owf` | Report the install: version, host version, skills, agents, and anything `owf doctor` flagged. Routes `audit`, `org`, `hire`, `roster` and `lint` when the request starts with one. |
+| `owf version` | The version installed here. |
+| `owf verify` | Every manifest row is present; repairs a lost executable bit. On an installed host, reads the install record instead. |
+| `owf doctor` | Host version, discovery roots, duplicate skill IDs. |
+| `owf ledger [--session ID]` | The last turn's tag, the four channel counts, the calls and each call's outcome. |
+| `owf flags` | The gate's flags, with the reason each was written. |
+| `owf jury --last` | The last seated turn's verdict, reason and notes. |
+| `owf issues [--session ID]` | The issue record: one ask per issue, with the channels it still owes. |
+| `owf bridge` | Adopt a Claude project without modifying it: review by default, `--execute` writes under `.opencode/`. |
+| `owf audit` | Propose an org from the project's evidence; review by default, `--execute` writes the chart and config. |
+| `owf hire <role>` | Write `.opencode/agents/<role>.md` from the chart and the handbook. |
+| `owf hire --probe <role>` | Run the drafted handbook in one fresh subagent and report whether it could act. |
+| `owf org` | Report drift between the chart and the agent files. |
+| `owf roster [--write]` | Who works here: one line per role, reconciled against the chart. |
+| `owf lint` | Check every generated agent's Verification command. |
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/owf` | The dispatcher above. |
+| `/blueprint` | Write an implementation plan as a file, without implementing it. |
+| `/code-eval` | Review code for dead code, duplication and complexity hotspots. |
+| `/text-eval` | Evaluate prose for AI-generation tells and register drift. |
+| `/ui-design` | Set a rendered interface's direction, or review what shipped. |
+
+## Skills
+
+`build-as-you-go`, `blueprint`, `code-evaluator`, `handoff`, `notebooklm-prep`,
+`records-code-map`, `reconcile-memory`, `security-evaluator`, `shared-artifact`,
+`text-eval`, `timezone`, `ui-design`, `working-files`.
+
+## Subagents
+
+| Agent | What it does |
+|---|---|
+| `code-design-advisor` | Reviews a planned approach before code is written. Read-only. |
+| `deadcode-gardener` | Reviews a diff for dead code, duplication and complexity, with confidence tiers. |
+| `owf-juror` | Judges a claim against the evidence the turn produced, under the jury's prompt. Read-only, seated by the plugin. |

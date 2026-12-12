@@ -48,15 +48,41 @@ A company needs people, and it needs proof.
 
 ![A forest path where breadcrumbs are being eaten by woodland creatures, but ahead the path leads to a warmly lit village of distinct workshops](assets/images/from-breadcrumbs-to-company.png)
 
+![A seed catalogue open beside a hand-drawn sketch and a small drafting table, before any building starts](assets/images/drafting-before-building.png)
+
+![A sheet of paper being handed across a workshop bench between two pairs of hands, one taking the work and the other letting go of it](assets/images/off-the-street.jpg)
+
 The org engine reads your project and writes the chart. Departments, roles, a handbook for each,
 and a scope the employee may not leave. It runs first because it needs nothing from the host but
 files, and because the project is named after the company.
 
 ![A craftsperson holding a finished piece up to a measuring gauge on the wall that reads PASSED, with completed items tagged green in a row on the bench and one rejected piece tagged red set apart](assets/images/done-means-proven.png)
 
+![A hand-annotated org chart pinned to a workshop wall, department boxes joined by lines and one box still empty](assets/images/org-chart.jpg)
+
+![A cloth-bound handbook open flat on a bench, its margins crowded with corrections in a second hand](assets/images/handbook.jpg)
+
+![Three shallow tiers of a theatre, each with its own row of seats and a single lit point where a performer stands](assets/images/three-tiers.jpg)
+
+![The same three tiers seen from the stage, the seats empty and the lighting rig picking out each level](assets/images/three-tiers-new.png)
+
+![A single light passing through several differently shaped apertures on its way to one table](assets/images/one-brain-every-job.png)
+
 The senses runtime is the other half. An employee doesn't get to claim a result it never checked.
 The reply has to arrive through the channel that can produce the claim, and the gate names the
 channel that was missing.
+
+![A noticeboard where a question has been pinned with a red tag beside a finished answer pinned in green](assets/images/question-is-a-defect.jpg)
+
+![A long correspondence between two desks, one letter citing a document that the other has since amended](assets/images/document-at-fault.png)
+
+![A reader at a desk with a fresh printed handbook and no prior notes, working through it page by page](assets/images/cold-reader.png)
+
+![A tunnel with a lit opening at the far end and an eye drawn just outside its mouth, watching from outside](assets/images/tunnel-and-outside-eye.png)
+
+![A workbench lit for a long session, its tools laid out in order and a chair pushed back from it](assets/images/long-session.png)
+
+![A first-time reader at a table with a single page of instructions and a tray of finished parts beside it](assets/images/getting-started.png)
 
 ## The one hard rule
 

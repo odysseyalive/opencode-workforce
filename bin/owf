@@ -13,6 +13,7 @@
   hire      write one .opencode/agents/<role>.md, or --probe it cold
   org       report drift between the chart and the agent files on disk
   roster    who works here: one line per role, reconciled against the chart
+  release   write VERSION, a changelog stub, and RESUME's header
   lint      check every generated agent's Verification command
 
 A subcommand that cannot do its job exits non-zero rather than pretending. `claude-workforce`'s
@@ -33,7 +34,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 # The flag set. This tuple is one of the four readers that must be kept in step by hand; the
 # others are the case arms in `install`, `$script:ManifestFlags` in `install.ps1`, and the
 # documentation block at the head of manifest.txt.
-FLAGS = ("keep", "exec", "hook", "agent", "command", "skill", "workforce", "retired")
+FLAGS = ("keep", "exec", "hook", "agent", "command", "skill", "workforce",
+         "package", "retired")
 
 # A row needs the executable bit when its flag says the host runs it, or when it lives in a
 # skill's bin/ directory (upstream's `exec-sibling`, folded into `skill` here). A `hook` row
@@ -73,11 +75,40 @@ def opencode_version():
     return line[0].strip() if line else None
 
 
+def parse_record():
+    """An installed host's own truth: the install record, not the source manifest (9.8).
+
+    `manifest.txt` lists what this source tree ships. The host has no source tree, so on an
+    installed host the row list is `workforce/installed.tsv`, which the install wrote from the
+    destinations it actually created. Reading the record makes the host's own install the
+    authority; the manifest is used at install time only.
+    """
+    path = os.path.join(ROOT, "workforce", "installed.tsv")
+    if not os.path.exists(path):
+        return [], ["no manifest.txt and no workforce/installed.tsv"]
+    rows = []
+    problems = []
+    for lineno, raw in enumerate(read_text(path).splitlines(), 1):
+        if not raw.strip() or raw.startswith("#"):
+            continue
+        parts = raw.split("\t")
+        if len(parts) != 4:
+            problems.append("installed.tsv:%d unreadable row" % lineno)
+            continue
+        flag, _source, dest, _digest = parts
+        rel = os.path.relpath(dest, ROOT)
+        if rel.startswith(".."):
+            problems.append("installed.tsv:%d destination outside the root" % lineno)
+            continue
+        rows.append((flag, rel))
+    return rows, problems
+
+
 def parse_manifest():
     """Return (rows, problems). A row is (flag, path); flag is None for an unflagged row."""
     path = os.path.join(ROOT, "manifest.txt")
     if not os.path.exists(path):
-        return [], ["manifest.txt is missing"]
+        return parse_record()
     rows = []
     problems = []
     for lineno, raw in enumerate(read_text(path).splitlines(), 1):
@@ -121,7 +152,8 @@ def cmd_verify():
             os.chmod(full, os.stat(full).st_mode | 0o111)
             repaired.append(path)
 
-    print("verify: %d manifest rows" % len(rows))
+    label = "manifest" if os.path.exists(os.path.join(ROOT, "manifest.txt")) else "install"
+    print("verify: %d %s rows" % (len(rows), label))
     for item in problems:
         print("  PROBLEM  %s" % item)
     for item in missing:
@@ -612,6 +644,89 @@ def cmd_org(argv):
     return org.run(argv)
 
 
+def cmd_release(argv):
+    """Cut a version: VERSION, a changelog stub, and RESUME's header. Never a note rewrite."""
+    import datetime
+    import re
+
+    version = None
+    dry = False
+    root = ROOT
+    args = list(argv)
+    while args:
+        arg = args.pop(0)
+        if arg == "--dry-run":
+            dry = True
+        elif arg == "--root":
+            if not args:
+                sys.stderr.write("owf release: --root needs a directory\n")
+                return 2
+            root = args.pop(0)
+        elif arg in ("-h", "--help"):
+            print("usage: owf release <version> [--root DIR] [--dry-run]\n\n"
+                  "Writes VERSION, creates changes/<version>.md if absent, and updates\n"
+                  "RESUME.md's version line and date. An existing note is not rewritten.\n")
+            return 0
+        elif arg.startswith("-"):
+            sys.stderr.write("owf release: unknown argument %r\n" % arg)
+            return 2
+        elif version is None:
+            version = arg
+        else:
+            sys.stderr.write("owf release: one version at a time; got %r and %r\n"
+                             % (version, arg))
+            return 2
+    if not version:
+        sys.stderr.write("usage: owf release <version> [--root DIR] [--dry-run]\n")
+        return 2
+    if not re.match(r"^\d+\.\d+\.\d+$", version):
+        sys.stderr.write("owf release: %r is not a version (want N.N.N)\n" % version)
+        return 2
+
+    today = datetime.date.today().isoformat()
+    version_path = os.path.join(root, "VERSION")
+    note_path = os.path.join(root, "changes", version + ".md")
+    resume_path = os.path.join(root, "RESUME.md")
+
+    writes = []
+    writes.append((version_path, version + "\n"))
+    if os.path.exists(note_path):
+        writes.append((note_path, None))
+    else:
+        writes.append((note_path,
+                       "# %s\n\n## What changed\n\n## What it cost\n\n"
+                       "## What was measured\n\n_Stub written by `owf release` on %s; "
+                       "edit it before the tag._\n" % (version, today)))
+    if os.path.isfile(resume_path):
+        with open(resume_path, "r") as handle:
+            text = handle.read()
+        updated = re.sub(r"^# Resume: opencode-workforce \S+",
+                         "# Resume: opencode-workforce " + version, text, count=1,
+                         flags=re.M)
+        updated = re.sub(r"^Handoff updated \S+\.", "Handoff updated %s." % today,
+                         updated, count=1, flags=re.M)
+        if updated != text:
+            writes.append((resume_path, updated))
+    else:
+        writes.append((resume_path, "# Resume: opencode-workforce %s\n\nHandoff updated %s.\n"
+                       % (version, today)))
+
+    for path, content in writes:
+        name = os.path.relpath(path, root)
+        if content is None:
+            print("keep    %s (already written)" % name)
+        elif dry:
+            print("would write %s" % name)
+        else:
+            directory = os.path.dirname(path)
+            if directory:
+                os.makedirs(directory, exist_ok=True)
+            with open(path, "w") as handle:
+                handle.write(content)
+            print("wrote   %s" % name)
+    return 0
+
+
 def cmd_issues(argv):
     """Print the issue record for a session, or every session's summary.
 
@@ -719,6 +834,7 @@ SUBCOMMANDS = (
     ("hire", "write one .opencode/agents/<role>.md, or --probe it cold"),
     ("org", "report drift between the chart and the agent files on disk"),
     ("roster", "who works here: one line per role, reconciled against the chart"),
+    ("release", "write VERSION, a changelog stub, and RESUME's header"),
     ("lint", "check every generated agent's Verification command"),
 )
 
@@ -765,6 +881,8 @@ def main(argv):
         return cmd_lint(argv[1:])
     if command == "roster":
         return cmd_roster(argv[1:])
+    if command == "release":
+        return cmd_release(argv[1:])
     sys.stderr.write("owf: unknown command %r\n\n" % command)
     usage(sys.stderr)
     return 2

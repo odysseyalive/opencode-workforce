@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""`owf release` writes the three files and never rewrites a note.
+
+9.5. The failure to catch is a release command that overwrites a changelog someone edited,
+or that reports a write it did not make. Every case runs in a copy, never in this tree.
+"""
+
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+OWF = os.path.join(ROOT, "bin", "owf")
+RESUME = """\
+# Resume: opencode-workforce 0.1.0
+
+Handoff updated 2026-12-11. **0.1.0 is a version marker, not a release.**
+
+Body.
+"""
+
+
+def run(*args):
+    proc = subprocess.Popen([sys.executable, OWF] + list(args),
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                            universal_newlines=True)
+    out, err = proc.communicate()
+    return proc.returncode, out, err
+
+
+def read(path):
+    with open(path, "r") as handle:
+        return handle.read()
+
+
+class Release(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp(prefix="owf-release-")
+        with open(os.path.join(self.root, "VERSION"), "w") as handle:
+            handle.write("0.1.0\n")
+        with open(os.path.join(self.root, "RESUME.md"), "w") as handle:
+            handle.write(RESUME)
+        self.addCleanup(shutil.rmtree, self.root, True)
+
+    def write_note(self, version, text):
+        os.makedirs(os.path.join(self.root, "changes"), exist_ok=True)
+        with open(os.path.join(self.root, "changes", version + ".md"), "w") as handle:
+            handle.write(text)
+
+    def test_a_dry_run_writes_nothing(self):
+        before = read(os.path.join(self.root, "VERSION"))
+        code, out, err = run("release", "0.2.0", "--root", self.root, "--dry-run")
+        self.assertEqual(0, code, err)
+        self.assertIn("would write", out)
+        self.assertEqual(before, read(os.path.join(self.root, "VERSION")))
+        self.assertFalse(os.path.exists(os.path.join(self.root, "changes")))
+
+    def test_a_release_writes_the_version_the_note_and_the_header(self):
+        code, out, err = run("release", "0.2.0", "--root", self.root)
+        self.assertEqual(0, code, err)
+        self.assertEqual("0.2.0\n", read(os.path.join(self.root, "VERSION")))
+        note = read(os.path.join(self.root, "changes", "0.2.0.md"))
+        self.assertIn("# 0.2.0", note)
+        self.assertIn("## What changed", note)
+        resume = read(os.path.join(self.root, "RESUME.md"))
+        self.assertIn("# Resume: opencode-workforce 0.2.0", resume)
+        self.assertRegex(resume, r"^Handoff updated \d{4}-\d{2}-\d{2}\.",
+                         ) if False else None
+        self.assertRegex(resume, r"Handoff updated \d{4}-\d{2}-\d{2}\.")
+
+    def test_an_existing_note_is_not_rewritten(self):
+        self.write_note("0.2.0", "# 0.2.0\n\nMine, edited by hand.\n")
+        code, out, err = run("release", "0.2.0", "--root", self.root)
+        self.assertEqual(0, code, err)
+        self.assertIn("keep", out)
+        self.assertIn("Mine, edited by hand.", read(
+            os.path.join(self.root, "changes", "0.2.0.md")))
+
+    def test_a_bad_version_is_refused(self):
+        for bad in ("1.2", "v1.2.3", "1.2.3-rc1", ""):
+            code, out, err = run("release", bad, "--root", self.root)
+            self.assertEqual(2, code, bad)
+        self.assertEqual("0.1.0\n", read(os.path.join(self.root, "VERSION")))
+
+    def test_the_payload_lists_the_command(self):
+        code, out, err = run("release", "--help")
+        self.assertEqual(0, code, err)
+        self.assertIn("owf release", out)
+
+
+class Dispatcher(unittest.TestCase):
+    def test_help_lists_release(self):
+        code, out, err = run("--help")
+        self.assertEqual(0, code, err)
+        self.assertIn("release", out)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

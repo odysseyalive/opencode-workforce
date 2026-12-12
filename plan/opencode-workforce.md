@@ -795,16 +795,53 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
 
 **Goal:** the same product, told in OpenCode's terms.
 
-- [ ] 9.1 `README.md` keeps the upstream narrative and images from
+- [x] 9.1 `README.md` keeps the upstream narrative and images from
       `claude-workforce/assets/images/` (16 files, MIT, this user's own project), with the host
       claims rewritten. The senses passage (`README.md:77-83`) is the template.
-- [ ] 9.2 `COMMANDS.md` — the command surface, with `/workforce` renamed to `/owf` or kept.
-- [ ] 9.3 `owf/references/` receives the catalogs actually cited by the runtime: `verification`,
+      *Evidence: all sixteen images are referenced once (four from Stage 3, twelve added in the
+      org, senses and getting-started sections), each with its own description. The host claims
+      are this port's: one model inherited, permissions enforced, plugins over turns. Text scan:
+      `wf-text-scan README.md` -> no MUST FIX row.*
+- [x] 9.2 `COMMANDS.md`: the command surface, with `/workforce` renamed to `/owf` or kept.
+      *Evidence: `COMMANDS.md` lists the dispatcher and its fifteen subcommands, the five
+      commands, the thirteen skills and the three subagents, with `/workforce` renamed to `/owf`
+      and the reason stated. Every subcommand it names exists in `bin/owf` (`tests/test_cli.py`
+      asserts the usage line lists them).*
+- [x] 9.3 `owf/references/` receives the catalogs actually cited by the runtime: `verification`,
       `enforcement`, `evaluators`, `conversion-taxonomy`, with provenance rows.
-- [ ] 9.4 `changes/` changelog convention from the upstream, starting at `0.1.0`.
-- [ ] 9.5 `bin/owf release` writes `VERSION`, a changelog entry, and `RESUME.md`.
-- [ ] 9.6 Full suite green; Definition of done re-run on a clean directory.
-- [ ] 9.7 **`install` puts `owf` on the PATH.** Today it ships the payload but not the dispatcher, so
+      *Evidence: `verification.md`, `enforcement.md` and `evaluators.md` are carried verbatim from
+      `claude-workforce` `9f97ce96` with a header naming the source and its sha256, three manifest
+      rows and three provenance rows. **`conversion-taxonomy.md` is not carried**: the inventory
+      drops it (the bridge converts nothing, so a catalog of conversions has no reader), and the
+      same rule that stops a dormant mechanism stops a dormant catalog. Recorded here rather than
+      silently omitted. `bin/owf verify` -> 104 rows on the installed host.*
+- [x] 9.4 `changes/` changelog convention from the upstream, starting at `0.1.0`.
+      *Evidence: `changes/README.md` states the three questions a note answers and why a note
+      written from memory is not one; `changes/0.1.0.md` describes what is here, what is not (the
+      chooser, with F27 named), and what was measured (27 facts, one DOCUMENTED). The upstream
+      names its notes by version the same way.*
+- [x] 9.5 `bin/owf release` writes `VERSION`, a changelog entry, and `RESUME.md`.
+      *Evidence: `bin/owf release <version> [--root DIR] [--dry-run]` writes `VERSION`, creates
+      `changes/<version>.md` from a three-question stub only when it does not exist, and updates
+      `RESUME.md`'s version line and date. `python3 tests/test_release.py` passes 6 checks: a dry
+      run writes nothing (and creates no `changes/`), a real run writes all three, an existing note
+      is kept with `keep` printed, a malformed version exits 2 without touching `VERSION`, and the
+      dispatcher's help lists the command.*
+- [x] 9.6 Full suite green; Definition of done re-run on a clean directory.
+      *Evidence: `bash tests/run.sh` -> 23 files, 293 Python checks, green; `node --test
+      tests/*.test.mjs` -> 124 rules, green. Definition of done re-run: (1) `bash install --user`
+      wrote 42 changed files and linked `~/.local/bin/owf`; (2) `owf verify` -> `104 install rows`,
+      OK; (3) `opencode api get /api/agent` lists `code-design-advisor`, `deadcode-gardener` and
+      `owf-juror` beside the host's own; (4) the install adds thirteen skills plus `workforce` and
+      no `cwf-` duplicate (the host's `cwf-*` skills come from a separate codex-workforce install,
+      which this project does not touch); (5) `grep -rln '\.claude' owf/ install` returns the
+      bridge, the survey, `wf-memory`, the text-eval scanner, the three carried catalogs and the
+      two files that document history (provenance, platform), all allowed by the row; (6) a bridge
+      run against `tests/fixtures/claude-project` leaves every `.claude` file and `CLAUDE.md`
+      byte-identical and writes only `.opencode/`; (7) to (9) are the fixtures already recorded:
+      `p6_gate.py` (one flag, one synthetic), `p7c_seating.py` (hearing and touch seat, verdict
+      with a reason) and `p7_nested.py` (no ledger for the nested run).*
+- [x] 9.7 **`install` puts `owf` on the PATH.** Today it ships the payload but not the dispatcher, so
       the command lives only in the repo and `~/.local/bin/owf` is a hand-made symlink from
       2026-12-11. That symlink is temporary and this item retires it.
       Three things have to move together: `owf/bridge/**` ships as package rows so
@@ -812,11 +849,32 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       to `<config-root>/bin/owf`, and the PATH entry is either a symlink into an existing
       `~/.local/bin` or a printed instruction when no such directory is writable. Never silently
       modify a shell profile.
-- [ ] 9.8 **Decide what `owf verify` means on an installed host.** It walks `manifest.txt`, which the
+      *Evidence: the manifest gains `exec bin/owf`, `keep VERSION`, eighteen `package` rows for
+      `owf/bridge/**`, `owf/audit/**` and `owf/data/**`, and the three carried catalogs; the
+      `package` flag is documented in the header and known to `FLAGS`. `install` writes them to
+      `<config-root>/owf/`, links `~/.local/bin/owf` when that directory is writable, and prints a
+      PATH instruction when it is not, editing no profile. **A defect found on the way:** the
+      install record was header-only since Stage 2, because `record_line` appended before
+      `mkdir -p` and every append failed silently; the record is now rebuilt each run from the
+      manifest. `python3 tests/test_install.py` passes 7 checks against a temporary config root and
+      HOME: a dry run writes nothing and names `bin/owf`, the real run ships the dispatcher plus
+      `owf/bridge/cli.py` and `owf/audit/probe.py`, the symlink is made when `~/.local/bin` is
+      writable and a message printed when it is not, the installed `owf verify` reads the record,
+      a deleted file is reported `MISSING`, and the installed dispatcher runs `owf version`.
+      On this host: `bash install --user` linked `/home/francis/.local/bin/owf ->
+      /home/francis/.config/opencode/bin/owf`, and `owf version` prints `owf 0.1.0`.*
+- [x] 9.8 **Decide what `owf verify` means on an installed host.** It walks `manifest.txt`, which the
       host does not have: shipping the file makes the source tree's list the host's truth, while
       reading `installed.tsv` makes the host's own install the truth. Recommend the latter, with the
       manifest used at install time only. Record the choice in `owf/platform.md` if it turns on a
       host behaviour.
+      *Decision: the install record is the host's truth. `parse_manifest()` falls back to
+      `parse_record()` when `manifest.txt` is absent, so `owf verify` reports `N install rows` and
+      checks the destinations the install actually created. The manifest is not shipped. The
+      choice turns on no host behaviour (it is a file this project writes), so it is recorded here
+      and in `COMMANDS.md`, not in `platform.md`. `tests/test_install.py` covers the installed
+      verify and a deleted-file report; on this host `~/.config/opencode/bin/owf verify` prints
+      `verify: 104 install rows` and OK.*
 
 ## Stage 10 — The org engine: audit, chart, hire
 

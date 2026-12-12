@@ -25,6 +25,10 @@
 #              org engine's own data, references and read-only modules, read by `owf audit`,
 #              `owf hire` and `owf org`. Not a discovered skill: it has no SKILL.md, and the
 #              directory is a home for the files those commands read, not a catalog entry.
+#   package    fetch into <config-root>/owf/<path minus leading "owf/">: the Python package
+#              `bin/owf` imports (`owf.bridge`, `owf.audit`) and the data those modules read.
+#              Distinct from `workforce`, which puts the same data under skills/workforce/ for
+#              the plugin's classifier and the org commands' readers.
 #   retired    NOT fetched, and not a shipped file. A path this project used to install
 #              OUTSIDE the skill directory and no longer ships, kept so a prune can reach a
 #              host whose record predates the record itself.
@@ -118,6 +122,31 @@ command owf/commands/ui-design.md
 exec owf/bin/wf-code-eval
 exec owf/bin/wf-map
 exec owf/bin/wf-memory
+
+# ── The dispatcher and its packages ──────────────────────────────────────────────────────────
+exec bin/owf
+keep VERSION
+package owf/bridge/__init__.py
+package owf/bridge/census.py
+package owf/bridge/convert.py
+package owf/bridge/report.py
+package owf/bridge/cli.py
+package owf/audit/__init__.py
+package owf/audit/survey.py
+package owf/audit/design.py
+package owf/audit/chart.py
+package owf/audit/cli.py
+package owf/audit/hire.py
+package owf/audit/org.py
+package owf/audit/roster.py
+package owf/audit/lint.py
+package owf/audit/probe.py
+package owf/data/org-config.md
+package owf/data/task-kinds.json
+package owf/data/thresholds.json
+workforce owf/references/verification.md
+workforce owf/references/enforcement.md
+workforce owf/references/evaluators.md
 
 # ── The org engine ───────────────────────────────────────────────────────────────────────────
 workforce owf/audit/__init__.py
