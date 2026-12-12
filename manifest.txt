@@ -151,6 +151,7 @@ package owf/audit/companion.py
 package owf/audit/checkrun.py
 package owf/audit/passages.py
 package owf/audit/ratchet.py
+package owf/audit/dead_scripts.py
 package owf/audit/skill_match.py
 package owf/map/__init__.py
 package owf/map/cli.py
@@ -188,6 +189,7 @@ workforce owf/audit/companion.py
 workforce owf/audit/checkrun.py
 workforce owf/audit/passages.py
 workforce owf/audit/ratchet.py
+workforce owf/audit/dead_scripts.py
 workforce owf/audit/skill_match.py
 workforce owf/map/__init__.py
 workforce owf/map/cli.py
