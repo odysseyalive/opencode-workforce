@@ -100,27 +100,41 @@ proof is in the suite. The bridge runs against a fixture, and every file under `
 
 | | |
 |---|---|
-| Version | 0.2.0 (the first release) |
-| Stage | Stages 1 to 10 complete; 8.4 is the one item not carried, on a measured fact (F27) |
-| Next | work-list spawn tracking; wave 4 (the org's long-tail procedures) stays deferred |
-| Suite | `bash tests/run.sh` (24 files, 303 checks) and `node --test tests/*.test.mjs` (124 rules) |
+| Version | 0.3.0 |
+| Stage | Stages 1 to 10 complete; 8.4 closed as not applicable (F31); wave 4 closed item by item |
+| Next | nothing in the tracker. Push and tag are the user's gestures |
+| Suite | `bash tests/run.sh` (25 files, 325 checks), `node --test tests/*.test.mjs` (145 rules), `bash tests/e2e/run.sh` (110 e2e checks) |
 
 ## Layout
 
 ```
 bin/owf                  dispatcher: version, verify, update, doctor, audit, hire, org, roster, lint
 owf/audit/               survey, design, chart, hire, probe, org, roster, lint, retire, preflight, checksums, hooks
-owf/plugin/              ledger, classify, gate, seating, jury
+owf/plugin/              ledger, classify, gate, seating, jury, issues, worklist, juryline
 owf/skills/              the evaluator and page skills, installed at user scope
-owf/agents/              the read-only subagents: juror, advisors
+owf/agents/              the read-only subagents: juror, advisors, doctrine auditor
 owf/commands/            the slash commands
 owf/bridge/              census, convert, report: the read-only adoption
-owf/platform.md          MEASURED OpenCode facts, F1 to F13
+owf/platform.md          MEASURED OpenCode facts, F1 to F31
 owf/provenance.md        one row per imported file, with the defect it prevents
 manifest.txt             every file the installer ships, and its flag
 plan/                    the tracker and the conversion ledger
-tests/                   the suite and its fixtures
+tests/                   the unit suite, the probes, and the e2e suite
+e2e-features.json        every working feature and the tests that cover it
 ```
+
+## Testing
+
+```bash
+bash tests/run.sh                # the unit and integration suite
+node --test tests/*.test.mjs     # the plugin's pure rules
+bash tests/e2e/run.sh            # e2e: install, dispatcher, bridge, org, integrity
+bash tests/e2e/run.sh --live     # e2e + every probe that drives a real opencode session
+```
+
+The e2e suite follows e2e-proof-mcp's methodology: each case is sandboxed to a temporary home
+and config root, the runner writes a report `suite_audit` reads, and a live check that skipped is
+counted as skipped, never as a pass. `tests/e2e/README.md` says what each case covers.
 
 ## License
 

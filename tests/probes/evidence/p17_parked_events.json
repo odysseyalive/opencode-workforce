@@ -1,14 +1,14 @@
 {
   "assistant": "",
   "checks": {
+    "a_question_form_was_created": true,
     "an_event_carried_assistant_text": true,
     "the_model_asked_the_question": false,
-    "the_model_has_a_question_tool": false,
     "the_observer_saw_the_tool_list": false,
     "the_parked_turn_never_ended": true
   },
-  "elapsed": 61.9,
-  "event_count": 27,
+  "elapsed": 61.6,
+  "event_count": 31,
   "event_types": {
     "agent.updated": 1,
     "artifact.updated": 1,
@@ -25,6 +25,9 @@
     "session.inbox.delivered": 1,
     "session.inbox.enqueued": 1,
     "session.instructions.updated": 1,
+    "session.reasoning.delta": 2,
+    "session.reasoning.ended": 1,
+    "session.reasoning.started": 1,
     "session.renamed": 1,
     "session.step.first-token": 1,
     "session.step.started": 1,
@@ -37,7 +40,7 @@
     "websearch.updated": 1
   },
   "host": "opencode v2.4.6",
-  "measured_at": "2026-12-11T20:17:24-0800",
+  "measured_at": "2026-12-11T21:03:19-0800",
   "parked_tool_parts": [],
   "probe": "P17 parked-turn events and the model's tool list",
   "problem": null,
@@ -49,7 +52,7 @@
         "inboxID",
         "item"
       ],
-      "sample": "{\"sessionID\":\"ses_d9788a727ffeeQNguEYQlB6FRN\",\"inboxID\":\"msg_2687759c6001rF56PcMXCeVeNg\",\"item\":{\"type\":\"user\",\"payload\":{\"text\":\"Ask me which deployment target to use, staging or production, and stop without doing anything else.\"},\"deliver",
+      "sample": "{\"sessionID\":\"ses_d975e9faeffevzwu19uGc63NF9\",\"inboxID\":\"msg_268a1614c001Ir5s23H9Zgp2bM\",\"item\":{\"type\":\"user\",\"payload\":{\"text\":\"Ask me which deployment target to use, staging or production, and stop without doing anything else.\"},\"deliver",
       "type": "session.inbox.enqueued"
     },
     {
@@ -57,8 +60,39 @@
         "sessionID",
         "delta"
       ],
-      "sample": "{\"sessionID\":\"ses_d9788a727ffeeQNguEYQlB6FRN\",\"delta\":{\"core/codemode\":\"24b43af3d381a6741f9cfc909be50f7d7f255ba62d9a8efed139e80fc0ee7476\",\"core/mcp-guidance\":\"fc0d1b2aaf7cf7c199285ebe6481d8c31f8c907de45ddf9a83a2554127255f03\",\"core/skill-gui",
+      "sample": "{\"sessionID\":\"ses_d975e9faeffevzwu19uGc63NF9\",\"delta\":{\"core/codemode\":\"24b43af3d381a6741f9cfc909be50f7d7f255ba62d9a8efed139e80fc0ee7476\",\"core/mcp-guidance\":\"fc0d1b2aaf7cf7c199285ebe6481d8c31f8c907de45ddf9a83a2554127255f03\",\"core/skill-gui",
       "type": "session.instructions.updated"
+    },
+    {
+      "keys": [
+        "sessionID",
+        "assistantMessageID",
+        "ordinal",
+        "delta"
+      ],
+      "sample": "{\"sessionID\":\"ses_d975e9faeffevzwu19uGc63NF9\",\"assistantMessageID\":\"msg_268a16685001Oqv7mdLHogkv3S\",\"ordinal\":0,\"delta\":\"The user wants me to ask which deployment target to use, staging or production, and stop\"}",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "keys": [
+        "sessionID",
+        "assistantMessageID",
+        "ordinal",
+        "delta"
+      ],
+      "sample": "{\"sessionID\":\"ses_d975e9faeffevzwu19uGc63NF9\",\"assistantMessageID\":\"msg_268a16685001Oqv7mdLHogkv3S\",\"ordinal\":0,\"delta\":\" without doing anything else. I should use the question tool.\"}",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "keys": [
+        "sessionID",
+        "assistantMessageID",
+        "ordinal",
+        "text",
+        "native"
+      ],
+      "sample": "{\"sessionID\":\"ses_d975e9faeffevzwu19uGc63NF9\",\"assistantMessageID\":\"msg_268a16685001Oqv7mdLHogkv3S\",\"ordinal\":0,\"text\":\"The user wants me to ask which deployment target to use, staging or production, and stop without doing anything else. I ",
+      "type": "session.reasoning.ended"
     },
     {
       "keys": [
@@ -67,7 +101,7 @@
         "id",
         "text"
       ],
-      "sample": "{\"sessionID\":\"ses_d9788a727ffeeQNguEYQlB6FRN\",\"assistantMessageID\":\"msg_26877601a00105267NNhIV8MwP\",\"id\":\"call_abafae8e11c741ba85ceaefd\",\"text\":\"{\\\"questions\\\":[{\\\"question\\\":\\\"Which deployment target should I use \u2014 staging or production?\\\"",
+      "sample": "{\"sessionID\":\"ses_d975e9faeffevzwu19uGc63NF9\",\"assistantMessageID\":\"msg_268a16685001Oqv7mdLHogkv3S\",\"id\":\"call_f0666cf048634e15a177b44c\",\"text\":\"{\\\"questions\\\":[{\\\"question\\\":\\\"Which deployment target should I use?\\\",\\\"header\\\":\\\"Deployment",
       "type": "session.tool.input.ended"
     },
     {
@@ -79,7 +113,7 @@
         "executed",
         "native"
       ],
-      "sample": "{\"sessionID\":\"ses_d9788a727ffeeQNguEYQlB6FRN\",\"assistantMessageID\":\"msg_26877601a00105267NNhIV8MwP\",\"id\":\"call_abafae8e11c741ba85ceaefd\",\"input\":{\"questions\":[{\"question\":\"Which deployment target should I use \u2014 staging or production?\",\"head",
+      "sample": "{\"sessionID\":\"ses_d975e9faeffevzwu19uGc63NF9\",\"assistantMessageID\":\"msg_268a16685001Oqv7mdLHogkv3S\",\"id\":\"call_f0666cf048634e15a177b44c\",\"input\":{\"questions\":[{\"question\":\"Which deployment target should I use?\",\"header\":\"Deployment target\",",
       "type": "session.tool.called"
     },
     {
@@ -87,14 +121,14 @@
         "sessionID",
         "assistantMessageID"
       ],
-      "sample": "{\"sessionID\":\"ses_d9788a727ffeeQNguEYQlB6FRN\",\"assistantMessageID\":\"msg_26877601a00105267NNhIV8MwP\"}",
+      "sample": "{\"sessionID\":\"ses_d975e9faeffevzwu19uGc63NF9\",\"assistantMessageID\":\"msg_268a16685001Oqv7mdLHogkv3S\"}",
       "type": "session.step.streamed"
     },
     {
       "keys": [
         "form"
       ],
-      "sample": "{\"form\":{\"id\":\"frm_26877677d001UccW0xCXoXFeYg\",\"sessionID\":\"ses_d9788a727ffeeQNguEYQlB6FRN\",\"title\":\"Questions\",\"metadata\":{\"kind\":\"question\",\"tool\":{\"messageID\":\"msg_26877601a00105267NNhIV8MwP\",\"id\":\"call_abafae8e11c741ba85ceaefd\"}},\"field",
+      "sample": "{\"form\":{\"id\":\"frm_268a17096001q6QSgFCdPsypfY\",\"sessionID\":\"ses_d975e9faeffevzwu19uGc63NF9\",\"title\":\"Questions\",\"metadata\":{\"kind\":\"question\",\"tool\":{\"messageID\":\"msg_268a16685001Oqv7mdLHogkv3S\",\"id\":\"call_f0666cf048634e15a177b44c\"}},\"field",
       "type": "form.created"
     }
   ],
@@ -102,13 +136,14 @@
   "turn_end_events": 0,
   "types_asking_about_the_target": [
     "session.inbox.enqueued",
-    "session.renamed",
-    "session.tool.called",
-    "session.tool.input.ended"
+    "session.reasoning.delta",
+    "session.reasoning.ended"
   ],
   "types_carrying_text": [
     "session.inbox.enqueued",
     "session.instructions.updated",
+    "session.reasoning.delta",
+    "session.reasoning.ended",
     "session.tool.input.ended"
   ],
   "wait_returned": false,

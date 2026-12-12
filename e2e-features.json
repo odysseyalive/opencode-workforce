@@ -1,0 +1,828 @@
+{
+  "version": 1,
+  "areas": [
+    {
+      "id": "host",
+      "title": "Host: install, verify, update, release",
+      "sources": [
+        ":(glob)install",
+        ":(glob)bin/**",
+        ":(glob)manifest.txt",
+        ":(glob)VERSION"
+      ],
+      "features": [
+        {
+          "id": "host.install",
+          "title": "Install the payload at user scope",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "bash",
+              "file": "tests/e2e/cases/00-install.sh"
+            },
+            {
+              "runner": "python3",
+              "file": "tests/test_install.py"
+            }
+          ]
+        },
+        {
+          "id": "host.verify",
+          "title": "Verify an installed host from its record",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "bash",
+              "file": "tests/e2e/cases/00-install.sh"
+            },
+            {
+              "runner": "python3",
+              "file": "tests/test_install.py"
+            }
+          ]
+        },
+        {
+          "id": "host.update",
+          "title": "Update a host from a source tree",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "bash",
+              "file": "tests/e2e/cases/00-install.sh"
+            },
+            {
+              "runner": "python3",
+              "file": "tests/test_update.py"
+            }
+          ]
+        },
+        {
+          "id": "host.version",
+          "title": "Report the installed version",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "bash",
+              "file": "tests/e2e/cases/01-host.sh"
+            },
+            {
+              "runner": "python3",
+              "file": "tests/test_cli.py"
+            }
+          ]
+        },
+        {
+          "id": "host.doctor",
+          "title": "Report host, discovery roots and duplicate IDs",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "bash",
+              "file": "tests/e2e/cases/00-install.sh"
+            }
+          ]
+        },
+        {
+          "id": "host.release",
+          "title": "Cut a version and write the note",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "bash",
+              "file": "tests/e2e/cases/01-host.sh"
+            },
+            {
+              "runner": "python3",
+              "file": "tests/test_release.py"
+            }
+          ]
+        },
+        {
+          "id": "host.cli",
+          "title": "The dispatcher refuses what it cannot do",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "bash",
+              "file": "tests/e2e/cases/01-host.sh"
+            },
+            {
+              "runner": "python3",
+              "file": "tests/test_cli.py"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bridge",
+      "title": "The bridge: adopt a Claude project read-only",
+      "sources": [
+        ":(glob)owf/bridge/**",
+        ":(glob)tests/fixtures/claude-project/**"
+      ],
+      "features": [
+        {
+          "id": "bridge.review",
+          "title": "Review a bridge plan and write nothing",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "bash",
+              "file": "tests/e2e/cases/02-bridge.sh"
+            },
+            {
+              "runner": "python3",
+              "file": "tests/test_bridge.py"
+            }
+          ]
+        },
+        {
+          "id": "bridge.execute",
+          "title": "Execute the bridge without touching the Claude tree",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "bash",
+              "file": "tests/e2e/cases/02-bridge.sh"
+            },
+            {
+              "runner": "python3",
+              "file": "tests/test_bridge.py"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "org",
+      "title": "The org engine: audit, hire, reconcile",
+      "sources": [
+        ":(glob)owf/audit/**",
+        ":(glob)owf/references/handbook.md",
+        ":(glob)owf/data/org-config.md"
+      ],
+      "features": [
+        {
+          "id": "org.audit",
+          "title": "Propose an org, then write the chart",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "bash",
+              "file": "tests/e2e/cases/03-org.sh"
+            },
+            {
+              "runner": "python3",
+              "file": "tests/test_audit_cli.py"
+            },
+            {
+              "runner": "python3",
+              "file": "tests/test_audit_e2e.py"
+            }
+          ]
+        },
+        {
+          "id": "org.survey-design",
+          "title": "Survey evidence and design roles",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "python3",
+              "file": "tests/test_audit_survey.py"
+            },
+            {
+              "runner": "python3",
+              "file": "tests/test_audit_design.py"
+            }
+          ]
+        },
+        {
+          "id": "org.hire",
+          "title": "Hire a role with its handbook and permissions",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "bash",
+              "file": "tests/e2e/cases/03-org.sh"
+            },
+            {
+              "runner": "python3",
+              "file": "tests/test_audit_hire.py"
+            }
+          ]
+        },
+        {
+          "id": "org.drift",
+          "title": "Name both directions of chart drift",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "bash",
+              "file": "tests/e2e/cases/03-org.sh"
+            },
+            {
+              "runner": "python3",
+              "file": "tests/test_audit_org.py"
+            }
+          ]
+        },
+        {
+          "id": "org.roster",
+          "title": "Reconcile the roster against the files",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "bash",
+              "file": "tests/e2e/cases/03-org.sh"
+            },
+            {
+              "runner": "python3",
+              "file": "tests/test_audit_roster.py"
+            }
+          ]
+        },
+        {
+          "id": "org.lint",
+          "title": "Refuse a Verification nobody can run",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "bash",
+              "file": "tests/e2e/cases/03-org.sh"
+            },
+            {
+              "runner": "python3",
+              "file": "tests/test_audit_lint.py"
+            }
+          ]
+        },
+        {
+          "id": "org.retire",
+          "title": "Retire a role from both places, only if owned",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "bash",
+              "file": "tests/e2e/cases/03-org.sh"
+            },
+            {
+              "runner": "python3",
+              "file": "tests/test_wave4.py"
+            }
+          ]
+        },
+        {
+          "id": "org.handbook",
+          "title": "The handbook template",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "python3",
+              "file": "tests/test_handbook.py"
+            }
+          ]
+        },
+        {
+          "id": "org.config",
+          "title": "The shipped org config template",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "python3",
+              "file": "tests/test_org_config.py"
+            }
+          ]
+        },
+        {
+          "id": "org.cold-read",
+          "title": "Run a hired handbook cold against a real ask",
+          "status": "working",
+          "foreignInput": "opencode run --agent",
+          "tests": [
+            {
+              "runner": "python3",
+              "file": "tests/test_audit_probe.py"
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p10_cold_read.py",
+              "live": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "integrity",
+      "title": "Integrity: provenance, config, hooks, surfaces",
+      "sources": [
+        ":(glob)owf/provenance.md",
+        ":(glob)owf/platform.md",
+        ":(glob)tools/**",
+        ":(glob)owf/audit/checksums.py",
+        ":(glob)owf/audit/preflight.py",
+        ":(glob)owf/audit/hooks.py"
+      ],
+      "features": [
+        {
+          "id": "integrity.checksums",
+          "title": "Re-hash the provenance rows",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "bash",
+              "file": "tests/e2e/cases/04-integrity.sh"
+            },
+            {
+              "runner": "python3",
+              "file": "tests/test_wave4.py"
+            }
+          ]
+        },
+        {
+          "id": "integrity.preflight",
+          "title": "Refuse the config the host drops",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "bash",
+              "file": "tests/e2e/cases/04-integrity.sh"
+            },
+            {
+              "runner": "python3",
+              "file": "tests/test_wave4.py"
+            }
+          ]
+        },
+        {
+          "id": "integrity.hooks",
+          "title": "Name every hook point and its file",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "bash",
+              "file": "tests/e2e/cases/04-integrity.sh"
+            },
+            {
+              "runner": "python3",
+              "file": "tests/test_wave4.py"
+            }
+          ]
+        },
+        {
+          "id": "integrity.surfaces",
+          "title": "Every upstream surface is classified",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "bash",
+              "file": "tests/e2e/cases/04-integrity.sh"
+            }
+          ]
+        },
+        {
+          "id": "integrity.payload",
+          "title": "The shipped payload's shape",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "python3",
+              "file": "tests/test_payload.py"
+            },
+            {
+              "runner": "python3",
+              "file": "tests/test_repo_shape.py"
+            }
+          ]
+        },
+        {
+          "id": "integrity.facts",
+          "title": "Every platform fact is measured or documented",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "python3",
+              "file": "tests/test_platform.py"
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p8_project_scope.py",
+              "live": true
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p9_instructions.py",
+              "live": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "senses",
+      "title": "The senses runtime",
+      "sources": [
+        ":(glob)owf/plugin/**",
+        ":(glob)owf/data/**",
+        ":(glob)tests/probes/**"
+      ],
+      "features": [
+        {
+          "id": "senses.classify",
+          "title": "Tag the ask against the upstream table",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "node",
+              "file": "tests/classify.test.mjs"
+            },
+            {
+              "runner": "node",
+              "file": "tests/classify_fixture.test.mjs"
+            },
+            {
+              "runner": "python3",
+              "file": "tests/parity_task_kinds.py"
+            },
+            {
+              "runner": "python3",
+              "file": "tests/test_task_kinds.py"
+            },
+            {
+              "runner": "node",
+              "file": "tests/classify_parity.mjs"
+            }
+          ]
+        },
+        {
+          "id": "senses.ledger",
+          "title": "Count the channels the turn opened",
+          "status": "working",
+          "foreignInput": "opencode tool events",
+          "tests": [
+            {
+              "runner": "node",
+              "file": "tests/ledger.test.mjs"
+            },
+            {
+              "runner": "bash",
+              "file": "tests/test_ledger.sh"
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p5_ledger.py",
+              "live": true
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p1_prompt.py",
+              "live": true
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p2_tool.py",
+              "live": true
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p5_context.py",
+              "live": true
+            }
+          ]
+        },
+        {
+          "id": "senses.gate",
+          "title": "Block once and continue once",
+          "status": "working",
+          "foreignInput": "opencode session events",
+          "tests": [
+            {
+              "runner": "node",
+              "file": "tests/gate.test.mjs"
+            },
+            {
+              "runner": "python3",
+              "file": "tests/test_gates.py"
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p6_gate.py",
+              "live": true
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p4_idle.py",
+              "live": true
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p6b_subagent.py",
+              "live": true
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p6c_background.py",
+              "live": true
+            }
+          ]
+        },
+        {
+          "id": "senses.jury",
+          "title": "Seat a juror and record a verdict",
+          "status": "working",
+          "foreignInput": "opencode run --format json",
+          "tests": [
+            {
+              "runner": "node",
+              "file": "tests/jury.test.mjs"
+            },
+            {
+              "runner": "bash",
+              "file": "tests/test_jury.sh"
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p7b_jury.mjs",
+              "live": true
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p7c_seating.py",
+              "live": true
+            }
+          ]
+        },
+        {
+          "id": "senses.seating",
+          "title": "Decide what deserves a hearing",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "node",
+              "file": "tests/seating.test.mjs"
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p7c_seating.py",
+              "live": true
+            }
+          ]
+        },
+        {
+          "id": "senses.inert",
+          "title": "A nested run writes nothing",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "probe",
+              "file": "tests/probes/p7_nested.py",
+              "live": true
+            }
+          ]
+        },
+        {
+          "id": "senses.issues",
+          "title": "Keep an ask alive across turns",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "node",
+              "file": "tests/issues.test.mjs"
+            }
+          ]
+        },
+        {
+          "id": "senses.spawn",
+          "title": "Link a spawn to its issue and its child",
+          "status": "working",
+          "foreignInput": "opencode subagent events",
+          "tests": [
+            {
+              "runner": "node",
+              "file": "tests/issues.test.mjs"
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p16_spawn.py",
+              "live": true
+            }
+          ]
+        },
+        {
+          "id": "senses.worklist",
+          "title": "Show the open work to the user",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "node",
+              "file": "tests/worklist.test.mjs"
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p18_worklist_jury.py",
+              "live": true
+            }
+          ]
+        },
+        {
+          "id": "senses.juryline",
+          "title": "Show the last verdict once",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "node",
+              "file": "tests/juryline.test.mjs"
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p18_worklist_jury.py",
+              "live": true
+            }
+          ]
+        },
+        {
+          "id": "senses.directives",
+          "title": "Refuse a write into an immutable block",
+          "status": "working",
+          "foreignInput": "opencode permission events",
+          "tests": [
+            {
+              "runner": "node",
+              "file": "tests/directives.test.mjs"
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p11_directives.py",
+              "live": true
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p3_permission.py",
+              "live": true
+            }
+          ]
+        },
+        {
+          "id": "senses.heal",
+          "title": "The workforce tree and the reminder",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "node",
+              "file": "tests/heal.test.mjs"
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p13_heal.py",
+              "live": true
+            }
+          ]
+        },
+        {
+          "id": "senses.dispatch",
+          "title": "The dispatch line, as context",
+          "status": "working",
+          "foreignInput": "opencode system prompt",
+          "tests": [
+            {
+              "runner": "node",
+              "file": "tests/dispatch_tz.test.mjs"
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p14_dispatch_tz.py",
+              "live": true
+            }
+          ]
+        },
+        {
+          "id": "senses.timezone",
+          "title": "A shell runs in the project's zone",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "node",
+              "file": "tests/dispatch_tz.test.mjs"
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p14_dispatch_tz.py",
+              "live": true
+            }
+          ]
+        },
+        {
+          "id": "senses.question",
+          "title": "A parked question becomes a host form",
+          "status": "working",
+          "foreignInput": "opencode form events",
+          "tests": [
+            {
+              "runner": "probe",
+              "file": "tests/probes/p17_parked_events.py",
+              "live": true
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p15_chooser.py",
+              "live": true
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p6_form.py",
+              "live": true
+            }
+          ]
+        },
+        {
+          "id": "senses.thresholds",
+          "title": "The inherited budgets and samples",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "python3",
+              "file": "tests/test_thresholds.py"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "harness",
+      "title": "The e2e suite itself",
+      "sources": [
+        ":(glob)tests/e2e/**",
+        ":(glob)e2e-suite.config.json",
+        ":(glob)e2e-features.json"
+      ],
+      "features": [
+        {
+          "id": "harness.runner",
+          "title": "The runner and its sandbox",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "bash",
+              "file": "tests/e2e/run.sh"
+            },
+            {
+              "runner": "bash",
+              "file": "tests/e2e/lib/harness.sh"
+            },
+            {
+              "runner": "bash",
+              "file": "tests/run.sh"
+            }
+          ]
+        },
+        {
+          "id": "harness.fast",
+          "title": "The fast cases",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "bash",
+              "file": "tests/e2e/cases/00-install.sh"
+            },
+            {
+              "runner": "bash",
+              "file": "tests/e2e/cases/01-host.sh"
+            },
+            {
+              "runner": "bash",
+              "file": "tests/e2e/cases/02-bridge.sh"
+            },
+            {
+              "runner": "bash",
+              "file": "tests/e2e/cases/03-org.sh"
+            },
+            {
+              "runner": "bash",
+              "file": "tests/e2e/cases/04-integrity.sh"
+            }
+          ]
+        },
+        {
+          "id": "harness.live",
+          "title": "The live tier",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "bash",
+              "file": "tests/e2e/cases/05-plugin-live.sh"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "unmapped": {
+    "tests": [
+      "tests/fixtures/auditable-project/src/greeter.py",
+      "tests/fixtures/auditable-project/tests/run.sh",
+      "tests/fixtures/auditable-project/tests/test_greeter.py"
+    ],
+    "sources": []
+  }
+}

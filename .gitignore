@@ -44,3 +44,6 @@ Thumbs.db
 *.log
 /tmp/
 /scratch/
+
+# the e2e runner's own report (the proof loop writes its own under .e2e-proof)
+tests/e2e/last-run.log

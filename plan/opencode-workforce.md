@@ -32,7 +32,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | Resume trigger | `AGENTS.md` at the repo root names both plan files and the rules that must survive a lost context |
 | State record | `RESUME.md` now owns the session handoff; where it and Status disagree, `RESUME.md` is right |
 | Installed payload | `~/.config/opencode/`: 13 skills, 4 subagents, 6 commands, the dispatcher on PATH, 112 install rows |
-| Suite | `bash tests/run.sh` -> 25 files, 325 Python checks; `node --test tests/*.test.mjs` -> 145 JS rules |
+| Suite | `bash tests/run.sh` -> 25 files, 325 Python checks; `node --test tests/*.test.mjs` -> 145 JS rules; `bash tests/e2e/run.sh` -> 110 e2e checks |
+| E2E suite | `tests/e2e/` follows e2e-proof-mcp's methodology; `e2e-features.json` maps every working feature to its tests; the live tier re-runs the probes and a skip is never a pass |
 | Model policy | **one model, inherited** — no agent, skill, command, or audit question names a model or an effort level (Q3 resolved 2026-12-11) |
 | Continuation | the 2026-12-11 unattended loop is complete; it closed every stage and left `owf update` as 9.9 |
 
@@ -1180,6 +1181,29 @@ with a named trigger. No row is left as "not yet looked at".
 | `conversion-auditor` | **NOT-APPLICABLE** | the bridge converts nothing, so there is no conversion to audit |
 
 ---
+
+## The e2e suite (2026-12-12, after 0.3.0)
+
+The unit suites prove the rules; the probes prove the host facts one at a time; neither is a
+suite a change can be run against. `tests/e2e/` is that suite, built on e2e-proof-mcp's
+methodology, with the scaffold written to `/tmp` and only driver-neutral files brought into the
+repo: the scaffold writes `.claude/skills/`, and I1 forbids a byte there.
+
+- **Fast tier** (`bash tests/e2e/run.sh`): five cases, 110 checks, no model call. Install and the
+  installed verify, update against a git-less copy of the tree (the real command refuses a
+  checkout with uncommitted changes, which the suite always is while it runs), release in a
+  throwaway git repo, the bridge with a before/after digest of the Claude tree, the whole org
+  sequence including retire and its two refusals, and preflight/checksums/hooks/surfaces.
+- **Live tier** (`--live`): the 12 probes that drive a real `opencode serve`, run through the
+  suite's own adapter. A probe with no `opencode` on PATH is `SKIPPED`; a `--live` run where
+  every live check skipped exits 3, so a green run never means "nothing ran".
+- **Inventory**: `e2e-features.json` places every test file, every probe and the suite's own
+  files under an area and a feature. `suite_select` reads it (34 tests selected for the
+  worktree change that added the suite); the scaffold's `inventory.mjs check` exits 0.
+- **One product change came out of wiring it**: `p17` returned 1 on a run whose two facts held
+  (the parked turn never ended, the host created the question form) because it also required a
+  context event that a parked turn does not emit. Its exit now follows the facts it exists to
+  establish.
 
 ## Files this plan will create
 

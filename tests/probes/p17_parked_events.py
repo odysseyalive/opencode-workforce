@@ -88,6 +88,7 @@ export default {
             carriesText: textIn(event.data),
             asksAboutTheTarget: sample.indexOf("staging") !== -1 ||
               sample.indexOf("production") !== -1,
+            questionForm: sample.indexOf('"kind":"question"') !== -1,
             keys: (function () {
               try {
                 return Object.keys(event.data || {});
@@ -216,8 +217,8 @@ def main():
         "the_model_asked_the_question":
             "staging" in assistant and "production" in assistant,
         "an_event_carried_assistant_text": bool(with_text),
-        "the_model_has_a_question_tool": "question" in [str(t) for t in tools] or any(
-            part.get("name") == "question" for part in parked_parts),
+        "a_question_form_was_created": any(
+            e.get("questionForm") for e in events if e.get("type") == "form.created"),
         "the_observer_saw_the_tool_list": bool(tools),
     }
     payload = {
@@ -259,9 +260,11 @@ def main():
     if problem:
         print("problem   %s" % problem)
         return 1
-    # The probe passes when the two reopen conditions are both answered, whichever way.
+    # The probe passes when the two things it must establish hold: the parking turn still does
+    # not end, and the host created a form for the model's own question. The tool-list and
+    # assistant-text rows are observations, not the verdict.
     return 0 if (checks["the_parked_turn_never_ended"] and
-                 checks["the_observer_saw_the_tool_list"]) else 1
+                 checks["a_question_form_was_created"]) else 1
 
 
 if __name__ == "__main__":

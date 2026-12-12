@@ -1,0 +1,46 @@
+{
+  "project": "opencode-workforce",
+  "session": "default",
+  "driver": "cli",
+
+  "env": {
+    "up": "",
+    "down": "",
+    "verifyUrl": "",
+    "verifyAbsent": ""
+  },
+
+  "integrity": {
+    "mode": "enforce",
+    "allow": []
+  },
+
+  "errorCapture": {
+    "urlAllowlist": [],
+    "consoleAllowlist": [],
+    "fail4xx": false
+  },
+
+  "sandbox": {
+    "refuseIfSet": ["CLAUDE_CONFIG_DIR", "CODEX_HOME", "TMUX", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"],
+    "now": 1795000000
+  },
+
+  "masks": [],
+
+  "changes": {
+    "surfaces": ["bin/owf", "install", "manifest.txt", "owf/**", "tools/**"]
+  },
+
+  "features": "e2e-features.json",
+
+  "proof": {
+    "run": ["bash", "tests/e2e/run.sh"],
+    "report": "",
+    "suiteFiles": ["tests/e2e", "tests"],
+    "routes": {
+      "githubIssue": false,
+      "agentSay": false
+    }
+  }
+}
