@@ -28,7 +28,7 @@ is the one typed most.
 | `owf preflight` | Refuse the config that fails silently before a run: invalid JSON, a map-form `permissions` block the host drops (F13), a skill directory with no `SKILL.md`, a chart with no audit marker. |
 | `owf checksums` | Re-hash every provenance row against the pinned source and check each carried file exists. `--upstream DIR`, `--json`. |
 | `owf hooks` | Every plugin file and the hook points it registers, including the files that register none. |
-| `owf release --bump <level>` | Cut a version: `VERSION`, the note from the commit subjects, `RESUME.md`'s header. `--review` prints the census and writes nothing. |
+| `owf release --bump <level>` | Cut a version: `VERSION` and the note from the commit subjects. `--review` prints the census and writes nothing. |
 
 ## Commands
 
