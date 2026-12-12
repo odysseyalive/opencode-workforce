@@ -22,17 +22,17 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-12 |
-| Current stage | **Stage 11, rule-level reconciliation: 49 of 60 mechanism rows ported.** 6 partial, 2 open, 3 not applicable; every remaining row names the measured host fact that blocks it (§ Blocked on the host). G5 is decided; 11.6 ports the wave-4 set |
-| Next open item | **G5 decided by the user on 2026-12-12: port the org engine's wave-4 set.** 11.6 carries it, starting with `wf-ratchet`. 11.2 (the child-session events) remains the only measured gap outside that set |
+| Current stage | **Stage 11, rule-level reconciliation: 79 of 94 mechanism rows ported.** 7 partial, 5 open, 3 not applicable; every remaining row names the measured host fact or the unported surface that blocks it (§ Blocked on the host, 11.6, 11.7). G5 is decided; 11.6 ports the wave-4 set, 8 of its 11 scripts landed |
+| Next open item | **11.6's last three scripts, in size order: `wf-companion` (1,426), `wf-stamp` (2,997), `wf-conform` (4,939, in flight in `ses_d9699eaa5`).** `wf-stamp` unblocks two rows already recorded: `wf-org-chart`'s release half and `wf-apply`'s `PASS-STALE-CANARY`. Then 11.7, the mutation guard. 11.2 (the child-session events) remains the measured gap outside the set |
 | Probe track | **F1 to F37.** F33 and F34 are negatives (an entry and a tool result do not reach the same turn); F35 is the carrier that does (a `context`-hook system part on the next request), and the display, guards and memory notes ride it |
 | Blockers | none. 8.4 is closed as not applicable: the host's native question tool creates the form and waits (F31) |
-| Release | **`0.2.0`, cut 2026-12-11**; `owf update` and its test landed after the cut and wait for the next release |
+| Release | **`0.3.0` is current (`VERSION`, `owf version`)**; the wave-4 commits, `owf update` and its test all landed after the 0.3.0 cut and wait for the next one |
 | Conversion ledger | `plan/conversion-inventory.md`: 254 manifest rows, classified at file level. `tools/audit_surfaces.py` counts files, so it reported 0 promised-but-absent while a carried file had lost most of its mechanism; Stage 11 adds the mechanism rows |
 | Repo | git, branch `main` |
 | Resume trigger | `AGENTS.md` at the repo root names both plan files and the rules that must survive a lost context |
 | State record | `RESUME.md` now owns the session handoff; where it and Status disagree, `RESUME.md` is right |
-| Installed payload | `~/.config/opencode/`: 13 skills, 4 subagents, 6 commands, the dispatcher on PATH, 112 install rows |
-| Suite | `bash tests/run.sh` -> 26 files (Python + shell); `node --test tests/*.test.mjs` -> 234 JS rules; `bash tests/e2e/run.sh` -> 117 e2e checks; `python3 tools/audit_rules.py` -> 58 mechanism rows, 46 ported / 7 partial / 2 open / 3 not-applicable |
+| Installed payload | `~/.config/opencode/`: 13 skills, 4 subagents, 6 commands, the dispatcher on PATH, 146 install rows (`owf verify` OK) |
+| Suite | `bash tests/run.sh` -> 37 files (Python + shell); `node --test tests/*.test.mjs` -> 257 JS rules; `bash tests/e2e/run.sh` -> 117 e2e checks (not re-run by the wave-4 commits); `python3 tools/audit_rules.py` -> 94 mechanism rows, 79 ported / 7 partial / 5 open / 3 not-applicable |
 | E2E suite | `tests/e2e/` follows e2e-proof-mcp's methodology; `e2e-features.json` maps every working feature to its tests; fast tier 117 checks proven, live tier 12/12 probes green; a skip is never a pass |
 | Model policy | **one model, inherited**, no agent, skill, command, or audit question names a model or an effort level (Q3 resolved 2026-12-11) |
 | Continuation | the 2026-12-11 unattended loop is complete; it closed every stage and left `owf update` as 9.9 |
@@ -1211,13 +1211,27 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
       `wf-stamp` (2,997), `wf-conform` (4,939). A script whose detectors depend on another
       wave-4 script lands with the detector as a parameter and the token as PARTIAL, never
       faked.
-      *Evidence: `wf-ratchet` -> `owf/audit/ratchet.py`, `owf ratchet`, 7 rules in
-      `tests/test_ratchet.py`: the four verdicts, the annotation round-trip with a pipe, a
-      fixed row dropping, a missing baseline saying so, and a new finding under a known pass
-      exiting 1. `wf-skill-match` -> `owf/audit/skill_match.py`, `owf skill-match`, 12 rules:
-      frontmatter then heading, a name hit beating two description hits, an unrecognised file
-      and an empty directory reported, an empty answer not an error, byte-identical reruns.
-      `python3 tools/audit_rules.py` OK.*
+      *Evidence, eight landed on 2026-12-12: `wf-ratchet` -> `owf/audit/ratchet.py`,
+      `owf ratchet` (7 rules); `wf-skill-match` -> `owf/audit/skill_match.py`,
+      `owf skill-match` (12 rules); `wf-passages` -> `owf/audit/passages.py`,
+      `owf passages` (19); `wf-org-chart` -> `owf/audit/org_chart.py`, `owf chart` (20, and
+      the chart `chart.py` writes is read back by both readers); `wf-apply` ->
+      `owf/audit/apply.py`, `owf apply` (9; the registry is a named OPEN row);
+      `wf-census` -> `owf/audit/census.py`, `owf census` (10); `wf-checkrun` ->
+      `owf/audit/checkrun.py`, `owf checkrun` (21); `wf-ledger` -> `owf/audit/ledger.py`
+      (`tests/test_ledger_records.py`). `python3 tools/audit_rules.py` OK.*
+      *Remaining: `wf-companion` (1,426), `wf-stamp` (2,997), `wf-conform` (4,939, in
+      flight). `wf-settings-apply` (114 mechanisms) is DROP, decided before G5.*
+- [ ] 11.7 **The mutation guard (proposed by the 2026-12-12 review of 4576723).** The audit
+      proves a PORTED row names a definition and a test; it cannot prove the test FAILS when
+      the mechanism is removed. The review ran that check by hand (`/tmp` script, 47 rows
+      caught, 3 named words that were not bindings) and found two blocks that only a
+      docstring recorded. Ship it as `tools/audit_mutations.py`: shadow each PORTED row's
+      symbol in a temporary worktree, run its test file, exit 1 on a survivor, and wire the
+      result into the release checklist rather than the every-commit suite (it runs one test
+      per row).
+      *Evidence: to add. The three rows it found are fixed and the audit rule that let them
+      through is closed (commit f29e562).*
 - [ ] 11.2 **`wf-turn-budget`** (`workforce/bin/wf-turn-budget`, 1,373 lines). Marked
       CARRIED-runtime in the inventory and absent from the plugin. It owns the `handoff` agent
       state, so the port cannot claim the third state until this lands.
