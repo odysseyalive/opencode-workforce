@@ -26,7 +26,7 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | Next open item | **11.4: `wf-widen`'s subagent half (F37).** Then the 12 rows that are not PORTED: `wf-apply`'s canary runner and PASSES registry, `wf-org-chart`'s release half, `wf-ratchet`'s findings detector (needs `wf-remainder`), and the host-carried rows in § Blocked on the host. `wf-turn-budget` is ported at PARTIAL on the missing cap signal and child carrier |
 | Probe track | **F1 to F37.** F33 and F34 are negatives (an entry and a tool result do not reach the same turn); F35 is the carrier that does (a `context`-hook system part on the next request), and the display, guards and memory notes ride it |
 | Blockers | none. 8.4 is closed as not applicable: the host's native question tool creates the form and waits (F31) |
-| Release | **`0.3.0` is current (`VERSION`, `owf version`)**; the wave-4 commits, `owf update` and its test all landed after the 0.3.0 cut and wait for the next one |
+| Release | **`0.4.0` is current (`VERSION`, `owf version`)**; it freezes the wave-4 set, the mutation guard, the two gating set claims and the state-truth fixes. Push and tag are the user's gestures |
 | Conversion ledger | `plan/conversion-inventory.md`: 254 manifest rows, classified at file level. `tools/audit_surfaces.py` counts files, so it reported 0 promised-but-absent while a carried file had lost most of its mechanism; Stage 11 adds the mechanism rows |
 | Repo | git, branch `main` |
 | Resume trigger | `AGENTS.md` at the repo root names both plan files and the rules that must survive a lost context |
