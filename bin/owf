@@ -1115,6 +1115,17 @@ def cmd_hooks(argv):
     return hooks.run(argv)
 
 
+def cmd_map(argv):
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    try:
+        from owf.map import cli
+    except ImportError as exc:
+        sys.stderr.write("owf map: cannot load owf/map (%s)\n" % exc)
+        return 2
+    return cli.run(argv)
+
+
 def cmd_retire(argv):
     if ROOT not in sys.path:
         sys.path.insert(0, ROOT)
@@ -1146,6 +1157,7 @@ SUBCOMMANDS = (
     ("preflight", "refuse the config that fails silently before a run"),
     ("checksums", "re-hash the provenance rows against the pinned source"),
     ("hooks", "list every plugin file and the hook points it registers"),
+    ("map", "where in a file, which files mention a topic, what covers a file"),
 )
 
 
@@ -1199,6 +1211,8 @@ def main(argv):
         return cmd_checksums(argv[1:])
     if command == "hooks":
         return cmd_hooks(argv[1:])
+    if command == "map":
+        return cmd_map(argv[1:])
     if command == "roster":
         return cmd_roster(argv[1:])
     if command == "release":

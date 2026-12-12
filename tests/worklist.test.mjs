@@ -108,3 +108,10 @@ test("a malformed ledger renders as nothing, never a throw", () => {
   assert.equal(render({}), "");
   assert.equal(render({ issues: "nope" }), "");
 });
+
+test("an issue that names another session's ask shows the link", () => {
+  const text = render(ledger([issue("i2", "open", [item("do it")], {
+    title: "the same ask", see: { session: "ses_b", issue: "i4" },
+  })]), { turn: 2, current: "i2" });
+  assert.match(text, /WORK LIST  i2  the same ask  working  see ses_b i4/);
+});

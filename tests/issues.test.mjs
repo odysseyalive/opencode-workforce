@@ -10,13 +10,20 @@ import {
   MAX_ISSUES,
   MAX_SPAWNS,
   absorb,
+  closeFinished,
+  carriedDocket,
+  currentIssue,
   emptyLedger,
+  healEmpty,
+  judgeIssue,
   openIssue,
   readLedger,
   recordSpawn,
+  staleEmpty,
+  staleNotice,
   summarise,
-  sweep,
   toJSON,
+  trackMessage,
   trim,
 } from "../owf/plugin/issues.js";
 
@@ -150,97 +157,158 @@ test("absorb on an unknown issue is a no-op, not a throw", () => {
 
 // 5.9: a spawn is a work-list row on the issue that asked for it, linked to the child the
 // host named (P16), and a completed hand-back closes the row.
-test("a spawn is a row on its issue naming the agent and the child", () => {
+test("healEmpty closes an issue with nothing to finish, and only that", () => {
+  const ledger = emptyLedger("ses_1", "/p");
+  const stale = opened(ledger, "a".repeat(64), 1).issue;
+  stale.items = [];
+  const tracked = opened(ledger, "b".repeat(64), 2).issue;
+  tracked.items = [{ ask: "a message", status: "open", fallback: true }];
+  const held = opened(ledger, "c".repeat(64), 3).issue;
+  held.agents = [{ agent_id: "child", agent_type: "explore", state: "running" }];
+  const healed = healEmpty(ledger, "2026-12-12T00:00:00Z");
+  assert.equal(healed, 1);
+  assert.equal(stale.state, "closed");
+  assert.equal(stale.items[0].status, "superseded");
+  assert.equal(tracked.state, "open");
+  assert.equal(held.state, "open");
+});
+
+test("an injected notice with no session rows is healed; a real ask is not", () => {
+  const ledger = emptyLedger("ses_1", "/p");
+  const notice = opened(ledger, "a".repeat(64), 1).issue;
+  notice.prompt = "Base directory for this skill: /x";
+  notice.items = [{ ask: "Base directory for this skill: /x", status: "open", fallback: true }];
+  const real = opened(ledger, "b".repeat(64), 2).issue;
+  real.prompt = "Base directory for this skill: /x";
+  real.items = [{ ask: "Base directory for this skill: /x", status: "open", fallback: true },
+                { ask: "write the real thing", status: "open" }];
+  healEmpty(ledger, "2026-12-12T00:00:00Z");
+  assert.equal(notice.state, "closed");
+  assert.equal(real.state, "open");
+});
+
+test("judgeIssue holds over a running agent, kicks back over an open row, closes when done", () => {
+  const ledger = emptyLedger("ses_1", "/p");
+  const issue = opened(ledger, "a".repeat(64), 1).issue;
+  issue.items = [{ ask: "a real row", status: "open" }];
+  issue.agents = [{ agent_id: "child", agent_type: "explore", state: "running" }];
+  assert.equal(judgeIssue(issue)[0], "hold");
+  issue.agents = [];
+  assert.equal(judgeIssue(issue)[0], "kickback");
+  issue.items[0].status = "done";
+  assert.equal(judgeIssue(issue)[0], "closed");
+  closeFinished(issue, "2026-12-12T00:00:00Z");
+  assert.equal(issue.state, "closed");
+});
+
+test("a fallback alone is tracked, never a kickback", () => {
+  const ledger = emptyLedger("ses_1", "/p");
+  const issue = opened(ledger, "a".repeat(64), 1).issue;
+  issue.items = [{ ask: "the message", status: "open", fallback: true }];
+  assert.equal(judgeIssue(issue)[0], "tracked");
+});
+
+test("trackMessage retires the earlier fallback and keeps the new one when nothing was written", () => {
+  const ledger = emptyLedger("ses_1", "/p");
+  const first = opened(ledger, "a".repeat(64), 1).issue;
+  const second = opened(ledger, "b".repeat(64), 2).issue;
+  first.items = [{ ask: "old message", status: "open", fallback: true }];
+  trackMessage(ledger, second.id, false, "2026-12-12T00:00:00Z");
+  assert.equal(first.items[0].status, "superseded");
+  assert.equal(second.items[0].fallback, true);
+  const written = opened(ledger, "c".repeat(64), 3).issue;
+  trackMessage(ledger, written.id, true, "2026-12-12T00:00:01Z");
+  assert.equal((written.items || []).length, 0);
+});
+
+test("a spawn is an agent entry on its issue naming the agent and the child", () => {
   const ledger = emptyLedger("ses_1", "/p");
   const issue = opened(ledger, "a".repeat(64), 1).issue;
   const row = recordSpawn(ledger, issue.id, {
-    turn: 1, agent: "general", job: "b".repeat(64), chars: 18,
-    child: "ses_child", callID: "call_1", status: "completed",
-    at: "2026-12-11T00:00:01Z",
+    turn: 1, agent: "explore", job: "j", chars: 3, child: "ses_child",
+    callID: "call_1", status: "completed", at: "2026-12-12T00:00:00Z",
   });
-  assert.equal(row.channel, "spawn");
-  assert.equal(row.state, "done");
-  assert.equal(row.child, "ses_child");
-  assert.equal(row.ask, "spawn general ses_child completed");
-  assert.equal(JSON.stringify(ledger).includes("Read README"), false);
+  assert.equal(row.state, "returned");
+  assert.equal(row.agent_id, "ses_child");
+  assert.equal(row.call_id, "call_1");
+  assert.equal(issue.agents.length, 1);
 });
 
-test("a spawn still open at the turn end keeps its issue open", () => {
+test("a spawn still running holds the issue open", () => {
   const ledger = emptyLedger("ses_1", "/p");
   const issue = opened(ledger, "a".repeat(64), 1).issue;
   recordSpawn(ledger, issue.id, {
-    turn: 1, agent: "general", job: "c".repeat(64), chars: 5,
-    child: "ses_child", callID: "call_2", status: "error",
-    at: "2026-12-11T00:00:01Z",
+    turn: 1, agent: "explore", job: "j", chars: 3, child: "ses_child",
+    callID: "call_1", status: "running", at: "2026-12-12T00:00:00Z",
   });
-  absorb(ledger, issue.id, { turn: 1, opened: ["hearing"], missing: [] });
+  absorb(ledger, issue.id, { turn: 1, opened: ["taste"], missing: [] });
   assert.equal(issue.state, "open");
-  assert.equal(issue.items.filter((item) => item.state === "open").length, 1);
-  assert.match(issue.items[0].ask, /did not hand back/);
+  assert.equal(judgeIssue(issue)[0], "hold");
 });
 
-test("a retried spawn of the same job updates the row instead of opening a twin", () => {
+test("a retried spawn of the same job updates the entry instead of opening a twin", () => {
   const ledger = emptyLedger("ses_1", "/p");
   const issue = opened(ledger, "a".repeat(64), 1).issue;
-  recordSpawn(ledger, issue.id, {
-    turn: 1, agent: "general", job: "d".repeat(64), chars: 4,
-    callID: "call_3", status: "error", at: "2026-12-11T00:00:01Z",
-  });
-  recordSpawn(ledger, issue.id, {
-    turn: 2, agent: "general", job: "d".repeat(64), chars: 4,
-    child: "ses_child", callID: "call_4", status: "completed",
-    at: "2026-12-11T00:00:02Z",
-  });
-  const rows = issue.items.filter((item) => item.channel === "spawn");
-  assert.equal(rows.length, 1);
-  assert.equal(rows[0].state, "done");
-  assert.equal(rows[0].child, "ses_child");
+  recordSpawn(ledger, issue.id, { turn: 1, agent: "explore", job: "j", chars: 3,
+    child: "one", callID: "c1", status: "running", at: "x" });
+  recordSpawn(ledger, issue.id, { turn: 1, agent: "explore", job: "j", chars: 3,
+    child: "two", callID: "c2", status: "completed", at: "y" });
+  assert.equal(issue.agents.length, 1);
+  assert.equal(issue.agents[0].agent_id, "two");
+  assert.equal(issue.agents[0].state, "returned");
 });
 
-test("the spawn cap keeps open rows and drops the oldest done ones", () => {
+test("the spawn cap keeps running entries and drops the oldest returned ones", () => {
   const ledger = emptyLedger("ses_1", "/p");
   const issue = opened(ledger, "a".repeat(64), 1).issue;
-  for (let index = 0; index < MAX_SPAWNS; index += 1) {
-    recordSpawn(ledger, issue.id, {
-      turn: 1, agent: "general", job: String(index).padStart(3, "0"), chars: 1,
-      callID: "call_d" + index, status: "completed", at: "2026-12-11T00:00:00Z",
-    });
+  for (let index = 1; index <= MAX_SPAWNS; index += 1) {
+    recordSpawn(ledger, issue.id, { turn: 1, agent: "explore", job: "j" + index,
+      chars: 1, child: "c" + index, callID: "k" + index,
+      status: "completed", at: "x" });
   }
-  recordSpawn(ledger, issue.id, {
-    turn: 1, agent: "general", job: "open", chars: 1,
-    callID: "call_open", status: "error", at: "2026-12-11T00:00:00Z",
-  });
-  const rows = issue.items.filter((item) => item.channel === "spawn");
-  assert.equal(rows.length, MAX_SPAWNS);
-  assert.equal(rows.some((item) => item.state === "open"), true);
-  assert.equal(rows.some((item) => item.job === "000"), false);
+  recordSpawn(ledger, issue.id, { turn: 1, agent: "explore", job: "live", chars: 1,
+    child: "live", callID: "kl", status: "running", at: "x" });
+  assert.equal(issue.agents.length, MAX_SPAWNS);
+  assert.equal(issue.agents.some((agent) => agent.agent_id === "live"), true);
+  assert.equal(issue.agents.some((agent) => agent.agent_id === "c1"), false);
 });
 
 test("a spawn on an unknown issue is a no-op, not a throw", () => {
   const ledger = emptyLedger("ses_1", "/p");
-  assert.equal(recordSpawn(ledger, "i9", { turn: 1, agent: "general",
-                                           status: "completed" }), null);
+  assert.equal(recordSpawn(ledger, "i9", { turn: 1, agent: "explore" }), null);
 });
 
-// The sweep exists because a plugin reload drops the in-memory turn state, which leaves an
-// issue open with an empty checklist forever. An issue that owes nothing is done.
-test("the sweep closes open issues that owe nothing and keeps the rest", () => {
+test("currentIssue prefers the newest open issue that still has an open row", () => {
   const ledger = emptyLedger("ses_1", "/p");
-  const stale = opened(ledger, "a".repeat(64), 1).issue;
-  const owing = opened(ledger, "b".repeat(64), 2).issue;
-  absorb(ledger, owing.id, { turn: 2, opened: [], missing: ["taste"] });
-  const closed = sweep(ledger, { turn: 3, at: "2026-12-11T00:00:03Z" });
-  assert.deepEqual(closed, [stale.id]);
-  assert.equal(stale.state, "closed");
-  assert.equal(stale.closedTurn, 3);
-  assert.equal(owing.state, "open");
+  const one = opened(ledger, "a".repeat(64), 1).issue;
+  one.items = [{ ask: "still open", status: "open" }];
+  const two = opened(ledger, "b".repeat(64), 2).issue;
+  two.items = [{ ask: "finished", status: "done" }];
+  assert.equal(currentIssue(ledger).id, one.id);
+  one.items[0].status = "done";
+  assert.equal(currentIssue(ledger).id, two.id);
 });
 
-test("the sweep leaves a done issue alone", () => {
+test("staleEmpty and staleNotice name the two shapes healEmpty closes", () => {
   const ledger = emptyLedger("ses_1", "/p");
-  const issue = opened(ledger, "a".repeat(64), 1).issue;
-  absorb(ledger, issue.id, { turn: 1, opened: [], missing: [] });
-  assert.deepEqual(sweep(ledger, { turn: 2 }), []);
-  assert.equal(issue.state, "closed");
-  assert.equal(issue.closedTurn, 1);
+  const empty = opened(ledger, "a".repeat(64), 1).issue;
+  empty.items = [];
+  empty.agents = [];
+  assert.equal(staleEmpty(empty), true);
+  const notice = opened(ledger, "b".repeat(64), 2).issue;
+  notice.prompt = "Caveat: injected";
+  notice.items = [{ ask: "Caveat: injected", status: "open", fallback: true }];
+  assert.equal(staleNotice(notice), true);
+  assert.equal(staleNotice(empty), false);
+});
+
+test("carriedDocket takes the senses of open issues that still have an open row", () => {
+  const ledger = emptyLedger("ses_1", "/p");
+  const one = opened(ledger, "a".repeat(64), 1).issue;
+  one.senses = ["taste"];
+  one.items = [{ ask: "open", status: "open" }];
+  const two = opened(ledger, "b".repeat(64), 2).issue;
+  two.senses = ["touch"];
+  two.items = [{ ask: "done", status: "done" }];
+  assert.deepEqual(carriedDocket(ledger), ["taste"]);
 });

@@ -10,6 +10,8 @@ import { EventEmitter } from "node:events";
 import {
   buildArgs,
   collectTurn,
+  DEFAULT_TIMEOUT_MS,
+  jurorTimeout,
   composePrompt,
   continuationReason,
   parseEvents,
@@ -353,4 +355,16 @@ test("a seat-only continuation names the unsupported claim, not a channel", () =
   assert.match(text, /the retry was never run\./);
   assert.match(text, /does not support the reply's claim/);
   assert.doesNotMatch(text, /this turn recorded no call/);
+});
+
+test("the juror's cap is configurable and defaults above the measured verdict times", () => {
+  assert.equal(DEFAULT_TIMEOUT_MS, 300000);
+  const saved = process.env.OWF_JUROR_TIMEOUT_MS;
+  process.env.OWF_JUROR_TIMEOUT_MS = "420000";
+  assert.equal(jurorTimeout({}, DEFAULT_TIMEOUT_MS), 420000);
+  delete process.env.OWF_JUROR_TIMEOUT_MS;
+  assert.equal(jurorTimeout({ juror_timeout_ms: 360000 }, DEFAULT_TIMEOUT_MS), 360000);
+  assert.equal(jurorTimeout({}, DEFAULT_TIMEOUT_MS), 300000);
+  if (saved === undefined) delete process.env.OWF_JUROR_TIMEOUT_MS;
+  else process.env.OWF_JUROR_TIMEOUT_MS = saved;
 });

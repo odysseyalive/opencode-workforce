@@ -31,6 +31,8 @@
 // because nearly every follow-up defect came from it. This module reads and renders; it
 // never blocks anything.
 
+import crypto from "node:crypto";
+
 export const CARRY_ASK = 200;
 export const DISPLAY_MAX = 20;
 export const MAX_CARRIED = 20;
@@ -58,6 +60,26 @@ export function itemDone(item) {
   return DONE_STATUSES.indexOf(statusWord(item)) !== -1;
 }
 
+// Source `item_key` and `stamp_item`: WHEN an item was done, filed on the issue under a
+// digest of its words so the record never copies the ask twice; an open item loses its entry.
+export function itemKey(item) {
+  return crypto.createHash("sha256")
+    .update(String((item && item.ask) || "").slice(0, CARRY_ASK))
+    .digest("hex").slice(0, 16);
+}
+
+export function stampItem(issue, item, at) {
+  const times = issue.done_at && typeof issue.done_at === "object" ? issue.done_at : {};
+  const key = itemKey(item);
+  if (itemDone(item)) {
+    if (!times[key]) times[key] = at || null;
+  } else {
+    delete times[key];
+  }
+  if (Object.keys(times).length) issue.done_at = times;
+  else delete issue.done_at;
+}
+
 // Source `INJECTED` and the two short-message exceptions (`opens_issue`).
 const INJECTED = /^\s*(?:Base directory for this skill|Caveat:|This session is being continued|Another Claude session sent a message|Stop hook feedback|\d+ background agents? (?:was|were) stopped|\[Cross-session (?:idle|delivery) notice\]|<(?:[a-z-]+-message|system-reminder|task-notification)\b)/i;
 const SLASH_COMMAND = /^\s*\/[A-Za-z][\w:.-]*(?=\s|$)/;
@@ -66,9 +88,13 @@ const PICK_UP_REQUEST = /^\s*(?:please\s+|can\s+you\s+|could\s+you\s+|let'?s\s+)
 // Source `opens_issue`: whether this message opens an issue AND a checklist. Injected text
 // never does; under twelve words a message is almost always one ask and not new work, unless
 // it is a slash command or a handoff pick-up.
+export function isInjected(text) {
+  return INJECTED.test(String(text || ""));
+}
+
 export function opensIssue(prompt) {
   const text = String(prompt || "");
-  if (INJECTED.test(text)) return false;
+  if (isInjected(text)) return false;
   return text.trim().split(/\s+/).filter(Boolean).length >= CHECKLIST_MIN_WORDS ||
     SLASH_COMMAND.test(text) || PICK_UP_REQUEST.test(text);
 }
@@ -208,6 +234,7 @@ export function absorbFile(ledger, issueID, file, options) {
         entry.continues = row.issue;
       }
       kept.push(entry);
+      stampItem(issue, entry, opts.at);
     }
     issue.items = kept;
     changed = true;
@@ -237,6 +264,7 @@ export function absorbCarried(ledger, rows, opts) {
       (itemDone(row) || !itemDone(entry)));
     if (!item) continue;
     item.status = row.status;
+    stampItem(issue, item, opts.at);
     issue.updated = opts.at || issue.updated;
     changed = true;
   }
@@ -312,8 +340,8 @@ export function indexRows(ledger, at, sessionID) {
       const items = (issue.items || []).filter((item) => !item.channel &&
         item.fallback !== true);
       const open = items.filter((item) => itemOpen(item));
-      const running = (issue.items || []).filter((item) => item.channel === "spawn" &&
-        item.state === "open");
+      const running = (issue.agents || []).filter((agent) => agent &&
+        agent.state === "running");
       return {
         id: issue.id,
         title: issue.title || "",
@@ -356,6 +384,74 @@ export function untitledIssues(ledger, skip) {
   ).map((issue) => issue.id);
 }
 
+// Source `_note_key`: one intention's identity, case and trailing punctuation aside.
+export function noteKey(text) {
+  return String(text || "").toLowerCase().split(/\s+/).filter(Boolean).join(" ")
+    .replace(/[.,;:!]+$/, "");
+}
+
+// Source `carry_only_checklist`: a message that opens no list of its own still gets the
+// carried rows, with `items` empty and no ask-splitting asked of it. The turn that receives
+// a hand-back is this one, so it must be able to mark an earlier item without the message
+// itself becoming work.
+export function carryFile(carried) {
+  return { version: 1, issue: "", prompt: "", title: "", items: [], carried: carried || [] };
+}
+
+export function carryLine(filePath, count) {
+  return "Asks checklist for this message: " + filePath + ". It carries " + count +
+    " still-open item(s) from this session's earlier issues and opens none of its own. " +
+    "Mark one done, answered or dropped when this turn finishes it, and leave the rest.";
+}
+
+// Source `late_marks`: a mark a session wrote after its own turn ended still sits in that
+// issue's checklist file, so every list this session wrote is read at the submit and its
+// carried statuses land on the issues they name. `files` are parsed `readFile` results.
+export function lateMarks(ledger, files, options) {
+  const opts = options || {};
+  let landed = 0;
+  for (const file of files || []) {
+    if (!file || !(file.carried || []).length) continue;
+    if (!file.issue) {
+      if (absorbCarried(ledger, file.carried, opts)) landed += 1;
+      continue;
+    }
+    if (absorbFile(ledger, file.issue, {
+      issue: file.issue, title: "", items: [], carried: file.carried, titles: file.titles || {},
+    }, opts)) landed += 1;
+  }
+  return landed;
+}
+
+// Source `related_issue`: an open issue in another session of this project whose ask is the
+// same, by the note key being equal or one contained in the other, and at least twelve words
+// long so a repeated slash command is not mistaken for the same ask.
+export function relatedIssue(index, sessionID, ask) {
+  const key = noteKey(ask);
+  if (key.split(" ").length < CHECKLIST_MIN_WORDS) return null;
+  const sessions = (index && index.sessions) || {};
+  const ids = Object.keys(sessions).filter((id) => id !== sessionID).reverse();
+  for (const id of ids) {
+    for (const row of (sessions[id].open || []).slice().reverse()) {
+      const other = noteKey(row.ask || "");
+      const short = key.length <= other.length ? key : other;
+      const long = short === key ? other : key;
+      if (short.split(" ").length >= CHECKLIST_MIN_WORDS && long.indexOf(short) !== -1) {
+        return { session: id, issue: row.id };
+      }
+    }
+  }
+  return null;
+}
+
+// Source `ask_words`: the open issue's own words, for a chooser or a page that must not
+// re-ask what the user just said. Returns "" when there is nothing open.
+export function askWords(ledger, issueID) {
+  const issue = (ledger.issues || []).find((row) => row && row.id === issueID) ||
+    (ledger.issues || []).find((row) => row && row.state === "open");
+  return issue ? askCut(issue.prompt || "") : "";
+}
+
 // The sentence the turn is given. Facts about the file, never an out-of-band command: the
 // display is what asks for the list, and this asks for the file.
 export function headLine(filePath, options) {
@@ -386,6 +482,12 @@ export function headLine(filePath, options) {
                "project's earlier sessions, each naming its \"session\" beside its issue id; " +
                "the mark closes it in that session's own ledger.");
   }
+  if (opts.carried && opts.carried.length >= 3) {
+    parts.push("With this many items open they are partitioned rather than worked one after " +
+               "another: grouped by the files or areas they touch, the groups that share no " +
+               "file go to parallel subagents now, each told which files it owns; only groups " +
+               "that overlap wait.");
+  }
   if (opts.untitled && opts.untitled.length) {
     parts.push("No title yet on " + opts.untitled.join(", ") + ": give each a few words in " +
                "\"titles\": {\"<id>\": \"<title>\"}.");
@@ -411,11 +513,14 @@ export function render(ledger, options) {
   if (current) {
     const rows = rowsFor(current, budget);
     const status = current.state === "open" ? "working" : "answered";
-    lines.push("WORK LIST  " + current.id + "  " + (current.title || askCut(current.ask)) +
-               "  " + status);
+    const see = current.see && current.see.issue
+      ? "  see " + current.see.session + " " + current.see.issue : "";
+    lines.push("WORK LIST  " + current.id + "  " + (current.title || askCut(current.prompt)) +
+               "  " + status + see);
     for (const row of rows) lines.push("  " + row);
   }
 
+  const verdicts = opts.verdicts || {};
   const carried = issues.filter((issue) => issue && issue.state === "open" &&
     (!current || issue.id !== current.id) && hasRowsFor(issue)).reverse();
   if (carried.length) {
@@ -423,7 +528,8 @@ export function render(ledger, options) {
     for (const issue of carried) {
       const rows = rowsFor(issue, budget);
       if (!rows.length) continue;
-      const block = ["  " + issue.id + "  " + (issue.title || askCut(issue.ask))];
+      const verdict = verdicts[issue.id] ? "  " + verdicts[issue.id] : "";
+      const block = ["  " + issue.id + "  " + (issue.title || askCut(issue.prompt)) + verdict];
       for (const row of rows) block.push("    " + row);
       blocks.push(block);
     }
@@ -463,7 +569,17 @@ export function render(ledger, options) {
 }
 
 function hasRowsFor(issue) {
-  return (issue.items || []).some((item) => !item.fallback && showable(item));
+  return (issue.items || []).some((item) => !item.fallback && showable(item)) ||
+    (issue.agents || []).length > 0;
+}
+
+// A spawned agent shown beside the rows: its type, its child id and what it did.
+function agentRow(agent) {
+  const parts = [agent.agent_type || "agent"];
+  if (agent.agent_id) parts.push(agent.agent_id);
+  if (agent.state === "returned" && agent.outcome) parts.push(agent.outcome);
+  else if (agent.outcome && agent.outcome !== "completed") parts.push("did not hand back");
+  return parts.join(" ");
 }
 
 function showable(item) {
@@ -493,12 +609,19 @@ function rowsFor(issue, budget) {
     budget.left -= 1;
     out.push(statusOf(item) + "  " + (item.ask || ""));
   }
+  for (const agent of (issue.agents || [])) {
+    if (!agent || !agent.agent_id) continue;
+    if (budget.left <= 0) { budget.hidden += 1; continue; }
+    budget.left -= 1;
+    out.push((agent.state || "running") + "  " + agentRow(agent));
+  }
   return out;
 }
 
 // Ported from `shown_status` and `working_label`: an open row says who holds it, and any
 // finished row keeps the word the session wrote.
 export function statusOf(item) {
+  if (item && item.agent_type && !item.ask) return item.state || "running";
   if (item.channel === "spawn") {
     if (item.state === "open") {
       if (item.outcome && item.outcome !== "completed" && item.outcome !== "running") {

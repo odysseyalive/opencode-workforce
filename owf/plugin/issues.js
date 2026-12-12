@@ -30,7 +30,7 @@
 
 // The issue's rows and closure rules live with the checklist, because the session's own
 // rows and the gate's channel rows share one list.
-import { askCut, itemDone, itemOpen } from "./asks.js";
+import { askCut, isInjected, itemDone, itemOpen, stampItem, statusWord } from "./asks.js";
 
 export const VERSION = 1;
 export const MAX_ISSUES = 40;
@@ -141,6 +141,7 @@ export function absorb(ledger, issueID, { turn, opened, missing, at }) {
     if (opened.includes(item.channel) && !itemDone(item)) {
       item.status = "done";
       if (typeof item.state === "string") item.state = "done";
+      stampItem(issue, item, at);
     }
   }
   for (const channel of missing) {
@@ -153,7 +154,9 @@ export function absorb(ledger, issueID, { turn, opened, missing, at }) {
       channel: channel,
     });
   }
-  if (!issue.items.some(itemOpen) && missing.length === 0) {
+  const held = (issue.agents || []).some((agent) => agent &&
+    (agent.state === "running" || agent.state === "handoff"));
+  if (!held && !issue.items.some(itemOpen) && missing.length === 0) {
     issue.state = "closed";
     issue.closedTurn = turn;
     if (!issue.closed_at) issue.closed_at = at || null;
@@ -162,98 +165,225 @@ export function absorb(ledger, issueID, { turn, opened, missing, at }) {
   return issue;
 }
 
-// A spawn row (5.9). `job` is the description's digest, so a retried spawn updates the same
-// row instead of opening a twin; `callID` links the row to the call that made it. A completed
-// spawn closes its row at once (P16 measured the hand-back inside the same turn). A spawn
-// that errored stays open, and keeps its issue open: that is work the work list remembers.
+// A spawned agent on its issue (source `link_agent` + `AGENT_STATES`). The entry lives in
+// `issue.agents`, not in `items`: an agent is not an ask the session wrote, and `judge_issue`
+// reads the two separately. `job` is the description's digest so a retried spawn updates the
+// same entry; `call_id` links it to the call. A completed hand-back is `returned` at once
+// (P16 measured it inside the same event); an error is also `returned`, with its outcome
+// kept, so a failed spawn cannot hold an issue open forever. `handoff` is written by the
+// turn budget when that module lands.
 export function recordSpawn(ledger, issueID, spawn) {
   const issue = ledger.issues.find((item) => item.id === issueID);
   if (!issue) return null;
-  const turn = spawn.turn;
-  const handedBack = spawn.status === "completed";
+  issue.agents = issue.agents || [];
   const job = spawn.job || null;
-  let row = null;
-  if (callIDMatch(issue, spawn.callID)) {
-    row = callIDMatch(issue, spawn.callID);
-  } else if (job) {
-    row = issue.items.find((item) => item.channel === "spawn" && item.job === job &&
-      item.agent === spawn.agent && item.state === "open");
+  let entry = spawn.callID
+    ? issue.agents.find((agent) => agent.call_id === spawn.callID) : null;
+  if (!entry && job) {
+    entry = issue.agents.find((agent) => agent.job === job &&
+      agent.agent_type === spawn.agent && agent.state === "running");
   }
-  if (row) {
-    row.callID = spawn.callID || row.callID;
-    row.child = spawn.child || row.child;
-    row.outcome = spawn.status || row.outcome;
-    if (handedBack) {
-      row.state = "done";
-      row.doneAt = spawn.at || null;
-    }
-    row.ask = spawnLabel(row);
-  } else {
-    row = {
-      ask: "",
-      channel: "spawn",
-      agent: spawn.agent || "subagent",
+  if (!entry) {
+    entry = {
+      agent_id: spawn.child || spawn.callID || ("spawn-" + (spawn.agent || "subagent")),
+      agent_type: spawn.agent || "subagent",
+      state: "running",
+      judgment: null,
       job: job,
       chars: Number(spawn.chars) || 0,
-      child: spawn.child || null,
-      callID: spawn.callID || null,
-      outcome: spawn.status || null,
-      state: handedBack ? "done" : "open",
-      addedTurn: turn,
-      doneAt: handedBack ? (spawn.at || null) : null,
+      call_id: spawn.callID || null,
+      outcome: null,
+      added_turn: spawn.turn || null,
     };
-    row.ask = spawnLabel(row);
-    issue.items.push(row);
+    issue.agents.push(entry);
   }
-  trimSpawns(issue);
-  issue.lastTurn = turn;
+  entry.call_id = spawn.callID || entry.call_id;
+  entry.agent_id = spawn.child || entry.agent_id;
+  entry.outcome = spawn.status || entry.outcome;
+  if (spawn.status === "completed" || spawn.status === "error" ||
+      spawn.status === "failed") {
+    entry.state = "returned";
+    entry.returned_at = spawn.at || null;
+  }
+  trimAgents(issue);
+  issue.lastTurn = spawn.turn;
   issue.updated = spawn.at || issue.updated;
   ledger.updated = spawn.at || ledger.updated;
-  return row;
+  return entry;
 }
 
-function callIDMatch(issue, callID) {
-  if (!callID) return null;
-  return issue.items.find((item) => item.channel === "spawn" && item.callID === callID);
+// Source `issue_agents`: entries with a non-empty agent id, nothing else.
+export function issueAgents(issue) {
+  const agents = issue && Array.isArray(issue.agents) ? issue.agents : [];
+  return agents.filter((agent) => agent && typeof agent.agent_id === "string" &&
+    agent.agent_id.trim());
 }
 
-function spawnLabel(row) {
-  const parts = ["spawn " + (row.agent || "subagent")];
-  if (row.child) parts.push(row.child);
-  if (row.state === "done" && row.outcome) parts.push(row.outcome);
-  else if (row.outcome && row.outcome !== "completed") parts.push("did not hand back");
+// Source `session_items`: the rows the session wrote, never the hook's fallback.
+export function sessionItems(issue) {
+  return (issue && Array.isArray(issue.items) ? issue.items : [])
+    .filter((item) => item && !item.channel && item.fallback !== true &&
+      typeof item.ask === "string" && item.ask.trim());
+}
+
+function agentLabel(entry) {
+  const parts = [entry.agent_type || "agent"];
+  if (entry.agent_id) parts.push(entry.agent_id);
+  if (entry.state === "returned" && entry.outcome) parts.push(entry.outcome);
+  else if (entry.outcome && entry.outcome !== "completed") parts.push("did not hand back");
   return parts.join(" ");
 }
 
-// The cap keeps the newest rows and never drops an open one unless the cap forces it: an open
-// spawn is the thing the row exists to remember.
-function trimSpawns(issue) {
-  const rows = issue.items.filter((item) => item.channel === "spawn");
-  if (rows.length <= MAX_SPAWNS) return;
-  const drop = rows.length - MAX_SPAWNS;
+// The cap keeps running entries and drops the oldest returned ones (source `MAX_SPAWNS`).
+function trimAgents(issue) {
+  const agents = issue.agents || [];
+  if (agents.length <= MAX_SPAWNS) return;
+  const drop = agents.length - MAX_SPAWNS;
   let dropped = 0;
-  issue.items = issue.items.filter((item) => {
-    if (dropped >= drop || item.channel !== "spawn" || item.state === "open") return true;
+  issue.agents = agents.filter((agent) => {
+    if (dropped >= drop || agent.state !== "returned") return true;
     dropped += 1;
     return false;
   });
 }
 
-// The sweep closes an issue that owes nothing. It runs at the start of a prompt, before the
-// new issue opens, because a plugin reload drops the in-memory turn state: without a sweep,
-// an issue opened just before a reload stays open forever with an empty checklist. An issue
-// with no open items is done, which is the rule `absorb` already applies at a turn end.
-export function sweep(ledger, { turn, at }) {
-  const closed = [];
-  for (const issue of ledger.issues) {
+// Source `carried_docket`: a turn whose own message asks for nothing inherits the dockets of
+// the open issues its checklist carries. A carried hit seats a juror and never blocks a
+// channel, which is why this returns senses only and the gate never reads it.
+export function carriedDocket(ledger) {
+  const senses = [];
+  for (const issue of ledger.issues || []) {
     if (issue.state !== "open") continue;
-    if ((issue.items || []).some(itemOpen)) continue;
-    issue.state = "closed";
-    issue.closedTurn = turn;
-    issue.closedAt = at || null;
-    closed.push(issue.id);
+    if (!sessionItems(issue).some(itemOpen)) continue;
+    for (const sense of issue.senses || []) {
+      if (senses.indexOf(sense) === -1) senses.push(sense);
+    }
   }
-  return closed;
+  return senses;
+}
+
+// Source `current_issue`: the newest open issue that still has work open; when none has,
+// the newest open issue. Only when nothing is open is there no issue to link to.
+export function currentIssue(ledger) {
+  const opened = ledger.issues.filter((issue) => issue && issue.state === "open");
+  for (let index = opened.length - 1; index >= 0; index -= 1) {
+    if (sessionItems(opened[index]).some(itemOpen)) return opened[index];
+  }
+  return opened.length ? opened[opened.length - 1] : null;
+}
+
+// Source `judge_issue`: one issue's verdict, in the source's order.
+export function judgeIssue(issue) {
+  const agents = issueAgents(issue);
+  const waiting = agents.filter((agent) => agent.state === "running");
+  if (waiting.length) {
+    return ["hold", waiting.length === 1 ? "1 agent working"
+      : waiting.length + " agents working"];
+  }
+  const items = sessionItems(issue);
+  const undone = items.filter((item) => !itemDone(item));
+  const cut = agents.filter((agent) => agent.state === "handoff");
+  if (cut.length && (undone.length || !items.length)) {
+    const who = cut.map(agentLabel).join(", ");
+    const asks = undone.map((item) => String(item.ask).slice(0, 80)).join("; ");
+    if (cut.some((agent) => agent.handoff_stalled)) {
+      return ["escalate", who + " stopped at its turn cap twice with the same unmet set, " +
+              undone.length + " of " + items.length + " items still open: " + asks];
+    }
+    if (!items.length) {
+      return ["handoff", who + " stopped at its turn cap and this issue records no " +
+              "items, so nothing here says its work is done"];
+    }
+    return ["handoff", who + " stopped at its turn cap with " + undone.length + " of " +
+            items.length + " items still open: " + asks];
+  }
+  if (undone.length) {
+    return ["kickback", undone.length + " of " + items.length + " unaddressed: " +
+            undone.map((item) => String(item.ask).slice(0, 80)).join("; ")];
+  }
+  if (items.length || agents.length) {
+    return ["closed", items.length + " items done, " + agents.length + " agents returned"];
+  }
+  const fallback = (issue.items || []).filter((item) => item && item.ask && !item.channel);
+  if (fallback.some((item) => !itemDone(item))) {
+    return ["tracked", "not itemized by the session"];
+  }
+  if (fallback.length) {
+    return ["closed", "the message itself is " + String(statusWord(fallback[0])).slice(0, 40)];
+  }
+  return ["open", "nothing recorded against it"];
+}
+
+// Source `close_finished`: close a finished issue and retire its handoff marks.
+export function closeFinished(issue, at) {
+  if (!issue || issue.state === "closed") return false;
+  issue.state = "closed";
+  issue.closed_at = issue.closed_at || at || null;
+  for (const agent of issueAgents(issue)) {
+    if (agent.state === "handoff") agent.state = "returned";
+  }
+  return true;
+}
+
+// Source `track_message`: retire the earlier fallback and, when the session itemized
+// nothing, record the message itself. It is never evidence of undone work, so the only
+// verdict it can reach is `tracked`.
+export function trackMessage(ledger, issueID, written, at) {
+  const target = (ledger.issues || []).find((issue) => issue && issue.id === issueID &&
+    issue.state === "open");
+  const peer = Boolean(target && target.peer);
+  for (const issue of ledger.issues || []) {
+    if (issue === target || peer) continue;
+    if (target && issue.lastTurn > target.lastTurn) continue;
+    for (const item of issue.items || []) {
+      if (item.fallback === true && !itemDone(item)) {
+        item.status = "superseded";
+        issue.updated = at || issue.updated;
+      }
+    }
+  }
+  if (!target || written || sessionItems(target).length || issueAgents(target).length) {
+    return false;
+  }
+  if (!(target.items || []).some((item) => item.fallback === true)) {
+    target.items = target.items || [];
+    target.items.push({ ask: askCut(target.prompt || ""), status: "open", fallback: true });
+    return true;
+  }
+  return false;
+}
+
+// Source `stale_empty` / `stale_notice` / `heal_empty`: close what an older release left
+// open with nothing to finish, marking its item `superseded` so the record says why.
+export function staleEmpty(issue) {
+  return Boolean(issue) && issue.state !== "closed" &&
+    !(issue.items || []).length && !issueAgents(issue).length;
+}
+
+export function staleNotice(issue) {
+  return Boolean(issue) && issue.state !== "closed" && isInjected(issue.prompt || "") &&
+    !issueAgents(issue).length &&
+    (issue.items || []).every((item) => item.fallback === true ||
+      isInjected(String(item.ask || "")));
+}
+
+export function healEmpty(ledger, at) {
+  let healed = 0;
+  for (const issue of ledger.issues || []) {
+    if (staleEmpty(issue)) {
+      issue.items = [{ ask: askCut(issue.prompt || ""), status: "superseded",
+                       fallback: true }];
+    } else if (staleNotice(issue)) {
+      for (const item of issue.items || []) {
+        if (!itemDone(item)) item.status = "superseded";
+      }
+    } else {
+      continue;
+    }
+    closeFinished(issue, at);
+    healed += 1;
+  }
+  return healed;
 }
 
 // The cap keeps the newest issues and never drops one that is still open unless the cap// itself forces it: an open issue is the thing the ledger exists to remember.

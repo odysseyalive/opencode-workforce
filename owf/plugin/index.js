@@ -13,8 +13,10 @@
 // the defect it watches.
 
 import fs from "node:fs";
+import { spawn } from "node:child_process";
 import path from "node:path";
 import crypto from "node:crypto";
+import os from "node:os";
 
 import { SENSES, addToCounts, classify, emptyCounts, summariseInput } from "./ledger.js";
 import { decide as decideDirectives, readFile as readDirectiveFile } from "./directives.js";
@@ -27,11 +29,17 @@ import { collectTurn, composePrompt, runJuror, verdictRecord, shouldContinue, co
 import { ENTRY_KEY as WORKLIST_KEY, render as renderWorkList } from "./worklist.js";
 import { absorbFile as absorbAsks, carry as carryAsks, earlier as earlierAsks,
          headLine as asksHead, indexRows, openFile as openAsks,
-         pathFor as asksPath, readFile as readAsksFile,
+         askWords, carryFile, carryLine, lateMarks, opensIssue,
+         pathFor as asksPath, readFile as readAsksFile, relatedIssue,
          restoreCarried, untitledIssues } from "./asks.js";
 import { ENTRY_KEY as JURYLINE_KEY, parseLast, render as renderJuryLine } from "./juryline.js";
 import { loadThresholds, seat } from "./seating.js";
-import { absorb, emptyLedger, openIssue, readLedger, recordSpawn, sweep, toJSON, SPAWN_TOOLS } from "./issues.js";
+import { fetchDenied, fetchReason } from "./guards.js";
+import { memoryFiles, note as memoryNote, readLedger as readMemoryLedger,
+         uncarried } from "./memory.js";
+import { absorb, carriedDocket, closeFinished, currentIssue, emptyLedger, healEmpty,
+         judgeIssue, openIssue, readLedger, recordSpawn, toJSON, trackMessage,
+         SPAWN_TOOLS } from "./issues.js";
 
 const VERSION = 1;
 // The checklist instruction and the display are two entries: one tells the session which
@@ -230,6 +238,21 @@ export default {
       });
     }
 
+    // Source `wf-org-sync` (`SessionStart`): an existing chart is kept in step with the agent
+    // files on disk, so a hand-added agent is dispatchable without a re-audit. The sync is the
+    // ported command; the plugin runs it detached so a slow read never delays a turn.
+    function syncChart() {
+      if (process.env.OWF_ORG_SYNC === "off") return;
+      try {
+        spawn("owf", ["org", "--sync", "--execute"], {
+          cwd: ctx.location.directory, detached: true, stdio: "ignore",
+        }).unref();
+      } catch (error) {
+        // No `owf` on PATH is not a reason to fail a session.
+      }
+    }
+    syncChart();
+
     // 8.2: the bookkeeping tree exists before anything writes into it, and the directive
     // reminder is re-stated as a session instruction so a compaction cannot summarize it away.
     if (!HEAL_OFF) {
@@ -241,6 +264,9 @@ export default {
       }
     }
     const reminded = new Set();
+    const jobsShown = new Set();
+    const fetchShown = new Set();
+    const memoryShown = new Set();
 
     // 8.1: an edit may not rewrite a block the user marked immutable. The evaluation's
     // metadata carries the patch (F23), so the guard judges the change, not the file.
@@ -387,6 +413,7 @@ export default {
         turn: opts.turn,
         current: opts.current || null,
         earlier: far,
+        verdicts: opts.verdicts || {},
       });
       try {
         await ctx.session.instructions.entry.put({
@@ -411,11 +438,15 @@ export default {
       const current = ledger.issues.find((item) => item.lastTurn === state.turn);
       // Whatever the session last wrote, land it now: a shell write or a turn that ended
       // without another tool call would otherwise reach the ledger only on the next prompt.
+      let written = false;
       if (current) {
         try {
           const file = asksPath(asksRoot(ctx), sessionID, current.id);
           const asFile = readAsksFile(fs.readFileSync(file, "utf8"));
-          if (asFile) absorbAsks(ledger, current.id, asFile, { turn: state.turn, at: now() });
+          if (asFile) {
+            written = asFile.items.length > 0;
+            absorbAsks(ledger, current.id, asFile, { turn: state.turn, at: now() });
+          }
         } catch (error) {
           // No checklist this turn: the channel rows still carry the work.
         }
@@ -432,6 +463,14 @@ export default {
           at: now(),
         });
         changed = true;
+      }
+      // Source `track_message` + `judge_ledger`: the message becomes its own fallback when
+      // the session itemized nothing, and every open issue is judged; a finished one closes.
+      if (current) trackMessage(ledger, current.id, written, now());
+      for (const issue of ledger.issues) {
+        if (issue.state !== "open") continue;
+        const verdict = judgeIssue(issue)[0];
+        if (verdict === "closed") closeFinished(issue, now());
       }
       if (changed) saveIssues(sessionID);
       refreshIndex(sessionID, ledger);
@@ -547,8 +586,10 @@ export default {
 
       const turn = collectTurn(messages);
       if (!turn.reply) return;
+      const docket = (state.ask.senses || []).length ? state.ask.senses
+        : carriedDocket(loadIssues(sessionID));
       const decision = seat({
-        ask: state.ask,
+        ask: Object.assign({}, state.ask, { senses: docket }),
         reply: turn.reply,
         testimony: state.prompt,
         evidence: turn.evidence,
@@ -557,10 +598,13 @@ export default {
       });
       if (!decision.seats.length) return;
 
+      const missing = blockingSenses(state.ask)
+        .filter((sense) => !(state.counts && state.counts[sense] > 0));
       const prompt = composePrompt({
+        missing: missing,
         ask: {
           prompt: state.prompt,
-          senses: state.ask.senses || [],
+          senses: docket,
           kinds: state.ask.kinds || [],
           injected: Boolean(state.ask.injected),
         },
@@ -714,34 +758,142 @@ export default {
             console.error("owf.heal: cannot put the directive reminder: " + error);
           }
         }
+        // Source `wf-memory` (`SessionStart`): name every rule in an account's memory for
+        // this project that the ledger does not record, once per session.
+        if (!HEAL_OFF && !memoryShown.has(sessionID)) {
+          memoryShown.add(sessionID);
+          try {
+            const rows = uncarried(
+              memoryFiles(os.homedir(), process.env, ctx.location.directory),
+              readMemoryLedger(ctx.location.directory));
+            if (rows.length) {
+              await ctx.session.instructions.entry.put({
+                sessionID: sessionID, key: "owf.memory", value: memoryNote(rows),
+              });
+            }
+          } catch (error) {
+            // A memory store this plugin cannot read is not a prompt failure.
+          }
+        }
+        // Source `wf-heal` (`SessionStart`): the job folders other sessions left, and the
+        // newest handoff, named once per session. It deletes none of them.
+        if (!HEAL_OFF && !jobsShown.has(sessionID)) {
+          jobsShown.add(sessionID);
+          try {
+            const root = path.join(ctx.location.directory, ".opencode", "workforce", "jobs");
+            const rows = fs.readdirSync(root)
+              .filter((name) => fs.existsSync(path.join(root, name, "JOB.md")))
+              .map((name) => ({ name: name,
+                                at: fs.statSync(path.join(root, name, "JOB.md")).mtime }))
+              .sort((a, b) => b.at - a.at).slice(0, 5)
+              .map((row) => row.name + " (" + row.at.toISOString().slice(0, 10) + ")");
+            if (rows.length) {
+              await ctx.session.instructions.entry.put({
+                sessionID: sessionID, key: "owf.jobs",
+                value: "Job folders in this project, newest first: " + rows.join(", ") +
+                  ". Read one before resuming its work; none is deleted by this line.",
+              });
+            }
+          } catch (error) {
+            // No jobs directory: nothing to name.
+          }
+        }
+        // Source `wf-webfetch-guard`, the portable half: where the MCP fetch is configured,
+        // the turn is told to use it. The enforcing half is measured as not portable (P23,
+        // P24: a hook deny and a configured deny are both seen, and neither stops the fetch).
+        if (!fetchShown.has(sessionID)) {
+          fetchShown.add(sessionID);
+          try {
+            const globalFile = path.join(process.env.XDG_CONFIG_HOME ||
+              path.join(os.homedir(), ".config"), "opencode", "opencode.json");
+            const configs = [JSON.parse(fs.readFileSync(globalFile, "utf8"))]
+              .concat(projectConfigs(ctx.location.directory));
+            const target = fetchDenied(configs);
+            if (target) {
+              await ctx.session.instructions.entry.put({
+                sessionID: sessionID, key: "owf.fetch",
+                value: fetchReason("e2e-proof-mcp", globalFile),
+              });
+            }
+          } catch (error) {
+            // No global config is not a reason to fail a prompt.
+          }
+        }
         const issues = loadIssues(sessionID);
-        sweep(issues, { turn: turn, at: now() });
-        const opened = openIssue(issues, { ask: ask, turn: turn, sha256: digest(text),
-                                           chars: text.length, at: now(), prompt: text });
-        saveIssues(sessionID);
+        // Source `heal_empty`: close what an older release left open with nothing to finish.
+        // It replaces the port's invented `sweep`, which closed any issue with no open item
+        // and so could not hold one over a running agent.
+        healEmpty(issues, now());
+        // Source `opens_issue`: injected text and chatter under twelve words open no issue
+        // and no checklist. They still get the carry-only list when earlier work is open.
+        const admitted = opensIssue(text);
+        const opened = admitted
+          ? openIssue(issues, { ask: ask, turn: turn, sha256: digest(text),
+                                chars: text.length, at: now(), prompt: text })
+          : { issue: null };
         const index = refreshIndex(sessionID, issues);
+        // Source `related_issue`: the same ask open in another session is named, never merged.
+        if (opened.issue) {
+          const see = relatedIssue(index, sessionID, text);
+          if (see) opened.issue.see = see;
+        }
+        // Source `late_marks`: a mark a session wrote after its own turn ended still sits in
+        // that issue's checklist file, so every list this session wrote is read at the submit.
+        try {
+          const dir = asksRoot(ctx);
+          const prefix = safeID(sessionID) + ".";
+          const files = fs.readdirSync(dir)
+            .filter((name) => name.startsWith(prefix) && name.endsWith(".json"))
+            .map((name) => readAsksFile(fs.readFileSync(path.join(dir, name), "utf8")))
+            .filter((file) => file && (!opened.issue || file.issue !== opened.issue.id));
+          lateMarks(issues, files, { turn: turn, at: now() });
+        } catch (error) {
+          // No asks directory yet: nothing to carry late.
+        }
+        // Source `ask_words`: a turn that carries no words of its own (a hand-back, a
+        // notification) is given the open issue's words, so a chooser cannot re-ask them.
+        if (!admitted) {
+          try {
+            await ctx.session.instructions.entry.put({
+              sessionID: sessionID, key: "owf.askwords", value: askWords(issues),
+            });
+          } catch (error) {
+            console.error("owf.askwords: cannot put the words: " + error);
+          }
+        }
+        saveIssues(sessionID);
         // 5.10: the work list. The turn gets the checklist file to write, and the display
         // entry carries what is owed before this message's own rows exist; the write is
         // what shows the full list (F33). An empty display clears a stale entry.
         if (!WORKLIST_OFF && !configOff(ctx.location.directory, "worklist")) {
           const far = earlierAsks(index, sessionID);
-          const carried = carryAsks(issues, { skip: opened.issue.id });
-          const file = asksPath(asksRoot(ctx), sessionID, opened.issue.id);
-          writeAsks(file, openAsks(opened.issue.id, text, carried.concat(far)));
+          const carried = carryAsks(issues, { skip: opened.issue && opened.issue.id });
+          const issueID = opened.issue ? opened.issue.id : "carry";
+          const file = asksPath(asksRoot(ctx), sessionID, issueID);
+          writeAsks(file, opened.issue
+            ? openAsks(opened.issue.id, text, carried.concat(far))
+            : carryFile(carried.concat(far)));
           try {
             await ctx.session.instructions.entry.put({
               sessionID: sessionID, key: ASKS_KEY,
-              value: asksHead(file, {
-                issue: opened.issue.id,
-                carried: carried,
-                elsewhere: far,
-                untitled: untitledIssues(issues, opened.issue.id),
-              }),
+              value: opened.issue
+                ? asksHead(file, {
+                  issue: opened.issue.id,
+                  carried: carried,
+                  elsewhere: far,
+                  untitled: untitledIssues(issues, opened.issue.id),
+                })
+                : carryLine(file, carried.length + far.length),
             });
           } catch (error) {
             console.error("owf.asks: cannot put the checklist line: " + error);
           }
-          await showList(sessionID, issues, { turn: turn, earlier: far });
+          const verdicts = {};
+          for (const issue of issues.issues || []) {
+            if (issue.state !== "open") continue;
+            verdicts[issue.id] = judgeIssue(issue)[0];
+          }
+          await showList(sessionID, issues, { turn: turn, earlier: far, verdicts: verdicts });
         }
         // 5.11: the last verdict, once. The record is written at the previous turn's end, so
         // this is the first prompt that can carry it; the following prompt clears the entry.
@@ -834,6 +986,13 @@ export default {
         });
         const state = live.get(sessionID);
         if (state) addToCounts(state.counts, verdict);
+        // Source `wf-org-sync` (`PostToolUse`): a write under `.opencode/agents/` can add or
+        // remove a role, so the chart is synced after it.
+        const touched = String((event.input || {}).path || "");
+        if (touched.indexOf(".opencode/agents/") !== -1 ||
+            touched.indexOf(".opencode\\agents\\") !== -1) {
+          syncChart();
+        }
         // 5.9: a spawn is a work-list row on the issue that asked for it. P16 measured the
         // shape: tool `subagent`, input {agent, description, prompt}, and the child session in
         // result.metadata.sessionID with the hand-back in the same event. A row that handed
@@ -841,7 +1000,10 @@ export default {
         if (!ISSUES_OFF && SPAWN_TOOLS.indexOf(String(event.tool || "").toLowerCase()) !== -1) {
           try {
             const ledger = loadIssues(sessionID);
-            const current = ledger.issues.find((item) => item.lastTurn === turn);
+            // Source `current_issue`: the issue this turn is working, or failing that the
+            // newest open one with work left.
+            const current = ledger.issues.find((item) => item.lastTurn === turn) ||
+              currentIssue(ledger);
             if (current) {
               const input = event.input || {};
               const result = event.result || {};

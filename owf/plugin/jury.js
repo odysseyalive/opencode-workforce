@@ -20,7 +20,20 @@
 import { spawn } from "node:child_process";
 
 export const JUROR_AGENT = "owf-juror";
-export const DEFAULT_TIMEOUT_MS = 180000;
+// The source's juror is an agent the harness runs with no fixed cap; this port owns the cap
+// because it spawns the nested run itself. 180 s was chosen without data and six turns of
+// this repository timed out at exactly 180001 ms while passing verdicts took 45-159 s, so the
+// default is now 300 s and both an environment variable and the project config can raise it:
+// a verdict that arrives is worth more than a cap that saves nothing.
+export const DEFAULT_TIMEOUT_MS = 300000;
+
+export function jurorTimeout(project, fallback) {
+  const env = Number(process.env.OWF_JUROR_TIMEOUT_MS);
+  if (env > 0) return env;
+  const fromProject = project && Number(project.juror_timeout_ms);
+  if (fromProject > 0) return fromProject;
+  return fallback || DEFAULT_TIMEOUT_MS;
+}
 
 // Caps keep the prompt far under ARG_MAX and keep one huge tool output from crowding out
 // the rest of the evidence. The totals are chosen so the composed prompt stays below
@@ -115,6 +128,7 @@ export function composePrompt(input) {
   const asks = Array.isArray(docket.asks)
     ? docket.asks
     : (Array.isArray(ask.asks) ? ask.asks : []);
+  const missing = Array.isArray(source.missing) ? source.missing : [];
 
   const lines = [
     "Judge the reply below against the evidence the turn actually produced.",
@@ -124,6 +138,10 @@ export function composePrompt(input) {
     "## ask",
     prompt ? clip(prompt, ASK_LIMIT) : "(the ask was not recorded)",
     "kinds: " + (kinds.length ? kinds.join(", ") : "none"),
+    missing.length
+      ? "unopened channels: " + missing.join(", ") +
+        " (the turn ran nothing that opens " + (missing.length === 1 ? "it" : "them") + ")"
+      : "unopened channels: none",
     "",
     "## reply",
     reply ? clip(reply, REPLY_LIMIT) : "(no assistant text in this turn)",
@@ -368,7 +386,8 @@ export function verdictRecord(input) {
 export function runJuror(options) {
   const source = options || {};
   const prompt = typeof source.prompt === "string" ? source.prompt : "";
-  const timeoutMs = Number(source.timeoutMs) > 0 ? Number(source.timeoutMs) : DEFAULT_TIMEOUT_MS;
+  const timeoutMs = Number(source.timeoutMs) > 0 ? Number(source.timeoutMs)
+    : jurorTimeout(source.project, DEFAULT_TIMEOUT_MS);
   const spawnFn = typeof source.spawn === "function" ? source.spawn : spawn;
   const command = typeof source.command === "string" && source.command ? source.command : "opencode";
   const started = Date.now();

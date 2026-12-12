@@ -13,6 +13,8 @@ import {
   absorbTitles,
   askCut,
   bareID,
+  carryFile,
+  carryLine,
   carry,
   earlier,
   headLine,
@@ -21,7 +23,13 @@ import {
   itemOpen,
   issueOpen,
   openFile,
+  askWords,
+  itemKey,
+  lateMarks,
+  noteKey,
   opensIssue,
+  relatedIssue,
+  stampItem,
   pathFor,
   readFile,
   restoreCarried,
@@ -187,8 +195,8 @@ test("another session's rows come from the index, never from a ledger on disk", 
 test("the index row counts open tasks and running agents", () => {
   const rows = indexRows(ledger([issue("i1", "open", [
     row("one"), row("two", "done"),
-    { ask: "spawn explore ses_a", channel: "spawn", state: "open" },
-  ], { title: "the title" })]), "2026-12-12T00:00:00Z");
+  ], { title: "the title", agents: [{ agent_id: "ses_a", agent_type: "explore",
+                                      state: "running" }] })]), "2026-12-12T00:00:00Z");
   assert.equal(rows.open[0].items_open, 1);
   assert.equal(rows.open[0].agents_running, 1);
   assert.equal(rows.open[0].title, "the title");
@@ -286,4 +294,61 @@ test("a file named after the session still names its bare issue", () => {
   assert.equal(bareID("ses_abc.i12"), "i12");
   assert.equal(bareID("i3"), "i3");
   assert.equal(bareID("not an id"), "not an id");
+});
+
+test("itemKey is a digest of the ask, and a done stamp is filed under it", () => {
+  const issue = { id: "i1", items: [] };
+  const item = { ask: "a row", status: "done" };
+  const key = itemKey(item);
+  assert.equal(key.length, 16);
+  stampItem(issue, item, "2026-12-12T00:00:00Z");
+  assert.equal(issue.done_at[key], "2026-12-12T00:00:00Z");
+  item.status = "open";
+  stampItem(issue, item, "2026-12-12T00:00:01Z");
+  assert.equal(issue.done_at, undefined);
+});
+
+test("noteKey ignores case, spacing and trailing punctuation", () => {
+  assert.equal(noteKey("  Fix the   Report. "), "fix the report");
+});
+
+test("relatedIssue names the same long ask in another session, never a short command", () => {
+  const long = "fix the report format so the summary comes first and the details follow";
+  const index = { sessions: {
+    ses_1: { open: [{ id: "i1", ask: long }] },
+    ses_2: { open: [{ id: "i4", ask: long + " today" }] },
+    ses_3: { open: [{ id: "i9", ask: "/agenda today" }] },
+  } };
+  const hit = relatedIssue(index, "ses_1", long);
+  assert.equal(hit.session, "ses_2");
+  assert.equal(hit.issue, "i4");
+  assert.equal(relatedIssue(index, "ses_1", "/agenda today"), null);
+});
+
+test("askWords returns the open issue's own words", () => {
+  const led = ledger([issue("i1", "open", [], { prompt: "the user's ask" })]);
+  assert.equal(askWords(led, "i1"), "the user's ask");
+  assert.equal(askWords(ledger([]), "i9"), "");
+});
+
+test("the head line asks for partitioning when three or more rows are carried", () => {
+  const text = headLine("/p/x.json", { carried: [{ ask: "a" }, { ask: "b" }, { ask: "c" }] });
+  assert.match(text, /partitioned rather than worked/);
+});
+
+test("lateMarks lands a carried status from a list whose turn already ended", () => {
+  const led = ledger([issue("i1", "open", [row("finish it")]),
+                      issue("i2", "open", [row("new")])]);
+  const files = [{ issue: "i2", carried: [{ issue: "i1", ask: "finish it", status: "done" }],
+                   titles: {} }];
+  lateMarks(led, files, { turn: 3, at: "2026-12-12T00:00:00Z" });
+  assert.equal(led.issues[0].items[0].status, "done");
+});
+
+test("a message that opens no list still gets the carried rows and no items", () => {
+  const file = carryFile([{ issue: "i1", ask: "old", status: "open" }]);
+  assert.equal(file.issue, "");
+  assert.equal(file.items.length, 0);
+  assert.equal(file.carried.length, 1);
+  assert.match(carryLine("/p/x.json", 1), /opens none of its own/);
 });

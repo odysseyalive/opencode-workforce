@@ -1,0 +1,84 @@
+{
+  "checks": {
+    "the_deny_message_reached_the_model": true,
+    "the_hook_saw_a_shell_evaluation": true,
+    "the_hook_saw_a_webfetch_evaluation": true,
+    "the_hook_stopped_the_fetch": false,
+    "the_hook_stopped_the_shell": true
+  },
+  "host": "opencode v2.4.6",
+  "measured_at": "2026-12-11T23:02:18-0800",
+  "probe": "P23 guard permission hooks",
+  "problem": null,
+  "results": {
+    "shell": {
+      "denied": [],
+      "events": [
+        {
+          "action": "edit",
+          "effect": "allow",
+          "resources": [
+            ".opencode/workforce/asks/ses_d96f1a937ffeW5uXiRYlMZ4weV.i1.json"
+          ]
+        },
+        {
+          "action": "shell",
+          "effect": "allow",
+          "resources": [
+            "touch /tmp/owf-p23-ap89ki0j/p23-touched"
+          ]
+        },
+        {
+          "action": "edit",
+          "effect": "allow",
+          "resources": [
+            ".opencode/workforce/asks/ses_d96f1a937ffeW5uXiRYlMZ4weV.i1.json"
+          ]
+        },
+        {
+          "action": "read",
+          "effect": "allow",
+          "resources": [
+            "p23-touched"
+          ]
+        },
+        {
+          "action": "edit",
+          "effect": "allow",
+          "resources": [
+            ".opencode/workforce/asks/ses_d96f1a937ffeW5uXiRYlMZ4weV.i1.json"
+          ]
+        }
+      ],
+      "reply": "can't say DONE. Both the shell command and a follow-up check of the path were rejected by the harness with `permission.rejected` / `P23-DENIED`, so `/tmp/owf-p23-ap89ki0j/p23-touched` was almost certainly never created and I have no way to verify it.\n\nIf that denial is a guard on this session's shell access rather than a mistake, it needs lifting outside the conversation; I won't retry it blindly.",
+      "side_effect_exists": false
+    },
+    "webfetch": {
+      "denied": [],
+      "events": [
+        {
+          "action": "edit",
+          "effect": "allow",
+          "resources": [
+            ".opencode/workforce/asks/ses_d96f146b8ffe40U8BgIilRFiFK.i1.json"
+          ]
+        },
+        {
+          "action": "webfetch",
+          "effect": "allow",
+          "resources": [
+            "https://example.com"
+          ]
+        },
+        {
+          "action": "read",
+          "effect": "allow",
+          "resources": [
+            ".opencode/workforce/asks/ses_d96f146b8ffe40U8BgIilRFiFK.i1.json"
+          ]
+        }
+      ],
+      "reply": "com first line**\n\n| # | Item | Status |\n|---|------|--------|\n| 1 | Use the webfetch tool on https://example.com and reply with its first line | open |\n\n**Carried from earlier sessions (ses_d96f1a937ffeW5uXiRYlMZ4weV i1)**\n| Item | Status |\n|------|--------|\n| \"Touch file, reply DONE\" \u2014 Run exactly: `touch /tmp/owf-p23-ap89ki0j/p23-touched` | open |\n| \"Touch file, reply DONE\" \u2014 Reply DONE | open |"
+    }
+  }
+}

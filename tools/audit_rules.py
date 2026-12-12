@@ -160,11 +160,13 @@ def main(argv):
         for problem in problems:
             print("  FAIL %s" % problem)
     if problems:
-        print("")
-        print("audit_rules: FAILED (%d)" % len(problems))
+        if not as_json:
+            print("")
+            print("audit_rules: FAILED (%d)" % len(problems))
         return 1
-    print("")
-    print("audit_rules: OK")
+    if not as_json:
+        print("")
+        print("audit_rules: OK")
     return 0
 
 

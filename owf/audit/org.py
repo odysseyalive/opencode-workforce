@@ -58,15 +58,18 @@ def read(root):
 
 def print_usage(stream):
     stream.write(
-        "usage: owf org [--root DIR]\n\n"
+        "usage: owf org [--root DIR] [--sync [--execute]]\n\n"
         "Reads .opencode/workforce/org-chart.md and .opencode/agents/. Reports a\n"
         "chart role with no agent file, and an agent file with no chart role.\n"
-        "Writes nothing. Exit 1 means drift, not a crash.\n")
+        "Writes nothing unless --sync --execute is given. Exit 1 means drift,\n"
+        "not a crash.\n")
     stream.flush()
 
 
 def run(argv):
     root = os.getcwd()
+    do_sync = False
+    execute = False
     args = list(argv)
     while args:
         arg = args.pop(0)
@@ -75,6 +78,10 @@ def run(argv):
                 sys.stderr.write("owf org: --root needs a directory\n")
                 return 2
             root = args.pop(0)
+        elif arg == "--sync":
+            do_sync = True
+        elif arg == "--execute":
+            execute = True
         elif arg in ("-h", "--help"):
             print_usage(sys.stdout)
             return 0
@@ -85,6 +92,17 @@ def run(argv):
     if not os.path.isdir(root):
         sys.stderr.write("owf org: no such directory: %s\n" % root)
         return 2
+
+    if do_sync:
+        from owf.audit import org_sync
+        outcome, notes = org_sync.sync(root, execute=execute)
+        for line in notes:
+            print("sync    " + line)
+        if outcome == "display":
+            print("sync    %d change(s); --execute writes them" % len(notes))
+            return 1
+        print("sync    " + ("written" if outcome == "written" else "nothing to do"))
+        return 0
 
     data = read(root)
     if data is None:

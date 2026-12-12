@@ -140,6 +140,9 @@ package owf/audit/chart.py
 package owf/audit/cli.py
 package owf/audit/hire.py
 package owf/audit/org.py
+package owf/audit/org_sync.py
+package owf/map/__init__.py
+package owf/map/cli.py
 package owf/audit/roster.py
 package owf/audit/lint.py
 package owf/audit/probe.py
@@ -163,6 +166,9 @@ workforce owf/audit/chart.py
 workforce owf/audit/cli.py
 workforce owf/audit/hire.py
 workforce owf/audit/org.py
+workforce owf/audit/org_sync.py
+workforce owf/map/__init__.py
+workforce owf/map/cli.py
 workforce owf/audit/lint.py
 workforce owf/audit/probe.py
 workforce owf/audit/roster.py
@@ -188,6 +194,9 @@ hook owf/plugin/dispatch.js
 hook owf/plugin/tz.js
 hook owf/plugin/issues.js
 hook owf/plugin/asks.js
+hook owf/plugin/turn-budget.js
+hook owf/plugin/guards.js
+hook owf/plugin/memory.js
 hook owf/plugin/worklist.js
 hook owf/plugin/juryline.js
 hook owf/plugin/package.json
