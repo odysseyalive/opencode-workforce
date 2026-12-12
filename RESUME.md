@@ -1,6 +1,6 @@
-# Resume: opencode-workforce 0.1.0
+# Resume: opencode-workforce 0.2.0
 
-Handoff updated 2026-12-11. **0.1.0 is a version marker, not a release.**
+Handoff updated 2026-12-11. **0.2.0 is the first release; `0.1.0` was the marker.**
 
 **Stages 1 to 3, 5, 6 and 10 are complete.** Skeleton, payload and bridge; the ledger, classifier,
 issues record and classifier fixture; the gate with both exemptions measured; and 10.1 to 10.12

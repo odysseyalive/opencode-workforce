@@ -138,8 +138,8 @@ class Wrap(unittest.TestCase):
         self.assertTrue(os.path.isfile(path))
         with open(path, "r") as handle:
             text = handle.read()
-        for marker in ("owf release --review", "owf release --bump", "tests/run.sh",
-                       "Never push"):
+        for marker in ("release --review", "release --bump", "tests/run.sh",
+                       "Never push", "bin/owf"):
             self.assertIn(marker, text)
 
 

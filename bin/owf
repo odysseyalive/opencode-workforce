@@ -743,7 +743,8 @@ def cmd_release(argv):
         lines.append("")
         if commits:
             for subject in commits:
-                lines.append("- " + subject)
+                # A subject is displayed prose; the house scan treats an em-dash as a tell.
+                lines.append("- " + subject.replace("\u2014", "-").replace("\u2013", "-"))
         else:
             lines.append("- _No commit subjects between the last version and this one; "
                          "write the change list by hand._")

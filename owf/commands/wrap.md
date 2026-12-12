@@ -8,10 +8,18 @@ what the session actually measured.
 
 Do this in order, and stop at any step that reports a problem.
 
+**Use the source dispatcher inside a checkout.** `bin/owf` has the git history the census
+reads; the installed `owf` on PATH does not, and will report `0 commits` and a placeholder
+note. Resolve it once and use it throughout:
+
+```bash
+OWF=bin/owf; [ -x "$OWF" ] || OWF=owf
+```
+
 1. **Census, before proposing anything.** Run:
 
    ```bash
-   owf release --review --bump patch
+   "$OWF" release --review --bump patch
    ```
 
    Report the version it would produce, the commit count since the last `VERSION` change,
@@ -25,7 +33,7 @@ Do this in order, and stop at any step that reports a problem.
 3. **Write the release** with the answer:
 
    ```bash
-   owf release --bump <patch|minor|major>
+   "$OWF" release --bump <patch|minor|major>
    ```
 
    That writes `VERSION`, creates `changes/<version>.md` from the commit subjects, and

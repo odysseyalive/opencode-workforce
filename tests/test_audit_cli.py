@@ -107,7 +107,9 @@ class Execute(Project):
         self.assertIn("wrote   .opencode/workforce/org-chart.md", out)
         config = read(self.root, chart_module.CONFIG)
         self.assertIn("<!-- org-setup: configured -->", config)
-        self.assertIn("<!-- org-config-version: 0.1.0 -->", config)
+        with open(os.path.join(ROOT, "VERSION")) as handle:
+            version = handle.read().strip()
+        self.assertIn("<!-- org-config-version: %s -->" % version, config)
         self.assertIn("| Engineering |", config)
         self.assertIn("| Quality |", config)
         self.assertNotIn("org-setup: unset | configured", config,
@@ -127,7 +129,8 @@ class Execute(Project):
         self.execute()
         config = chart_module.read_config(self.root)
         self.assertEqual("configured", config["setup"])
-        self.assertEqual("0.1.0", config["version"])
+        with open(os.path.join(ROOT, "VERSION")) as handle:
+            self.assertEqual(handle.read().strip(), config["version"])
         self.assertEqual(["Engineering", "Quality", "Documentation"],
                          config["departments"])
 
@@ -220,7 +223,9 @@ class Dispatcher(Project):
         out, err = proc.communicate(timeout=60)
         self.assertEqual(0, proc.returncode, err)
         self.assertIn("# Org Chart", out)
-        self.assertIn("owf-version: 0.1.0", out)
+        with open(os.path.join(ROOT, "VERSION")) as handle:
+            version = handle.read().strip()
+        self.assertIn("owf-version: %s" % version, out)
 
 
 if __name__ == "__main__":
