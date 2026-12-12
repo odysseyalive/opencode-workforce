@@ -58,6 +58,6 @@ export function dispatchLine(chart) {
   return " This project has a workforce org: " + roles.join(", ") + " (" + roles.length +
     " role(s), `.opencode/workforce/org-chart.md`). A job in this message that an " +
     "employee's description fits goes to that employee, spawned as a subagent with the " +
-    "`task` tool; each spawn is that employee's work, not this session's. `owf hire " +
+    "`subagent` tool; each spawn is that employee's work, not this session's. `owf hire " +
     "<role>` writes one if its file is missing.";
 }

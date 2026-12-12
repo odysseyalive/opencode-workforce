@@ -40,7 +40,8 @@ test("the chart's roles are read in order", () => {
 test("a chart names the employees, the subagent tool and the chart path", () => {
   const line = dispatchLine(CHART);
   assert.match(line, /engineering, quality/);
-  assert.match(line, /subagent/);
+  assert.match(line, /the `subagent` tool/);
+  assert.doesNotMatch(line, /`task` tool/, "the host's tool is subagent, not task (F31)");
   assert.match(line, /org-chart\.md/);
 });
 
