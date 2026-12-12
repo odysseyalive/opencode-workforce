@@ -7,7 +7,8 @@
 #
 # It never writes under .claude/, and it never edits CLAUDE.md, AGENTS.md, or opencode.json.
 # That is the coexistence guarantee, and it is structural: the destination root is checked for
-# every single write, not just the first.
+# every single write, not just the first. It warns when a Claude or Codex workforce is already
+# installed, and whether OpenCode is set to read the Claude one.
 #
 # Why there is no install.ps1: the source project shipped a PowerShell port that its own CLAUDE.md
 # records as never having been executed on a real Windows host — two implementations, one of them
@@ -69,6 +70,35 @@ if [ ! -f "$MANIFEST" ]; then
 fi
 
 say() { [ "$QUIET" -eq 1 ] || printf '%s\n' "$*"; }
+
+# A second workforce on this machine is not an error, but the user should know which one
+# OpenCode will read. The Claude skill is read only while discovery is on; the Codex tree has
+# no exclusion setting at all, so the only fix there is to move or remove it.
+compat_warnings() {
+    local claude_skill codex_skill disabled service_json
+    claude_skill="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/workforce/SKILL.md"
+    codex_skill="$HOME/.agents/skills/cwf-workforce/SKILL.md"
+    service_json="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/service.json"
+    disabled="${OPENCODE_DISABLE_CLAUDE_CODE:-}"
+    if [ -z "$disabled" ] && [ -f "$service_json" ] && \
+       grep -q '"OPENCODE_DISABLE_CLAUDE_CODE"' "$service_json" 2>/dev/null; then
+        disabled="service"
+    fi
+    if [ -f "$claude_skill" ]; then
+        if [ -n "$disabled" ]; then
+            say "warning    Claude's workforce is installed, but OpenCode is told not to read .claude skills."
+            say "           The port is the only engine here. Convert a Claude project with owf bridge before use."
+        else
+            say "warning    Claude's workforce is installed and OpenCode will read it."
+            say "           The port's 13 skills share its names and the config copy wins (F2)."
+            say "           Set OPENCODE_DISABLE_CLAUDE_CODE=1 if you want one engine."
+        fi
+    fi
+    if [ -f "$codex_skill" ]; then
+        say "warning    codex-workforce is installed under ~/.agents/skills."
+        say "           OpenCode reads it and has no setting to exclude it; move or remove that tree for one engine."
+    fi
+}
 
 ROOT_ABS="$(cd "$ROOT" 2>/dev/null && pwd || printf '%s' "$ROOT")"
 written=0
@@ -206,5 +236,6 @@ if [ "$SCOPE" = "user" ]; then
         say "path         put $ROOT_ABS/bin/owf on PATH; no writable $BIN_DIR, and no profile was edited"
     fi
 fi
+compat_warnings
 say ""
 say "Next: opencode api get /api/agent  — the two evaluator agents and owf-juror should be listed."

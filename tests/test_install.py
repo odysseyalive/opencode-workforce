@@ -34,6 +34,8 @@ class Installed(unittest.TestCase):
         self.home = os.path.join(self.tmp, "home")
         os.makedirs(os.path.join(self.home, ".local", "bin"))
         self.env = dict(os.environ, XDG_CONFIG_HOME=self.config, HOME=self.home)
+        self.env.pop("OPENCODE_DISABLE_CLAUDE_CODE", None)
+        self.env.pop("OPENCODE_DISABLE_CLAUDE_CODE_PROMPT", None)
         self.root = os.path.join(self.config, "opencode")
         self.addCleanup(shutil.rmtree, self.tmp, True)
 
@@ -102,6 +104,60 @@ class Installed(unittest.TestCase):
                               "version"], env=self.env, cwd=self.tmp)
         self.assertEqual(0, code, err)
         self.assertIn("owf ", out)
+
+    def claude_workforce(self):
+        path = os.path.join(self.home, ".claude", "skills", "workforce")
+        os.makedirs(path, exist_ok=True)
+        with open(os.path.join(path, "SKILL.md"), "w") as handle:
+            handle.write("---\nname: workforce\n---\n")
+
+    def codex_workforce(self):
+        path = os.path.join(self.home, ".agents", "skills", "cwf-workforce")
+        os.makedirs(path, exist_ok=True)
+        with open(os.path.join(path, "SKILL.md"), "w") as handle:
+            handle.write("---\nname: cwf-workforce\n---\n")
+
+    def test_the_install_warns_when_claude_workforce_is_visible(self):
+        self.claude_workforce()
+        code, out, err = self.install("--dry-run")
+        self.assertEqual(0, code, err)
+        self.assertIn("Claude's workforce is installed", out)
+        self.assertIn("OPENCODE_DISABLE_CLAUDE_CODE=1", out)
+        self.assertIn("F2", out)
+
+    def test_the_install_warns_differently_when_discovery_is_off(self):
+        self.claude_workforce()
+        self.env["OPENCODE_DISABLE_CLAUDE_CODE"] = "1"
+        code, out, err = self.install("--dry-run")
+        self.assertEqual(0, code, err)
+        self.assertIn("told not to read .claude skills", out)
+        self.assertIn("owf bridge", out)
+
+    def test_the_service_env_counts_as_discovery_off(self):
+        self.claude_workforce()
+        os.makedirs(self.root, exist_ok=True)
+        with open(os.path.join(self.root, "service.json"), "w") as handle:
+            handle.write('{"env": {"OPENCODE_DISABLE_CLAUDE_CODE": "1"}}\n')
+        code, out, err = self.install("--dry-run")
+        self.assertEqual(0, code, err)
+        self.assertIn("told not to read .claude skills", out)
+
+    def test_the_prompt_only_service_key_does_not_count_as_discovery_off(self):
+        self.claude_workforce()
+        os.makedirs(self.root, exist_ok=True)
+        with open(os.path.join(self.root, "service.json"), "w") as handle:
+            handle.write('{"env": {"OPENCODE_DISABLE_CLAUDE_CODE_PROMPT": "1"}}\n')
+        code, out, err = self.install("--dry-run")
+        self.assertEqual(0, code, err)
+        self.assertIn("will read it", out)
+        self.assertNotIn("told not to read", out)
+
+    def test_the_install_warns_about_the_codex_tree(self):
+        self.codex_workforce()
+        code, out, err = self.install("--dry-run")
+        self.assertEqual(0, code, err)
+        self.assertIn("codex-workforce is installed", out)
+        self.assertIn("no setting to exclude", out)
 
 
 if __name__ == "__main__":
