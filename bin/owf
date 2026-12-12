@@ -1126,6 +1126,13 @@ def cmd_map(argv):
     return cli.run(argv)
 
 
+def cmd_ratchet(argv):
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    from owf.audit import ratchet
+    return ratchet.run(argv)
+
+
 def cmd_retire(argv):
     if ROOT not in sys.path:
         sys.path.insert(0, ROOT)
@@ -1158,6 +1165,7 @@ SUBCOMMANDS = (
     ("checksums", "re-hash the provenance rows against the pinned source"),
     ("hooks", "list every plugin file and the hook points it registers"),
     ("map", "where in a file, which files mention a topic, what covers a file"),
+    ("ratchet", "findings against the pass baseline: improved, carried, inherited, regression"),
 )
 
 
@@ -1207,6 +1215,8 @@ def main(argv):
         return cmd_retire(argv[1:])
     if command == "preflight":
         return cmd_preflight(argv[1:])
+    if command == "ratchet":
+        return cmd_ratchet(argv[1:])
     if command == "checksums":
         return cmd_checksums(argv[1:])
     if command == "hooks":

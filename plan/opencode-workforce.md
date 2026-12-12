@@ -22,8 +22,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-12 |
-| Current stage | **Stage 11, rule-level reconciliation: 46 of 58 mechanism rows ported.** 7 partial, 2 open, 3 not applicable; every remaining row names the measured host fact that blocks it (§ Blocked on the host) |
-| Next open item | **11.2 the child-session events** (`SubagentStart`/`SubagentStop`): they gate the turn budget's notice carrier, the widen half on a subagent, and the `handoff` state. No probe has measured a child start/end pair yet |
+| Current stage | **Stage 11, rule-level reconciliation: 49 of 60 mechanism rows ported.** 6 partial, 2 open, 3 not applicable; every remaining row names the measured host fact that blocks it (§ Blocked on the host). G5 is decided; 11.6 ports the wave-4 set |
+| Next open item | **G5 decided by the user on 2026-12-12: port the org engine's wave-4 set.** 11.6 carries it, starting with `wf-ratchet`. 11.2 (the child-session events) remains the only measured gap outside that set |
 | Probe track | **F1 to F37.** F33 and F34 are negatives (an entry and a tool result do not reach the same turn); F35 is the carrier that does (a `context`-hook system part on the next request), and the display, guards and memory notes ride it |
 | Blockers | none. 8.4 is closed as not applicable: the host's native question tool creates the form and waits (F31) |
 | Release | **`0.2.0`, cut 2026-12-11**; `owf update` and its test landed after the cut and wait for the next release |
@@ -1203,6 +1203,18 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
       question or an offer is a handoff, a running child is in flight, and at most five
       continuations per user turn (`worklist_continue` in the project config, or 0 to disable).
       *Evidence: `node --test tests/worklist-continue.test.mjs` -> 7 rules.*
+- [ ] 11.6 **The wave-4 set, G5 decided by the user on 2026-12-12.** Port the org engine's
+      deferred scripts in size order, each with its mechanism rows in
+      `owf/data/mechanisms.tsv`, its tests, and its CLI: `wf-ratchet` (273, done),
+      `wf-skill-match` (416), `wf-passages` (833), `wf-org-chart` (925), `wf-ledger` (982),
+      `wf-apply` (1,180), `wf-checkrun` (1,255), `wf-census` (1,275), `wf-companion` (1,426),
+      `wf-stamp` (2,997), `wf-conform` (4,939). A script whose detectors depend on another
+      wave-4 script lands with the detector as a parameter and the token as PARTIAL, never
+      faked.
+      *Evidence: `wf-ratchet` -> `owf/audit/ratchet.py`, `owf ratchet`, 7 rules in
+      `tests/test_ratchet.py`: the four verdicts, the annotation round-trip with a pipe, a
+      fixed row dropping, a missing baseline saying so, and a new finding under a known pass
+      exiting 1. `python3 tools/audit_rules.py` OK.*
 - [ ] 11.2 **`wf-turn-budget`** (`workforce/bin/wf-turn-budget`, 1,373 lines). Marked
       CARRIED-runtime in the inventory and absent from the plugin. It owns the `handoff` agent
       state, so the port cannot claim the third state until this lands.
