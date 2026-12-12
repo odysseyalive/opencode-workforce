@@ -69,7 +69,17 @@ class AuditRules(unittest.TestCase):
         code, out = self.audit(["ghost", "workforce/bin/wf-x", "1-2", "owf/plugin/asks.js",
                                 "noSuchSymbol", "tests/asks.test.mjs", "PORTED", "why"])
         self.assertEqual(code, 1)
-        self.assertIn("not found", out)
+        self.assertIn("not defined", out)
+
+    def test_a_symbol_named_only_in_a_comment_is_not_a_binding(self):
+        # `absorb_items` is the source's name, cited in asks.js's comments and never defined
+        # there. This is the defect measured on 2026-12-12: three rows named `census`, `run`
+        # and `validate`, which the port spells `Census`, `main` and `findings`, and the
+        # mention-only check passed every one of them.
+        code, out = self.audit(["ghost", "workforce/bin/wf-x", "1-2", "owf/plugin/asks.js",
+                                "absorb_items", "tests/asks.test.mjs", "PORTED", "why"])
+        self.assertEqual(code, 1)
+        self.assertIn("not defined", out)
 
     def test_a_ported_row_with_no_test_fails(self):
         code, out = self.audit(["ghost", "workforce/bin/wf-x", "1-2", "owf/plugin/asks.js",

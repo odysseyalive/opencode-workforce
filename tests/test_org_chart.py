@@ -446,5 +446,47 @@ class HeaderWriteRules(unittest.TestCase):
             shutil.rmtree(root)
 
 
+class EngineAgreementRules(unittest.TestCase):
+    """The chart `chart.py` WRITES is the chart this module READS.
+
+    Two readers of one file is the risk: `chart.read_chart_roles` serves `owf org`, `owf
+    roster`, `owf hire` and `owf retire`, and this module serves `owf chart`. A parse that
+    disagrees would have the two commands describe different companies from the same bytes.
+    Nothing tested that until this rule, which renders a chart from the engine's own writer
+    and reads it back through both readers.
+    """
+
+    def test_the_engine_written_chart_parses_with_the_same_roles(self):
+        design = {
+            "roles": [
+                {"slug": "engineer", "tier": 3, "department": "engineering",
+                 "shape": "one IC", "owns": "the code", "scope_in": ["src"],
+                 "verification": {"command": "python3 -m unittest"}},
+                {"slug": "reviewer", "tier": 2, "department": "quality",
+                 "shape": "one IC", "owns": "the proof", "scope_in": ["tests"],
+                 "verification": {"command": "python3 -m unittest"}},
+            ],
+            "departments": [
+                {"name": "engineering", "evidence": ["src/"]},
+                {"name": "quality", "evidence": ["tests/"]},
+            ],
+            "mechanicals": [], "notes": [],
+        }
+        text = chart_module.render_chart(design, date="2026-12-12", version="9.9.9")
+        root = tempfile.mkdtemp(prefix="owf-agree-")
+        try:
+            write(root, os.path.join(".opencode", "workforce", "org-chart.md"), text)
+            for role in design["roles"]:
+                write(root, os.path.join(".opencode", "agents", role["slug"] + ".md"),
+                      "---\ndescription: %s\n---\n" % role["slug"])
+            engine = chart_module.read_chart_roles(root)
+            parsed = org_chart.parse_chart(text, root)
+            self.assertEqual([row["slug"] for row in parsed["roles"]], engine)
+            self.assertEqual(org_chart.findings(parsed, root), [],
+                             "the engine's own chart is not a finding")
+        finally:
+            shutil.rmtree(root)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

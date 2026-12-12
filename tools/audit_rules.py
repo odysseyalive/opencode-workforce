@@ -63,6 +63,28 @@ def symbol_in(path, symbol):
                      text) is not None
 
 
+# A BINDING, NOT A MENTION. `symbol_in` is satisfied by a word in a comment, which is how
+# three rows named `census`, `run` and `validate` while the port defines `Census`, `main` and
+# `findings`: the audit said OK over a binding that did not exist. A PORTED row must name a
+# definition in the file's own language. Measured 2026-12-12 by mutating every PORTED row's
+# symbol: the three that survived only to a mention were the ones found here.
+BINDING = {
+    ".py": r"^\s*(?:def|class)\s+%s\b",
+    ".js": r"^\s*(?:export\s+)?(?:async\s+)?(?:function|const|let|var|class)\s+%s\b",
+    ".mjs": r"^\s*(?:export\s+)?(?:async\s+)?(?:function|const|let|var|class)\s+%s\b",
+}
+
+
+def defined_in(path, symbol):
+    """Whether `symbol` is DEFINED in `path`, by the file's own declaration syntax."""
+    if not os.path.isfile(path):
+        return False
+    pattern = BINDING.get(os.path.splitext(path)[1])
+    if pattern is None:
+        return symbol_in(path, symbol)
+    return re.search(pattern % re.escape(symbol), read(path), re.M) is not None
+
+
 def check(rows):
     problems = []
     counts = dict((state, 0) for state in STATES)
@@ -78,8 +100,8 @@ def check(rows):
             port = os.path.join(ROOT, row["port"])
             if not os.path.isfile(port):
                 problems.append("%s: port file missing: %s" % (name, row["port"]))
-            elif row["symbol"] not in ("", "-") and not symbol_in(port, row["symbol"]):
-                problems.append("%s: symbol %r not found in %s"
+            elif row["symbol"] not in ("", "-") and not defined_in(port, row["symbol"]):
+                problems.append("%s: symbol %r is not defined in %s"
                                 % (name, row["symbol"], row["port"]))
             if row["test"] in ("", "-"):
                 problems.append("%s: PORTED with no test" % name)
