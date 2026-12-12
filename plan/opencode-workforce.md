@@ -1275,7 +1275,7 @@ silently open: each names the fact and the trigger that would unblock it.
 | `wf-turn-budget` | PARTIAL | no `maxTurns` on an agent and no mid-run carrier into a child (F37); the child’s events and transcript are measured (F36), and its stop is the spawn result | a measured cap signal and a child carrier |
 | agent state `handoff` | NOT-APPLICABLE | there is no cap signal to write it | the same cap measurement |
 | `wf-widen` (subagent half) | PARTIAL | the child’s reply is readable (F36) but the child has no stop event and no carrier (F37); the parent’s jury already sees the spawn in its evidence | the same child carrier |
-| `wf-heal` (audit-due line) | PARTIAL | needs `wf-due` (697 lines) which is not ported | a `wf-due` port |
+| `wf-heal` (audit-due line) | NOT-APPLICABLE | `wf-due` is DROP in the inventory: there is no convert-then-audit cadence here | none: the mechanism is not needed |
 | `wf-artifact-style` | NOT-APPLICABLE | this host has no Artifact tool and no Docs connector (F31 tool catalog) | an Artifact or Docs tool on the host |
 | `wf-chooser` | NOT-APPLICABLE | a parking turn does not end, so `Stop` never fires (F27); the host's question tool creates the wait (F31) | none: the mechanism is needless here |
 
