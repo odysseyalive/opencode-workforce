@@ -420,6 +420,39 @@
               "file": "tests/test_ledger_records.py"
             }
           ]
+        },
+        {
+          "id": "org.companion",
+          "title": "A role's companion files generated, migrated and refreshed",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "python3",
+              "file": "tests/test_companion.py"
+            }
+          ]
+        },
+        {
+          "id": "org.stamp",
+          "title": "The stamp and release state",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "python3",
+              "file": "tests/test_stamp.py"
+            }
+          ]
+        },
+        {
+          "id": "org.conform",
+          "title": "Validate the tree against the shipped doctrine",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "python3",
+              "file": "tests/test_conform.py"
+            }
+          ]
         }
       ]
     },

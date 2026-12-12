@@ -120,6 +120,10 @@ These ship but claim no source hash, because there is no source file to hash.
 | `owf/audit/org_chart.py` | authored here | n/a | rewrite of `workforce/bin/wf-org-chart`: parse, validate markers/duplicate rows/ghosts, query by department and tier, transform only through the ownership record. The defect is a chart nobody can read, and a header restamped over a hand edit |
 | `owf/audit/ledger.py` | authored here | n/a | rewrite of `workforce/bin/wf-ledger`: the personnel record store, index, consult, accept/supersede and check; one unreadable record is named rather than taking the check down. The defect is a record store whose history a rewrite erases |
 
+| `owf/audit/companion.py` | authored here | n/a | rewrite of `workforce/bin/wf-companion`: generate, migrate and refresh a role's companion files, proving each moved passage, preserving customized text and pinning the directives mirror. The shipped doctrine it reads is absent here, so the builders report `UNREADABLE` and tests build a fixture tree |
+| `owf/audit/stamp.py` | authored here | n/a | rewrite of `workforce/bin/wf-stamp`: the stamp line, the contract digest, release states, staged paths, the audit gate and `--versions`. Inputs written by other wave-4 scripts are parameters. The defect is a stamp written without evidence, and a downgrade accepted |
+| `owf/audit/conform.py` | authored here | n/a | rewrite of `workforce/bin/wf-conform`: validate agents, skills, chart, markers and handbooks section by section, reusing the port's parsers, with the exit contract (0 clean, 1 findings, 2 unreadable). The defect is a section reporting clean because it could not read its body |
+
 ## Source pins
 
 | Repository | Commit | Date | Version |

@@ -134,7 +134,9 @@ package owf/bridge/convert.py
 package owf/bridge/report.py
 package owf/bridge/cli.py
 package owf/audit/__init__.py
+package owf/audit/stamp.py
 package owf/audit/survey.py
+package owf/audit/conform.py
 package owf/audit/design.py
 package owf/audit/chart.py
 package owf/audit/cli.py
@@ -145,6 +147,7 @@ package owf/audit/org_chart.py
 package owf/audit/org_sync.py
 package owf/audit/apply.py
 package owf/audit/census.py
+package owf/audit/companion.py
 package owf/audit/checkrun.py
 package owf/audit/passages.py
 package owf/audit/ratchet.py
@@ -168,7 +171,9 @@ workforce owf/references/evaluators.md
 
 # ── The org engine ───────────────────────────────────────────────────────────────────────────
 workforce owf/audit/__init__.py
+workforce owf/audit/stamp.py
 workforce owf/audit/survey.py
+workforce owf/audit/conform.py
 workforce owf/audit/design.py
 workforce owf/audit/chart.py
 workforce owf/audit/cli.py
@@ -179,6 +184,7 @@ workforce owf/audit/org_chart.py
 workforce owf/audit/org_sync.py
 workforce owf/audit/apply.py
 workforce owf/audit/census.py
+workforce owf/audit/companion.py
 workforce owf/audit/checkrun.py
 workforce owf/audit/passages.py
 workforce owf/audit/ratchet.py

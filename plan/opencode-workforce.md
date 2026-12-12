@@ -23,7 +23,7 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 |---|---|
 | Last updated | 2026-12-12 |
 | Current stage | **Stage 11, rule-level reconciliation: 79 of 94 mechanism rows ported.** 7 partial, 5 open, 3 not applicable; every remaining row names the measured host fact or the unported surface that blocks it (§ Blocked on the host, 11.6, 11.7). G5 is decided; 11.6 ports the wave-4 set, 8 of its 11 scripts landed |
-| Next open item | **11.6's last three scripts, in size order: `wf-companion` (1,426), `wf-stamp` (2,997), `wf-conform` (4,939, in flight in `ses_d9699eaa5`).** `wf-stamp` unblocks two rows already recorded: `wf-org-chart`'s release half and `wf-apply`'s `PASS-STALE-CANARY`. Then 11.7, the mutation guard. 11.2 (the child-session events) remains the measured gap outside the set |
+| Next open item | **11.6's last three scripts, in size order: `wf-companion` (1,426, done), `wf-stamp` (2,997, done), `wf-conform` (4,939, in flight in `ses_d9699eaa5`).** `wf-stamp` unblocks two rows already recorded: `wf-org-chart`'s release half and `wf-apply`'s `PASS-STALE-CANARY`. Then 11.7, the mutation guard. 11.2 (the child-session events) remains the measured gap outside the set |
 | Probe track | **F1 to F37.** F33 and F34 are negatives (an entry and a tool result do not reach the same turn); F35 is the carrier that does (a `context`-hook system part on the next request), and the display, guards and memory notes ride it |
 | Blockers | none. 8.4 is closed as not applicable: the host's native question tool creates the form and waits (F31) |
 | Release | **`0.3.0` is current (`VERSION`, `owf version`)**; the wave-4 commits, `owf update` and its test all landed after the 0.3.0 cut and wait for the next one |
@@ -1207,8 +1207,8 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
       deferred scripts in size order, each with its mechanism rows in
       `owf/data/mechanisms.tsv`, its tests, and its CLI: `wf-ratchet` (273, done),
       `wf-skill-match` (416), `wf-passages` (833, done), `wf-org-chart` (925, done), `wf-ledger` (982, done),
-      `wf-apply` (1,180, done), `wf-checkrun` (1,255, done), `wf-census` (1,275, done), `wf-companion` (1,426),
-      `wf-stamp` (2,997), `wf-conform` (4,939). A script whose detectors depend on another
+      `wf-apply` (1,180, done), `wf-checkrun` (1,255, done), `wf-census` (1,275, done), `wf-companion` (1,426, done),
+      `wf-stamp` (2,997, done), `wf-conform` (4,939, done). A script whose detectors depend on another
       wave-4 script lands with the detector as a parameter and the token as PARTIAL, never
       faked.
       *Evidence, eight landed on 2026-12-12: `wf-ratchet` -> `owf/audit/ratchet.py`,
@@ -1220,7 +1220,7 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
       `wf-census` -> `owf/audit/census.py`, `owf census` (10); `wf-checkrun` ->
       `owf/audit/checkrun.py`, `owf checkrun` (21); `wf-ledger` -> `owf/audit/ledger.py`
       (`tests/test_ledger_records.py`). `python3 tools/audit_rules.py` OK.*
-      *Remaining: `wf-companion` (1,426), `wf-stamp` (2,997), `wf-conform` (4,939, in
+      *Remaining: `wf-companion` (1,426, done), `wf-stamp` (2,997, done), `wf-conform` (4,939, in
       flight). `wf-settings-apply` (114 mechanisms) is DROP, decided before G5.*
 - [ ] 11.7 **The mutation guard (proposed by the 2026-12-12 review of 4576723).** The audit
       proves a PORTED row names a definition and a test; it cannot prove the test FAILS when

@@ -1126,6 +1126,27 @@ def cmd_map(argv):
     return cli.run(argv)
 
 
+def cmd_stamp(argv):
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    from owf.audit import stamp
+    return stamp.main(argv)
+
+
+def cmd_conform(argv):
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    from owf.audit import conform
+    return conform.main(argv)
+
+
+def cmd_companion(argv):
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    from owf.audit import companion
+    return companion.main(argv)
+
+
 def cmd_personnel(argv):
     if ROOT not in sys.path:
         sys.path.insert(0, ROOT)
@@ -1220,6 +1241,9 @@ SUBCOMMANDS = (
     ("census", "the computed registry, marker and hook counts audit runs on"),
     ("chart", "parse, validate and query the org chart"),
     ("personnel", "the personnel record store: new, pending, consult, accept, index, check"),
+    ("companion", "generate, migrate and refresh a role's companion files"),
+    ("stamp", "the stamp and release state: read, write, audit gate, versions"),
+    ("conform", "validate the tree against the shipped doctrine, section by section"),
     ("passages", "which template passages a handbook holds, by ID and hash"),
     ("checkrun", "resolve the check a handbook names, and report what is declared"),
 )
@@ -1283,6 +1307,12 @@ def main(argv):
         return cmd_chart(argv[1:])
     if command == "personnel":
         return cmd_personnel(argv[1:])
+    if command == "companion":
+        return cmd_companion(argv[1:])
+    if command == "stamp":
+        return cmd_stamp(argv[1:])
+    if command == "conform":
+        return cmd_conform(argv[1:])
     if command == "passages":
         return cmd_passages(argv[1:])
     if command == "checkrun":
