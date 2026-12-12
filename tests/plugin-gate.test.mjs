@@ -153,6 +153,7 @@ async function endTurn(h, count) {
 const HISTORY = "Why was the passages module removed from this project after the port landed?";
 const TWO_ASKS = "Two things: why was the passages module removed from this project, and " +
   "what happened to its tests?";
+const WORK = "Please port the passages module from the source into this project now.";
 
 test("the work list runs after a gate continuation, and the plan turn is judged again", async () => {
   const h = await boot();
@@ -232,12 +233,47 @@ test("the work list runs at a turn end with no live state, as after a restart", 
     assert.match(h.synthetic[0].text, /PLAN THIS ROW/,
                  "the row is planned, because no plan was ever sent for it");
 
+    // A plan that names the ask and says what it will do passes the pre-work gate.
+    h.setReply("Plan: port the passages module by reading the source and writing the port.");
+
     // The rebuilt state is installed, so the next end works the row it just planned instead
     // of planning it again, and the gate does not read the empty state as a continuation.
     await endTurn(h, 2);
     assert.equal(h.synthetic[1].description, "owf gate: worklist");
     assert.match(h.synthetic[1].text, /Do it now/,
                  "the second end works the planned row, so the plan/work cycle survives");
+  } finally {
+    h.dispose();
+  }
+});
+
+test("the plan turn is gated on the ask, and a bad plan is re-planned", async () => {
+  const h = await boot();
+  try {
+    await prompt(h, WORK);
+    const file = asksFile(h);
+    writeRow(h, file, "port the passages module");
+
+    h.setReply("The ask is planned.");
+    await endTurn(h, 1);
+    assert.equal(h.synthetic[0].description, "owf gate: worklist");
+    assert.match(h.synthetic[0].text, /PLAN THIS ROW/);
+
+    h.setReply("Done, moving on.");
+    await endTurn(h, 2);
+    assert.equal(h.synthetic[1].description, "owf gate: plan",
+                 "a plan that does not name the ask is one continuation");
+
+    h.setReply("Plan: port the passages module by reading its source and writing the port.");
+    await endTurn(h, 3);
+    assert.equal(h.synthetic[2].description, "owf gate: worklist",
+                 "a failed plan sends a plan again, not the work");
+    assert.match(h.synthetic[2].text, /PLAN THIS ROW/);
+
+    await endTurn(h, 4);
+    assert.equal(h.synthetic[3].description, "owf gate: worklist");
+    assert.match(h.synthetic[3].text, /The row you planned is: port the passages module/,
+                 "the good plan is followed by the work");
   } finally {
     h.dispose();
   }

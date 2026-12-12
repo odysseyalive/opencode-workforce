@@ -713,6 +713,17 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       *Evidence: `python3 tests/probes/p6_gate.py` → gate-on: 1 flag, 1 synthetic, a second
       assistant reply, one turn record and two continuation tools; gate-off: 0 flags. Evidence
       `tests/probes/evidence/p6_gate.json`.*
+- [x] 6.8 The pre-work gate: a `work` ask is jury-only, so its sense docket is empty and the plan
+      turn would pass with nothing judged. `planCheck(plan, ask)` in `owf/plugin/gate.js` requires
+      the plan to name the ask and say what it will do for it; a plan that does neither is one
+      continuation, and a failed plan clears `plannedRow` so the work list plans again rather than
+      starting the work. It runs after the sense gate, so a blocking docket keeps its priority,
+      and it is not silenced by `OWF_GATE` because it is not the sense gate.
+      *Evidence: `node --test tests/gate.test.mjs tests/plugin-gate.test.mjs` -> 26 checks, 4 on
+      `planCheck` and 1 on the turn-end cycle (a bad plan is re-planned, a good plan is followed
+      by the work). `node --test tests/*.test.mjs` -> 308 rules. The live cadence probe
+      `tests/probes/p31_cadence.py` and case `06-gate-path-live.sh` are the i7 row and are not yet
+      green, so the unit and turn-end checks are the evidence here.*
 
 ## Stage 7, The jury: seat, judge, report
 

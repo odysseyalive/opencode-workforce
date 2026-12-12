@@ -6,7 +6,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { blockingSenses, decide, reasonFor, waitingOnParts } from "../owf/plugin/gate.js";
+import { blockingSenses, decide, planCheck, reasonFor, waitingOnParts } from "../owf/plugin/gate.js";
 
 const ask = (kinds) => ({ injected: false, kinds });
 const counts = (over) => Object.assign(
@@ -73,6 +73,26 @@ test("an injected preamble is not an ask", () => {
     enabled: true,
   });
   assert.equal(result.block, false);
+});
+
+test("a plan that names the ask and says what it will do passes", () => {
+  assert.equal(planCheck(
+    "Plan: port the passages module by reading the source and writing the port.",
+    "port the passages module"), "");
+});
+
+test("a plan that does not name the ask fails", () => {
+  assert.match(planCheck("Done, moving on.", "port the passages module"),
+               /did not name the ask/);
+});
+
+test("a plan that names the ask but says nothing about the work fails", () => {
+  assert.match(planCheck("the passages module", "port the passages module"),
+               /not what it will do/);
+});
+
+test("an empty plan fails", () => {
+  assert.match(planCheck("", "port the passages module"), /ended with no plan/);
 });
 
 test("only the untouched channel is named", () => {

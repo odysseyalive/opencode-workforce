@@ -74,6 +74,37 @@ export function waitingOnParts(messages) {
   return false;
 }
 
+// planCheck is the pre-work gate for a `work` ask: the sense docket is empty there, yet the
+// work list has sent a plan turn, so the plan is the thing this turn end can judge. Empty
+// means the plan passes; a string is the one continuation's reason.
+const PLAN_STOP = new Set(["the", "and", "for", "that", "this", "with", "from", "into",
+  "not", "are", "its", "all", "you", "your", "row", "work", "user", "asked", "make", "right",
+  "away", "ordinary"]);
+
+export function planCheck(plan, row) {
+  const text = String(plan || "").trim();
+  if (!text) {
+    return "The plan turn ended with no plan. Name the ask and say what you are about to do " +
+      "for it, in one line.";
+  }
+  const tokens = [];
+  for (const word of String(row || "").toLowerCase().match(/[a-z0-9_]{3,}/g) || []) {
+    if (!PLAN_STOP.has(word) && tokens.indexOf(word) === -1) tokens.push(word);
+  }
+  const body = text.toLowerCase();
+  const named = tokens.filter((word) => body.indexOf(word) !== -1);
+  if (!tokens.length || named.length < Math.min(2, tokens.length)) {
+    return "The plan turn did not name the ask it was given: " + row + ". Name that ask and " +
+      "say what you are about to do for it, in one line.";
+  }
+  const VERB = /\b(add|audit|build|change|check|close|fix|land|make|move|open|port|read|remove|rename|repair|replace|run|test|update|verify|wire|write)\b/i;
+  if (!VERB.test(text)) {
+    return "The plan turn named the ask but not what it will do for it: " + row + ". Say what " +
+      "you are about to do for it, in one line.";
+  }
+  return "";
+}
+
 // decide is pure: same ask, counts and flags give the same answer. `continuation` is true on
 // the turn the gate itself caused; it is never gated, whatever its counts.
 export function decide(input) {

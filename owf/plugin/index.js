@@ -24,7 +24,7 @@ import { REMINDER, REMINDER_KEY, ensureDirs, jobNote, jobRows } from "./heal.js"
 import { ENTRY_KEY, dispatchLine, readChart } from "./dispatch.js";
 import { applyZone, projectZone } from "./tz.js";
 import { classifyPrompt, loadTable } from "./classify.js";
-import { decide, blockingSenses, waitingOnParts } from "./gate.js";
+import { decide, blockingSenses, planCheck, waitingOnParts } from "./gate.js";
 import { collectTurn, composePrompt, runJuror, verdictRecord, shouldContinue, continuationReason } from "./jury.js";
 import { ENTRY_KEY as WORKLIST_KEY, render as renderWorkList } from "./worklist.js";
 import { absorbFile as absorbAsks, absorbCarried, carry as carryAsks, earlier as earlierAsks,
@@ -943,6 +943,21 @@ export default {
           if (await waitingOnChild(sessionID)) return true;
           await fireContinuation(sessionID, state, key, decision.reason,
                                  decision.missing, "gate");
+          return true;
+        }
+      }
+
+      // THE PRE-WORK GATE. A `work` ask is jury-only, so the sense docket is empty by design
+      // and the plan turn would otherwise pass with nothing judged. The work list sends the
+      // plan before the work, so this compares the plan with the ask it was told to plan. A
+      // failed plan clears `plannedRow`, so the work list sends a plan again, never the work.
+      // It runs after the sense gate, so a docket that blocks keeps its priority, and it is
+      // not silenced by OWF_GATE because it is not the sense gate.
+      if (!blockedBefore && state.plannedRow) {
+        const miss = planCheck(replyText(messages), state.plannedRow);
+        if (miss) {
+          state.plannedRow = "";
+          await fireContinuation(sessionID, state, key, miss, [], "plan");
           return true;
         }
       }

@@ -30,7 +30,12 @@ Then work the current stage's open items in order, stopping at any human gate be
   it lands. A script that belongs to a workforce function and whose result must be confirmed before
   the work can proceed is waited on: `owf verify` after an install, `owf audit --execute`, a hire or
   convert that writes the project. A script that holds the turn without gating the next step is the
-  defect this rule prevents.
+  defect this rule prevents. A script file is never edited while a run of it is in flight: bash
+  re-reads the file as it goes, so the edit changes the running program and the proof dies mid-file.
+  Copy it, or wait for the run to finish.
+- **Every reply ends with the work list block.** Open items with their status changes, the last
+  gate or jury verdict, and the next action. The block is how the user sees what is being worked
+  on and where the direction changed; a reply without it hides the loop.
 - **The unit of conversion is the rule, not the file.** Every carried script gets a provenance row
   naming the defect it exists to prevent. A rule that cannot name its defect does not cross.
 - **A handoff or a plan becomes one row per entry.** Picking one up puts every `## Open items`,
