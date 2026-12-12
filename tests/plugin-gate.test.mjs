@@ -352,3 +352,28 @@ test("a carried row whose home issue is closed is not work", async () => {
     h.dispose();
   }
 });
+
+test("an older checklist's open row is history, not current work", async () => {
+  const h = await boot();
+  try {
+    await prompt(h, WORK);
+    const dir = path.join(h.dir, ".opencode", "workforce", "asks");
+    const older = path.join(dir, SESSION + ".i1.json");
+    const newest = path.join(dir, SESSION + ".i2.json");
+    writeCarried(h, older, "port the passages module");
+    fs.writeFileSync(newest, JSON.stringify({
+      version: 1, issue: "i2", items: [], carried: [],
+    }, null, 2));
+    const now = Date.now() / 1000;
+    fs.utimesSync(older, now - 10, now - 10);
+    fs.utimesSync(newest, now, now);
+
+    h.bus.queue.push({ type: "session.execution.succeeded", data: { sessionID: SESSION } });
+    if (h.bus.wake) { const wake = h.bus.wake; h.bus.wake = null; wake(); }
+    await sleep(150);
+    assert.equal(h.synthetic.length, 0,
+                 "the newest checklist is empty, so the older open copy is not work");
+  } finally {
+    h.dispose();
+  }
+});

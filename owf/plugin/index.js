@@ -1138,7 +1138,11 @@ export default {
             // No newest copy: each row's own status stands.
           }
         }
-        for (const file of files) {
+        // Only the NEWEST checklist is the current list. Older files are past messages'
+        // displays; their carried copies go stale the moment a later message closes a row, and
+        // scanning them re-planned work already done (17 historical copies of one row,
+        // measured 2026-12-12). The ledger is the fallback for a short message with no file.
+        for (const file of files.slice(0, 1)) {
           const written = readAsksFile(fs.readFileSync(path.join(dir, file.name), "utf8"));
           if (!written) continue;
           // The ledger is the record. A file row whose ask is finished there was closed
