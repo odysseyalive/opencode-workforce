@@ -31,13 +31,17 @@ def tree_hashes(base):
     return out
 
 
-def run(root, *args):
+def run_command(command, root, *args):
     proc = subprocess.Popen(
-        [sys.executable, OWF, "bridge", "--root", root] + list(args),
+        [sys.executable, OWF, command, "--root", root] + list(args),
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True,
     )
     out, err = proc.communicate()
     return proc.returncode, out, err
+
+
+def run(root, *args):
+    return run_command("bridge", root, *args)
 
 
 class Bridge(unittest.TestCase):
@@ -114,12 +118,69 @@ class Bridge(unittest.TestCase):
         self.assertIn(("shell", "rm -rf", "deny"), actions)
         self.assertIn("Unknown(x)", out, "an unmapped permission was not reported")
 
-    def test_report_names_the_read_through_skills_and_the_hook_gap(self):
+    def test_report_names_the_skills_and_the_hook_gap(self):
         _, out, _ = run(self.root, "--execute")
         self.assertIn("local-skill", out)
         self.assertIn("PreToolUse", out)
         self.assertIn("Stop", out)
         self.assertIn("no equivalent", out)
+
+    def test_skill_tree_is_copied_into_opencode_skills(self):
+        code, out, err = run(self.root, "--execute")
+        self.assertEqual(0, code, err)
+        self.assertIn("| `.claude/skills/local-skill` | `.opencode/skills/local-skill` | written |",
+                      out, "the report did not show the copied skill")
+        for rel in ("SKILL.md", "scripts/ping.sh", "references/notes.md"):
+            source_path = os.path.join(self.root, ".claude", "skills", "local-skill", rel)
+            copied_path = os.path.join(self.root, ".opencode", "skills", "local-skill", rel)
+            with open(source_path, "rb") as handle:
+                source = handle.read()
+            with open(copied_path, "rb") as handle:
+                copied = handle.read()
+            self.assertEqual(source, copied, "%s was not copied byte for byte" % rel)
+
+    def test_skill_helper_naming_a_claude_path_is_reported_not_rewritten(self):
+        """A script that reaches into Claude's home is a gap to see, not text to edit."""
+        code, out, err = run(self.root, "--execute")
+        self.assertEqual(0, code, err)
+        self.assertIn("names Claude's home directory", out)
+        text = self.read(".opencode/skills/local-skill/scripts/ping.sh")
+        self.assertIn("~/.claude/workforce/bin/wf-ping", text,
+                      "the bridge rewrote a copied script")
+
+    def test_skill_files_are_owned_and_a_hand_edit_is_a_conflict(self):
+        run(self.root, "--execute")
+        record = json.loads(self.read(".opencode/workforce/bridge.json"))
+        self.assertIn(".opencode/skills/local-skill/SKILL.md", record["generated"])
+        self.assertIn(".opencode/skills/local-skill/references/notes.md", record["generated"])
+        code, out, err = run(self.root, "--execute")
+        self.assertEqual(0, code, err)
+        path = os.path.join(self.root, ".opencode", "skills", "local-skill", "references", "notes.md")
+        with open(path, "a") as handle:
+            handle.write("\nA hand edit the bridge must not lose.\n")
+        with open(path) as handle:
+            edited = handle.read()
+        code, out, err = run(self.root, "--execute")
+        self.assertEqual(1, code, "a hand-edited skill file must fail the run")
+        self.assertIn("conflict", err)
+        with open(path) as handle:
+            self.assertEqual(edited, handle.read(), "the bridge overwrote a hand edit")
+
+    def test_executable_bit_survives_the_copy(self):
+        run(self.root, "--execute")
+        path = os.path.join(self.root, ".opencode", "skills", "local-skill", "scripts", "ping.sh")
+        self.assertTrue(os.access(path, os.X_OK), "a copied helper script lost its executable bit")
+
+    def test_convert_is_the_documented_alias(self):
+        code, out, err = run_command("convert", self.root, "--review")
+        self.assertEqual(0, code, err)
+        self.assertIn("Mode: **review**", out)
+        self.assertFalse(os.path.exists(os.path.join(self.root, ".opencode")),
+                         "review mode created .opencode/")
+        code, out, err = run_command("convert", self.root, "--execute")
+        self.assertEqual(0, code, err)
+        self.assertTrue(os.path.exists(
+            os.path.join(self.root, ".opencode", "skills", "local-skill", "SKILL.md")))
 
     def test_second_run_is_idempotent(self):
         run(self.root, "--execute")

@@ -10,6 +10,7 @@
   jury      the last seated turn's verdict, its reason and its notes
   issues    the issue record: one ask per issue, with the channels it still owes
   bridge    adopt a Claude project without modifying it
+  convert   the same command as `bridge`: agents, commands and skills into .opencode/
   audit     propose an org from the project's own evidence; review by default
   hire      write one .opencode/agents/<role>.md, or --probe it cold
   org       report drift between the chart and the agent files on disk
@@ -613,6 +614,15 @@ def cmd_bridge(argv):
     return cli.run(argv)
 
 
+def cmd_convert(argv):
+    """`owf convert` is the documented name for `owf bridge --execute`.
+
+    Same census, same ownership record, same refusal to touch `.claude/`. The alias exists because
+    what the command does is convert, and the next thing a project owner asks for is skills.
+    """
+    return cmd_bridge(argv)
+
+
 def cmd_audit(argv):
     if ROOT not in sys.path:
         sys.path.insert(0, ROOT)
@@ -1208,6 +1218,7 @@ SUBCOMMANDS = (
     ("jury", "print the last seated turn's verdict and reason"),
     ("issues", "print the issue record and the channels each open issue owes"),
     ("bridge", "adopt a Claude project without modifying it"),
+    ("convert", "the same command as `bridge`; names the skills half explicitly"),
     ("audit", "propose an org from the project's evidence; review by default"),
     ("hire", "write one .opencode/agents/<role>.md, or --probe it cold"),
     ("org", "report drift between the chart and the agent files on disk"),
@@ -1267,6 +1278,8 @@ def main(argv):
         return cmd_jury(argv[1:])
     if command == "bridge":
         return cmd_bridge(argv[1:])
+    if command == "convert":
+        return cmd_convert(argv[1:])
     if command == "audit":
         return cmd_audit(argv[1:])
     if command == "hire":

@@ -162,6 +162,21 @@
               "file": "tests/test_bridge.py"
             }
           ]
+        },
+        {
+          "id": "bridge.skills",
+          "title": "Skills are copied into .opencode/skills as owned files, and a Claude path in a copied script is reported, not rewritten",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "bash",
+              "file": "tests/e2e/cases/02-bridge.sh"
+            },
+            {
+              "runner": "python3",
+              "file": "tests/test_bridge.py"
+            }
+          ]
         }
       ]
     },

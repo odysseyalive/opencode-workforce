@@ -2,8 +2,8 @@
 """report — say what the bridge found, what it wrote, and what it cannot carry.
 
 The report is the product as much as the generated files are. A project owner has to know which
-Claude hooks stop working, which skills OpenCode will read straight out of `.claude/`, and whether
-`AGENTS.md` shadows `CLAUDE.md` in this tree.
+Claude hooks stop working, which skills were copied into `.opencode/skills` and which of their
+files still name a Claude path, and whether `AGENTS.md` shadows `CLAUDE.md` in this tree.
 """
 
 
@@ -46,6 +46,29 @@ def render(data, results, warnings, mode):
             lines.append("| `%s` | `%s` | %s |" % (src, dst, outcome))
         lines.append("")
 
+    lines.append("## Skills")
+    lines.append("")
+    if results["skills"]:
+        lines.append("| from | to | outcome |")
+        lines.append("|---|---|---|")
+        for src, dst, outcome in results["skills"]:
+            lines.append("| `.claude/skills/%s` | `%s` | %s |" % (src, dst, outcome))
+        lines.append("")
+        lines.append("Each skill is copied file by file rather than linked, and every copied file "
+                     "is its own row in the ownership record, so a hand edit inside a skill is a "
+                     "conflict like any other generated file.")
+        lines.append("")
+        lines.append("OpenCode reads `.claude/skills` directly only while Claude compatibility "
+                     "discovery is on (platform fact F21). An install that sets "
+                     "`OPENCODE_DISABLE_CLAUDE_CODE=1` (F39, § Living beside Claude Code N5) turns "
+                     "that off, and then this copy under `.opencode/skills` is the one that is "
+                     "read. With discovery on, both locations hold the skill and the host's "
+                     "search order decides which copy answers; F21 records discovery, not "
+                     "precedence.")
+    else:
+        lines.append("None found in `.claude/skills`.")
+    lines.append("")
+
     if results.get("policy"):
         lines.append("## Policy")
         lines.append("")
@@ -56,19 +79,6 @@ def render(data, results, warnings, mode):
                          "`AGENTS.md`, so the policy adds `\"instructions\": [\"CLAUDE.md\"]` and "
                          "both load. Neither file was edited.")
             lines.append("")
-
-    lines.append("## Skills OpenCode will read straight out of `.claude/skills`")
-    lines.append("")
-    if data["skills"]:
-        lines.append("No connector is needed: `~/.claude/skills` and a project's `.claude/skills` "
-                     "are compatibility sources. These are Claude-owned, so a change on that side "
-                     "changes OpenCode's behaviour too:")
-        lines.append("")
-        for skill in data["skills"]:
-            lines.append("- `%s`" % skill)
-    else:
-        lines.append("None.")
-    lines.append("")
 
     lines.append("## Claude hooks and what happens to them")
     lines.append("")

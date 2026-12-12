@@ -1,7 +1,7 @@
 ---
 name: local-skill
-description: A project-local skill the bridge must leave alone
+description: A project-local skill the bridge copies into .opencode/skills
 ---
 
-This skill lives in the project's `.claude/skills`. OpenCode reads it as a compatibility source,
-so the bridge writes nothing for it and reports it in the read-through list.
+Use this skill when the project's own local procedure applies. It ships one helper script and one
+reference page, so the bridge has to copy a tree rather than a single file.

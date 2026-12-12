@@ -18,7 +18,8 @@ is the one typed most.
 | `owf flags` | The gate's flags, with the reason each was written. |
 | `owf jury --last` | The last seated turn's verdict, reason and notes. The newest verdict is also said in the conversation, once, on the following turn. |
 | `owf issues [--session ID]` | The issue record: one ask per issue, the channels it still owes, and each spawn linked to the child it handed back from. |
-| `owf bridge` | Adopt a Claude project without modifying it: review by default, `--execute` writes under `.opencode/`. |
+| `owf bridge` | Adopt a Claude project without modifying it: review by default, `--execute` writes under `.opencode/`. Converts agents, commands, skills and `settings.json` permissions. |
+| `owf convert` | The same command as `owf bridge`, under the name of what it does. A project skill is copied file by file into `.opencode/skills/<id>/`, each file its own ownership-record row, so a host with `.claude` discovery disabled (F39) still has the skills. A copied script that names a Claude path is reported, never rewritten. |
 | `owf audit` | Propose an org from the project's evidence; review by default, `--execute` writes the chart and config. |
 | `owf hire <role>` | Write `.opencode/agents/<role>.md` from the chart and the handbook. |
 | `owf hire --probe <role>` | Run the drafted handbook in one fresh subagent and report whether it could act. |

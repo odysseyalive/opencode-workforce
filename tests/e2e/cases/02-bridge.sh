@@ -17,9 +17,17 @@ run "$OWF" bridge --root "$P" --execute
 check_ok "bridge execute exits 0"
 check_file "the agent is generated" "$P/.opencode/agents/reviewer.md"
 check_file "the command is generated" "$P/.opencode/commands/ship.md"
+check_file "the skill is generated" "$P/.opencode/skills/local-skill/SKILL.md"
+check_file "a nested skill file travels" "$P/.opencode/skills/local-skill/references/notes.md"
 check_file "the ownership record is written" "$P/.opencode/workforce/bridge.json"
 check_file "the report is written" "$P/.opencode/workforce/bridge-report.md"
-check_out "the report names the read-through skill" "local-skill"
+check_out "the report names the converted skill" "local-skill"
+check_out "the report names the Claude path a copied script still uses" "names Claude's home directory"
+if [ -x "$P/.opencode/skills/local-skill/scripts/ping.sh" ]; then
+    pass "a copied helper script kept its executable bit"
+else
+    fail "a copied helper script kept its executable bit" "the bit was lost"
+fi
 
 AFTER="$(tree_digest "$P" | grep -v '^.*\.opencode/' || true)"
 BEFORE_CLAUDE="$(printf '%s\n' "$BEFORE" | grep -v '\.opencode/' || true)"
@@ -30,7 +38,7 @@ else
 fi
 
 digest_generated() {
-    ( cd "$P/.opencode" && find agents commands workforce/bridge.json -type f -print0 \
+    ( cd "$P/.opencode" && find agents commands skills workforce/bridge.json -type f -print0 \
         | sort -z | xargs -0 sha256sum )
 }
 FIRST="$(digest_generated)"

@@ -8,6 +8,11 @@ Three rules, all structural:
      still match the record. A hand edit is a conflict to report, never a file to replace
   3. a value that cannot be mapped is reported, never guessed. A model ID, a tool name, and a
      permission string all take this route
+
+Skills are the fourth converter and the one that copies a tree rather than rendering a file. Each
+file inside `.claude/skills/<id>/` is written to the same relative path under
+`.opencode/skills/<id>/`, and each one is its own ownership-record row, so a hand edit anywhere in
+a skill is a conflict rather than a silent overwrite.
 """
 
 import hashlib
@@ -75,13 +80,15 @@ def write_generated(root, rel, content, record, warnings, dry=False):
     """Write one generated file, honouring the ownership record.
 
     Returns 'written' | 'same' | 'conflict', or 'would write' when dry is set (every check still
-    runs, nothing is written).
+    runs, nothing is written). `content` is text or bytes; a skill file that is not UTF-8 is
+    copied byte for byte rather than skipped.
     """
     if not inside_open_code(root, rel):
         warnings.append("refused %s: outside .opencode/" % rel)
         return "conflict"
+    data = content.encode("utf-8") if isinstance(content, str) else content
     full = os.path.join(root, rel)
-    new_hash = sha_bytes(content)
+    new_hash = sha_bytes(data)
     entry = record["generated"].get(rel)
     if os.path.exists(full):
         current = sha_file(full)
@@ -97,8 +104,8 @@ def write_generated(root, rel, content, record, warnings, dry=False):
     if dry:
         return "would write"
     os.makedirs(os.path.dirname(full), exist_ok=True)
-    with open(full, "w") as handle:
-        handle.write(content)
+    with open(full, "wb") as handle:
+        handle.write(data)
     record["generated"][rel] = dict(entry or {}, sha256=new_hash)
     return "written"
 
@@ -203,6 +210,84 @@ def convert_commands(root, data, record, warnings, results, dry=False):
         rel = os.path.join(".opencode", "commands", name + ".md")
         outcome = write_generated(root, rel, render_command(command, warnings), record, warnings, dry)
         results["commands"].append((command["file"], rel.replace(os.sep, "/"), outcome))
+
+
+# ── skills ───────────────────────────────────────────────────────────────────────────────────
+
+SKILLS = os.path.join(".claude", "skills")
+
+# A copied skill is a tree of files, and any of them may reach back into Claude's own layout: a
+# helper script that runs `~/.claude/workforce/bin/...`, a reference page that tells the reader to
+# edit `.claude/skills/...`. The bridge copies the bytes and reports the path; rewriting someone's
+# script into a shape it was never tested in would trade a visible gap for a hidden one.
+CLAUDE_PATHS = (
+    ("~/.claude", "Claude's home directory"),
+    ("$HOME/.claude", "Claude's home directory"),
+    (".claude/", "a Claude path"),
+    (".claude\\", "a Claude path"),
+    ("CLAUDE.md", "Claude's instruction file"),
+)
+
+
+def claude_references(text):
+    """(line number, what it names, the line) for each line that reaches into Claude's layout."""
+    hits = []
+    for number, line in enumerate(text.splitlines(), 1):
+        for marker, label in CLAUDE_PATHS:
+            if marker in line:
+                hits.append((number, label, line.strip()))
+                break
+    return hits
+
+
+def skill_files(root, skill):
+    """Every file inside one skill directory, relative to it, in a stable order."""
+    base = os.path.join(root, SKILLS, skill)
+    found = []
+    for current, dirs, files in os.walk(base):
+        dirs.sort()
+        for name in sorted(files):
+            full = os.path.join(current, name)
+            found.append(os.path.relpath(full, base))
+    return found
+
+
+def skill_outcome(outcomes):
+    """One word for a whole skill tree, so the report has one row per skill."""
+    for state in ("conflict", "would write", "written"):
+        if state in outcomes:
+            return state
+    return "same"
+
+
+def convert_skills(root, data, record, warnings, results, dry=False):
+    for skill in data["skills"]:
+        outcomes = []
+        for rel_inside in skill_files(root, skill):
+            source = os.path.join(root, SKILLS, skill, rel_inside)
+            rel = os.path.join(".opencode", "skills", skill, rel_inside)
+            with open(source, "rb") as handle:
+                content = handle.read()
+            try:
+                text = content.decode("utf-8")
+            except UnicodeDecodeError:
+                text = None
+            if text is not None:
+                for number, label, line in claude_references(text):
+                    warnings.append("%s:%d names %s, copied unchanged — check it at runtime: %s"
+                                    % (os.path.join(SKILLS, skill, rel_inside).replace(os.sep, "/"),
+                                       number, label, line))
+            outcome = write_generated(root, rel, content, record, warnings, dry)
+            outcomes.append(outcome)
+            if outcome == "written" and not dry:
+                # A helper script that lost its executable bit would be a silent behaviour change.
+                mode = os.stat(source).st_mode
+                if mode & 0o111:
+                    os.chmod(os.path.join(root, rel), mode)
+        if outcomes:
+            results["skills"].append(
+                (skill, os.path.join(".opencode", "skills", skill).replace(os.sep, "/"),
+                 skill_outcome(outcomes)))
 
 
 # ── policy ───────────────────────────────────────────────────────────────────────────────────
