@@ -240,6 +240,23 @@ test("judgeIssue holds over a running agent, kicks back over an open row, closes
   assert.equal(issue.state, "closed");
 });
 
+test("judgeIssue hands a cut agent back over open rows, and escalates only a stalled second cut", () => {
+  const ledger = emptyLedger("ses_1", "/p");
+  const issue = opened(ledger, "a".repeat(64), 1).issue;
+  issue.items = [{ ask: "a real row", status: "open" }];
+  issue.agents = [{ agent_id: "child", agent_type: "explore", state: "handoff" }];
+  assert.equal(judgeIssue(issue)[0], "handoff");
+  issue.agents[0].handoff_stalled = true;
+  assert.equal(judgeIssue(issue)[0], "escalate");
+  issue.agents[0].handoff_stalled = false;
+  issue.items = [];
+  assert.equal(judgeIssue(issue)[0], "handoff",
+               "a cut agent with no recorded items is not a finished issue");
+  closeFinished(issue, "2026-12-12T00:00:00Z");
+  assert.equal(issue.agents[0].state, "returned",
+               "closing the issue retires the handoff mark");
+});
+
 test("a fallback alone is tracked, never a kickback", () => {
   const ledger = emptyLedger("ses_1", "/p");
   const issue = opened(ledger, "a".repeat(64), 1).issue;
