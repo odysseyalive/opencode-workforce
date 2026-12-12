@@ -33,7 +33,7 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | State record | `RESUME.md` now owns the session handoff; where it and Status disagree, `RESUME.md` is right |
 | Installed payload | `~/.config/opencode/`: 13 skills, 4 subagents, 6 commands, the dispatcher on PATH, 112 install rows |
 | Suite | `bash tests/run.sh` -> 25 files, 325 Python checks; `node --test tests/*.test.mjs` -> 145 JS rules; `bash tests/e2e/run.sh` -> 110 e2e checks |
-| E2E suite | `tests/e2e/` follows e2e-proof-mcp's methodology; `e2e-features.json` maps every working feature to its tests; the live tier re-runs the probes and a skip is never a pass |
+| E2E suite | `tests/e2e/` follows e2e-proof-mcp's methodology; `e2e-features.json` maps every working feature to its tests; fast tier 117 checks proven, live tier 12/12 probes green; a skip is never a pass |
 | Model policy | **one model, inherited** — no agent, skill, command, or audit question names a model or an effort level (Q3 resolved 2026-12-11) |
 | Continuation | the 2026-12-11 unattended loop is complete; it closed every stage and left `owf update` as 9.9 |
 

@@ -1,5 +1,5 @@
 {
-  "assistant": "It printed `JST`.\n\nDONE",
+  "assistant": "It printed: `JST`\n\nDONE",
   "checks": {
     "it_named_the_chart_role": true,
     "the_dispatch_line_reached_the_system_prompt": true,
@@ -17,11 +17,11 @@
     }
   ],
   "host": "opencode v2.4.6",
-  "measured_at": "2026-12-11T21:16:34-0800",
+  "measured_at": "2026-12-11T21:30:58-0800",
   "probe": "P14 dispatch line and project time zone",
   "problem": null,
   "prompt": "Run the shell command `date +%Z` and tell me exactly what it printed. Use no other tool. Then reply DONE.",
-  "server_log": "server listening on http://127.0.0.1:38991\nserver password 1ktwnAtnXvH-6xjMPn2HLTp0eAabkN3VX31OUOj4GUQ\nowf.jury: seating: thresholds.json not found (tried /tmp/owf-p14-qzcdfg0h/.opencode/skills/workforce/data/thresholds.json, /tmp/owf-p14-qzcdfg0h/.opencode/plugins/data/thresholds.json)\n",
+  "server_log": "server listening on http://127.0.0.1:42765\nserver password dtz2HRkagY-T_zZ1dZ1SNRDe9WsiKEXBg8ScEYW_q0Q\nowf.jury: seating: thresholds.json not found (tried /tmp/owf-p14-14zzfeks/.opencode/skills/workforce/data/thresholds.json, /tmp/owf-p14-14zzfeks/.opencode/plugins/data/thresholds.json)\n",
   "system_carries_dispatch": true,
   "system_carries_role": true,
   "system_chars": 20000,
