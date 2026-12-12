@@ -143,6 +143,11 @@ All of these run on a clean machine and can be re-run by anyone:
 - **I6. Nested juror runs are inert.** A session whose agent is `owf-juror` writes no ledger and raises no gate (F11). `OWF_NESTED=1` also silences the plugin on a private server, but the env does not reach a shared server's process, so it is not the guard.
 - **I7. No enforcement claim without a measured fact.** Each gate names the `platform.md` fact it
   rests on. A fact that cannot be measured is written as DOCUMENTED and may not gate.
+- **I8. Verification outranks turn latency** (user, 2026-12-12). A seated jury or gate may extend
+  the turn. The work-list loop yields to a seated jury and runs only after its verdict, and a
+  correction already fired preempts it. The measured cost is the jury's own: 49 records, median
+  110 s, cap 300 s, and redoing the turn costs more. The jury is never backgrounded to keep the
+  loop fast.
 
 ---
 

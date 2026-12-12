@@ -1,11 +1,11 @@
-# opencode-workforce — session start
+# opencode-workforce: session start
 
 This repository holds a **plan**, not yet a build. Read these two files, in this order, before
 doing anything else:
 
-1. `/home/francis/lab/opencode-workforce/plan/opencode-workforce.md` — the build tracker.
+1. `/home/francis/lab/opencode-workforce/plan/opencode-workforce.md`, the build tracker.
    Read **§ Status** first, then **§ Resume**, then the current stage.
-2. `/home/francis/lab/opencode-workforce/plan/conversion-inventory.md` — the conversion ledger.
+2. `/home/francis/lab/opencode-workforce/plan/conversion-inventory.md`, the conversion ledger.
    Read it when the question is "what happens to `<file>`" or "did we forget `<mechanism>`".
 
 Then work the current stage's open items in order, stopping at any human gate before it.
@@ -16,10 +16,14 @@ Then work the current stage's open items in order, stopping at any human gate be
   conversion, no `.claude` path patching. `claude-workforce` is a library read for content and
   provenance, never an engine this project imports or executes.
 - **`.claude/` is read-only, everywhere.** Never write under `.claude/`. Never create, edit, or
-  delete `CLAUDE.md`. In a project that already has `AGENTS.md`, do not edit it either — put
+  delete `CLAUDE.md`. In a project that already has `AGENTS.md`, do not edit it either; put
   `"instructions": ["CLAUDE.md"]` in `.opencode/opencode.json` instead.
 - **No gate without a measured fact.** A rule ships only after a probe records the host behavior
   it depends on in `owf/platform.md`. An unmeasured fact is written as DOCUMENTED and may not gate.
+- **Verification outranks turn latency.** A seated jury or gate may hold the turn open; that wait
+  is intended. The work list yields to a seated jury and runs only after its verdict, because
+  redoing a turn costs more than waiting. Do not move the jury to the background to keep the loop
+  fast.
 - **The unit of conversion is the rule, not the file.** Every carried script gets a provenance row
   naming the defect it exists to prevent. A rule that cannot name its defect does not cross.
 - **Tick an item only with evidence**, and rewrite **§ Status** when a stage closes. An unticked
@@ -34,4 +38,4 @@ Then work the current stage's open items in order, stopping at any human gate be
   and line numbers that produced them.
 - Do not "clean up" a deferred row into a cancelled row. Deferred means assigned to wave 4 and
   gated on G5 (`conversion-inventory.md` § the waves).
-- Do not decide a human gate (G1–G5) on the user's behalf. Ask.
+- Do not decide a human gate (G1 to G5) on the user's behalf. Ask.
