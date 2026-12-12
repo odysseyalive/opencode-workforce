@@ -1,6 +1,6 @@
-# Resume: opencode-workforce 0.2.0
+# Resume: opencode-workforce 0.3.0
 
-Handoff updated 2026-12-11. **0.2.0 is the first release; `0.1.0` was the marker.**
+Handoff updated 2026-12-11. **0.3.0 is the current release; `0.2.0` was the first cut and `0.1.0` a marker.**
 
 **Stages 1 to 10 are complete and every item is ticked with evidence.** 8.4 is ticked as
 closed and not applicable: the host's native question tool creates the form and waits for the
