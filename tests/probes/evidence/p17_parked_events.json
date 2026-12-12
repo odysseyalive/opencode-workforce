@@ -7,8 +7,8 @@
     "the_observer_saw_the_tool_list": false,
     "the_parked_turn_never_ended": true
   },
-  "elapsed": 61.6,
-  "event_count": 31,
+  "elapsed": 61.3,
+  "event_count": 42,
   "event_types": {
     "agent.updated": 1,
     "artifact.updated": 1,
@@ -25,7 +25,7 @@
     "session.inbox.delivered": 1,
     "session.inbox.enqueued": 1,
     "session.instructions.updated": 1,
-    "session.reasoning.delta": 2,
+    "session.reasoning.delta": 13,
     "session.reasoning.ended": 1,
     "session.reasoning.started": 1,
     "session.renamed": 1,
@@ -40,7 +40,7 @@
     "websearch.updated": 1
   },
   "host": "opencode v2.4.6",
-  "measured_at": "2026-12-11T21:03:19-0800",
+  "measured_at": "2026-12-11T21:17:43-0800",
   "parked_tool_parts": [],
   "probe": "P17 parked-turn events and the model's tool list",
   "problem": null,
@@ -52,7 +52,7 @@
         "inboxID",
         "item"
       ],
-      "sample": "{\"sessionID\":\"ses_d975e9faeffevzwu19uGc63NF9\",\"inboxID\":\"msg_268a1614c001Ir5s23H9Zgp2bM\",\"item\":{\"type\":\"user\",\"payload\":{\"text\":\"Ask me which deployment target to use, staging or production, and stop without doing anything else.\"},\"deliver",
+      "sample": "{\"sessionID\":\"ses_d97516e61ffeE962DXzY00vR8r\",\"inboxID\":\"msg_268ae92540015pay87fz9su2DZ\",\"item\":{\"type\":\"user\",\"payload\":{\"text\":\"Ask me which deployment target to use, staging or production, and stop without doing anything else.\"},\"deliver",
       "type": "session.inbox.enqueued"
     },
     {
@@ -60,7 +60,7 @@
         "sessionID",
         "delta"
       ],
-      "sample": "{\"sessionID\":\"ses_d975e9faeffevzwu19uGc63NF9\",\"delta\":{\"core/codemode\":\"24b43af3d381a6741f9cfc909be50f7d7f255ba62d9a8efed139e80fc0ee7476\",\"core/mcp-guidance\":\"fc0d1b2aaf7cf7c199285ebe6481d8c31f8c907de45ddf9a83a2554127255f03\",\"core/skill-gui",
+      "sample": "{\"sessionID\":\"ses_d97516e61ffeE962DXzY00vR8r\",\"delta\":{\"core/codemode\":\"24b43af3d381a6741f9cfc909be50f7d7f255ba62d9a8efed139e80fc0ee7476\",\"core/mcp-guidance\":\"fc0d1b2aaf7cf7c199285ebe6481d8c31f8c907de45ddf9a83a2554127255f03\",\"core/skill-gui",
       "type": "session.instructions.updated"
     },
     {
@@ -70,7 +70,7 @@
         "ordinal",
         "delta"
       ],
-      "sample": "{\"sessionID\":\"ses_d975e9faeffevzwu19uGc63NF9\",\"assistantMessageID\":\"msg_268a16685001Oqv7mdLHogkv3S\",\"ordinal\":0,\"delta\":\"The user wants me to ask which deployment target to use, staging or production, and stop\"}",
+      "sample": "{\"sessionID\":\"ses_d97516e61ffeE962DXzY00vR8r\",\"assistantMessageID\":\"msg_268ae969e001K7deU4bJATD3eD\",\"ordinal\":0,\"delta\":\"The user wants me to ask which deployment target to use, staging or production, and stop. I should use the question too",
       "type": "session.reasoning.delta"
     },
     {
@@ -80,7 +80,117 @@
         "ordinal",
         "delta"
       ],
-      "sample": "{\"sessionID\":\"ses_d975e9faeffevzwu19uGc63NF9\",\"assistantMessageID\":\"msg_268a16685001Oqv7mdLHogkv3S\",\"ordinal\":0,\"delta\":\" without doing anything else. I should use the question tool.\"}",
+      "sample": "{\"sessionID\":\"ses_d97516e61ffeE962DXzY00vR8r\",\"assistantMessageID\":\"msg_268ae969e001K7deU4bJATD3eD\",\"ordinal\":0,\"delta\":\".\\n\\nThere's a subtlety: the user asks to\"}",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "keys": [
+        "sessionID",
+        "assistantMessageID",
+        "ordinal",
+        "delta"
+      ],
+      "sample": "{\"sessionID\":\"ses_d97516e61ffeE962DXzY00vR8r\",\"assistantMessageID\":\"msg_268ae969e001K7deU4bJATD3eD\",\"ordinal\":0,\"delta\":\" \\\"stop without doing anything else\\\" \u2014 so just ask the question and don\"}",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "keys": [
+        "sessionID",
+        "assistantMessageID",
+        "ordinal",
+        "delta"
+      ],
+      "sample": "{\"sessionID\":\"ses_d97516e61ffeE962DXzY00vR8r\",\"assistantMessageID\":\"msg_268ae969e001K7deU4bJATD3eD\",\"ordinal\":0,\"delta\":\"'t proceed.\\n\\nI should use the question tool with the two options.\\n\\nNote the labels: \\\"st\"}",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "keys": [
+        "sessionID",
+        "assistantMessageID",
+        "ordinal",
+        "delta"
+      ],
+      "sample": "{\"sessionID\":\"ses_d97516e61ffeE962DXzY00vR8r\",\"assistantMessageID\":\"msg_268ae969e001K7deU4bJATD3eD\",\"ordinal\":0,\"delta\":\"aging\\\" or \\\"production\\\". Add descriptions. Don't include a free\"}",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "keys": [
+        "sessionID",
+        "assistantMessageID",
+        "ordinal",
+        "delta"
+      ],
+      "sample": "{\"sessionID\":\"ses_d97516e61ffeE962DXzY00vR8r\",\"assistantMessageID\":\"msg_268ae969e001K7deU4bJATD3eD\",\"ordinal\":0,\"delta\":\"-form option (added automatically).\\n\\nShould I recommend one? The user didn\"}",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "keys": [
+        "sessionID",
+        "assistantMessageID",
+        "ordinal",
+        "delta"
+      ],
+      "sample": "{\"sessionID\":\"ses_d97516e61ffeE962DXzY00vR8r\",\"assistantMessageID\":\"msg_268ae969e001K7deU4bJATD3eD\",\"ordinal\":0,\"delta\":\"'t ask for a recommendation, and I don't know their\"}",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "keys": [
+        "sessionID",
+        "assistantMessageID",
+        "ordinal",
+        "delta"
+      ],
+      "sample": "{\"sessionID\":\"ses_d97516e61ffeE962DXzY00vR8r\",\"assistantMessageID\":\"msg_268ae969e001K7deU4bJATD3eD\",\"ordinal\":0,\"delta\":\" context. I'll not mark anything recommended \u2014 but the\"}",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "keys": [
+        "sessionID",
+        "assistantMessageID",
+        "ordinal",
+        "delta"
+      ],
+      "sample": "{\"sessionID\":\"ses_d97516e61ffeE962DXzY00vR8r\",\"assistantMessageID\":\"msg_268ae969e001K7deU4bJATD3eD\",\"ordinal\":0,\"delta\":\" tool guidance says if I recommend a specific option, make it first with\"}",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "keys": [
+        "sessionID",
+        "assistantMessageID",
+        "ordinal",
+        "delta"
+      ],
+      "sample": "{\"sessionID\":\"ses_d97516e61ffeE962DXzY00vR8r\",\"assistantMessageID\":\"msg_268ae969e001K7deU4bJATD3eD\",\"ordinal\":0,\"delta\":\" \\\"(Recommended)\\\". I have no basis to recommend, so just list both,\"}",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "keys": [
+        "sessionID",
+        "assistantMessageID",
+        "ordinal",
+        "delta"
+      ],
+      "sample": "{\"sessionID\":\"ses_d97516e61ffeE962DXzY00vR8r\",\"assistantMessageID\":\"msg_268ae969e001K7deU4bJATD3eD\",\"ordinal\":0,\"delta\":\" maybe staging first as the safer default. Hmm, ordering\"}",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "keys": [
+        "sessionID",
+        "assistantMessageID",
+        "ordinal",
+        "delta"
+      ],
+      "sample": "{\"sessionID\":\"ses_d97516e61ffeE962DXzY00vR8r\",\"assistantMessageID\":\"msg_268ae969e001K7deU4bJATD3eD\",\"ordinal\":0,\"delta\":\" staging first is naturally safer. Des\"}",
+      "type": "session.reasoning.delta"
+    },
+    {
+      "keys": [
+        "sessionID",
+        "assistantMessageID",
+        "ordinal",
+        "delta"
+      ],
+      "sample": "{\"sessionID\":\"ses_d97516e61ffeE962DXzY00vR8r\",\"assistantMessageID\":\"msg_268ae969e001K7deU4bJATD3eD\",\"ordinal\":0,\"delta\":\"criptions should explain the choice.\"}",
       "type": "session.reasoning.delta"
     },
     {
@@ -91,7 +201,7 @@
         "text",
         "native"
       ],
-      "sample": "{\"sessionID\":\"ses_d975e9faeffevzwu19uGc63NF9\",\"assistantMessageID\":\"msg_268a16685001Oqv7mdLHogkv3S\",\"ordinal\":0,\"text\":\"The user wants me to ask which deployment target to use, staging or production, and stop without doing anything else. I ",
+      "sample": "{\"sessionID\":\"ses_d97516e61ffeE962DXzY00vR8r\",\"assistantMessageID\":\"msg_268ae969e001K7deU4bJATD3eD\",\"ordinal\":0,\"text\":\"The user wants me to ask which deployment target to use, staging or production, and stop. I should use the question tool",
       "type": "session.reasoning.ended"
     },
     {
@@ -101,7 +211,7 @@
         "id",
         "text"
       ],
-      "sample": "{\"sessionID\":\"ses_d975e9faeffevzwu19uGc63NF9\",\"assistantMessageID\":\"msg_268a16685001Oqv7mdLHogkv3S\",\"id\":\"call_f0666cf048634e15a177b44c\",\"text\":\"{\\\"questions\\\":[{\\\"question\\\":\\\"Which deployment target should I use?\\\",\\\"header\\\":\\\"Deployment",
+      "sample": "{\"sessionID\":\"ses_d97516e61ffeE962DXzY00vR8r\",\"assistantMessageID\":\"msg_268ae969e001K7deU4bJATD3eD\",\"id\":\"call_60caa57be5604fcab45fa648\",\"text\":\"{\\\"questions\\\":[{\\\"question\\\":\\\"Which deployment target should I use: staging or production?\\\",",
       "type": "session.tool.input.ended"
     },
     {
@@ -113,23 +223,23 @@
         "executed",
         "native"
       ],
-      "sample": "{\"sessionID\":\"ses_d975e9faeffevzwu19uGc63NF9\",\"assistantMessageID\":\"msg_268a16685001Oqv7mdLHogkv3S\",\"id\":\"call_f0666cf048634e15a177b44c\",\"input\":{\"questions\":[{\"question\":\"Which deployment target should I use?\",\"header\":\"Deployment target\",",
+      "sample": "{\"sessionID\":\"ses_d97516e61ffeE962DXzY00vR8r\",\"assistantMessageID\":\"msg_268ae969e001K7deU4bJATD3eD\",\"id\":\"call_60caa57be5604fcab45fa648\",\"input\":{\"questions\":[{\"question\":\"Which deployment target should I use: staging or production?\",\"heade",
       "type": "session.tool.called"
+    },
+    {
+      "keys": [
+        "form"
+      ],
+      "sample": "{\"form\":{\"id\":\"frm_268aead0e0013oR3pDtmxoe5co\",\"sessionID\":\"ses_d97516e61ffeE962DXzY00vR8r\",\"title\":\"Questions\",\"metadata\":{\"kind\":\"question\",\"tool\":{\"messageID\":\"msg_268ae969e001K7deU4bJATD3eD\",\"id\":\"call_60caa57be5604fcab45fa648\"}},\"field",
+      "type": "form.created"
     },
     {
       "keys": [
         "sessionID",
         "assistantMessageID"
       ],
-      "sample": "{\"sessionID\":\"ses_d975e9faeffevzwu19uGc63NF9\",\"assistantMessageID\":\"msg_268a16685001Oqv7mdLHogkv3S\"}",
+      "sample": "{\"sessionID\":\"ses_d97516e61ffeE962DXzY00vR8r\",\"assistantMessageID\":\"msg_268ae969e001K7deU4bJATD3eD\"}",
       "type": "session.step.streamed"
-    },
-    {
-      "keys": [
-        "form"
-      ],
-      "sample": "{\"form\":{\"id\":\"frm_268a17096001q6QSgFCdPsypfY\",\"sessionID\":\"ses_d975e9faeffevzwu19uGc63NF9\",\"title\":\"Questions\",\"metadata\":{\"kind\":\"question\",\"tool\":{\"messageID\":\"msg_268a16685001Oqv7mdLHogkv3S\",\"id\":\"call_f0666cf048634e15a177b44c\"}},\"field",
-      "type": "form.created"
     }
   ],
   "tools": [],
@@ -137,7 +247,9 @@
   "types_asking_about_the_target": [
     "session.inbox.enqueued",
     "session.reasoning.delta",
-    "session.reasoning.ended"
+    "session.reasoning.ended",
+    "session.tool.called",
+    "session.tool.input.ended"
   ],
   "types_carrying_text": [
     "session.inbox.enqueued",

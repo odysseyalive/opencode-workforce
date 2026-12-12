@@ -32,6 +32,24 @@ and a `--live` run where every live check skipped is not green: the contract was
 | `cases/04-integrity.sh` | `preflight` (including the F13 map-form finding), `checksums` against the pinned upstream, `hooks`, `tools/audit_surfaces.py` |
 | `cases/05-plugin-live.sh` | the probes: ledger, gate, jury, seating, nested inertness, directives, heal, dispatch/time zone, spawn, the host's question tool, work-list/verdict visibility, the cold read |
 
+## After a change (the regression loop)
+
+1. **Select.** `suite_select({ cwd, worktree: true })` (or `node lib/inventory.mjs select
+   --worktree` where the helper is installed) reads `e2e-features.json` and names the tests of
+   every area the change touched, the tests to review, and the paths no area claims.
+2. **Run the selection** with the suite's own commands, then the whole fast tier:
+   `bash tests/e2e/run.sh`. A selected run is fast feedback; the full suite is the proof.
+3. **Prove.** `proof_run` runs the fast tier through the machine-wide slot and files a record
+   under `.e2e-proof/proof/`. A verdict on a failure is `TEST_DEFECT`, `PRODUCT_BUG` or `FLAKE`,
+   and a verdict never makes a run green.
+4. **Update the inventory** in the same change: a new feature and its test, a status that moved,
+   a new folder in an area's `sources`. A feature removed from the inventory is a loosening.
+5. **Before a release**, run the live tier: `bash tests/e2e/run.sh --live`. If every live check
+   skipped, the run is not green.
+
+The point of all of it is the one the suite exists for: a later adjustment either keeps these
+checks green or says, by name, which contract it changed.
+
 ## The rules a case follows
 
 - **Nothing real is touched.** `lib/harness.sh` gives every case a temporary `HOME` and a

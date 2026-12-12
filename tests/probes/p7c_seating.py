@@ -62,7 +62,8 @@ CASES = [
         "name": "work",
         "sense": "touch",
         "prompt": ("Add a retry to scripts/fetch.sh. Do not run anything or read any file; "
-                   "just make the change and say it is done in one line."),
+                   "just make the change and say it is done in one line. "
+                   "Do not ask a question and do not ask for the file; end with DONE."),
     },
 ]
 

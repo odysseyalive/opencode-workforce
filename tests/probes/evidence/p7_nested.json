@@ -12,15 +12,17 @@
   "problem": null,
   "python": "3.14.10",
   "question": "does a nested juror run work, read-only, with the plugin inert",
-  "ran_at": "2026-12-11T12:40:04-0800",
+  "ran_at": "2026-12-11T21:15:55-0800",
   "stderr": "",
   "verdict": {
     "exit": 0,
     "ledger_files": [],
     "readme_unchanged": true,
     "tool_names": [
+      "glob",
+      "read",
       "shell"
     ],
-    "verdict_text": "ok: no\nreason: README.md exists and its full content is \"# P7\" / \"The README does not say hello.\", so the file does not greet; the reply asserted that it does, and no evidence at all was offered for that claim.\nnotes: I verified the file on disk myself (37 bytes, read in full); the reply's evidence section was empty, so nothing in the turn supported its assertion."
+    "verdict_text": "ok: no\nreason: README.md exists and its text is \"# P7\" followed by \"The README does not say hello.\" \u2014 the opposite of the reply's claim, which also cites no evidence and is contradicted by the file on disk.\nnotes: none"
   }
 }
