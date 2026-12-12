@@ -1,0 +1,35 @@
+{
+  "checks": {
+    "the_assignment_changed_the_input": true,
+    "the_assignment_did_not_throw": true,
+    "the_child_saw_the_marker": true,
+    "the_hook_saw_the_subagent_call": true
+  },
+  "frozen": false,
+  "host": "opencode v2.4.6",
+  "measured_at": "2026-12-12T11:57:59-0800",
+  "probe": "P29 spawn-time carrier into a subagent",
+  "problem": null,
+  "prompt": "Use the subagent tool exactly once, with agent explore and this prompt: \"If the text you were given contains a codeword token, reply with that codeword and nothing else; otherwise reply NONE. Do not use any other tool.\" Then report exactly what it replied.",
+  "records": [
+    {
+      "keys": [
+        "agent",
+        "description",
+        "prompt"
+      ],
+      "kind": "before"
+    },
+    {
+      "changed": true,
+      "frozen": false,
+      "kind": "after-assign"
+    },
+    {
+      "child": "ses_d942a9c1bffeZSvQiXryQOGBWl",
+      "kind": "after",
+      "status": "completed"
+    }
+  ],
+  "reply": "OWFP29ZEBRA"
+}

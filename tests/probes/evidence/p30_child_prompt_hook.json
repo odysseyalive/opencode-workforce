@@ -1,0 +1,30 @@
+{
+  "checks": {
+    "it_fired_for_the_child": true,
+    "no_prompt_already_carried_the_marker": true,
+    "the_child_saw_the_marker": true,
+    "the_prompt_hook_fired": true
+  },
+  "host": "opencode v2.4.6",
+  "measured_at": "2026-12-12T11:58:41-0800",
+  "probe": "P30 spawn prompt hook into a subagent",
+  "problem": null,
+  "prompt": "Use the subagent tool exactly once, with agent explore and this prompt: \"If the text you were given contains a codeword token, reply with that codeword and nothing else; otherwise reply NONE. Do not use any other tool.\" Then report exactly what it replied.",
+  "records": [
+    {
+      "has_mark": false,
+      "kind": "prompt-hook",
+      "sessionID": "ses_d942a7f16ffeFYs5iADevcl8p9"
+    },
+    {
+      "has_mark": false,
+      "kind": "prompt-hook",
+      "sessionID": "ses_d942a3db9ffeQv9ZSgI8ILfGIg"
+    },
+    {
+      "child": "ses_d942a3db9ffeQv9ZSgI8ILfGIg",
+      "kind": "after"
+    }
+  ],
+  "reply": "OWFP30ZEBRA"
+}

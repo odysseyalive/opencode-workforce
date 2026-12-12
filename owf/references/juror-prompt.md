@@ -63,7 +63,8 @@ definition, not a request in prose.
 
 Named so a later reader can tell an omission from a promise:
 
-- The `asks` juror, which needs the checklist item 5.6 has not ported.
+- The `asks` sense is carried: the docket adds it when the message made two or
+  more requests, and the call adds the checklist as `docket.asks`.
 - The separate image juror and its `images.files` / `placed_in` instruction block. Image work
   does seat sight (7.3), and the evidence block carries the paths, but the call does not add
   the upstream instruction to look at each image in its place.

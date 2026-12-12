@@ -42,6 +42,35 @@ test("a running child does not stop it: the next row is taken, the dependency na
   assert.match(result.reason, /child is still running/);
 });
 
+test("one row per message, planned first: the first row is named and a second is forbidden", () => {
+  const result = shouldContinue({
+    issue: issue([OPEN, { ask: "then the jury", status: "open" }]), reply: "",
+  });
+  assert.equal(result.phase, "plan");
+  assert.equal(result.row, "wire the gate");
+  assert.match(result.reason, /PLAN THIS ROW AND DO NOT WORK IT YET/);
+  assert.match(result.reason, /wire the gate/);
+  assert.doesNotMatch(result.reason, /planned is: wire the gate\. then the jury/);
+});
+
+test("the planned row is worked on the next message, and only that row", () => {
+  const result = shouldContinue({
+    issue: issue([OPEN, { ask: "then the jury", status: "open" }]), reply: "",
+    planned: "wire the gate",
+  });
+  assert.equal(result.phase, "work");
+  assert.match(result.reason, /The row you planned is: wire the gate\./);
+  assert.match(result.reason, /Do not start a second row in this turn/);
+});
+
+test("a new first row is planned again rather than worked unplanned", () => {
+  const result = shouldContinue({
+    issue: issue([OPEN, { ask: "then the jury", status: "open" }]), reply: "",
+    planned: "an older row",
+  });
+  assert.equal(result.phase, "plan");
+});
+
 test("the cap presents a choice instead of stopping", () => {
   const result = shouldContinue({ issue: issue([OPEN]), reply: "", done: MAX_CONTINUES });
   assert.equal(result.continue, true);

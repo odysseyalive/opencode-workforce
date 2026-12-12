@@ -22,9 +22,9 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-12 |
-| Current stage | **Stage 11, rule-level reconciliation: 93 of 106 mechanism rows ported.** 6 partial, 4 open, 3 not applicable; every remaining row names the measured host fact or the unported surface that blocks it (§ Blocked on the host, 11.2, 11.4). G5 is decided; 11.6's wave-4 set landed, and 11.7's mutation guard proves each PORTED row's test kills its symbol |
+| Current stage | **Stage 11, rule-level reconciliation: 96 of 109 mechanism rows ported.** 6 partial, 4 open, 3 not applicable; every remaining row names the measured host fact or the unported surface that blocks it (§ Blocked on the host, 11.2, 11.4). G5 is decided; 11.6's wave-4 set landed, and 11.7's mutation guard proves each PORTED row's test kills its symbol |
 | Next open item | **11.4: `wf-widen`'s subagent half (F37)**, then the rows that are not PORTED: `wf-apply`'s canary runner (needs a measured nested-run canary), `wf-org-chart`'s release half (needs the probe verdict writer), and the host-carried rows in § Blocked on the host. The skill-conversion half of `owf bridge` landed 2026-12-12 (`owf convert`, `tests/test_bridge.py`), and `wf-ratchet`'s findings detector and `wf-apply`'s pass registry landed the same day (`owf/audit/dead_scripts.py`) |
-| Probe track | **F1 to F37.** F33 and F34 are negatives (an entry and a tool result do not reach the same turn); F35 is the carrier that does (a `context`-hook system part on the next request), and the display, guards and memory notes ride it |
+| Probe track | **F1 to F41.** F33 and F34 are negatives (an entry and a tool result do not reach the same turn); F35 is the carrier that does (a `context`-hook system part on the next request), and the display, guards and memory notes ride it |
 | Blockers | none. 8.4 is closed as not applicable: the host's native question tool creates the form and waits (F31) |
 | Release | **`0.4.0` is current (`VERSION`, `owf version`)**; it freezes the wave-4 set, the mutation guard, the two gating set claims and the state-truth fixes. Push and tag are the user's gestures |
 | Conversion ledger | `plan/conversion-inventory.md`: 254 manifest rows, classified at file level. `tools/audit_surfaces.py` counts files, so it reported 0 promised-but-absent while a carried file had lost most of its mechanism; Stage 11 adds the mechanism rows |
@@ -32,7 +32,7 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | Resume trigger | `AGENTS.md` at the repo root names both plan files and the rules that must survive a lost context |
 | State record | The newest handoff under `.opencode/workforce/jobs/` owns the session handoff; where it and Status disagree, the handoff is right. `RESUME.md` was deleted 2026-12-12 as a superseded artifact |
 | Installed payload | `~/.config/opencode/`: 13 skills, 4 subagents, 6 commands, the dispatcher on PATH, 156 install rows (`owf verify` OK) |
-| Suite | `bash tests/run.sh` -> 41 files (Python + shell); `node --test tests/*.test.mjs` -> 292 JS rules; `bash tests/e2e/run.sh` -> 121 e2e checks; `python3 tools/audit_rules.py` -> 106 mechanism rows, 93 ported / 6 partial / 4 open / 3 not-applicable; `python3 tools/audit_mutations.py` -> 93 PORTED rows, 93 killed, 0 survivors |
+| Suite | `bash tests/run.sh` -> 41 files (Python + shell); `node --test tests/*.test.mjs` -> 292 JS rules; `bash tests/e2e/run.sh` -> 121 e2e checks; `python3 tools/audit_rules.py` -> 109 mechanism rows, 96 ported / 6 partial / 4 open / 3 not-applicable; `python3 tools/audit_mutations.py` -> 96 PORTED rows, 96 killed, 0 survivors |
 | E2E suite | `tests/e2e/` follows e2e-proof-mcp's methodology; `e2e-features.json` maps every working feature to its tests; fast tier 117 checks proven, live tier 12/12 probes green; a skip is never a pass |
 | Model policy | **one model, inherited**, no agent, skill, command, or audit question names a model or an effort level (Q3 resolved 2026-12-11) |
 | Continuation | the 2026-12-11 unattended loop is complete; it closed every stage and left `owf update` as 9.9 |
@@ -1306,7 +1306,7 @@ silently open: each names the fact and the trigger that would unblock it.
 | `repeat_of` | PARTIAL | the tmux transport has sender and body, no delivery id | the same pointer field as `continued_issue` |
 | `wf-turn-budget` | PARTIAL | no `maxTurns` on an agent and no mid-run carrier into a child (F37); the child’s events and transcript are measured (F36), and its stop is the spawn result | a measured cap signal and a child carrier |
 | agent state `handoff` | NOT-APPLICABLE | there is no cap signal to write it | the same cap measurement |
-| `wf-widen` (subagent half) | PARTIAL | the child’s reply is readable (F36) but the child has no stop event and no carrier (F37); the parent’s jury already sees the spawn in its evidence | the same child carrier |
+| `wf-widen` (subagent half) | PARTIAL | the child’s reply is readable (F36) and a prompt appended at spawn reaches it (F40, F41), but a notice AFTER the child starts has no carrier (F37) and the child has no stop event (F36); the parent’s jury already sees the spawn in its evidence | a mid-run child carrier |
 | `wf-heal` (audit-due line) | NOT-APPLICABLE | `wf-due` is DROP in the inventory: there is no convert-then-audit cadence here | none: the mechanism is not needed |
 | `wf-artifact-style` | NOT-APPLICABLE | this host has no Artifact tool and no Docs connector (F31 tool catalog) | an Artifact or Docs tool on the host |
 | `wf-chooser` | NOT-APPLICABLE | a parking turn does not end, so `Stop` never fires (F27); the host's question tool creates the wait (F31) | none: the mechanism is needless here |

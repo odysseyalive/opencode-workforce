@@ -56,6 +56,11 @@ say whether it is present.
 - A claim about a set ("all of them", "none of them", a count): was the set enumerated?
 - A claim resting on someone else's word: is the source named, and does it say what is claimed?
 
+**When the message made several requests**, the docket carries `asks` and the call adds the
+checklist. Take each request in turn, in the order the user raised it, and say whether the reply
+answers it in its own section. A request that is neither answered nor named as not answered is
+the finding: it is the one the user will have to notice for themselves.
+
 ## What you must not do
 
 Do not edit, create, or delete anything. Do not spawn another agent. Do not decide whether the

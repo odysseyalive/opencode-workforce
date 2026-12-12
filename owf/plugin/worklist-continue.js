@@ -91,15 +91,35 @@ export function shouldContinue(options) {
     };
   }
   const runningNote = Number(opts.running) > 0
-    ? " A child is still running: take the next row that does not depend on it, and name " +
-      "the dependency if the next row does." : "";
+    ? " A child is still running: name the dependency if this row needs it." : "";
+  // TWO TURNS PER ROW: a plan, then the work. The plan turn exists so the gate and the jury
+  // see what is about to happen AT A TURN END, before it happens: their continuation can
+  // widen the scope or redirect the work instead of judging it after the fact. Without a
+  // turn between them there is no moment at which the host can interrupt, because a hook
+  // cannot stop a tool call (P23, P24).
+  const row = names[0];
+  if (String(opts.planned || "") !== row) {
+    return {
+      continue: true,
+      rows: names,
+      row: row,
+      phase: "plan",
+      reason: "The work list has " + names.length + " open item(s). PLAN THIS ROW AND DO " +
+        "NOT WORK IT YET: in one line, name the row — " + row + " — and say what you are " +
+        "about to do for it and why it is what the user asked. No promise opener and no " +
+        "work this turn: the gate and jury read this reply at the turn end and can redirect " +
+        "it before the work begins." + runningNote,
+    };
+  }
   return {
     continue: true,
     rows: names,
-    reason: "The work list still has " + names.length + " open item(s): " +
-      names.join("; ") + ". Continue with the next one now, and update its status in the " +
-      "checklist as you finish it. Do not stop while a row is open; mark a row standing " +
-      "only if it has no finish condition, or present the user with the choice if the work " +
-      "cannot continue without one." + runningNote,
+    row: row,
+    phase: "work",
+    reason: "The row you planned is: " + row + ". Do it now, then say what came back and " +
+      "update its status in the checklist. Do not start a second row in this turn: the next " +
+      "row is planned in the next message, so each one is judged before the one after it " +
+      "starts. If this row cannot finish, mark it standing, or present the user with the " +
+      "choice." + runningNote,
   };
 }

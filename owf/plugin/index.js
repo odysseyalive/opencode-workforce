@@ -30,6 +30,7 @@ import { ENTRY_KEY as WORKLIST_KEY, render as renderWorkList } from "./worklist.
 import { absorbFile as absorbAsks, absorbCarried, carry as carryAsks, earlier as earlierAsks,
          foreignCarried, headLine as asksHead, indexRows, openFile as openAsks,
          askWords, carryFile, carryLine, landFile as landAsks, opensIssue,
+         countAsks, sectionCount, asksLine,
          peerFrom, pathFor as asksPath, pruneFile, readFile as readAsksFile,
          relatedIssue, restoreCarried, untitledIssues } from "./asks.js";
 import { ENTRY_KEY as JURYLINE_KEY, parseLast, render as renderJuryLine } from "./juryline.js";
@@ -672,6 +673,15 @@ export default {
       if (!turn.reply) return false;
       const docket = (state.ask.senses || []).length ? state.ask.senses
         : carriedDocket(loadIssues(sessionID));
+      // THE ASKS JUROR (`wf-widen.hand_checklist_to_jury`): a message that made several
+      // requests is judged against the checklist, so "did the work fit what was asked" is a
+      // question the juror answers, not only the section-count line in the gate.
+      const asks = countAsks(state.prompt);
+      if (asks.count >= 2 && docket.indexOf("asks") === -1) docket.push("asks");
+      const issue = currentIssue(loadIssues(sessionID));
+      const checklist = issue && Array.isArray(issue.items)
+        ? issue.items.map((row) => ({ ask: row.ask, status: row.status || "open" }))
+        : [];
       const decision = seat({
         ask: Object.assign({}, state.ask, { senses: docket }),
         reply: turn.reply,
@@ -694,7 +704,7 @@ export default {
         },
         reply: turn.reply,
         evidence: turn.evidence,
-        docket: { senses: decision.seats },
+        docket: { senses: decision.seats, asks: checklist },
       });
       const result = await runJuror({
         prompt: prompt,
@@ -841,6 +851,18 @@ export default {
         }
       }
 
+      // THE ASKS LINE (`wf-task-tag.count_asks` + `wf-widen.asks_line`): a message that
+      // raised several requests and a reply that carries fewer sections than it raised is
+      // one continuation, before the sense gate. Not silenced by OWF_GATE, because this is
+      // not the sense gate: it compares two counts and names the shape the reply owes.
+      if (!blockedBefore && state.ask && !state.ask.injected) {
+        const asks = asksLine(state.prompt, replyText(messages));
+        if (asks) {
+          await fireContinuation(sessionID, state, key, asks, [], "asks");
+          return true;
+        }
+      }
+
       // The sense gate is OPTIONAL: OWF_GATE=off or a project switch disables this and
       // nothing else. The work-list loop below must not live behind it.
       const sense = !GATE_OFF && gateEnabled(ctx.location.directory) && state.ask;
@@ -959,9 +981,13 @@ export default {
         done: state.worklistContinues || 0,
         cap: cap,
         enabled: cap > 0,
+        planned: state.plannedRow || "",
       });
       if (!wl.continue) return false;
       state.worklistContinues = (state.worklistContinues || 0) + 1;
+      // A row is planned once, then worked. The plan turn is what lets the gate and jury
+      // see the intended work at a turn end, before it happens (F42 in the plan).
+      state.plannedRow = wl.phase === "plan" ? wl.row : "";
       await fireContinuation(sessionID, state, key + ".worklist", wl.reason, [],
                              wl.choice ? "worklist-choice" : "worklist", false);
       return true;

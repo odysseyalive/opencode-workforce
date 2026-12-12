@@ -8,6 +8,9 @@ import assert from "node:assert/strict";
 import {
   CARRY_ASK,
   DISPLAY_MAX,
+  asksLine,
+  countAsks,
+  sectionCount,
   absorbCarried,
   absorbFile,
   absorbTitles,
@@ -401,4 +404,36 @@ test("pruneFile drops finished rows and keeps the rest", () => {
   assert.deepEqual(pruneFile(file).items.map((row) => row.ask), ["b"]);
   const clean = { items: [{ ask: "b", status: "open" }] };
   assert.equal(pruneFile(clean), clean);
+});
+
+// The ASKS count: two counts compared, never a model call. Ported from
+// `wf-task-tag.count_asks` and `wf-widen.asks_line`.
+test("countAsks reads a stated count, then a list, then an ordinal floor, then one", () => {
+  assert.equal(countAsks("please do three things: one").count, 3);
+  assert.equal(countAsks("1. one\n2. two\n3. three").count, 3);
+  assert.equal(countAsks("first the gate, second the jury").count, 2);
+  assert.equal(countAsks("wire the gate").count, 1);
+  assert.equal(countAsks("This session is being continued from a previous conversation").count, 1);
+});
+
+test("countAsks names its evidence, because a bare number is not checkable", () => {
+  assert.match(countAsks("two issues here").how, /stated/);
+  assert.match(countAsks("1. a\n2. b").how, /enumerated/);
+  assert.match(countAsks("the second thing").how, /floor/);
+});
+
+test("sectionCount takes the best-supported family, never the sum", () => {
+  assert.equal(sectionCount("## one\n## two"), 2);
+  assert.equal(sectionCount("**one**\n**two**\n**three**"), 3);
+  assert.equal(sectionCount("1. one\n2. two"), 2);
+  // Numbered AND bolded labels is the ordinary way to write sections: two, not four.
+  assert.equal(sectionCount("1. **one**\n2. **two**"), 2);
+});
+
+test("asksLine fires only when the reply carries fewer sections than the prompt asked", () => {
+  const prompt = "please do three things: 1. a 2. b 3. c";
+  assert.match(asksLine(prompt, "## one\n## two"), /made 3 request\(s\)/);
+  assert.equal(asksLine(prompt, "## a\n## b\n## c"), "");
+  assert.equal(asksLine("do one thing", "## only"), "");
+  assert.equal(asksLine(prompt, "   "), "", "an empty reply is no check");
 });

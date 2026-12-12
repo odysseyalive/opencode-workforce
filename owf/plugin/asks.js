@@ -733,3 +733,66 @@ export function statusOf(item) {
   if (item.status === STANDING) return "standing";
   return itemDone(item) ? (statusWord(item) || "done") : "open";
 }
+
+// ── the ASKS count ──────────────────────────────────────────────────────────────────────────
+// Ported from `wf-task-tag.count_asks` (781-813), `wf-widen.section_count` (3354-3361) and
+// `wf-widen.asks_line` (3364-3392).
+//
+// The defect: a message makes three requests and the reply answers one of them in three
+// sections. Nothing compared the two counts, so the turn read as complete and the other two
+// asks waited for the user to notice. The source's answer is a count on each side.
+//
+// THE COUNT IS EVIDENCE, NOT AUTHORITY. A stated number is preferred, an enumerated list is
+// next, an ordinal marker is a floor, and anything else is one ask. An injected preamble is
+// never the user's ask, so it counts as one and never fires the line.
+
+export const WORD_NUM = { two: 2, three: 3, four: 4, five: 5 };
+export const STATED_COUNT = /(^|[^\w])(two|three|four|five|\d+)\s+(?:things?|issues?|questions?|parts?|items?|points?)\b/i;
+export const ORDINAL = /\b(number\s+(two|three|four|2|3|4)|second(ly)?\b|third(ly)?\b)/i;
+export const ENUMERATED = /^\s{0,3}(\d+[.)]|[-*])\s+\S/gm;
+export const SECTION_FAMILIES = [
+  /^#{1,6}\s+\S/gm,
+  /^\*\*[^*\n]{2,60}\*\*/gm,
+  /^\s{0,3}\d+[.)]\s+\S/gm,
+];
+
+export function countAsks(prompt) {
+  const text = String(prompt || "");
+  if (isInjected(text)) return { count: 1, how: "injected preamble, not the user's ask" };
+  const stated = STATED_COUNT.exec(text);
+  if (stated) {
+    const raw = String(stated[2]).toLowerCase();
+    let n = WORD_NUM[raw];
+    if (n === undefined) n = parseInt(raw, 10);
+    if (n >= 2 && n <= 9) return { count: n, how: "the user stated it: " + stated[0].trim() };
+  }
+  const listed = (text.match(ENUMERATED) || []).length;
+  if (listed >= 2) return { count: listed, how: listed + " enumerated lines" };
+  if (ORDINAL.test(text)) return { count: 2, how: "ordinal marker present; a floor" };
+  return { count: 1, how: "no explicit enumeration" };
+}
+
+// The best-supported section count, the MAX family, never the sum: a reply that numbers its
+// sections AND bolds their labels would otherwise count twice and pass the check.
+export function sectionCount(reply) {
+  const text = String(reply || "");
+  return SECTION_FAMILIES.reduce((best, rx) => {
+    const hits = (text.match(rx) || []).length;
+    return hits > best ? hits : best;
+  }, 0);
+}
+
+// The ASKS line for a finished turn, or "". One heading per thing asked, each answered or
+// named as not answered; the source sends it as a system message and never as a block, and
+// this port says the same words in the one continuation the turn is allowed.
+export function asksLine(prompt, reply) {
+  const text = String(reply || "");
+  if (!text.trim()) return "";
+  const { count, how } = countAsks(prompt);
+  if (count < 2) return "";
+  const got = sectionCount(text);
+  if (got >= count) return "";
+  return "ASKS: the prompt made " + count + " request(s) (" + how + ") and this reply carries " +
+    got + " section(s). One heading per thing asked, in the order raised; each answered, or " +
+    "named as not answered.";
+}

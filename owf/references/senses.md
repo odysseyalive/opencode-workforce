@@ -96,10 +96,17 @@ open the channel, or state in one line why it does not apply.
 The continuation is never gated. A child session is skipped. A turn waiting on a running
 child is skipped. `"gate": false` in `opencode.json` or `OWF_GATE=off` silences the gate.
 
+Before the sense gate, the ASKS line compares two counts (`countAsks`, `sectionCount`):
+a message that raised three requests and a reply that carries one section is one
+continuation asking for one heading per thing asked. It is not the sense gate and is
+not silenced by `OWF_GATE`.
+
 ## The jury
 
-The source's seven jurors, yes or no, no numbers: six senses here, and `asks`, which checks
-that every ask in a multi-ask message was addressed, waits on the checklist (5.6). A verdict
+The source's seven jurors, yes or no, no numbers: the six senses, and `asks`, which checks
+that every request in a multi-ask message was answered in its own section. `asks` joins the
+docket when `countAsks` reads two or more requests from the user's own words, and the call
+adds the turn's checklist as `docket.asks` (`wf-widen.hand_checklist_to_jury`). A verdict
 always carries a reason, and abstain is not yes.
 
 A docket from the user's words seats its juror every time. A reply-claim trip (`quantified`,
@@ -117,7 +124,6 @@ so a turn is continued once, whichever voice found the fault. `"jury": false` or
 
 Named so a later reader can tell an omission from a promise:
 
-- The `asks` juror, which needs the checklist item 5.6 has not ported.
 - The `SubagentStart` ledger link and inherited dockets for hand-backs.
 - Cross-session, teammate and `[agent-msg]` message classification. The classifier's
   injected list does not yet carry the `[agent-msg` prefix.
