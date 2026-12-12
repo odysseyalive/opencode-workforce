@@ -1111,7 +1111,12 @@ export default {
           // The ledger is the record. A file row whose ask is finished there was closed
           // through a later message's carried list, and only that later file was pruned.
           const record = (ledger.issues || []).find((issue) => issue.id === written.issue);
-          const live = { items: liveItems(written, record) };
+          // An open carried row is work on this project, and the session can mark it: the
+          // carried list is where earlier open work lives once this session's own items are
+          // done. Reading `items` alone stopped the loop with 13 visible rows unworked.
+          const carriedOpen = (written.carried || [])
+            .filter((row) => row && typeof row.ask === "string");
+          const live = { items: liveItems(written, record).concat(carriedOpen) };
           if (openRows(live).length) {
             wlIssue = live;
             break;

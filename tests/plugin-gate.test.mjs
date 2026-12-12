@@ -133,6 +133,16 @@ function writeRow(h, file, ask) {
   fs.writeFileSync(file, checklist("i1", [{ ask: ask, status: "open" }]));
 }
 
+// A checklist whose only open work is carried from an earlier issue: the shape the loop
+// stopped on with 13 visible rows and nothing of its own left.
+function writeCarried(h, file, ask) {
+  fs.writeFileSync(file, JSON.stringify({
+    version: 1, issue: "i1", prompt: "", title: "",
+    items: [],
+    carried: [{ issue: "i9", ask: ask, status: "open", session: "ses_other" }],
+  }, null, 2));
+}
+
 // A hook call is asynchronous and the turn end is an event on a subscription, so the
 // assertion waits for the records rather than for a fixed number of milliseconds.
 async function waitFor(read, what) {
@@ -276,6 +286,19 @@ test("the plan turn is gated on the ask, and a bad plan is re-planned", async ()
     assert.equal(h.synthetic[3].description, "owf gate: worklist");
     assert.match(h.synthetic[3].text, /The ask you planned is: port the passages module/,
                  "the good plan is followed by the work");
+  } finally {
+    h.dispose();
+  }
+});
+
+test("the work list continues on an open carried row when the session has no items", async () => {
+  const h = await boot();
+  try {
+    await prompt(h, WORK);
+    writeCarried(h, asksFile(h), "port the passages module from an earlier session");
+    await endTurn(h, 1);
+    assert.equal(h.synthetic[0].description, "owf gate: worklist");
+    assert.match(h.synthetic[0].text, /port the passages module from an earlier session/);
   } finally {
     h.dispose();
   }
