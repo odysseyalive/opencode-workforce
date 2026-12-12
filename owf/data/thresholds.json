@@ -32,7 +32,7 @@
   "consumed_by": [
     "owf/plugin/gate.js (6.1: gate.blocking_budget)",
     "bin/owf flags (6.6)",
-    "owf/plugin/seating.js (7.3: samples.blind)",
-    "owf/plugin/index.js (G3: jury.enabled, samples.blind)"
+    "owf/plugin/seating.js (7.3: samples.blind, samples.audit)",
+    "owf/plugin/index.js (G3: jury.enabled, samples.blind, samples.audit)"
   ]
 }

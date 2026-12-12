@@ -63,12 +63,37 @@ export function reasonFor(missing, ask, unused, counts) {
 // turn end, even with a `task` call and a slow shell in the same turn. The question is kept
 // because it can only prevent a false block, and it is answered from the parts the host
 // reports rather than from the tool being synchronous by reputation.
+// A background shell is launched as a completed tool part whose output names the detached
+// process (`PID: <n>`), and the process outlives the turn end (F43, DOCUMENTED; the
+// host's concurrent-process limit is unmeasured, so this skip can only subtract a judgment). The host's turn-end event
+// cannot arrive while a tool part is still `running` (F14), so the live PID is the only
+// signal that this session's work is still in flight. A turn that is not finished is not
+// judged: the senses would read a half-written state.
+const BACKGROUND_PID = /^\s*PID: (\d+)\s*$/m;
+
+function pidAlive(pid) {
+  const id = Number(pid);
+  if (!Number.isInteger(id) || id <= 0) return false;
+  try {
+    process.kill(id, 0);
+    return true;
+  } catch (error) {
+    return Boolean(error && error.code === "EPERM");
+  }
+}
+
 export function waitingOnParts(messages) {
   for (const message of messages || []) {
     for (const part of message.content || []) {
       if (!part || part.type !== "tool") continue;
-      if (part.name !== "subagent" && part.name !== "task") continue;
-      if (part.state && part.state.status === "running") return true;
+      if (part.name === "subagent" || part.name === "task") {
+        if (part.state && part.state.status === "running") return true;
+        continue;
+      }
+      if (part.name !== "shell") continue;
+      const output = String((part.state && part.state.output) || "");
+      const match = BACKGROUND_PID.exec(output);
+      if (match && pidAlive(match[1])) return true;
     }
   }
   return false;

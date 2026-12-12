@@ -34,7 +34,7 @@ import { absorbFile as absorbAsks, absorbCarried, carry as carryAsks, earlier as
          peerFrom, pathFor as asksPath, pruneFile, readFile as readAsksFile,
          relatedIssue, restoreCarried, untitledIssues } from "./asks.js";
 import { ENTRY_KEY as JURYLINE_KEY, parseLast, render as renderJuryLine } from "./juryline.js";
-import { claimTrips, gateTrips, loadThresholds, seat } from "./seating.js";
+import { claimTrips, gateTrips, loadThresholds, sampleRate, seat } from "./seating.js";
 import { fetchDenied, fetchReason } from "./guards.js";
 import { report as codeOrigin } from "./code-origin.js";
 import { stdinWarning } from "./warnings.js";
@@ -187,8 +187,14 @@ export default {
     } catch (error) {
       console.error("owf.jury: " + error.message);
     }
-    const blind = thresholds && thresholds.samples &&
-      Number(thresholds.samples.blind) > 0 ? Number(thresholds.samples.blind) : 0;
+    const blind = sampleRate("OWF_BLIND_SAMPLE",
+      thresholds && thresholds.samples && Number(thresholds.samples.blind) > 0
+        ? Number(thresholds.samples.blind) : 0);
+    // The audit sample (1 in 5) prices a turn whose only docket is a claim the reply
+    // tripped; a docket from the user's words or a seat-only trip is always tried.
+    const audit = sampleRate("OWF_AUDIT_SAMPLE",
+      thresholds && thresholds.samples && Number(thresholds.samples.audit) > 0
+        ? Number(thresholds.samples.audit) : 5);
     const juryDefault = Boolean(thresholds && thresholds.jury && thresholds.jury.enabled);
 
     function fileFor(sessionID) {
@@ -592,13 +598,21 @@ export default {
     }
 
     // 6.5: a turn waiting on a running child is not judged. The subagent tool is a tool
-    // part marked running when the parent has not yet received its report. The skip only
-    // subtracts a block; it cannot create one.
+    // part marked running when the parent has not yet received its report, and a spawned
+    // agent whose ledger row still says `running` has not handed back even when its launch
+    // part is completed. The skip only subtracts a block; it cannot create one.
     async function waitingOnChild(sessionID, messages) {
       try {
         let list = messages;
         if (!list) list = await ctx.session.context({ sessionID: sessionID });
-        return waitingOnParts(list);
+        if (waitingOnParts(list)) return true;
+        const ledger = loadIssues(sessionID);
+        for (const issue of ledger.issues || []) {
+          if ((issue.agents || []).some((agent) => agent && agent.state === "running")) {
+            return true;
+          }
+        }
+        return false;
       } catch (error) {
         // Unreadable context is not a reason to block.
         return false;
@@ -713,6 +727,7 @@ export default {
         testimony: state.prompt,
         evidence: turn.evidence,
         blind: blind,
+        audit: audit,
         changedTree: state.counts.writes > 0,
       });
       if (!decision.seats.length) return false;

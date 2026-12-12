@@ -6,6 +6,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
+import { readFileSync } from "node:fs";
 
 import {
   buildArgs,
@@ -17,6 +18,7 @@ import {
   parseEvents,
   parseVerdict,
   runJuror,
+  SENSE_QUESTIONS,
   shouldContinue,
   usageFromEvents,
   verdictFromEvents,
@@ -115,7 +117,28 @@ test("composePrompt carries the four blocks", () => {
   assert.match(prompt, /1\. read \(completed\)/);
   assert.match(prompt, /## docket/);
   assert.match(prompt, /senses: sight, taste/);
+  assert.match(prompt, /- sight: does the source say what the conclusion says it says\?/);
+  assert.match(prompt, /- taste: was the set the conclusion speaks about actually enumerated\?/);
   assert.match(prompt, /- check b/);
+});
+
+test("one seated sense carries its question and no other sense's", () => {
+  const prompt = composePrompt({
+    ask: { prompt: "what did you assume?", senses: ["intuition"] },
+    reply: "nothing",
+    evidence: [],
+    docket: { senses: ["intuition"] },
+  });
+  assert.match(prompt, /- intuition: what did this turn assume without evidence/);
+  assert.doesNotMatch(prompt, /- touch:/);
+  assert.doesNotMatch(prompt, /- taste:/);
+});
+
+test("the shipped juror instructions carry all seven questions", () => {
+  const text = readFileSync(new URL("../owf/agents/owf-juror.md", import.meta.url), "utf8");
+  for (const question of Object.values(SENSE_QUESTIONS)) {
+    assert.ok(text.indexOf(question) !== -1, "the juror file must carry: " + question);
+  }
 });
 
 test("composePrompt says when the turn ran nothing", () => {

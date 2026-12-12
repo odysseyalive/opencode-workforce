@@ -328,8 +328,17 @@ export function carry(ledger, options) {
     const issue = issues[index];
     if (!issue || issue.state !== "open" || issue.id === opts.skip) continue;
     for (const item of issue.items || []) {
-      if (item.channel || item.fallback || !itemOpen(item)) continue;
-      rows.push({ issue: issue.id, ask: item.ask, status: statusWord(item) || "open",
+      if (item.channel) continue;
+      // A fallback row is the message itself, and when the session never itemized it that
+      // message is still the user's ask. It is tracked, not evidence of undone work, and
+      // omitting it was how a real ask disappeared from the list (i33, measured 2026-12-12).
+      if (item.fallback === true) {
+        if (itemDone(item) || !item.ask) continue;
+      } else if (!itemOpen(item)) {
+        continue;
+      }
+      rows.push({ issue: issue.id, ask: item.ask,
+                  status: item.fallback === true ? "tracked" : (statusWord(item) || "open"),
                   title: issue.title });
       if (rows.length >= limit) break;
     }
@@ -667,7 +676,7 @@ export function render(ledger, options) {
 }
 
 function hasRowsFor(issue) {
-  return (issue.items || []).some((item) => !item.fallback && showable(item)) ||
+  return (issue.items || []).some((item) => showable(item)) ||
     (issue.agents || []).length > 0;
 }
 
@@ -686,9 +695,8 @@ function showable(item) {
     return item.state === "open" || Boolean(item.outcome);
   }
   if (item.channel) return Boolean(item.ask) && !itemDone(item);
-  if (item.fallback === true) return false;
+  if (item.fallback === true) return Boolean(item.ask) && !itemDone(item);
   return Boolean(item.ask);
-  return item.state === "open" && Boolean(item.ask);
 }
 
 function rowsFor(issue, budget) {
@@ -703,7 +711,9 @@ function rowsFor(issue, budget) {
   const shown = written.length
     ? written
     : items.filter((item) => (item.channel === "spawn" && showable(item)) ||
-                             (item.channel !== "spawn" && item.state === "open"));
+                             (item.channel !== "spawn" &&
+                              (item.state === "open" ||
+                               (item.fallback === true && !itemDone(item)))));
   for (const item of shown) {
     if (budget.left <= 0) { budget.hidden += 1; continue; }
     if (!showable(item)) continue;
@@ -734,6 +744,7 @@ export function statusOf(item) {
     return "did not hand back";
   }
   if (item.channel) return itemDone(item) ? "done" : (statusWord(item) || "open");
+  if (item.fallback === true) return itemDone(item) ? (statusWord(item) || "done") : "tracked";
   if (item.status === STANDING) return "standing";
   return itemDone(item) ? (statusWord(item) || "done") : "open";
 }

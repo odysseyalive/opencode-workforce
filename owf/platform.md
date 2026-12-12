@@ -162,3 +162,4 @@ the installed version beside `MEASURED-ON`; a major-version difference is report
 and every gate resting on a fact from the older version is reported as unverified rather than
 assumed. Nothing deletes a fact automatically: a stale fact is corrected, with its old value kept
 in `plan/` so the reason for a gate is never lost.
+| F43 | **A background `shell` call returns a completed tool part whose output carries the detached process's `PID`, and the process outlives the turn end.** Observed on 2026-12-12 in the live session: the result was `Command moved to the background (shell ID: sh_...)` then `PID: <n>` then the output path, and the turn continued while the process ran. The host's limit on concurrent background processes is not measured. The gate's skip on a live PID therefore subtracts a judgment and never blocks | DOCUMENTED | this session's `shell` background result, 2026-12-12; no probe | 6.5, i28 |

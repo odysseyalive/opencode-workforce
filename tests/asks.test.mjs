@@ -73,6 +73,18 @@ test("the display-only fallback owes nothing, so its issue can close", () => {
   assert.equal(issueOpen(issue("i1", "open", [])), false);
 });
 
+test("the carry keeps a message the session never itemized", () => {
+  const rows = carry({ issues: [
+    { id: "i1", state: "open", title: "the ask", items: [
+      { ask: "a real ask the session did not split", status: "open", fallback: true },
+    ] },
+  ] });
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].issue, "i1");
+  assert.equal(rows[0].status, "tracked");
+  assert.equal(rows[0].ask, "a real ask the session did not split");
+});
+
 test("the ask is cut to the same length on both sides", () => {
   const long = "x".repeat(CARRY_ASK + 50);
   assert.equal(askCut(long).length, CARRY_ASK);

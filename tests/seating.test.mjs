@@ -16,6 +16,7 @@ import {
   seat,
   blindRate,
   loadThresholds,
+  sampleRate,
 } from "../owf/plugin/seating.js";
 
 const ask = (over) => Object.assign({ injected: false, senses: [] }, over || {});
@@ -212,8 +213,45 @@ test("an absence claim trips and gates on taste", () => {
   const kinds = gateTrips(trips).map((hit) => hit.kind);
   assert.deepEqual(kinds, ["absence", "universal"]);
   assert.deepEqual(gateTrips(trips).map((hit) => hit.sense), ["taste", "taste"]);
-  const seated = seat({ ask: ask(), reply: "There is no other hook in this repo.", blind: 0 });
+  const seated = seat({ ask: ask(), reply: "There is no other hook in this repo.", blind: 0,
+    audit: 1 });
   assert.ok(seated.seats.indexOf("taste") !== -1);
+});
+
+test("the audit sample prices a gating claim trip at 1 in 5", () => {
+  // sha256(reply)[0] % 5 === 1, so this reply is not picked at the recorded rate.
+  const reply = "There is no other hook in this repo.";
+  assert.deepEqual(seat({ ask: ask(), reply: reply, blind: 0, audit: 5 }).seats, []);
+  const hit = seat({ ask: ask(), reply: reply, blind: 0, audit: 1 });
+  assert.deepEqual(hit.seats, ["taste"]);
+  assert.equal(hit.sampled, true);
+  assert.deepEqual(seat({ ask: ask(), reply: reply, blind: 0, audit: 0 }).seats, []);
+});
+
+test("a docket or a seat-only trip is always tried, whatever the audit rate", () => {
+  assert.deepEqual(seat({ ask: ask({ senses: ["hearing"] }), reply: "Done.", audit: 0 }).seats,
+    ["hearing"]);
+  const relay = seat({
+    ask: ask(), reply: "None of the hooks we have reads it.", blind: 0, audit: 0,
+  });
+  assert.deepEqual(relay.trips, ["quantified"]);
+  assert.deepEqual(relay.seats, ["taste"]);
+  assert.equal(relay.sampled, false);
+});
+
+test("the sample dials read the environment and keep the recorded default", () => {
+  const before = process.env.OWF_AUDIT_SAMPLE;
+  try {
+    delete process.env.OWF_AUDIT_SAMPLE;
+    assert.equal(sampleRate("OWF_AUDIT_SAMPLE", 5), 5);
+    process.env.OWF_AUDIT_SAMPLE = "0";
+    assert.equal(sampleRate("OWF_AUDIT_SAMPLE", 5), 0);
+    process.env.OWF_AUDIT_SAMPLE = "nope";
+    assert.equal(sampleRate("OWF_AUDIT_SAMPLE", 5), 5);
+  } finally {
+    if (before === undefined) delete process.env.OWF_AUDIT_SAMPLE;
+    else process.env.OWF_AUDIT_SAMPLE = before;
+  }
 });
 
 test("a quoted set claim trips absence but not universal", () => {

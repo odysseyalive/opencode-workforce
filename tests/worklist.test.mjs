@@ -20,6 +20,21 @@ function item(ask, status, source) {
   return { ask: ask, status: status || "open", source: source || "session" };
 }
 
+test("a message the session never itemized still shows as a tracked row", () => {
+  const text = render(ledger([issue("i3", "open", [
+    { ask: "so they could give an independent review", status: "open", fallback: true },
+  ], { title: "Independent review" })]));
+  assert.match(text, /i3 {2}Independent review/);
+  assert.match(text, /tracked {2}so they could give an independent review/);
+});
+
+test("a finished fallback row drops out of the list", () => {
+  const text = render(ledger([issue("i3", "open", [
+    { ask: "a tracked ask", status: "done", fallback: true },
+  ], { title: "Independent review" })]));
+  assert.doesNotMatch(text, /a tracked ask/);
+});
+
 test("nothing owed renders as nothing at all", () => {
   assert.equal(render(ledger([])), "");
   assert.equal(render(ledger([issue("i1", "open", [])])), "");

@@ -200,6 +200,21 @@ test("a running tool that is not a child is not a wait", () => {
   ])), false);
 });
 
+test("a background shell whose process is alive means the turn is still running", () => {
+  assert.equal(waitingOnParts(turn([
+    { type: "tool", name: "shell", state: { status: "completed",
+      output: "Command moved to the background (shell ID: sh_x)\nPID: " + process.pid +
+        "\nOutput is streaming to: /tmp/x.out\n" } },
+  ])), true);
+});
+
+test("a background shell whose process is gone is not a wait", () => {
+  assert.equal(waitingOnParts(turn([
+    { type: "tool", name: "shell", state: { status: "completed",
+      output: "Command moved to the background (shell ID: sh_x)\nPID: 999999999\n" } },
+  ])), false);
+});
+
 test("a running part in any message is found, and no messages is not a wait", () => {
   const messages = [
     { role: "user", content: [{ type: "text", text: "do it" }] },

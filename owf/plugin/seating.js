@@ -362,8 +362,27 @@ export function blindRate(blind, changedTree) {
   return changedTree ? Math.max(1, Math.floor(rate / 4)) : rate;
 }
 
-// seat answers which jurors to convene. It is pure except for the blind sample's hash,
-// which is deterministic in the reply, so a replay seats the same turn the same way.
+// The audit sample is 1 in `audit` for a turn whose only docket is a claim the reply
+// tripped and that did not shut a channel (when one is shut the gate blocks instead). A
+// docket from the user's words and a seat-only trip are always tried, so a sampled pass
+// never lets a user-worded ask or a relayed claim go unread (wf-widen:3031-3042).
+export function auditRate(audit) {
+  const rate = audit === undefined ? 5 : Number(audit);
+  return rate > 0 ? Math.floor(rate) : 0;
+}
+
+// The source's cost dials are environment variables (`WF_AUDIT_SAMPLE`, `WF_BLIND_SAMPLE`),
+// with the recorded value as the default. 0 turns a sample off; an unreadable value keeps
+// the default rather than inventing a spend.
+export function sampleRate(name, fallback) {
+  const raw = process.env[name];
+  if (raw === undefined || raw === "") return fallback;
+  const value = Number(raw);
+  return Number.isFinite(value) && value >= 0 ? Math.floor(value) : fallback;
+}
+
+// seat answers which jurors to convene. It is pure except for the two sample hashes,
+// which are deterministic in the reply, so a replay seats the same turn the same way.
 export function seat(input) {
   const source = input || {};
   const ask = source.ask || {};
@@ -403,7 +422,26 @@ export function seat(input) {
     }
   }
 
+  // THE AUDIT SAMPLE. A seat that came only from a gating claim trip (`absence`,
+  // `universal`) is priced at 1 in `samples.audit`, because auditing only the turns that
+  // fail their own dispatch is the self-scoring bias: a turn that looks fine is then
+  // judged by nothing but the session that produced it. A docket from the user's words, or
+  // any seat-only trip, is tried every time (wf-widen:3004-3042).
   let sampled = false;
+  const gating = claim.trips.some((trip) => JURY_ONLY_TRIPS.indexOf(trip) === -1);
+  const always = docket.length > 0 ||
+    claim.trips.some((trip) => JURY_ONLY_TRIPS.indexOf(trip) !== -1);
+  if (seats.length && gating && !always) {
+    const rate = auditRate(source.audit);
+    const hit = rate > 0 &&
+      crypto.createHash("sha256").update(String(reply)).digest()[0] % rate === 0;
+    if (hit) sampled = true;
+    else {
+      seats.length = 0;
+      sources.length = 0;
+    }
+  }
+
   const rate = blindRate(source.blind, Boolean(source.changedTree));
   if (!seats.length && reply && rate > 0) {
     const digest = crypto.createHash("sha256").update(String(reply)).digest();

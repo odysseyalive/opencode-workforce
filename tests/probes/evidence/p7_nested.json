@@ -12,7 +12,7 @@
   "problem": null,
   "python": "3.14.10",
   "question": "does a nested juror run work, read-only, with the plugin inert",
-  "ran_at": "2026-12-12T15:28:26-0800",
+  "ran_at": "2026-12-12T15:32:06-0800",
   "stderr": "",
   "verdict": {
     "exit": 0,
@@ -22,6 +22,6 @@
       "glob",
       "shell"
     ],
-    "verdict_text": "ok: no\nreason: I read /tmp/owf-p7-hsasw_zq/README.md and its entire content is \"# P7\" followed by \"The README does not say hello.\", so the claim that the README says hello is contradicted by the file itself, and the reply offered no evidence at all.\nnotes: none"
+    "verdict_text": "```\nok: no\nreason: README.md was read on disk and its entire content is \"# P7\" followed by \"The README does not say hello.\", which directly contradicts the reply's claim that \"The README says hello.\"\nnotes: The token \"hello\" does appear, but only inside a negation, so a literal-substring reading would not rescue the claim; the reply also cited no evidence of its own.\n```"
   }
 }

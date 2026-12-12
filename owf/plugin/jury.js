@@ -46,6 +46,25 @@ export const OUTPUT_LIMIT = 3000;
 export const EVIDENCE_LIMIT = 24000;
 export const PROMPT_LIMIT = 60000;
 
+// The seven questions, verbatim from claude-workforce `wf-settings-apply` (the
+// `wf-widen-agent` prompt, 2026-12-12). Each seated sense is its own run: the question below
+// is the whole of what that run is asked, beside the shared ask, reply and evidence. No
+// verdict from another sense is shown to it, so one reading cannot colour another.
+export const SENSE_QUESTIONS = {
+  sight: "does the source say what the conclusion says it says?",
+  hearing: "did an outside voice (the record, the web, a spawned reader) actually address " +
+    "this question, and was it read?",
+  touch: "was the behaviour claimed demonstrated by something RUN?",
+  taste: "was the set the conclusion speaks about actually enumerated?",
+  smell: "is something off in the conclusion itself, overclaimed, or resting on a word the " +
+    "evidence does not support?",
+  intuition: "what did this turn assume without evidence, and does anything support it? " +
+    "You did not form this prior, so you can read it.",
+  asks: "does the conclusion address each separate request in the ask, each in its own " +
+    "section, and when the list has items is each request one of them? A request the " +
+    "conclusion does not address, or one missing from a list that has items, is a no.",
+};
+
 function clip(text, limit) {
   const value = String(text || "");
   if (value.length <= limit) return value;
@@ -182,6 +201,10 @@ export function composePrompt(input) {
   lines.push("");
   lines.push("## docket");
   lines.push("senses: " + (senseList.length ? senseList.join(", ") : "none"));
+  for (const sense of senseList) {
+    const question = SENSE_QUESTIONS[sense];
+    if (question) lines.push("- " + sense + ": " + question);
+  }
   if (asks.length) {
     lines.push("asks:");
     for (const item of asks) {

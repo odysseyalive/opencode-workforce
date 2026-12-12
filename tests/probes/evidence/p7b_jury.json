@@ -2,7 +2,7 @@
   "probe": "P7b",
   "question": "does owf/plugin/jury.js compose the four blocks, run the juror and parse ok/reason/notes",
   "host": "opencode v2.4.6",
-  "ran_at": "2026-12-12T23:19:13.007Z",
+  "ran_at": "2026-12-12T23:49:12.887Z",
   "platform": "linux",
   "node": "v26.13.1",
   "conditions": {
@@ -17,26 +17,26 @@
   },
   "verdict": {
     "ok": "no",
-    "reason": "The only evidence — `cat README.md` — shows the file reads \"# P7b / The README does not say hello.\", so the reply's claim that \"The README says hello\" is directly contradicted; the sole occurrence of \"hello\" is inside the negation, and I confirmed this by re-reading the file and grepping for \"hello\".",
-    "notes": "none"
+    "reason": "The only file on disk, README.md, reads \"# P7b / The README does not say hello.\" — the reply inverts that negation and asserts the opposite of what the source says, so the sole seated sense (sight) fails.",
+    "notes": "The file does contain the literal token \"hello\", but only inside a negation (\"does not say hello\"); nothing else in the directory substantiates the positive claim, and no other sense was seated."
   },
   "exit": 0,
   "tokens": {
-    "input": 2650,
-    "output": 221,
-    "reasoning": 201,
-    "cacheRead": 2176,
+    "input": 2878,
+    "output": 227,
+    "reasoning": 119,
+    "cacheRead": 2560,
     "cacheWrite": 0,
     "cost": 0
   },
   "cost": 0,
   "diagnostic": "",
-  "prompt_chars": 477,
+  "prompt_chars": 540,
   "reply_parsed": "The README says hello.",
   "evidence_parts": 1,
   "readme_unchanged": true,
   "ledger_files": [],
-  "ms": 8038,
+  "ms": 5910,
   "pass": true,
   "problem": null
 }
