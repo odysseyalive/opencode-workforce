@@ -245,3 +245,21 @@ test("a checklist written after its turn ended lands at the next prompt and the 
     h.dispose();
   }
 });
+
+test("a question call queues the user's own words for the next request", async () => {
+  const h = await boot();
+  try {
+    await prompt(h, "Please port the passages module from the source into this project now.");
+    for (const [, fn] of h.hooks.tool) {
+      await fn({ sessionID: SESSION, tool: "question", status: "completed",
+                 input: { question: "Which module?" }, result: "" });
+    }
+    const system = [];
+    for (const fn of h.hooks.context) await fn({ sessionID: SESSION, system: system });
+    const text = system.map((part) => part.text || "").join("\n");
+    assert.match(text, /The user's own words for the question call/);
+    assert.match(text, /passages module/);
+  } finally {
+    h.dispose();
+  }
+});

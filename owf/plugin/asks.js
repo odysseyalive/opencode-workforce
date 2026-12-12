@@ -542,7 +542,10 @@ export function relatedIssue(index, sessionID, ask) {
 export function askWords(ledger, issueID) {
   const issue = (ledger.issues || []).find((row) => row && row.id === issueID) ||
     (ledger.issues || []).find((row) => row && row.state === "open");
-  return issue ? askCut(issue.prompt || "") : "";
+  // The issue stores the user's words in `ask` (`openIssue` cuts them there); `prompt` is not
+  // a field on the record. Reading `prompt` returned "" for every issue, so the note that
+  // should carry the user's own words carried nothing.
+  return issue ? askCut(issue.ask || issue.prompt || "") : "";
 }
 
 // The sentence the turn is given. Facts about the file, never an out-of-band command: the

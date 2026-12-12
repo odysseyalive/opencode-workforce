@@ -1418,6 +1418,18 @@ export default {
           });
         }
         const verdict = classify(event.tool, event.input, event.status, event.result);
+        // THE ACTS THAT SPEAK FOR THE USER (`wf-task-tag.ask_words`): the source hands the
+        // call the open issue's words before it runs. This host has no pre-call carrier (P3,
+        // P23), so the words ride F35 to the next request, where the model can correct the
+        // choice it just made. The note is the user's own text, never a paraphrase.
+        const act = String(event.tool || "").toLowerCase();
+        if (act === "question" || act === "subagent" || act === "askuserquestion") {
+          const words = askWords(loadIssues(sessionID));
+          if (words) {
+            queue(sessionID, "The user's own words for the " + act + " call that just ran: " +
+              words);
+          }
+        }
         append(sessionID, {
           record: "tool",
           v: VERSION,
