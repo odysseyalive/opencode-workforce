@@ -717,8 +717,9 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       turn would pass with nothing judged. `planCheck(plan, ask)` in `owf/plugin/gate.js` requires
       the plan to name the ask and say what it will do for it; a plan that does neither is one
       continuation, and a failed plan clears `plannedRow` so the work list plans again rather than
-      starting the work. It runs after the sense gate, so a blocking docket keeps its priority,
-      and it is not silenced by `OWF_GATE` because it is not the sense gate.
+      starting the work. It runs in the work-list stage, after the jury, so it reads the context
+      the jury read; a blocking docket still keeps its priority, and it is not silenced by
+      `OWF_GATE` because it is not the sense gate.
       *Evidence: `node --test tests/gate.test.mjs tests/plugin-gate.test.mjs` -> 27 checks, 4 on
       `planCheck`, 1 on the gate line and 1 on the turn-end cycle (a bad plan is re-planned, a
       good plan is followed by the work). `node --test tests/*.test.mjs` -> 310 rules. Live:
