@@ -44,7 +44,7 @@ OBSERVER = (
     "            ? event.system : JSON.stringify(event.system || \"\");\n"
     "          fs.appendFileSync(process.env.OWF_P18_SYSTEM,\n"
     "            JSON.stringify({ sessionID: event.sessionID,\n"
-    "              hasWork: system.indexOf(\"Open work for this session\") !== -1,\n"
+    "              hasWork: system.indexOf(\"WORK LIST\") !== -1,\n"
     "              hasOwed: system.indexOf(process.env.OWF_P18_OWED || \"\") !== -1,\n"
     "              hasJury: system.indexOf(\"Last juror pass\") !== -1,\n"
     "              hasReason: system.indexOf(process.env.OWF_P18_REASON || \"\") !== -1,\n"
@@ -171,15 +171,17 @@ def main():
         "the_user_message_is_unchanged": user_text.strip() == PROMPT.strip(),
         # Rendering, not delivery: the entries instruct the model to show the list first and the
         # verdict after it. Whether the model obeys is what these four check.
-        # The model may drop the heading and print the rows; the row IS the list. What matters
-        # is that a row comes first and names what the issue owes.
+        # The model may drop the heading and may prefix a markdown bullet; the row IS the list.
+        # What matters is that a row comes first and names what the issue owes.
         "the_work_list_appears_in_the_reply":
-            OWED in assistant and re.match(r"^i\d+\s", first_line(assistant)) is not None,
+            OWED in assistant and "WORK LIST" in assistant,
         "the_owed_item_appears_in_the_reply": OWED in assistant,
         "the_verdict_appears_in_the_reply":
             "Last juror pass" in assistant or "juror" in assistant.lower()
             or REASON in assistant,
-        "the_work_list_comes_first": "owes" in first_line(assistant),
+        "the_work_list_comes_first":
+            first_line(assistant).strip().upper().startswith("WORK LIST") or
+            re.match(r"^\s*(?:[-*]\s+)?i\d+\s", first_line(assistant)) is not None,
     }
     payload = {
         "probe": "P18 work list and verdict visibility",

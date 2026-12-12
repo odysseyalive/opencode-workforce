@@ -34,15 +34,16 @@ export function render(ledger, max) {
   }
   if (!rows.length) return "";
   const shown = rows.slice(-limit);
-  const lines = ["Open work for this session (the issue record; not a suggestion):"];
+  const lines = ["WORK LIST"];
   for (const row of shown) {
     lines.push("  " + row.id + "  " + row.kinds + "  owes " + row.owed.join(", "));
   }
   if (rows.length > shown.length) {
     lines.push("  (" + (rows.length - shown.length) + " older issue(s) not shown)");
   }
-  lines.push("Show this list as the first text of your reply, before anything else. " +
-             "Do not add rows that are not here: an item closes when a later turn opens " +
-             "the channel it names, and an issue closes when it owes nothing.");
+  lines.push("Copy the line above and every row below verbatim, as the first text of your " +
+             "reply, before anything else. Do not paraphrase, reorder, or add rows: an item " +
+             "closes when a later turn opens the channel it names, and an issue closes when " +
+             "it owes nothing.");
   return lines.join("\n");
 }

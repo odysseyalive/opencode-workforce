@@ -28,9 +28,9 @@ test("nothing owed renders as nothing at all", () => {
 
 test("one row per open issue, with its kinds and what it owes", () => {
   const text = render(ledger([issue("i2", "open", [item("open taste")], ["existence"])]));
-  assert.match(text, /^Open work for this session/);
+  assert.match(text, /^WORK LIST/);
   assert.match(text, /i2 {2}existence {2}owes open taste/);
-  assert.match(text, /first text of your reply/);
+  assert.match(text, /verbatim, as the first text of your reply/);
 });
 
 test("a spawn row is shown by its own label", () => {

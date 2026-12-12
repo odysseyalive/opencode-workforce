@@ -620,7 +620,9 @@ no behavior. Stage 6 and 7 follow the same rule; the file names in those items a
       tests/issues.test.mjs` -> 19 rules, 2 on the sweep. Live: `python3
       tests/probes/p18_worklist_jury.py` -> the system prompt carries "Open work for this session"
       and the seeded `open taste`, and the user message is exactly the prompt (F30). Rendering
-      measured too: the reply's first line is the work-list row (F32).*
+      measured too: the reply opens with the `WORK LIST` block and its row (F32), but only after
+      the entry asked for it verbatim; an earlier wording saw the model paraphrase it, so the
+      rendering is a measured sample of compliance, not a plugin guarantee.*
 - [x] 5.11 **The junor's verdict is said to the user once.** The record was written and never read
       back: a `yes` was silent, and this session's one live juror run timed out after 180 s with
       nothing said. `owf/plugin/juryline.js` turns the newest record into one sentence (`supported`,
