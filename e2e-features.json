@@ -636,6 +636,10 @@
               "runner": "probe",
               "file": "tests/probes/p16_spawn.py",
               "live": true
+            },
+            {
+              "runner": "node",
+              "file": "tests/subagent.test.mjs"
             }
           ]
         },

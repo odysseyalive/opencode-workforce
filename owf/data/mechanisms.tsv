@@ -57,3 +57,4 @@ wf-widen	workforce/bin/wf-widen	1-3959	owf/plugin/gate.js	decide	tests/gate.test
 wf-chooser	workforce/bin/wf-chooser	1-446	-	-	-	NOT-APPLICABLE	F27: a parked turn does not end, so a Stop hook never fires; F31: the host's question tool creates the wait
 wf-map	workforce/bin/wf-map	1-672	owf/map/cli.py	run	tests/test_map.py	PORTED	where to go in the code; backs the records-code-map skill
 second trigger (promise)	workforce/bin/wf-widen	690-881	owf/plugin/stop.js	unfinished	tests/stop.test.mjs	PORTED	a turn that says it is continuing and then ends; a hold (a child running, with words that say so) is exempt
+order_expectation	workforce/bin/wf-widen	2205-2274	owf/plugin/subagent.js	orderExpectation	tests/subagent.test.mjs	PORTED	a child returning without the report its order named; the child text is the report on this host (F36), and the finding reaches the manager (F35)

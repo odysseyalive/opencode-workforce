@@ -38,6 +38,7 @@ import { fetchDenied, fetchReason } from "./guards.js";
 import { report as codeOrigin } from "./code-origin.js";
 import { stdinWarning } from "./warnings.js";
 import { unfinished } from "./stop.js";
+import { orderExpectation } from "./subagent.js";
 import { memoryFiles, note as memoryNote, readLedger as readMemoryLedger,
          uncarried } from "./memory.js";
 import { absorb, carriedDocket, closeFinished, currentIssue, emptyLedger, healEmpty,
@@ -1112,6 +1113,17 @@ export default {
                   entry.turns = turns;
                   entry.report = report.slice(0, 2000);
                   entry.report_sha = digest(report);
+                  // Source `order_expectation`: the hand-back against the order that asked
+                  // for it. A child that returns without its report is a finding the manager
+                  // must hear, so it rides the next request's carrier (F35).
+                  const check = orderExpectation(description, report);
+                  entry.order_report = check.state;
+                  if (!check.ok) {
+                    queue(sessionID, "The " + entry.agent_type + " subagent (" +
+                      entry.agent_id + ") handed back " + check.state + ": " + check.note +
+                      ". Its order asked for " + (check.requested ? "exit criteria" :
+                      "findings") + ".");
+                  }
                 } catch (error) {
                   // A child context the plugin cannot read is not a turn failure.
                 }
