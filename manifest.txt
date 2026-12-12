@@ -236,6 +236,7 @@ hook owf/plugin/code-origin.js
 hook owf/plugin/warnings.js
 hook owf/plugin/stop.js
 hook owf/plugin/subagent.js
+hook owf/plugin/stale.js
 hook owf/plugin/turn-end.js
 hook owf/plugin/instruments.js
 hook owf/plugin/worklist-continue.js
