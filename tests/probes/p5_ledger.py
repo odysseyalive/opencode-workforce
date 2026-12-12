@@ -84,7 +84,9 @@ def run_case():
     result = {"pass": False, "problem": None, "records": [], "state_dir": None}
     try:
         write_project(workdir)
-        server, url, password, serve_log = harness.start_server(workdir, dict(os.environ))
+        env = dict(os.environ)
+        env["OWF_WORKLIST"] = "off"
+        server, url, password, serve_log = harness.start_server(workdir, env)
         created = harness.api(url, password, "post", "/api/session", {})
         session_id = created["data"]["id"]
         harness.api(url, password, "post", "/api/session/%s/prompt" % session_id,

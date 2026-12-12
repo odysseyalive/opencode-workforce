@@ -91,8 +91,9 @@ test("a plan that names the ask but says nothing about the work fails", () => {
                /not what it will do/);
 });
 
-test("an empty plan fails", () => {
-  assert.match(planCheck("", "port the passages module"), /ended with no plan/);
+test("an unreadable reply is not a failed plan", () => {
+  assert.equal(planCheck("", "port the passages module"), "",
+               "the turn-end context can lag the reply; absence is not a block");
 });
 
 test("the gate line says a clean turn, a block, a plan retry and a work-list continuation", () => {

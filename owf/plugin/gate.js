@@ -83,10 +83,11 @@ const PLAN_STOP = new Set(["the", "and", "for", "that", "this", "with", "from", 
 
 export function planCheck(plan, row) {
   const text = String(plan || "").trim();
-  if (!text) {
-    return "The plan turn ended with no plan. Name the ask and say what you are about to do " +
-      "for it, in one line.";
-  }
+  // AN UNREADABLE REPLY IS NOT A FAILED PLAN. The final assistant message can land after
+  // `session.execution.succeeded`: measured live on 2026-12-12, every plan turn was rejected
+  // with "no plan" while the plan existed, and a 500 ms retry did not close the gap. Blocking
+  // on absence is a false block; the plan check can only judge text it can read.
+  if (!text) return "";
   const tokens = [];
   for (const word of String(row || "").toLowerCase().match(/[a-z0-9_]{3,}/g) || []) {
     if (!PLAN_STOP.has(word) && tokens.indexOf(word) === -1) tokens.push(word);

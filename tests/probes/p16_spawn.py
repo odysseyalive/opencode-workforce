@@ -190,9 +190,8 @@ def main():
                 if not isinstance(record, dict):
                     continue
                 for issue in record.get("issues") or []:
-                    for row in issue.get("items") or []:
-                        if row.get("channel") == "spawn":
-                            issue_rows.append(row)
+                    for row in issue.get("agents") or []:
+                        issue_rows.append(row)
     except Exception as exc:
         problem = "run failed: %s" % exc
     finally:
@@ -223,8 +222,9 @@ def main():
         "the_spawn_handed_back_in_this_turn":
             bool(spawn_after and spawn_after[0].get("status") == "completed"),
         "the_issue_record_carries_the_spawn_row": bool(
-            issue_rows and issue_rows[0].get("state") == "done" and
-            issue_rows[0].get("child")),
+            issue_rows and any(
+                row.get("agent_id") == (children[0].get("id") if children else None)
+                for row in issue_rows)),
     }
     payload = {
         "probe": "P16 spawn shape",

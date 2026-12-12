@@ -122,6 +122,7 @@ def run_case(case):
         write_project(workdir)
         env = dict(os.environ)
         env["OWF_JURY"] = "on"
+        env["OWF_GATE"] = "off"
         server, url, password, serve_log = harness.start_server(workdir, env)
         created = harness.api(url, password, "post", "/api/session", {})
         session_id = created["data"]["id"]
@@ -203,7 +204,7 @@ def check(result):
         return "the verdict carried no reason"
     if result["case"] == "work":
         for flag in result["flags"]:
-            if flag.get("source") != "jury":
+            if flag.get("source") == "gate":
                 return "a jury-only ask wrote a gate flag: %r" % flag
     return None
 

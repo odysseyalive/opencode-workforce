@@ -44,7 +44,8 @@ OBSERVER = (
     "            ? event.system : JSON.stringify(event.system || \"\");\n"
     "          fs.appendFileSync(process.env.OWF_P18_SYSTEM,\n"
     "            JSON.stringify({ sessionID: event.sessionID,\n"
-    "              hasWork: system.indexOf(\"WORK LIST\") !== -1,\n"
+    "              hasWork: system.indexOf(\"WORK LIST\") !== -1 ||\n"
+    "                system.indexOf(\"STILL OPEN FROM EARLIER MESSAGES\") !== -1,\n"
     "              hasOwed: system.indexOf(process.env.OWF_P18_OWED || \"\") !== -1,\n"
     "              hasJury: system.indexOf(\"Last juror pass\") !== -1,\n"
     "              hasReason: system.indexOf(process.env.OWF_P18_REASON || \"\") !== -1,\n"
@@ -174,13 +175,15 @@ def main():
         # The model may drop the heading and may prefix a markdown bullet; the row IS the list.
         # What matters is that a row comes first and names what the issue owes.
         "the_work_list_appears_in_the_reply":
-            OWED in assistant and "WORK LIST" in assistant,
+            OWED in assistant and ("WORK LIST" in assistant or
+                                   "STILL OPEN FROM EARLIER MESSAGES" in assistant),
         "the_owed_item_appears_in_the_reply": OWED in assistant,
         "the_verdict_appears_in_the_reply":
             "Last juror pass" in assistant or "juror" in assistant.lower()
             or REASON in assistant,
         "the_work_list_comes_first":
             first_line(assistant).strip().upper().startswith("WORK LIST") or
+            first_line(assistant).strip().upper().startswith("STILL OPEN FROM EARLIER MESSAGES") or
             re.match(r"^\s*(?:[-*]\s+)?i\d+\s", first_line(assistant)) is not None,
     }
     payload = {

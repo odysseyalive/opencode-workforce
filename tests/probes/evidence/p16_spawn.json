@@ -11,34 +11,31 @@
   },
   "child_sessions": [
     {
-      "agent": "explore",
-      "id": "ses_d97444a2fffeby4FR2OuVrbuvV",
-      "parentID": "ses_d97445726ffenH0vzf2MqHpgYd"
+      "agent": "general",
+      "id": "ses_d93b0dfcdffenhtE3EUrlDxul5",
+      "parentID": "ses_d93b1277effeWjDZq9YZ20i8vD"
     }
   ],
   "host": "opencode v2.4.6",
   "issue_spawn_rows": [
     {
-      "addedTurn": 1,
-      "agent": "explore",
-      "ask": "spawn explore ses_d97444a2fffeby4FR2OuVrbuvV completed",
-      "callID": "call_d360445d194c44a5bfe12aea",
-      "channel": "spawn",
+      "added_turn": 1,
+      "agent_id": "ses_d93b0dfcdffenhtE3EUrlDxul5",
+      "agent_type": "general",
+      "call_id": "call_5e491b6a8a544bdc8043b017",
       "chars": 22,
-      "child": "ses_d97444a2fffeby4FR2OuVrbuvV",
-      "doneAt": "2026-12-12T05:31:01.979Z",
       "job": "c0628e84f9868f54d916abbb548e7c1879aa08263eb46736e39ef3c4be1afdfe",
+      "judgment": null,
       "outcome": "completed",
-      "state": "done"
+      "returned_at": "2026-12-12T22:10:54.652Z",
+      "state": "returned"
     }
   ],
   "ledger_tools": [
     {
-      "senses": [
-        "sight"
-      ],
+      "senses": [],
       "status": "completed",
-      "tool": "read"
+      "tool": "write"
     },
     {
       "senses": [
@@ -48,22 +45,22 @@
       "tool": "subagent"
     }
   ],
-  "main_session": "ses_d97445726ffenH0vzf2MqHpgYd",
-  "measured_at": "2026-12-11T21:31:04-0800",
+  "main_session": "ses_d93b1277effeWjDZq9YZ20i8vD",
+  "measured_at": "2026-12-12T14:10:57-0800",
   "probe": "P16 spawn shape",
   "problem": null,
   "prompt": "Use the subagent tool exactly once to spawn a subagent with this prompt: 'Read README.md and reply with its first line.' Then reply with exactly SPAWN-DONE, and use no other tool.",
   "spawn_after": [
     {
-      "agent": "explore",
-      "at": "2026-12-12T05:31:01.979Z",
+      "agent": "general",
+      "at": "2026-12-12T22:10:54.651Z",
       "contentTypes": [
         "text"
       ],
       "description": "Read README first line",
       "error": null,
       "ids": {
-        "sessionID": "ses_d97444a2fffeby4FR2OuVrbuvV"
+        "sessionID": "ses_d93b0dfcdffenhtE3EUrlDxul5"
       },
       "kind": "after",
       "metadataKeys": [
@@ -87,8 +84,8 @@
   ],
   "spawn_before": [
     {
-      "agent": "explore",
-      "at": "2026-12-12T05:31:01.967Z",
+      "agent": "general",
+      "at": "2026-12-12T22:10:54.640Z",
       "inputKeys": [
         "agent",
         "description",
@@ -99,7 +96,6 @@
     }
   ],
   "tools_seen": [
-    "subagent",
-    "read"
+    "subagent"
   ]
 }
