@@ -734,7 +734,7 @@ export default {
     }
 
     async function turnEnded(sessionID) {
-      if (GATE_OFF || NESTED || !sessionID) return;
+      if (NESTED || !sessionID) return;
       if (inert.has(sessionID)) return;
       const state = live.get(sessionID);
       if (!state) return;
@@ -743,7 +743,6 @@ export default {
         state.continuation = false;
         return;
       }
-      if (!state.ask || state.ask.injected) return;
       try {
         const info = await ctx.session.get({ sessionID: sessionID });
         if (info && isJuror(info.agent)) {
@@ -755,19 +754,7 @@ export default {
       } catch (error) {
         return; // no session, no docket: silence, not a guess
       }
-      if (!gateEnabled(ctx.location.directory)) return;
 
-      const key = "gate.fired." + sessionID + "." + state.turn;
-      try {
-        if (await ctx.storage.get(key)) return;
-      } catch (error) {
-        // A storage read failure must not become a double block; fall through to the
-        // in-memory continuation flag, which is already the primary guard.
-      }
-
-      // Source `wf-widen` § THE SECOND TRIGGER: the reply promised work and the turn ended.
-      // A hold (a child still running, with words that say so) is exempt; the source's own
-      // measured case is a report-back promise over a running child.
       let messages = [];
       try {
         messages = await ctx.session.context({ sessionID: sessionID });
@@ -777,35 +764,56 @@ export default {
       const ledger = loadIssues(sessionID);
       const running = (ledger.issues || []).reduce((count, issue) =>
         count + (issue.agents || []).filter((agent) => agent.state === "running").length, 0);
-      const promise = unfinished(replyText(messages), { running: running });
-      if (promise) {
-        await fireContinuation(sessionID, state, key,
-          "You said you would " + promise + ", and the turn ended. Do it now, or say in one " +
-          "line what you are waiting on and why the turn cannot continue.", [], "promise");
-        return;
+
+      const key = "gate.fired." + sessionID + "." + state.turn;
+      let blockedBefore = false;
+      try {
+        blockedBefore = Boolean(await ctx.storage.get(key));
+      } catch (error) {
+        // A storage read failure must not become a double block; the in-memory flag is
+        // already the primary guard.
       }
 
-      const decision = decide({
-        ask: state.ask,
-        counts: state.counts,
-        continuation: false,
-        enabled: true,
-      });
-      if (decision.block) {
-        if (await waitingOnChild(sessionID)) return;
-        await fireContinuation(sessionID, state, key, decision.reason, decision.missing, "gate");
-        return;
+      // Source `wf-widen` § THE SECOND TRIGGER: the reply promised work and the turn ended.
+      // It is not the sense gate and does not switch off with it.
+      if (!blockedBefore) {
+        const promise = unfinished(replyText(messages), { running: running });
+        if (promise) {
+          await fireContinuation(sessionID, state, key,
+            "You said you would " + promise + ", and the turn ended. Do it now, or present " +
+            "the user with the choice if the work cannot continue without one.", [], "promise");
+          return;
+        }
       }
+
+      // The sense gate is OPTIONAL: OWF_GATE=off or a project switch disables this and
+      // nothing else. The work-list loop below must not live behind it.
+      const sense = !GATE_OFF && gateEnabled(ctx.location.directory) &&
+        state.ask && !state.ask.injected;
+      if (sense && !blockedBefore) {
+        const decision = decide({
+          ask: state.ask,
+          counts: state.counts,
+          continuation: false,
+          enabled: true,
+        });
+        if (decision.block) {
+          if (await waitingOnChild(sessionID)) return;
+          await fireContinuation(sessionID, state, key, decision.reason,
+                                 decision.missing, "gate");
+          return;
+        }
+      }
+
       // The user's continuation: a turn that ends with rows still open is sent one message
       // naming them. It has its own counter, so this loop is the guarded one; the gate's
-      // one-skip guard would otherwise let every second end through untouched.
+      // one-skip guard must not swallow every second end.
       const current = (ledger.issues || []).find((issue) => issue.lastTurn === state.turn) ||
         currentIssue(ledger);
       // The ledger can be stale (the live session showed turns whose absorb never landed),
       // and a short message opens no issue at all. So the list to continue on is the NEWEST
       // checklist file this session wrote that still has open rows; the ledger is the
-      // fallback, not the authority. This is also what stops an older list's stale row from
-      // driving the loop after a newer list exists.
+      // fallback, not the authority.
       let wlIssue = current;
       try {
         const dir = asksRoot(ctx);

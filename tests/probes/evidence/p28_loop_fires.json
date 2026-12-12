@@ -1,0 +1,34 @@
+{
+  "checks": {
+    "the_continuation_names_the_row": true,
+    "the_loop_wrote_a_continuation": true
+  },
+  "flags": [
+    {
+      "agent": null,
+      "at": "2026-12-12T08:14:40.013Z",
+      "counts": {
+        "calls": 0,
+        "failures": 0,
+        "hearing": 0,
+        "sight": 0,
+        "targets": [],
+        "taste": 0,
+        "touch": 0,
+        "writes": 0
+      },
+      "kinds": [],
+      "missing": [],
+      "reason": "The work list still has 1 open item(s): one open row. Continue with the next one now, and update its status in the checklist as you finish it. Do not stop while a row is open; mark a row standing only if it has no finish condition, or present the user with the choice if the work cannot continue without one.",
+      "sessionID": "ses_d96ae8d98ffe5lc3Pas0UCY6j3",
+      "source": "worklist",
+      "turn": 1,
+      "v": 1
+    }
+  ],
+  "host": "opencode v2.4.6",
+  "measured_at": "2026-12-12T00:14:42-0800",
+  "messages_seen": 2,
+  "probe": "P28 loop fires",
+  "problem": null
+}
