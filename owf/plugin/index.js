@@ -25,11 +25,19 @@ import { classifyPrompt, loadTable } from "./classify.js";
 import { decide, blockingSenses, waitingOnParts } from "./gate.js";
 import { collectTurn, composePrompt, runJuror, verdictRecord, shouldContinue, continuationReason } from "./jury.js";
 import { ENTRY_KEY as WORKLIST_KEY, render as renderWorkList } from "./worklist.js";
+import { absorbFile as absorbAsks, carry as carryAsks, earlier as earlierAsks,
+         headLine as asksHead, indexRows, openFile as openAsks,
+         pathFor as asksPath, readFile as readAsksFile,
+         restoreCarried, untitledIssues } from "./asks.js";
 import { ENTRY_KEY as JURYLINE_KEY, parseLast, render as renderJuryLine } from "./juryline.js";
 import { loadThresholds, seat } from "./seating.js";
 import { absorb, emptyLedger, openIssue, readLedger, recordSpawn, sweep, toJSON, SPAWN_TOOLS } from "./issues.js";
 
 const VERSION = 1;
+// The checklist instruction and the display are two entries: one tells the session which
+// file to write, the other is the list it shows. Separate keys so replacing the display
+// never drops the sentence that produced it.
+const ASKS_KEY = "owf.asks";
 const OFF = process.env.OWF_LEDGER === "off";
 const GATE_OFF = process.env.OWF_GATE === "off";
 const JURY_OFF = process.env.OWF_JURY === "off";
@@ -59,6 +67,13 @@ function juryRoot(ctx) {
 function issuesRoot(ctx) {
   if (process.env.OWF_ISSUES_DIR) return process.env.OWF_ISSUES_DIR;
   return path.join(ctx.location.directory, ".opencode", "workforce", "issues");
+}
+
+// The per-message checklists live beside the ledgers, not inside them: one directory per
+// kind, so a reader of either never walks the other's files.
+function asksRoot(ctx) {
+  if (process.env.OWF_ASKS_DIR) return process.env.OWF_ASKS_DIR;
+  return path.join(ctx.location.directory, ".opencode", "workforce", "asks");
 }
 
 const CONFIG_FILES = ["opencode.json", "opencode.jsonc", ".opencode/opencode.json",
@@ -280,6 +295,109 @@ export default {
       }
     }
 
+    // The project index: one row per session, so a session that has never seen the others'
+    // ledgers still shows their open work. Ported from `wf-task-tag` `refresh_index` and
+    // `index.json`. A malformed index is not a reason to fail a turn.
+    function indexFile() {
+      return path.join(issuesRoot(ctx), "index.json");
+    }
+
+    function readIndex() {
+      try {
+        const data = JSON.parse(fs.readFileSync(indexFile(), "utf8"));
+        if (data && typeof data === "object" && data.sessions && typeof data.sessions === "object") {
+          return data;
+        }
+      } catch (error) {
+        // No index yet, or one this plugin cannot read: start from empty.
+      }
+      return { version: 1, updated: null, sessions: {} };
+    }
+
+    function saveIndex(index) {
+      try {
+        const dir = issuesRoot(ctx);
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(indexFile(), JSON.stringify(index, null, 2) + "\n", "utf8");
+      } catch (error) {
+        console.error("owf.issues: cannot write the index: " + error);
+      }
+    }
+
+    function refreshIndex(sessionID, ledger) {
+      const index = readIndex();
+      index.version = 1;
+      index.updated = now();
+      index.sessions[safeID(sessionID)] = indexRows(ledger, now(), safeID(sessionID));
+      saveIndex(index);
+      return index;
+    }
+
+    // The plugin writes this message's checklist before the session does, with empty items
+    // and the carried rows: that file is what the session fills in, and its write is what
+    // triggers the display.
+    function writeAsks(file, data) {
+      try {
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, JSON.stringify(data, null, 2) + "\n", "utf8");
+        return true;
+      } catch (error) {
+        console.error("owf.asks: cannot write " + file + ": " + error);
+        return false;
+      }
+    }
+
+    // Whether a call wrote this session's asks checklist. The path is taken from the call
+    // and confirmed: it must sit in the asks directory and carry the session's own name.
+    function asksFileFor(sessionID, filePath) {
+      if (typeof filePath !== "string" || !filePath) return null;
+      const full = path.resolve(ctx.location.directory, filePath);
+      const dir = path.resolve(asksRoot(ctx));
+      if (path.dirname(full) !== dir) return null;
+      const name = path.basename(full);
+      const prefix = safeID(sessionID) + ".";
+      if (!name.startsWith(prefix)) return null;
+      if (!/^i[0-9]{1,9}\.json$/.test(name.slice(prefix.length))) return null;
+      return full;
+    }
+
+    function isAsksWrite(event, sessionID) {
+      const tool = String(event.tool || "").toLowerCase();
+      if (["write", "edit", "patch"].indexOf(tool) === -1) return false;
+      if (event.status === "error" || event.status === "failed") return false;
+      return Boolean(asksFileFor(sessionID, (event.input || {}).path));
+    }
+
+
+    // The display entry, published to the next step boundary. `current` is set only when
+    // this message's checklist has been written; before that the entry carries what is
+    // still open elsewhere and what was answered last turn.
+    async function showList(sessionID, ledger, options) {
+      if (WORKLIST_OFF || configOff(ctx.location.directory, "worklist")) return "";
+      const opts = options || {};
+      let far = opts.earlier;
+      if (!far) {
+        try {
+          far = earlierAsks(readIndex(), sessionID);
+        } catch (error) {
+          far = [];
+        }
+      }
+      const value = renderWorkList(ledger, {
+        turn: opts.turn,
+        current: opts.current || null,
+        earlier: far,
+      });
+      try {
+        await ctx.session.instructions.entry.put({
+          sessionID: sessionID, key: WORKLIST_KEY, value: value,
+        });
+      } catch (error) {
+        console.error("owf.worklist: cannot put the list: " + error);
+      }
+      return value;
+    }
+
     function openedChannels(counts) {
       return SENSES.filter((sense) => counts && counts[sense] > 0);
     }
@@ -291,6 +409,17 @@ export default {
       if (ISSUES_OFF || NESTED || !sessionID || !state || !state.ask) return;
       const ledger = loadIssues(sessionID);
       const current = ledger.issues.find((item) => item.lastTurn === state.turn);
+      // Whatever the session last wrote, land it now: a shell write or a turn that ended
+      // without another tool call would otherwise reach the ledger only on the next prompt.
+      if (current) {
+        try {
+          const file = asksPath(asksRoot(ctx), sessionID, current.id);
+          const asFile = readAsksFile(fs.readFileSync(file, "utf8"));
+          if (asFile) absorbAsks(ledger, current.id, asFile, { turn: state.turn, at: now() });
+        } catch (error) {
+          // No checklist this turn: the channel rows still carry the work.
+        }
+      }
       const opened = openedChannels(state.counts);
       const missing = blockingSenses(state.ask).filter((sense) => !opened.includes(sense));
       let changed = false;
@@ -305,6 +434,7 @@ export default {
         changed = true;
       }
       if (changed) saveIssues(sessionID);
+      refreshIndex(sessionID, ledger);
     }
 
     function appendJury(sessionID, record) {
@@ -586,21 +716,32 @@ export default {
         }
         const issues = loadIssues(sessionID);
         sweep(issues, { turn: turn, at: now() });
-        openIssue(issues, { ask: ask, turn: turn, sha256: digest(text),
-                            chars: text.length, at: now() });
+        const opened = openIssue(issues, { ask: ask, turn: turn, sha256: digest(text),
+                                           chars: text.length, at: now(), prompt: text });
         saveIssues(sessionID);
-        // 5.10: the open work, said to the user through the instruction channel. An empty
-        // list is published as an empty value, so the previous turn's rows cannot linger.
-        if (!WORKLIST_OFF) {
-          const work = configOff(ctx.location.directory, "worklist")
-            ? "" : renderWorkList(issues);
+        const index = refreshIndex(sessionID, issues);
+        // 5.10: the work list. The turn gets the checklist file to write, and the display
+        // entry carries what is owed before this message's own rows exist; the write is
+        // what shows the full list (F33). An empty display clears a stale entry.
+        if (!WORKLIST_OFF && !configOff(ctx.location.directory, "worklist")) {
+          const far = earlierAsks(index, sessionID);
+          const carried = carryAsks(issues, { skip: opened.issue.id });
+          const file = asksPath(asksRoot(ctx), sessionID, opened.issue.id);
+          writeAsks(file, openAsks(opened.issue.id, text, carried.concat(far)));
           try {
             await ctx.session.instructions.entry.put({
-              sessionID: sessionID, key: WORKLIST_KEY, value: work,
+              sessionID: sessionID, key: ASKS_KEY,
+              value: asksHead(file, {
+                issue: opened.issue.id,
+                carried: carried,
+                elsewhere: far,
+                untitled: untitledIssues(issues, opened.issue.id),
+              }),
             });
           } catch (error) {
-            console.error("owf.worklist: cannot put the list: " + error);
+            console.error("owf.asks: cannot put the checklist line: " + error);
           }
+          await showList(sessionID, issues, { turn: turn, earlier: far });
         }
         // 5.11: the last verdict, once. The record is written at the previous turn's end, so
         // this is the first prompt that can carry it; the following prompt clears the entry.
@@ -649,7 +790,7 @@ export default {
       }
     });
 
-    await ctx.tool.hook("execute.after", (event) => {
+    await ctx.tool.hook("execute.after", async (event) => {
       try {
         const sessionID = event.sessionID;
         if (inert.has(sessionID)) return;
@@ -719,9 +860,47 @@ export default {
                 at: now(),
               });
               saveIssues(sessionID);
+              refreshIndex(sessionID, ledger);
             }
           } catch (error) {
             console.error("owf.issues: spawn row failed: " + error);
+          }
+        }
+        // 5.10: the session wrote its checklist. Absorb the rows onto the issue and put the
+        // list in front of the session at the next step boundary, which is where the user
+        // sees it (F33). The write is the trigger: a list shown only at the turn end arrives
+        // after the work it lists, which is the upstream's measured defect.
+        if (!ISSUES_OFF && !inert.has(sessionID) && isAsksWrite(event, sessionID)) {
+          try {
+            const ledger = loadIssues(sessionID);
+            const current = ledger.issues.find((item) => item.lastTurn === turn);
+            const written = asksFileFor(sessionID, (event.input || {}).path);
+            const asFile = written ? readAsksFile(fs.readFileSync(written, "utf8")) : null;
+            const target = asFile && asFile.issue
+              ? ledger.issues.find((item) => item.id === asFile.issue) : current;
+            // A write that dropped the carried rows is repaired before it is read, and the
+            // repair is written back so the session can still mark them.
+            if (target && asFile && written) {
+              const before = JSON.stringify(asFile.carried);
+              const rows = carryAsks(ledger, { skip: target.id });
+              restoreCarried(asFile, rows);
+              if (JSON.stringify(asFile.carried) !== before) {
+                writeAsks(written, {
+                  version: 1, issue: target.id, prompt: asFile.prompt,
+                  title: asFile.title, items: asFile.items, carried: asFile.carried,
+                  titles: asFile.titles,
+                });
+              }
+            }
+            if (target && asFile && absorbAsks(ledger, target.id, asFile,
+                                               { turn: turn, at: now() })) {
+              saveIssues(sessionID);
+              refreshIndex(sessionID, ledger);
+            }
+            // The list goes back on the write's own result: the model reads it in this
+            // turn and prints it before working (F34).
+          } catch (error) {
+            console.error("owf.asks: cannot absorb the checklist: " + error);
           }
         }
       } catch (error) {

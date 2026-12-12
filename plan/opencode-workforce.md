@@ -1,9 +1,9 @@
-# opencode-workforce — build tracker
+# opencode-workforce, build tracker
 
 Started 2026-12-10. Target host: OpenCode v2.4.6 (`opencode --version`).
 
-This is a native OpenCode project. It imports `claude-workforce`'s **knowledge** — doctrine,
-catalogs, the sense model — and writes its own **runtime** against OpenCode's plugin API. It is
+This is a native OpenCode project. It imports `claude-workforce`'s **knowledge**, doctrine,
+catalogs, the sense model, and writes its own **runtime** against OpenCode's plugin API. It is
 not a wrapper, and it does not modify any `.claude/` tree anywhere. Every factual claim below
 cites a file and line, a command, or a documentation URL that can be re-run or re-fetched.
 
@@ -11,8 +11,8 @@ cites a file and line, a command, or a documentation URL that can be re-run or r
 (2026-12-08). `codex-workforce` citations are relative to `~/lab/codex-workforce` at `e3f0b52`.
 
 **Scope.** This tracker plans **v1** and **stops at Stage 10** (the org engine, deferred). The
-file-level disposition of *every* surface the source ships — including everything Stage 10 holds
-back — is in `plan/conversion-inventory.md`. Read it before concluding that a mechanism has been
+file-level disposition of *every* surface the source ships, including everything Stage 10 holds
+back, is in `plan/conversion-inventory.md`. Read it before concluding that a mechanism has been
 forgotten: it is either carried, dropped with a reason, or open with an owner.
 
 ---
@@ -21,20 +21,20 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 
 | | |
 |---|---|
-| Last updated | 2026-12-11 |
-| Current stage | **All stages complete (1 to 10).** 8.4 is closed as not applicable: the host's question tool does it (F31) |
-| Next open item | **none in the tracker and none in wave 4.** Next: the next release |
-| Probe track | **Stage 4 complete: F1 to F30.** 4.3 the permission hook, 4.6 forms, 4.8 to 4.10 project skills and instruction precedence, F15 to F18 measured, F19 to F22 instructions and the table, F23 to F26 the guards, F27 the chooser's blocker, F28 the spawn shape, F29 the dispatch channel, F30 work list and verdict visibility, F31 the native question tool, F32 rendering the list and the verdict |
+| Last updated | 2026-12-12 |
+| Current stage | **Stages 1 to 10 built; the port is not complete.** Pass 1 (file-level) is done and Pass 2 (rule-level) is open. Stage 11 is the mechanism-level reconciliation the user asked for: `wf-task-tag`'s issue-ledger block is the first surface |
+| Next open item | **11.1 port `wf-task-tag`'s issue ledger** (the block from line 970 to 4433): the checklist, its absorb, titles, carried rows, `index.json`, the display, `track_message`, `judge_issue`. 5.6 and 5.10 were ticked against a narrower claim than the source makes |
+| Probe track | **F1 to F34.** F33 and F34 are measured negatives: neither an instruction entry nor a tool-result mutation reaches the same turn mid-turn, so the display is printed by the session from its checklist (5.12) |
 | Blockers | none. 8.4 is closed as not applicable: the host's native question tool creates the form and waits (F31) |
 | Release | **`0.2.0`, cut 2026-12-11**; `owf update` and its test landed after the cut and wait for the next release |
-| Conversion ledger | `plan/conversion-inventory.md`: 254 manifest rows, all classified; `tools/audit_surfaces.py` now reports 0 promised but absent |
+| Conversion ledger | `plan/conversion-inventory.md`: 254 manifest rows, classified at file level. `tools/audit_surfaces.py` counts files, so it reported 0 promised-but-absent while a carried file had lost most of its mechanism; Stage 11 adds the mechanism rows |
 | Repo | git, branch `main` |
 | Resume trigger | `AGENTS.md` at the repo root names both plan files and the rules that must survive a lost context |
 | State record | `RESUME.md` now owns the session handoff; where it and Status disagree, `RESUME.md` is right |
 | Installed payload | `~/.config/opencode/`: 13 skills, 4 subagents, 6 commands, the dispatcher on PATH, 112 install rows |
-| Suite | `bash tests/run.sh` -> 25 files, 325 Python checks; `node --test tests/*.test.mjs` -> 145 JS rules; `bash tests/e2e/run.sh` -> 110 e2e checks |
+| Suite | `bash tests/run.sh` -> 26 files (Python + shell); `node --test tests/*.test.mjs` -> 174 JS rules; `bash tests/e2e/run.sh` -> 117 e2e checks; `python3 tools/audit_rules.py` -> 57 mechanism rows, 23 ported / 7 partial / 26 open / 1 not-applicable |
 | E2E suite | `tests/e2e/` follows e2e-proof-mcp's methodology; `e2e-features.json` maps every working feature to its tests; fast tier 117 checks proven, live tier 12/12 probes green; a skip is never a pass |
-| Model policy | **one model, inherited** — no agent, skill, command, or audit question names a model or an effort level (Q3 resolved 2026-12-11) |
+| Model policy | **one model, inherited**, no agent, skill, command, or audit question names a model or an effort level (Q3 resolved 2026-12-11) |
 | Continuation | the 2026-12-11 unattended loop is complete; it closed every stage and left `owf update` as 9.9 |
 
 ## State record
@@ -52,7 +52,7 @@ and where they disagree about what is done, `RESUME.md` is right and Status is c
 | `.claude/` is read-only, everywhere | The installer writes `~/.config/opencode/`. The audit writes `.opencode/`. Neither touches a `.claude/` tree or `CLAUDE.md`. |
 | One install, all projects | The personal scope covers every project; project scope exists for trees that must travel with a clone. |
 | Enforcement is measured | A gate ships only after a probe records the host behavior it depends on, in `owf/platform.md`. |
-| **One model, inherited** | No agent, skill, command, or audit question names a model or an effort level. Everything runs on the model the session already chose — the only one loaded when the host is a local model. |
+| **One model, inherited** | No agent, skill, command, or audit question names a model or an effort level. Everything runs on the model the session already chose, the only one loaded when the host is a local model. |
 
 Why not a wrapper: `codex-workforce` is the receipt. It carries 15,706 lines of new Python and
 9,561 lines of tests, and its own handoff still says *"The overall conversion remains
@@ -213,7 +213,7 @@ Sense to signal, kept honest:
 | Sense | Counts as opened when the turn |
 |---|---|
 | sight | read a file that the reply's claim is about (`read`, or a `grep` whose hit was then read) |
-| hearing | fetched a page, searched the web, spawned a reader, or read a record written to record a decision (a changelog, decision note, `git log`) — `senses.md:34-44` |
+| hearing | fetched a page, searched the web, spawned a reader, or read a record written to record a decision (a changelog, decision note, `git log`), `senses.md:34-44` |
 | touch | ran something and got a result: a `shell` call that completed, a test, a build |
 | taste | enumerated a set: `glob`, a recursive listing, a diff, a counted grep |
 | smell | never counted; it selects which sense applies. In practice the claim trips do this work (`senses.md:289-327`). |
@@ -225,7 +225,7 @@ rules, not the transcript.
 
 ---
 
-## Stage 1 — Skeleton, provenance, state
+## Stage 1, Skeleton, provenance, state
 
 **Goal:** a repo that can hold the work and prove what it imported.
 
@@ -237,7 +237,7 @@ rules, not the transcript.
 - [x] 1.2 `manifest.txt` with the flag vocabulary the upstream uses (`manifest.txt:12-45`):
       `keep`, `exec`, `agent`, `command`, `skill`, `retired`. Header states that both installers
       branch on every flag.
-      *Evidence: header present; `bin/owf verify` parses it. **Amended:** seven flags, not six —
+      *Evidence: header present; `bin/owf verify` parses it. **Amended:** seven flags, not six -
       `hook` was added back because OpenCode loads plugins unprompted, the exact distinction
       upstream keeps between `hook` and `exec` (`manifest.txt:54-58`). Reason in the header;
       `tests/test_repo_shape.py::test_every_flag_in_owf_is_documented` fails if the flag tuple
@@ -249,9 +249,9 @@ rules, not the transcript.
 - [x] 1.4 `owf/platform.md` created with the header the upstream keeps (`platform.md:7-12`):
       `MEASURED-ON`, `MEASURED-AT`, `PYTHON-FLOOR`; empty fact list until Stage 4 fills it.
       *Evidence: `bin/owf doctor` → `facts  no measured facts yet (Stage 4)`; header reads
-      `MEASURED-ON: (none yet)`, `MEASURED-AT: —`, `PYTHON-FLOOR: 3.6`. A DOCUMENTED ledger
+      `MEASURED-ON: (none yet)`, `MEASURED-AT: -`, `PYTHON-FLOOR: 3.6`. A DOCUMENTED ledger
       below the empty fact table records the docs and is barred from gating (I7).*
-- [x] 1.5 `owf/provenance.md` — one row per imported file: source path, source commit, sha256,
+- [x] 1.5 `owf/provenance.md`, one row per imported file: source path, source commit, sha256,
       and the defect it exists to prevent. A row with no stated defect does not ship.
       *Evidence: schema plus source pins (`9f97ce96`, 1.110.0) present; table empty because no
       file has been carried. Stage 2 opens it.*
@@ -266,7 +266,7 @@ rules, not the transcript.
       exit 0; `doctor` prints host, python, six skill roots, agent/command roots and duplicate
       IDs; `bridge` exits 2 with the Stage 3 reason.*
 
-## Stage 2 — The payload (the rollout)
+## Stage 2, The payload (the rollout)
 
 **Goal:** every project on the machine gets the evaluators, the agents, and the commands under
 OpenCode. This is the deliverable the user asked for first, and it needs no probe.
@@ -295,8 +295,8 @@ OpenCode. This is the deliverable the user asked for first, and it needs no prob
       becomes a deny on `subagent`. **No `model` and no `effort` field:** everything runs on the
       model the session already chose (Q3, resolved).
       *Evidence: `tools/port_agents.py`; deny-all then allow `read`/`grep`/`glob`/`shell`.
-      One model for every task — no lane table, no translated provider ID, nothing to drift.*
-- [x] 2.4 `owf/agents/owf-juror.md` — a read-only subagent (`read`, `grep`, `glob`, `shell`
+      One model for every task, no lane table, no translated provider ID, nothing to drift.*
+- [x] 2.4 `owf/agents/owf-juror.md`, a read-only subagent (`read`, `grep`, `glob`, `shell`
       limited to read commands; no `edit`, no `subagent`) used in Stage 7.
       *Evidence: present; `opencode api get /api/agent` lists it as `mode: subagent`. The
       prompt is ported from `workforce/bin/wf-settings-apply:329`, not copied from a file.*
@@ -319,7 +319,7 @@ OpenCode. This is the deliverable the user asked for first, and it needs no prob
       *Evidence: `bin/owf verify` → `52 manifest rows … OK`; `doctor` → host v2.4.6, six skill
       roots, duplicate IDs (it found `playwright-mcp-migrate` and `use-railway` on the first
       run), agent and command roots.*
-- [x] 2.8 `tests/test_manifest.py` — every runtime file is in `manifest.txt`; no shipped path
+- [x] 2.8 `tests/test_manifest.py`, every runtime file is in `manifest.txt`; no shipped path
       contains `.claude`.
       *Evidence: shipped as `tests/test_payload.py`, 12 assertions: no undeclared file, no
       dangling row, 13 skills, no dropped frontmatter field, no `.claude/` path in a skill,
@@ -332,34 +332,34 @@ OpenCode. This is the deliverable the user asked for first, and it needs no prob
       at `~/.config/opencode/`; `opencode service` untouched. Recorded as F1/F2 in
       `owf/platform.md`.*
 
-## Stage 3 — The bridge: adopt a Claude project without touching it
+## Stage 3, The bridge: adopt a Claude project without touching it
 
 **Goal:** an audit that leaves Claude fully usable in a project and gives OpenCode the connectors
 it needs. This is the requirement that has no upstream equivalent: the upstream audit converts
-and deletes (`README.md:92` — "relocates every instruction in your `CLAUDE.md` ... then deletes
+and deletes (`README.md:92`, "relocates every instruction in your `CLAUDE.md` ... then deletes
 the file"). The bridge only reads.
 
 Skills need no connector: OpenCode already discovers a project's `.claude/skills` (docs,
 `/docs/skills`). What a project actually needs is agents, commands, policy, and an honest report
 of what a hook loses. Every write lands under `.opencode/` (N1); the instruction rule is N2/N3.
 
-- [x] 3.1 `owf/bridge/census.py` — read-only enumeration of a project: `.claude/agents/*.md`,
+- [x] 3.1 `owf/bridge/census.py`, read-only enumeration of a project: `.claude/agents/*.md`,
       `.claude/commands/*.md`, `.claude/skills/*`, `.claude/settings.json` hooks and permissions,
       `CLAUDE.md`/`AGENTS.md` presence.
       *Evidence: `owf/bridge/census.py`; the fixture census returns 1 agent, 1 command, 1 skill,
       2 hook events. It opens files read-only and has no write path.*
-- [x] 3.2 Agent conversion — `.claude/agents/<id>.md` to `.opencode/agents/<id>.md`:
+- [x] 3.2 Agent conversion, `.claude/agents/<id>.md` to `.opencode/agents/<id>.md`:
       frontmatter to `description`, `mode: subagent`, `permissions`.
       *Evidence: `owf/bridge/convert.py::render_agent`; test asserts `mode: subagent`, allows
       `read`/`shell`, denies `subagent`, and no `model:` survives.*
       **Amended:** shipped as `convert.py`, not `agents.py`, because agents, commands, and policy
       share one ownership-and-write path and splitting them would triplicate it (`bin/owf bridge`
-      is the only entry point). **A model is dropped, not mapped** — one model is inherited (Q3).
-- [x] 3.3 Command conversion — `.claude/commands/<id>.md` to `.opencode/commands/<id>.md`,
+      is the only entry point). **A model is dropped, not mapped**, one model is inherited (Q3).
+- [x] 3.3 Command conversion, `.claude/commands/<id>.md` to `.opencode/commands/<id>.md`,
       preserving `$ARGUMENTS`, `$1..$n`, and frontmatter `description`/`agent`.
       *Evidence: `convert.py::render_command`; test asserts `$ARGUMENTS` survives and
       `allowed-tools` does not. A nested command is flattened and reported, never silently.
-- [x] 3.4 Policy — `.opencode/opencode.json` with `permissions` derived from the project's
+- [x] 3.4 Policy, `.opencode/opencode.json` with `permissions` derived from the project's
       `.claude/settings.json` allow/deny lists. Never the root `opencode.json`, never
       `.claude/settings.json`. When an `AGENTS.md` already exists, add
       `"instructions": ["CLAUDE.md"]` (N3).
@@ -367,14 +367,14 @@ of what a hook loses. Every write lands under `.opencode/` (N1); the instruction
       `Read(src/**)`→`read`, `WebFetch(domain:…)`→`webfetch`, denies `Bash(rm -rf:*)`, and reports
       `Unknown(x)`. **No plugin entry is added:** no plugin ships until Stage 5, and a config key
       naming a file that does not exist is the dormant-mechanism defect.
-- [x] 3.5 `owf/bridge/report.py` — which Claude hooks have an OpenCode equivalent, which are lost
+- [x] 3.5 `owf/bridge/report.py`, which Claude hooks have an OpenCode equivalent, which are lost
       (`type: "agent"` Stop hooks are the known loss; `workforce/bin/wf-settings-apply:329`),
       whether `AGENTS.md` shadows `CLAUDE.md` in this tree and what N3 did about it, and every
       `.claude/skills` entry OpenCode will inherit read-through (N4).
       *Evidence: `owf/bridge/report.py`; written to `.opencode/workforce/bridge-report.md` on
       execute, printed on review. Test asserts the read-through skill, both hook events, and the
       "no equivalent" line for `Stop`.
-- [x] 3.6 `.opencode/workforce/bridge.json` — the ownership record (I4): generated path and its
+- [x] 3.6 `.opencode/workforce/bridge.json`, the ownership record (I4): generated path and its
       hash.
       *Evidence: written on execute; test reads it back. Source path and source hash are carried by
       `owf/provenance.md` for the payload; for a project's own files the generated hash is what
@@ -402,14 +402,14 @@ of what a hook loses. Every write lands under `.opencode/` (N1); the instruction
       the one fixture, which covers the same two-host shape with less duplication. The N5 env vars
       are unset on this machine and are not set by anything here.
 
-## Stage 4 — Measure the platform
+## Stage 4, Measure the platform
 
 **Goal:** replace every assumption with a fact in `owf/platform.md`.
 
 Each probe is a script under `tests/probes/`, a recorded fact with conditions, and the decision it
 gates.
 
-- [x] 4.1 **P1 prompt** — does appending to `event.prompt.text` reach the model as context, and
+- [x] 4.1 **P1 prompt**, does appending to `event.prompt.text` reach the model as context, and
       does the hook fire for a command-submitted prompt? Gates 5.2.
       *Evidence: `python3 tests/probes/p1_prompt.py` → three cases pass on v2.4.6 (2026-12-11).
       The append is in the outgoing `context` hook's user message and in the persisted user
@@ -418,7 +418,7 @@ gates.
       expansion. Recorded as F5/F6 in `owf/platform.md`; evidence
       `tests/probes/evidence/p1_prompt.json`. The model declined to restate an appended line in
       one manual variant, so delivery is measured at the model call, not from obedience.*
-- [x] 4.2 **P2 tool** — what `tool.hook("execute.after")` carries: tool id, input, status,
+- [x] 4.2 **P2 tool**, what `tool.hook("execute.after")` carries: tool id, input, status,
       result, error. Does a `shell` result expose the exit code? Gates 5.5.
       *Evidence: `python3 tests/probes/p2_tool.py` → four cases pass on v2.4.6 (2026-12-11):
       shell-ok, read-ok, shell-fail and read-fail. Every call fired one `execute.before` and one
@@ -428,7 +428,7 @@ gates.
       `sh -c 'exit 7'` reports `result.metadata.exit = 7` and `result.output.exitCode = 7`, so
       the ledger must read the exit code, never `status`. A failed read is `status: "error"`.
       Recorded as F7 in `owf/platform.md`; evidence `tests/probes/evidence/p2_tool.json`.*
-- [x] 4.3 **P3 permission** — can `permission.hook("evaluate")` deny one call with a message the
+- [x] 4.3 **P3 permission**, can `permission.hook("evaluate")` deny one call with a message the
       model sees? Does a configured deny skip the hook? Gates 8.1.
       *Evidence: `python3 tests/probes/p3_permission.py` -> 7 checks, all measured on v2.4.6. The
       hook runs for an `allow` decision (`action: read, resources: ["notes.md"], effect: allow`); a
@@ -441,7 +441,7 @@ gates.
       `permissions()` now also allows the bare form, with `tests/test_audit_hire.py` at 22 checks.
       Evidence `tests/probes/evidence/p3_permission.json`. `bash tests/run.sh` -> 19 files, 257
       Python checks; `bin/owf verify` -> 77 rows.*
-- [x] 4.4 **P4 idle** — does `session.idle` fire once per turn, and does a `session.synthetic`
+- [x] 4.4 **P4 idle**, does `session.idle` fire once per turn, and does a `session.synthetic`
       sent on idle start a turn? Does the synthetic re-run the prompt hook (docs say no)? Gates
       Stage 6 entirely.
       *Evidence: `python3 tests/probes/p4_idle.py` → idles=2, synthetics=1, prompt_hooks=1,
@@ -450,12 +450,12 @@ gates.
       the synthetic does not run the prompt hook, and no storm followed. Recorded as F9;
       evidence `tests/probes/evidence/p4_idle.json`. Stage 6's trigger is corrected to
       `session.execution.succeeded`.*
-- [x] 4.5 **P5 context** — does `ctx.session.context` expose the turn's assistant text and tool
+- [x] 4.5 **P5 context**, does `ctx.session.context` expose the turn's assistant text and tool
       calls well enough to confirm the reply and count channels? Gates 6.1.
       *Evidence: `python3 tests/probes/p5_context.py` → 4 messages at the turn end, tool parts
       `read` and `shell`, both `completed` with their input, and the final reply text present.
       Recorded as F10; evidence `tests/probes/evidence/p5_context.json`.*
-- [x] 4.6 **P6 form** — does `session.form.create` surface in the TUI, and can the plugin settle
+- [x] 4.6 **P6 form**, does `session.form.create` surface in the TUI, and can the plugin settle
       it? Gates 8.4.
       *Evidence: `python3 tests/probes/p6_form.py` -> 7 checks. A plugin creates a form at a turn
       end and inside the prompt hook; `form.list` returns it for the session; `form.get` shows
@@ -466,14 +466,14 @@ gates.
       turn. **TUI rendering is DOCUMENTED, not observed**: no screenshot or terminal capture was
       taken, so 8.4 rests on the session and the event, never on a claim about pixels. Evidence
       `tests/probes/evidence/p6_form.json`. `bash tests/run.sh` -> 19 files, 257 Python checks.*
-- [x] 4.7 **P7 nested** — does `opencode run --agent owf-juror --archived --format json` work
+- [x] 4.7 **P7 nested**, does `opencode run --agent owf-juror --archived --format json` work
       read-only, and does `OWF_NESTED=1` keep the plugin inert? Gates 7.2.
       *Evidence: `python3 tests/probes/p7_nested.py` → exit 0, tool `shell` only, verdict
       `ok: no` with a reason, README unchanged, and no ledger file for the juror session.
       **`OWF_NESTED=1` does not reach a shared server's plugin process**; the plugin now skips a
       session whose agent is `owf-juror`, which is the guard that holds. Recorded as F11;
       evidence `tests/probes/evidence/p7_nested.json`.*
-- [x] 4.8 **P8 project scope** — does a project `.claude/skills` appear in OpenCode without any
+- [x] 4.8 **P8 project scope**, does a project `.claude/skills` appear in OpenCode without any
       connector? Gates 3.2's "no connector needed" claim.
       *Evidence: `python3 tests/probes/p8_project_scope.py` -> the plugin context lists
       `probe-skill` with the path `<project>/.claude/skills/probe-skill/SKILL.md` and no connector,
@@ -482,7 +482,7 @@ gates.
       plugin setup, 59 after the session, the project skill among them. Evidence
       `tests/probes/evidence/p8_project_scope.json`. `bash tests/run.sh` -> 19 files, 257 Python
       checks.*
-- [x] 4.9 **P9 instructions** — in a directory holding both, is `CLAUDE.md` really unread when
+- [x] 4.9 **P9 instructions**, in a directory holding both, is `CLAUDE.md` really unread when
       `AGENTS.md` exists, and does `"instructions": ["CLAUDE.md"]` restore it? Does
       `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1` suppress the fallback? Gates N2/N3 and 3.4.
       *Evidence: `python3 tests/probes/p9_instructions.py` -> 6 checks, judged on the system prompt
@@ -505,7 +505,7 @@ gates.
       single DOCUMENTED row, with `nothing` in its Gates cell. `bash tests/run.sh` -> 20 files, 265
       Python checks; `bin/owf verify` -> 77 rows.*
 
-## Stage 5 — The ledger: tag the ask, count the channels
+## Stage 5, The ledger: tag the ask, count the channels
 
 **Goal:** the turn knows what kind of proof would settle it, and what it actually did.
 
@@ -546,7 +546,7 @@ no behavior. Stage 6 and 7 follow the same rule; the file names in those items a
       *Measured before the gate: on the ledger probe's prompt, the clause "Do not use any other
       tool" matched `existence`, so the docket asked for taste on a turn that did not enumerate.
       No gate is live, so nothing blocked; the 1.5% budget must absorb this class.*
-- [x] 5.5 `owf/plugin/ledger.js` — per-turn accumulator from `execute.after`: tool id, input
+- [x] 5.5 `owf/plugin/ledger.js`, per-turn accumulator from `execute.after`: tool id, input
       digest, status, and the channel it opens. Rules ported from `wf-turn-ledger`, each with
       the exclusion that stops a false count (`wf-turn-ledger:91`).
       *Evidence: `node --test tests/ledger.test.mjs` → 11 rules pass, including "a failed shell
@@ -557,25 +557,25 @@ no behavior. Stage 6 and 7 follow the same rule; the file names in those items a
       `bash tests/run.sh` → 6 files green; `bin/owf verify` → 56 rows, OK. The live first record
       is `source tool-without-prompt` because the plugin loaded mid-turn; the probe proves the
       prompt-to-turn path.*
-- [x] 5.6 `owf/plugin/issues.ts` — the issue record and asks checklist under
+- [x] 5.6 `owf/plugin/issues.ts`, the issue record and asks checklist under
       `.opencode/workforce/issues/`, one file per session, matching the upstream's per-session
-      shape (`wf-task-tag:993`).
-      *Evidence: shipped as `owf/plugin/issues.js` (Stage 5 note). One JSON file per session at
-      `.opencode/workforce/issues/<sessionID>.json`, one issue per ask, keyed by the prompt's
-      sha256 and length so no prompt text is copied (the ledger's rule holds here); the checklist
-      holds one item per channel the turn still owes, written as `open <channel>`. A repeated ask
-      updates its issue instead of opening a twin (`i1`, `i2` numbered in order), a later turn
-      that opens the channel closes its item and then the issue, an item is never added twice
-      while open, a clean turn closes its issue with no items, a malformed file reads as empty,
-      and the 40-issue cap keeps open issues ahead of closed ones. `index.js` opens the issue in
-      the prompt hook and absorbs every turn end (gate on or off, kill switch `OWF_ISSUES=off`),
-      onto every open issue, so a continuation's evidence closes the item it was sent for.
-      `node --test tests/issues.test.mjs` passes 12 rules; `python3 tests/test_cli.py` passes 20
-      checks, 4 of them on `owf issues` (an open issue with what it owes, no prompt words in the
-      record, `--session`, and no record is not an error). Agent states and `index.json` are
-      dropped with their reason in the provenance row. The live wiring needs the plugin installed;
-      the installed payload predates Stage 10 and 9.7/9.8 own that. `bash tests/run.sh` -> 19
-      files, 257 Python checks, 87 JS rules; `bin/owf verify` -> 77 rows.*
+      shape (`wf-task-tag:993`). **Corrected 2026-12-12:** this item was ticked against a
+      narrower record than the source ships. The ask is kept as text, because the work list is
+      what the user reads; the turn ledger keeps only the digest. Agent states, `index.json` and
+      the checklist file are no longer dropped; they are ported in `owf/plugin/asks.js` and
+      tracked by `owf/data/mechanisms.tsv` (Stage 11).
+      *Evidence: shipped as `owf/plugin/issues.js` and `owf/plugin/asks.js`. One JSON file per
+      session at `.opencode/workforce/issues/<sessionID>.json`; one issue per admitted ask,
+      carrying the ask's text (cut), a title, the fallback item and the session's rows. The
+      turn ledger at `ledger/` keeps only the digest and length. Channel debt remains the
+      gate's fallback (`open <channel>`). A repeated prompt opens a new issue, as the source's
+      `add_issue` does; `opens_issue` refuses injected text and chatter under twelve words. A
+      later turn that opens the channel closes its item and then the issue (`state: closed`,
+      `closed_at`). A malformed file reads as empty; the 40-issue cap keeps open issues.
+      `index.js` opens the issue in the prompt hook and absorbs every turn end (gate on or
+      off, kill switch `OWF_ISSUES=off`). `node --test tests/issues.test.mjs
+      tests/asks.test.mjs` passes 60 rules; `python3 tests/test_cli.py` covers `owf issues`.
+      `tools/audit_rules.py` binds the ported mechanism rows to code and tests.*
 - [x] 5.7 `bin/owf ledger --session <id>` prints the last turn's tag, counts, and docket.
       *Evidence: `bin/owf ledger --session $OPENCODE_SESSION_ID` prints the ask kind and sense,
       the four channel counts, the targets, the calls and each call's outcome; `tests/test_cli.py`
@@ -637,13 +637,13 @@ no behavior. Stage 6 and 7 follow the same rule; the file names in those items a
       The timeout is visible now instead of silent: `owf jury --last` still prints the diagnostic,
       and the conversation carries it too.*
 
-## Stage 6 — The gate: block once, then continue
+## Stage 6, The gate: block once, then continue
 
-**Goal:** the cheapest layer — it names an unopened channel and makes the turn open it, once.
+**Goal:** the cheapest layer, it names an unopened channel and makes the turn open it, once.
 
 Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `session.execution.succeeded` and one synthetic.
 
-- [x] 6.1 `owf/plugin/gate.js` — on `session.execution.succeeded` (F9; `session.idle` never
+- [x] 6.1 `owf/plugin/gate.js`, on `session.execution.succeeded` (F9; `session.idle` never
       arrived on v2.4.6), compare the docket (`ask.senses`) with the ledger's counts; a missing
       channel writes a flag. The flag goes to `.opencode/workforce/flags.jsonl` and to
       `ctx.storage` under `gate.fired.<sessionID>.<turn>`.
@@ -688,7 +688,7 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       assistant reply, one turn record and two continuation tools; gate-off: 0 flags. Evidence
       `tests/probes/evidence/p6_gate.json`.*
 
-## Stage 7 — The jury: seat, judge, report
+## Stage 7, The jury: seat, judge, report
 
 **Goal:** an outside voice that was not part of the turn reads the claim and the evidence.
 
@@ -766,11 +766,11 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       `owf/references/cost.md`. Evidence: `python3 tests/test_thresholds.py`; `node --test
       tests/jury.test.mjs tests/seating.test.mjs`; P7c still seats hearing and touch.*
 
-## Stage 8 — Housekeeping gates
+## Stage 8, Housekeeping gates
 
 **Goal:** the small, mechanical guards that pay for themselves everywhere.
 
-- [x] 8.1 `owf/plugin/directives.ts` — a permission gate on `edit`/`write` whose target contains
+- [x] 8.1 `owf/plugin/directives.ts`, a permission gate on `edit`/`write` whose target contains
       an `<!-- origin: user | immutable: true -->` block that the write would change. Ported from
       `workforce/bin/wf-protect-directives`.
       *Evidence: shipped as `owf/plugin/directives.js` (Stage 5 note), wired to
@@ -786,7 +786,7 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       sanitized config directory because a project copy of the plugin shares its id with the
       installed one and is otherwise shadowed. `bin/owf verify` -> 78 rows; `node --test
       tests/*.test.mjs` -> 109 rules; `bash tests/run.sh` -> 20 files, 265 Python checks.*
-- [x] 8.2 `owf/plugin/heal.ts` — on `session.created`, ensure `.opencode/workforce/` exists and
+- [x] 8.2 `owf/plugin/heal.ts`, on `session.created`, ensure `.opencode/workforce/` exists and
       re-inject the directive reminder after compaction (`instructions.entry.put`).
       *Evidence: shipped as `owf/plugin/heal.js`. The four directories (`ledger`, `jury`,
       `issues`, `work`) are created when the location loads, and the first prompt of each session
@@ -799,7 +799,7 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       the one that put it. A project copy runs with a sanitized config directory, because a copy
       shares its plugin id with the installed one. `bin/owf verify` -> 79 rows; `node --test
       tests/*.test.mjs` -> 114 rules.*
-- [x] 8.3 `owf/plugin/dispatch.ts` — the dispatch line, prose only, never a gate (the upstream
+- [x] 8.3 `owf/plugin/dispatch.ts`, the dispatch line, prose only, never a gate (the upstream
       keeps it prose because a hook has no model: `wf-task-tag`).
       *Evidence: shipped as `owf/plugin/dispatch.js`, appended in the prompt hook when the
       project has a chart (marker-checked, capped at 64 KB, role names only) and a no-org line
@@ -813,7 +813,7 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       rides `session.instructions.entry.put` under `owf.dispatch`, so the model reads it as context
       and the user's message is byte-identical to what they typed. `p14` was rewritten to check
       both halves: system prompt carries the line and the role, user text does not (F29).*
-- [x] 8.4 `owf/plugin/chooser.ts` — **closed as not applicable: the host already does it.**
+- [x] 8.4 `owf/plugin/chooser.ts`, **closed as not applicable: the host already does it.**
       The upstream adds a form when a reply parks on the user in prose. On v2.4.6 the model has a
       native question tool: a prompt that asks for a question makes it call that tool with
       `input.questions[]`, and the HOST emits `form.created` carrying `metadata.kind: "question"`
@@ -827,7 +827,7 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       events that do fire carry reasoning and tool input, not the assistant's reply. The earlier
       choice not to ship an unwired mechanism stands; what changed is the reason, from "cannot"
       to "must not".*
-- [x] 8.5 `owf/plugin/timezone.ts` — `shell.hook("create.before")` sets `TZ` from the project
+- [x] 8.5 `owf/plugin/timezone.ts`, `shell.hook("create.before")` sets `TZ` from the project
       record (OpenCode does not read a settings file for env).
       *Evidence: shipped as `owf/plugin/tz.js`, wired to `ctx.shell.hook("create.before")`. The
       zone comes from `.opencode/workforce/timezone` or a `"timezone"` key in the project config;
@@ -846,7 +846,7 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       `bash tests/run.sh` -> 21 files, 273 Python checks; `node --test tests/*.test.mjs` -> 124
       JS rules; `bin/owf verify` -> 81 rows.*
 
-## Stage 9 — Docs, assets, release
+## Stage 9, Docs, assets, release
 
 **Goal:** the same product, told in OpenCode's terms.
 
@@ -959,7 +959,7 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       `bash tests/run.sh` -> 24 files, 303 Python checks; `node --test tests/*.test.mjs` -> 124 JS
       rules; `bin/owf verify` -> 105 rows.*
 
-## Stage 10 — The org engine: audit, chart, hire
+## Stage 10, The org engine: audit, chart, hire
 
 **Resequenced to run FIRST.** G5 was reopened on 2026-12-11 and answered yes. The reason is
 narrow: the bridge replaces the destructive half of the upstream audit (convert and delete), but
@@ -969,7 +969,7 @@ this stage runs on doctrine already imported and subagents already installed; it
 What is ported is the audit's *judgment*, not its 36k lines of machinery. The upstream converter,
 amender, canary and discharge queue stay out until a real need names them.
 
-- [x] 10.1 `owf/data/org-config.md` — the shipped template, with the model and effort tables
+- [x] 10.1 `owf/data/org-config.md`, the shipped template, with the model and effort tables
       **removed** (one model, inherited). Departments, tiers, role shapes, and the project markers
       that identify a governed tree.
       *Evidence: `python3 tests/test_org_config.py` passes 16 checks: the six required sections,
@@ -1060,7 +1060,7 @@ amender, canary and discharge queue stay out until a real need names them.
       `python3 tests/test_audit_org.py` passes 11 checks, including the `bin/owf` dispatcher.
       `bash tests/run.sh` -> 15 files green; `bin/owf verify` -> 73 rows. Text scan: no MUST FIX
       row.*
-- [x] 10.8 Verification lint — every generated handbook's Verification must name a literal command
+- [x] 10.8 Verification lint, every generated handbook's Verification must name a literal command
       that exists in the project, or say `none found`. This is the rule the upstream learned by
       shipping `"Review the output for quality"` as a check.
       *Evidence: `bin/owf lint [--root DIR]` reads every `.opencode/agents/*.md`, finds its
@@ -1124,7 +1124,7 @@ amender, canary and discharge queue stay out until a real need names them.
       tests/test_audit_roster.py` passes 18 checks, including the `bin/owf` dispatcher.
       `bash tests/run.sh` -> 18 files, 247 Python checks + 75 JS rules; `bin/owf verify` -> 76
       rows. Text scan: the added prose carries no MUST FIX row.*
-- [x] 10.11 Fixture `tests/fixtures/auditable-project/` — a tiny repo with a real test command.
+- [x] 10.11 Fixture `tests/fixtures/auditable-project/`, a tiny repo with a real test command.
       Test: `owf audit` proposes roles with that command in Verification; `--execute` writes the
       chart; `owf hire` writes agents whose permissions match their scope; a hand-edited agent is a
       conflict, not an overwrite; `owf org` reports drift after one file is deleted.
@@ -1157,6 +1157,54 @@ amender, canary and discharge queue stay out until a real need names them.
 discharge queue, split/retire transactions, calibration against recorded verdicts. Each is a
 mechanism for maintaining a company over months. Building them before the first company exists
 would repeat a mistake the source measured: a mechanism that ships unwired enforces nothing.
+
+## Stage 11, Rule-level port reconciliation
+
+**Goal:** make "carried" mean a mechanism exists, is bound to an implementation and a test, and
+behaves like the source's. The defect this stage answers was found on 2026-12-12: the inventory
+marked `wf-task-tag` CARRIED and the tracker ticked 5.6 and 5.10, while the issue ledger's
+checklist, titles, `index.json`, agent states and display had been dropped inside the ported
+file. `tools/audit_surfaces.py` counts files, so every sensor agreed with a false statement.
+
+**Rule for this stage:** one row per source mechanism, in `plan/conversion-inventory.md`
+§ Mechanism rows. A row may be `PORTED` only when it names the port symbol and a test that fails
+when the mechanism is removed; `OPEN` rows carry the source line range and the defect.
+
+- [ ] 11.1 **`wf-task-tag`'s issue ledger** (`workforce/bin/wf-task-tag:970-4433`). Port by
+      function, in the source's own names, with the source's docstring rationale as the comment.
+      Order: the checklist file (`checklist_items`, `checklist_titles`, `checklist_title`), the
+      words (`status_word`, `item_done`, `DONE_STATUSES`), the record (`close_issue`,
+      `stamp_item`, `item_key`, `mark_item`, `reopen_issue`, `open_issues`, `current_issue`),
+      the open (`add_issue`, `fallback_item`, `opens_issue`), the absorb (`absorb_items`,
+      `carry_forward`, `untitled_issues`, `absorb_titles`, `carried_items`, `absorb_carried`),
+      the labels (`working_label`, `see_label`, `shown_status`), the index (`refresh_index`,
+      `earlier_sessions`, `carry_elsewhere`, `open_elsewhere`), the display (`start_checklist`,
+      `checklist_display`, `sync_list`, `_show_checklist`, `checklist_head`, `earlier_lines`),
+      the lifecycle (`track_message`, `judge_issue`, `close_finished`, `stale_empty`,
+      `stale_notice`, `heal_empty`).
+      *Progress on 2026-12-12: `owf/plugin/asks.js` carries the checklist file, the status words,
+      the absorb (with the fallback rule and `continues` links), titles, carried rows,
+      `index.json`, the index rows and the display render; `owf/plugin/issues.js` carries the
+      open/absorb/closure half; the tool write to the checklist is absorbed and the prompt hook
+      seeds the file. Tests: `tests/asks.test.mjs`, `tests/worklist.test.mjs`,
+      `tests/issues.test.mjs`. `python3 tests/probes/p19_midturn_entry.py` measured F33: the
+      display cannot ride an entry mid-turn, so the turn is told to print the file it wrote.
+      Evidence of divergence: the juror's list on this date (kept below as the porting
+      checklist). NOT yet ported: `track_message`, `judge_issue`/`close_finished`, the
+      `stale_*`/`heal_empty` lifecycle, `see_label`/`working_label`'s agent labels, peer and
+      repeat issues, the `continues` write-back in `absorb_items`, and the source's `agents`
+      array; `wf-turn-budget` (the `handoff` state and its 1,373 lines) is a separate item.*
+- [ ] 11.2 **`wf-turn-budget`** (`workforce/bin/wf-turn-budget`, 1,373 lines). Marked
+      CARRIED-runtime in the inventory and absent from the plugin. It owns the `handoff` agent
+      state, so the port cannot claim the third state until this lands.
+- [ ] 11.3 **Mechanism rows and the audit.** Add § Mechanism rows to
+      `plan/conversion-inventory.md`; extend `tools/audit_surfaces.py` (or add `tools/audit_rules.py`)
+      so a mechanism row marked PORTED without a code binding and a test fails the audit, and a
+      file-level CARRIED row whose mechanism rows are OPEN is reported as such. A file may no
+      longer be "carried" while its mechanisms are not.
+- [ ] 11.4 **The rest of the split files.** `wf-widen` (3,959) → gate/jury: check every named
+      mechanism, not only the gate. `wf-chooser` (446) → forms: the host does 8.4, so the row is
+      NOT-APPLICABLE with F31, and nothing else in the file may be silently dropped.
 
 ## Wave 4: closed item by item
 
@@ -1221,8 +1269,9 @@ Stage 3: `owf/bridge/*.py`, `bin/owf bridge`, `tests/fixtures/claude-project/**`
 `tests/test_bridge.py`.
 Stage 4: `owf/platform.md`, `tests/probes/p1..p8.*`.
 Stage 5: `owf/plugin/index.ts`, `owf/plugin/classify.ts`, `owf/plugin/ledger.ts`,
-`owf/plugin/issues.ts`, `owf/data/task-kinds.json`, `owf/data/thresholds.json`,
-`tools/extract_task_kinds.py`, `tests/test_classify.py`.
+`owf/plugin/issues.ts`, `owf/plugin/asks.js`, `owf/data/task-kinds.json`,
+`owf/data/thresholds.json`, `owf/data/mechanisms.tsv`, `tools/extract_task_kinds.py`,
+`tools/audit_rules.py`, `tests/test_classify.py`, `tests/asks.test.mjs`.
 Stage 6: `owf/plugin/gate.ts`, `tests/test_gate.py`.
 Stage 7: `owf/plugin/jury.js`, `owf/plugin/seating.js`, `owf/references/juror-prompt.md`,
 `owf/references/cost.md`, `tests/test_jury.sh`, `tests/jury.test.mjs`,
@@ -1263,7 +1312,7 @@ Per stage, by command:
 2. **State directory.** `.opencode/workforce/` mirrors the upstream and sits with the rest of the
    host's config. `.owf/` is shorter and host-neutral. **Recommend `.opencode/workforce/`** so a
    reader finds every OpenCode artifact in one place.
-3. **Model lanes — resolved 2026-12-11: there are none.** This install runs one model at a time
+3. **Model lanes, resolved 2026-12-11: there are none.** This install runs one model at a time
    (the user's choice: a local model, one loaded), so a lane table would be a second source of
    truth for a fact the session already holds. Every agent, skill, and command inherits the
    session's model; `owf doctor` reports what that is. `wf-model-lanes` does not come across, and
@@ -1292,14 +1341,14 @@ Per stage, by command:
 
 ## Unverified
 
-- Whether an idle-time `session.synthetic` starts a turn — **P4**.
-- Whether `tool.execute.before` can abort a call (permission hooks are the documented path) —
+- Whether an idle-time `session.synthetic` starts a turn, **P4**.
+- Whether `tool.execute.before` can abort a call (permission hooks are the documented path) -
   **P3**.
 - Whether `session.execution.succeeded` fires for a subagent's own end, and how to tell it
-  from the main session's — Stage 6.5. P4 measured two main-session turns with two events.
-- Whether `shell` results expose an exit code to `execute.after` — **P2**.
-- Whether a nested `opencode run` loads global plugins — **P7**.
-- Juror latency and token cost on this machine — **7.8**.
+  from the main session's, Stage 6.5. P4 measured two main-session turns with two events.
+- Whether `shell` results expose an exit code to `execute.after`, **P2**.
+- Whether a nested `opencode run` loads global plugins, **P7**.
+- Juror latency and token cost on this machine, **7.8**.
 - The upstream corpora (`wf-chooser:43-50`, 1,537 transcripts; `senses.md` measurements) were
   measured on Claude Code traffic, not OpenCode traffic. Their thresholds are inherited, not
   re-measured here; Stage 5.3's parity test covers the classifier, not the false-positive rate.

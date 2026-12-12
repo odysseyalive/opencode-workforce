@@ -1,0 +1,32 @@
+{
+  "checks": {
+    "a_tool_result_was_observed": true,
+    "content_string": false,
+    "metadata": true,
+    "output_object": false,
+    "output_string": false,
+    "the_user_message_is_unchanged": true
+  },
+  "host": "opencode v2.4.6",
+  "measured_at": "2026-12-11T22:42:38-0800",
+  "probe": "P21 tool result shape",
+  "problem": null,
+  "prompt": "Read the file README.md with the read tool, then reply DONE.",
+  "shapes": [
+    {
+      "contentType": "object",
+      "keys": [
+        "output",
+        "content",
+        "metadata"
+      ],
+      "outputKeys": [
+        "type",
+        "offset",
+        "content"
+      ],
+      "outputType": "object",
+      "status": "completed"
+    }
+  ]
+}

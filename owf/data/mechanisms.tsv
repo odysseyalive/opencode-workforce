@@ -1,0 +1,73 @@
+# Mechanism rows: the rule-level ledger a file-level "carried" cannot hide.
+#
+# Columns, tab-separated:
+#   mechanism  the source's own name (function, hook row, or named rule)
+#   source     the source file, relative to the pinned claude-workforce root
+#   lines      the source line or range the mechanism is at
+#   port       the port file, or `-` when there is none
+#   symbol     the port symbol, or `-`
+#   test       the test that fails when the mechanism is removed, or `-`
+#   state      PORTED | OPEN | NOT-APPLICABLE
+#   note       the defect, or why it is open / not applicable
+#
+# `tools/audit_rules.py` refuses a PORTED row whose port file, symbol or test is missing,
+# and reports CARRIED source files that have no mechanism rows at all. A row is evidence,
+# not a promise: it names a place to look.
+
+status_word	workforce/bin/wf-task-tag	1523-1528	owf/plugin/asks.js	statusWord	tests/asks.test.mjs	PORTED	an unfinished status word read as a bare "open", and a trailing full stop keeping an item open
+item_done	workforce/bin/wf-task-tag	1511-1521	owf/plugin/asks.js	itemDone	tests/asks.test.mjs	PORTED	a status outside the allowlist closing an issue by accident
+checklist_items	workforce/bin/wf-task-tag	960-967	owf/plugin/asks.js	readFile	tests/asks.test.mjs	PORTED	a malformed file throwing instead of reading as empty
+checklist_titles	workforce/bin/wf-task-tag	939-958	owf/plugin/asks.js	readFile	tests/asks.test.mjs	PORTED	a title map outside the schema resurrecting a struck row
+checklist_title	workforce/bin/wf-task-tag	934-937	owf/plugin/asks.js	absorbFile	tests/asks.test.mjs	PORTED	an issue printed as an excerpt forever because only its opening message was asked for a title
+absorb_items	workforce/bin/wf-task-tag	2042-2108	owf/plugin/asks.js	absorbFile	tests/asks.test.mjs	PORTED	the next message erasing the work the last turn wrote
+absorb_carried	workforce/bin/wf-task-tag	2230-2268	owf/plugin/asks.js	absorbCarried	tests/asks.test.mjs	PORTED	an earlier issue's item frozen after its turn ended, so the open list only grew
+absorb_titles	workforce/bin/wf-task-tag	2174-2186	owf/plugin/asks.js	absorbTitles	tests/asks.test.mjs	PORTED	a closed issue rewritten by a later title map
+carry_forward	workforce/bin/wf-task-tag	2111-2147	owf/plugin/asks.js	carry	tests/asks.test.mjs	PORTED	an open item that had no path to be marked done
+untitled_issues	workforce/bin/wf-task-tag	2153-2163	owf/plugin/asks.js	untitledIssues	tests/asks.test.mjs	PORTED	title noise on every message for issues nothing shows
+refresh_index	workforce/bin/wf-task-tag	1311-1360	owf/plugin/asks.js	indexRows	tests/asks.test.mjs	PORTED	a second session unable to see this project's open work
+working_label	workforce/bin/wf-task-tag	2270-2302	owf/plugin/asks.js	statusOf	tests/asks.test.mjs	PORTED	the run of new messages pushing an in-flight issue off the list
+see_label	workforce/bin/wf-task-tag	2315-2320	owf/plugin/asks.js	statusOf	tests/asks.test.mjs	OPEN	the cross-session "see" label; needs related_issue
+shown_status	workforce/bin/wf-task-tag	2322-2328	owf/plugin/asks.js	statusOf	tests/asks.test.mjs	PORTED	an unfinished word flattened to "open", losing what the session said
+checklist_head	workforce/bin/wf-task-tag	4242-4246	owf/plugin/asks.js	headLine	tests/asks.test.mjs	PORTED	a session reading a key outside the schema and never writing it
+SHOW_LIST	workforce/bin/wf-task-tag	3613-3615	owf/plugin/asks.js	SHOW_LIST	tests/worklist.test.mjs	PORTED	the list reaching the context but never the screen
+checklist_display	workforce/bin/wf-task-tag	3628-3669	owf/plugin/index.js	isAsksWrite	tests/probes/p22_worklist_lifecycle.py	PARTIAL	the list shown only after the work it lists; the result carrier is measured in p20
+sync_list	workforce/bin/wf-task-tag	3671-3698	owf/plugin/index.js	refreshIndex	tests/probes/p22_worklist_lifecycle.py	PARTIAL	the ledger holding the fallback until Stop while the display shows the split rows
+start_checklist	workforce/bin/wf-task-tag	3962-4210	owf/plugin/index.js	openIssue	tests/probes/p22_worklist_lifecycle.py	PARTIAL	last turn's checklist inherited by a short reply; carry-only lists and peer/repeat paths open
+opens_issue	workforce/bin/wf-task-tag	3489-3498	owf/plugin/asks.js	opensIssue	tests/asks.test.mjs	PORTED	injected text and two-word replies opening issues that no one asked for
+add_issue	workforce/bin/wf-task-tag	1647-1687	owf/plugin/issues.js	openIssue	tests/issues.test.mjs	PORTED	one issue per message with no message text to show
+fallback_item	workforce/bin/wf-task-tag	1723-1760	owf/plugin/issues.js	openIssue	tests/issues.test.mjs	PORTED	an un-itemized message showing nothing for two hours
+close_issue	workforce/bin/wf-task-tag	1545-1565	owf/plugin/issues.js	absorb	tests/issues.test.mjs	PORTED	a ledger that records a state and no time, so a replay reads closed work as never carried
+item_key	workforce/bin/wf-task-tag	1567-1572	owf/plugin/issues.js	-	tests/issues.test.mjs	OPEN	per-item done time, keyed by a digest, not the words
+stamp_item	workforce/bin/wf-task-tag	1574-1591	owf/plugin/issues.js	-	tests/issues.test.mjs	OPEN	the item half of the close-time record
+open_issues	workforce/bin/wf-task-tag	1609-1613	owf/plugin/issues.js	openIssue	tests/issues.test.mjs	PORTED	an issue with no state key read as closed
+current_issue	workforce/bin/wf-task-tag	1615-1645	owf/plugin/index.js	-	tests/issues.test.mjs	OPEN	an unlabeled spawn linked to finished work
+track_message	workforce/bin/wf-task-tag	2599-2661	owf/plugin/asks.js	-	tests/asks.test.mjs	OPEN	a fallback item never retired, so a tracked message reads as undone work forever
+judge_issue	workforce/bin/wf-task-tag	3298-3376	owf/plugin/issues.js	-	tests/issues.test.mjs	OPEN	an issue closed while an agent is still running, or held while nothing is open
+close_finished	workforce/bin/wf-task-tag	3378-3386	owf/plugin/issues.js	-	tests/issues.test.mjs	OPEN	the index row left listing a finished issue
+stale_empty	workforce/bin/wf-task-tag	1950-1956	owf/plugin/issues.js	-	tests/issues.test.mjs	OPEN	an issue an older release left open with no items, closed by nothing
+stale_notice	workforce/bin/wf-task-tag	1957-1985	owf/plugin/issues.js	-	tests/issues.test.mjs	OPEN	an issue opened by an idle notice, carried forever
+heal_empty	workforce/bin/wf-task-tag	2009-2039	owf/plugin/issues.js	-	tests/issues.test.mjs	OPEN	the four empty issues in one real workspace that nothing would close
+restore_carried	workforce/bin/wf-task-tag	3769-3809	owf/plugin/asks.js	restoreCarried	tests/asks.test.mjs	PORTED	carried rows a session's write dropped, never put back
+late_marks	workforce/bin/wf-task-tag	2528-2596	owf/plugin/index.js	-	tests/probes/p22_worklist_lifecycle.py	OPEN	a mark written after its turn ended, lost
+related_issue	workforce/bin/wf-task-tag	1689-1721	owf/plugin/asks.js	-	tests/asks.test.mjs	OPEN	the same ask in another session opened twice and never named
+repeat_of	workforce/bin/wf-task-tag	1778-1809	owf/plugin/issues.js	-	tests/issues.test.mjs	OPEN	a redelivered peer message opening a twin issue
+continued_issue	workforce/bin/wf-task-tag	1811-1842	owf/plugin/issues.js	-	tests/issues.test.mjs	OPEN	a context-only follow-up opening a new issue instead of continuing one
+agent states	workforce/bin/wf-task-tag	1029-1060	owf/plugin/issues.js	recordSpawn	tests/issues.test.mjs	PARTIAL	running/returned are spawn rows; handoff has no writer until wf-turn-budget lands
+PARTITION_LINE	workforce/bin/wf-task-tag	3518-3531	owf/plugin/asks.js	-	tests/asks.test.mjs	OPEN	twelve asks worked one after another in the main thread
+carried dockets	workforce/bin/wf-task-tag	4666-4692	owf/plugin/seating.js	-	tests/seating.test.mjs	OPEN	a no-docket turn inheriting nothing from the open work it carries
+ask_words	workforce/bin/wf-task-tag	4588-4620	owf/plugin/index.js	-	-	OPEN	a chooser re-asking what the user had just said
+wf-turn-budget	workforce/bin/wf-turn-budget	1-1373	-	-	-	OPEN	1,373 lines with no carrier; owns the handoff state and the cap warning
+wf-code-origin	workforce/bin/wf-code-origin	1-1	-	-	-	OPEN	no carrier; inventory named a file that does not exist
+wf-bash-stdin	workforce/bin/wf-bash-stdin	1-1	-	-	-	OPEN	no carrier; inventory named a file that does not exist
+wf-webfetch-guard	workforce/bin/wf-webfetch-guard	1-1	-	-	-	OPEN	no carrier; inventory named a file that does not exist
+wf-dispatch-guard	workforce/bin/wf-dispatch-guard	1-1	-	-	-	OPEN	no carrier; inventory named a file that does not exist
+wf-memory	workforce/bin/wf-memory	1-1	owf/bin/wf-memory	-	-	OPEN	the inventory named plugin/memory.ts; the shipped carrier is the CLI, and it is not wired
+wf-artifact-style	workforce/bin/wf-artifact-style	1-1	-	-	-	OPEN	no carrier; inventory named a file that does not exist
+wf-org-sync	workforce/bin/wf-org-sync	1-1	-	-	-	OPEN	no carrier; the chart is written by audit, not kept in step by an event
+wf-widen-agent	workforce/bin/wf-widen-agent	1-1	owf/plugin/jury.js	runJuror	tests/probes/p7b_jury.mjs	PARTIAL	the reader exists as the juror; it judges the claim, not the unopened sense
+wf-protect-directives	workforce/bin/wf-protect-directives	1-1	owf/plugin/directives.js	decide	tests/directives.test.mjs	PORTED	a user-immutable block rewritten by an edit
+wf-turn-ledger	workforce/bin/wf-turn-ledger	1-577	owf/plugin/ledger.js	classify	tests/ledger.test.mjs	PORTED	a reply claiming a channel it never opened
+wf-heal	workforce/bin/wf-heal	1-1	owf/plugin/heal.js	ensureDirs	tests/heal.test.mjs	PARTIAL	the tree and the reminder; job folders and audit-due are open
+wf-widen	workforce/bin/wf-widen	1-3959	owf/plugin/gate.js	decide	tests/gate.test.mjs	PARTIAL	the turn stopping with a needed sense unopened; the gate and jury are ported, the ISSUES line and the subagent half are open
+wf-chooser	workforce/bin/wf-chooser	1-446	-	-	-	NOT-APPLICABLE	F27: a parked turn does not end, so a Stop hook never fires; F31: the host's question tool creates the wait
+wf-map	workforce/bin/wf-map	1-672	-	-	-	OPEN	where to go in the code; backs the records-code-map skill, no carrier in this port

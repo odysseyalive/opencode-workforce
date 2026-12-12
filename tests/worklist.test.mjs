@@ -1,55 +1,105 @@
-// The work list is the visible half of the issue record (5.10). The defect it prevents is an
-// open issue the user cannot see: the record existed and nothing said it. These cases are the
-// rendering rules, not the host.
+// The work list is the visible half of the checklist (5.10). These cases are the display's
+// rules: a row says what the turn is working on, carried work stays visible, a finished
+// issue is shown once, and an unreadable ledger renders nothing at all.
 
 import test from "node:test";
 import assert from "node:assert/strict";
 
 import { MAX_ROWS, render } from "../owf/plugin/worklist.js";
+import { SHOW_LIST } from "../owf/plugin/asks.js";
 
 function ledger(issues) {
   return { version: 1, sessionID: "ses_1", issues: issues };
 }
 
-function issue(id, state, items, kinds) {
-  return { id: id, state: state, kinds: kinds || ["work"], items: items || [] };
+function issue(id, state, items, extra) {
+  return Object.assign({ id: id, state: state, ask: "", items: items || [] }, extra || {});
 }
 
-function item(ask, state) {
-  return { ask: ask, channel: "taste", state: state || "open" };
+function item(ask, status, source) {
+  return { ask: ask, status: status || "open", source: source || "session" };
 }
 
 test("nothing owed renders as nothing at all", () => {
   assert.equal(render(ledger([])), "");
   assert.equal(render(ledger([issue("i1", "open", [])])), "");
-  assert.equal(render(ledger([issue("i1", "open", [item("open taste", "done")])])), "");
-  assert.equal(render(ledger([issue("i1", "done", [item("open taste")])])), "");
+  assert.equal(render(ledger([issue("i1", "done", [])]), { turn: 4 }), "");
 });
 
-test("one row per open issue, with its kinds and what it owes", () => {
-  const text = render(ledger([issue("i2", "open", [item("open taste")], ["existence"])]));
-  assert.match(text, /^WORK LIST/);
-  assert.match(text, /i2 {2}existence {2}owes open taste/);
-  assert.match(text, /verbatim, as the first text of your reply/);
+test("the current issue opens the list with its title and rows", () => {
+  const text = render(ledger([issue("i2", "open", [
+    item("Read the report code", "done"),
+    item("Put the summary first", "open"),
+  ], { title: "summary-first report" })]), { turn: 3, current: "i2" });
+  assert.ok(text.startsWith(SHOW_LIST + "WORK LIST  i2  summary-first report  working"));
+  assert.match(text, /\n {2}done {2}Read the report code/);
+  assert.match(text, /\n {2}open {2}Put the summary first/);
 });
 
-test("a spawn row is shown by its own label", () => {
-  const text = render(ledger([issue("i3", "open", [
-    { ask: "spawn explore ses_abc did not hand back", channel: "spawn", state: "open" },
-  ])]));
-  assert.match(text, /owes spawn explore ses_abc did not hand back/);
+test("carried work says which issue it came from", () => {
+  const text = render(ledger([
+    issue("i1", "open", [item("Test four addresses", "open")], { title: "four recipients" }),
+  ]), { turn: 2 });
+  assert.match(text, /STILL OPEN FROM EARLIER MESSAGES\n {2}i1 {2}four recipients/);
+  assert.match(text, /\n {4}open {2}Test four addresses/);
+});
+
+test("a spawn row says running or returned, and an error says it did not hand back", () => {
+  const running = render(ledger([issue("i3", "open", [
+    { ask: "spawn explore ses_abc", channel: "spawn", state: "open" },
+  ], { title: "read the tree" })]), { turn: 1, current: "i3" });
+  assert.match(running, /running {2}spawn explore ses_abc/);
+  const returned = render(ledger([issue("i3", "open", [
+    { ask: "spawn explore ses_abc completed", channel: "spawn", state: "done",
+      outcome: "completed" },
+  ], { title: "read the tree" })]), { turn: 1, current: "i3" });
+  assert.match(returned, /returned {2}spawn explore ses_abc completed/);
+  const failed = render(ledger([issue("i3", "open", [
+    { ask: "spawn explore ses_abc did not hand back", channel: "spawn", state: "open",
+      outcome: "error" },
+  ], { title: "read the tree" })]), { turn: 1, current: "i3" });
+  assert.match(failed, /did not hand back {2}spawn explore/);
 });
 
 test("the list is capped, newest kept, and says what it hid", () => {
   const issues = [];
   for (let index = 1; index <= MAX_ROWS + 2; index += 1) {
-    issues.push(issue("i" + index, "open", [item("open taste")]));
+    issues.push(issue("i" + index, "open", [item("open ask " + index)], { title: "t" + index }));
   }
-  const text = render(ledger(issues));
-  assert.equal((text.match(/^ {2}i\d+/gm) || []).length, MAX_ROWS);
-  assert.match(text, /2 older issue\(s\) not shown/);
-  assert.match(text, /i8 /);
-  assert.doesNotMatch(text, /i1 /);
+  const text = render(ledger(issues), { turn: 1 });
+  assert.equal((text.match(/^ {4}open/gm) || []).length, MAX_ROWS);
+  assert.match(text, /older item\(s\) not shown/);
+  assert.match(text, /i20 /);
+  assert.doesNotMatch(text, /\bi2 {2}t2/);
+});
+
+test("an answered issue is shown for one turn and then dropped", () => {
+  const issues = [issue("i1", "done", [item("did it", "done")],
+                        { title: "the ask", closedTurn: 4 })];
+  const shown = render(ledger(issues), { turn: 5 });
+  assert.match(shown, /ANSWERED\n {2}i1 {2}the ask {2}answered/);
+  assert.equal(render(ledger(issues), { turn: 6 }), "");
+});
+
+test("another session's open rows are shown with the session that holds them", () => {
+  const text = render(ledger([]), { turn: 1, earlier: [
+    { session: "ses_b", issue: "i4", ask: "check the deploy", status: "open",
+      title: "deploy" },
+  ] });
+  assert.match(text, /OPEN FROM EARLIER SESSIONS\n {2}ses_b i4 {2}deploy {2}open {2}check the deploy/);
+});
+
+test("the plugin's channel debt is shown only when the session wrote no rows", () => {
+  const withRows = render(ledger([issue("i1", "open", [
+    { ask: "open taste", channel: "taste", state: "open" },
+    item("Count the files", "open"),
+  ], { title: "count" })]), { turn: 2 });
+  assert.match(withRows, /Count the files/);
+  assert.doesNotMatch(withRows, /open taste/);
+  const without = render(ledger([issue("i1", "open", [
+    { ask: "open taste", channel: "taste", state: "open" },
+  ], { title: "count" })]), { turn: 2 });
+  assert.match(without, /open {2}open taste/);
 });
 
 test("a malformed ledger renders as nothing, never a throw", () => {

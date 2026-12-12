@@ -1,0 +1,49 @@
+{
+  "assistant": "`# P19 mid-turn entry fixture`",
+  "checks": {
+    "a_tool_call_ran": true,
+    "it_arrived_within_the_turn": true,
+    "the_entry_reached_a_later_request": false,
+    "the_user_message_is_unchanged": true
+  },
+  "contexts": [
+    {
+      "chars": 101349,
+      "hasMarker": false,
+      "n": 1,
+      "sessionID": "ses_d970741b3ffe4atGhQtJfRqBHU"
+    },
+    {
+      "chars": 101349,
+      "hasMarker": false,
+      "n": 2,
+      "sessionID": "ses_d970741b3ffe4atGhQtJfRqBHU"
+    },
+    {
+      "chars": 101349,
+      "hasMarker": false,
+      "n": 3,
+      "sessionID": "ses_d970741b3ffe4atGhQtJfRqBHU"
+    },
+    {
+      "chars": 101349,
+      "hasMarker": false,
+      "n": 4,
+      "sessionID": "ses_d970741b3ffe4atGhQtJfRqBHU"
+    }
+  ],
+  "host": "opencode v2.4.6",
+  "marker": "P19 MIDTURN ENTRY",
+  "measured_at": "2026-12-11T22:37:55-0800",
+  "probe": "P19 mid-turn instruction entry",
+  "problem": null,
+  "prompt": "Read the file README.md with the read tool, then reply with its first line.",
+  "tool_calls": [
+    {
+      "sessionID": "ses_d970741b3ffe4atGhQtJfRqBHU",
+      "status": "completed",
+      "tool": "read"
+    }
+  ],
+  "user_text": "Read the file README.md with the read tool, then reply with its first line."
+}

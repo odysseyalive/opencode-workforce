@@ -27,9 +27,12 @@ function opened(ledger, sha, turn) {
                              at: "2026-12-11T00:00:00Z" });
 }
 
-test("a prompt opens one issue and records a hash, never its words", () => {
+test("an issue keeps the ask it shows, with the digest and length beside it", () => {
   const ledger = emptyLedger("ses_1", "/p", "2026-12-11T00:00:00Z");
-  const { issue, created } = opened(ledger, "a".repeat(64), 1);
+  const { issue, created } = openIssue(ledger, {
+    ask: ASK, turn: 1, sha256: "a".repeat(64), chars: 12,
+    at: "2026-12-11T00:00:00Z", prompt: "a prompt text",
+  });
   assert.equal(created, true);
   assert.equal(issue.id, "i1");
   assert.equal(issue.state, "open");
@@ -37,7 +40,13 @@ test("a prompt opens one issue and records a hash, never its words", () => {
   assert.equal(issue.chars, 12);
   assert.deepEqual(issue.kinds, ["existence"]);
   assert.deepEqual(issue.senses, ["taste"]);
-  assert.equal(JSON.stringify(ledger).includes("prompt text"), false);
+  // The ask is kept because the work list is what the user reads; the turn journal in
+  // owf/plugin/ledger.js keeps only the digest and length. The old "never its words" claim
+  // was about the journal and had been generalised to this record in prose, where it was
+  // false (doctrine audit F8, 2026-12-12).
+  assert.equal(issue.ask, "a prompt text");
+  assert.equal(issue.items[0].ask, "a prompt text");
+  assert.equal(issue.items[0].fallback, true);
 });
 
 test("the same ask while open updates the turn instead of opening a twin", () => {
@@ -64,8 +73,7 @@ test("a missing channel becomes an item that reads plainly", () => {
                              at: "2026-12-11T00:00:01Z" });
   assert.equal(issue.state, "open");
   assert.deepEqual(issue.items, [{
-    ask: "open taste", channel: "taste", state: "open",
-    addedTurn: 1, doneAt: null,
+    ask: "open taste", channel: "taste", status: "open",
   }]);
 });
 
@@ -75,8 +83,8 @@ test("a later turn that opens the channel closes the item and the issue", () => 
   absorb(ledger, issue.id, { turn: 1, opened: [], missing: ["taste"] });
   absorb(ledger, issue.id, { turn: 2, opened: ["taste"], missing: [],
                              at: "2026-12-11T00:00:02Z" });
-  assert.equal(issue.items[0].state, "done");
-  assert.equal(issue.state, "done");
+  assert.equal(issue.items[0].status, "done");
+  assert.equal(issue.state, "closed");
   assert.equal(issue.closedTurn, 2);
 });
 
@@ -93,7 +101,7 @@ test("a clean turn closes its issue with no items at all", () => {
   const issue = opened(ledger, "a".repeat(64), 1).issue;
   absorb(ledger, issue.id, { turn: 1, opened: ["taste"], missing: [] });
   assert.equal(issue.items.length, 0);
-  assert.equal(issue.state, "done");
+  assert.equal(issue.state, "closed");
 });
 
 test("a malformed file reads as an empty ledger, not a crash", () => {
@@ -223,7 +231,7 @@ test("the sweep closes open issues that owe nothing and keeps the rest", () => {
   absorb(ledger, owing.id, { turn: 2, opened: [], missing: ["taste"] });
   const closed = sweep(ledger, { turn: 3, at: "2026-12-11T00:00:03Z" });
   assert.deepEqual(closed, [stale.id]);
-  assert.equal(stale.state, "done");
+  assert.equal(stale.state, "closed");
   assert.equal(stale.closedTurn, 3);
   assert.equal(owing.state, "open");
 });
@@ -233,6 +241,6 @@ test("the sweep leaves a done issue alone", () => {
   const issue = opened(ledger, "a".repeat(64), 1).issue;
   absorb(ledger, issue.id, { turn: 1, opened: [], missing: [] });
   assert.deepEqual(sweep(ledger, { turn: 2 }), []);
-  assert.equal(issue.state, "done");
+  assert.equal(issue.state, "closed");
   assert.equal(issue.closedTurn, 1);
 });

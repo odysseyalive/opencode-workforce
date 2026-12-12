@@ -45,6 +45,8 @@ live "senses.question: the host's own question tool creates the form" \
     python3 "$ROOT/tests/probes/p17_parked_events.py"
 live "senses.visibility: the work list and the verdict reach the model" \
     python3 "$ROOT/tests/probes/p18_worklist_jury.py"
+live "senses.worklist: earlier work, the checklist file and the index" \
+    python3 "$ROOT/tests/probes/p22_worklist_lifecycle.py"
 live "org.cold-read: a hired handbook can act on a real ask" \
     python3 "$ROOT/tests/probes/p10_cold_read.py"
 

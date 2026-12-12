@@ -15,12 +15,22 @@
 //           and the description, and `result.metadata.sessionID` is the child session. A spawn
 //           that handed back in its own turn closes its row at once; one that errored stays
 //           open on the work list, which is the case worth remembering.
-// dropped agent states (running/returned/handoff) and index.json: both need a dispatch
-//           layer that this release does not have, and an unread index is a decoration.
+// kept    the ask's own short text and title: the checklist the session writes is the work
+//           list the user reads, so a row that only names channels is not a row. The text
+//           is the user's, so it is cut to 200 characters and never copied into a log.
+// STATES. The upstream's three agent states are `running` (a spawn that has not handed
+//           back), `returned` (it handed back and was judged) and `handoff` (it stopped at
+//           its turn cap). The first two are written here by `recordSpawn`; `handoff` has
+//           no writer until the turn budget is ported (`wf-turn-budget`), and a state
+//           nothing can write is not claimed.
 //
-// PRIVACY, the same rule the ledger holds: the ask is stored as a length and a sha256,
-// never as its words. The checklist items are ours ("open taste"), so those read plainly.
-// A spawn keeps its description as a sha256 too, and the label is the agent's name.
+// PRIVACY. The ledger record keeps the digest and the length; the issue record keeps the
+// ask text because that is what the list shows. Both live under `.opencode/workforce/`,
+// beside the transcript the same words already sit in.
+
+// The issue's rows and closure rules live with the checklist, because the session's own
+// rows and the gate's channel rows share one list.
+import { askCut, itemDone, itemOpen } from "./asks.js";
 
 export const VERSION = 1;
 export const MAX_ISSUES = 40;
@@ -84,25 +94,35 @@ function sensesOf(ask) {
 
 // A new ask opens an issue unless the same ask is still open. The identity is the prompt's
 // sha256, so a repeated ask updates `lastTurn` instead of opening a twin.
-export function openIssue(ledger, { ask, turn, sha256, chars, at }) {
+export function openIssue(ledger, { ask, turn, sha256, chars, at, prompt }) {
   for (const issue of ledger.issues) {
     if (issue.state !== "open" || issue.sha256 !== sha256) continue;
     issue.lastTurn = turn;
     issue.updated = at || issue.updated;
+    if (prompt && !issue.ask) issue.ask = askCut(prompt);
     ledger.updated = at || ledger.updated;
     return { ledger: ledger, issue: issue, created: false };
   }
+  const text = askCut(prompt);
   const issue = {
     id: nextID(ledger),
     sha256: sha256 || null,
     chars: Number(chars) || 0,
+    ask: text,
+    title: "",
     openedTurn: turn,
     lastTurn: turn,
     updated: at || null,
     kinds: kindsOf(ask),
     senses: sensesOf(ask),
     state: "open",
-    items: [],
+    items: text ? [{
+      ask: text,
+      status: "open",
+      fallback: true,
+    }] : [],
+    agents: [],
+    opened_at: at || null,
   };
   ledger.issues.push(issue);
   trim(ledger);
@@ -118,26 +138,25 @@ export function absorb(ledger, issueID, { turn, opened, missing, at }) {
   issue.lastTurn = turn;
   issue.updated = at || issue.updated;
   for (const item of issue.items) {
-    if (opened.includes(item.channel) && item.state !== "done") {
-      item.state = "done";
-      item.doneAt = at || null;
+    if (opened.includes(item.channel) && !itemDone(item)) {
+      item.status = "done";
+      if (typeof item.state === "string") item.state = "done";
     }
   }
   for (const channel of missing) {
-    if (issue.items.some((item) => item.channel === channel && item.state === "open")) {
+    if (issue.items.some((item) => item.channel === channel && itemOpen(item))) {
       continue;
     }
     issue.items.push({
       ask: "open " + channel,
+      status: "open",
       channel: channel,
-      state: "open",
-      addedTurn: turn,
-      doneAt: null,
     });
   }
-  if (!issue.items.some((item) => item.state === "open") && missing.length === 0) {
-    issue.state = "done";
+  if (!issue.items.some(itemOpen) && missing.length === 0) {
+    issue.state = "closed";
     issue.closedTurn = turn;
+    if (!issue.closed_at) issue.closed_at = at || null;
   }
   ledger.updated = at || ledger.updated;
   return issue;
@@ -228,8 +247,8 @@ export function sweep(ledger, { turn, at }) {
   const closed = [];
   for (const issue of ledger.issues) {
     if (issue.state !== "open") continue;
-    if ((issue.items || []).some((item) => item && item.state === "open")) continue;
-    issue.state = "done";
+    if ((issue.items || []).some(itemOpen)) continue;
+    issue.state = "closed";
     issue.closedTurn = turn;
     issue.closedAt = at || null;
     closed.push(issue.id);
@@ -261,8 +280,7 @@ export function summarise(ledger) {
     sessionID: ledger.sessionID,
     issues: ledger.issues.length,
     open: open.length,
-    items: open.reduce((count, issue) => count + issue.items.filter(
-      (item) => item.state === "open").length, 0),
+    items: open.reduce((count, issue) => count + issue.items.filter(itemOpen).length, 0),
   };
 }
 

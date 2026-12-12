@@ -1,0 +1,13 @@
+{
+  "checks": {
+    "it_sits_in_a_tool_result": false,
+    "the_marker_reached_the_transcript": false,
+    "the_user_message_is_unchanged": true
+  },
+  "host": "opencode v2.4.6",
+  "marker": "P20 TOOL RESULT MARKER",
+  "measured_at": "2026-12-11T22:45:16-0800",
+  "probe": "P20 mutable tool result",
+  "problem": null,
+  "prompt": "Read the file README.md with the read tool, then reply DONE."
+}

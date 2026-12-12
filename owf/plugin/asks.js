@@ -1,0 +1,515 @@
+// asks — the per-message checklist the session writes, and the list the user sees.
+//
+// Ported from claude-workforce `workforce/bin/wf-task-tag` (THE ISSUE LEDGER,
+// `start_checklist`, `checklist_display`, `absorb_items`, `absorb_carried`, `absorb_titles`,
+// `carry_forward`, `shown_status`, `working_label`). The half this port had dropped is the
+// one the user named: the list showed the plugin's channel names, never the work, and it
+// could not acknowledge the ask it was working on.
+//
+// THE SHAPE, and why each piece exists:
+//
+//   the file      `<project>/.opencode/workforce/asks/<session>.<issue>.json`, written by
+//                 the session in a tool call of its own before it starts working. `items`
+//                 is one row per separate ask, each with its own status; `title` is a few
+//                 words; `carried` is the still-open items from this session's earlier
+//                 issues and from the project's earlier sessions.
+//   the absorb    on every write to that file and at the turn end, the rows land on the
+//                 issue record, so the next message cannot erase them (the defect the
+//                 upstream ledger replaced: a per-turn artifact that died with the turn).
+//   the display   the list the session shows from the file it just wrote. An instruction
+//                 entry put during a tool call does NOT reach that turn's later requests on
+//                 v2.4.6 (F33, measured negative: four system prompts, byte-identical, none
+//                 carrying the marker), and a tool-result mutation does not reach the stored
+//                 transcript (F34), so the turn is told to print the list it wrote, which is
+//                 what the source's sentence already asks for. The entry the prompt hook
+//                 publishes carries the carried rows for the turn that starts.
+//   the index     `<project>/.../issues/index.json`, one row per session, so a new session
+//                 still sees the project's open work.
+//
+// WHAT THE SESSION IS TOLD: one sentence per turn naming the file, the carried rows and the
+// status words. Advisory, never a gate: upstream removed its blocking checklist (ef16aca)
+// because nearly every follow-up defect came from it. This module reads and renders; it
+// never blocks anything.
+
+export const CARRY_ASK = 200;
+export const DISPLAY_MAX = 20;
+export const MAX_CARRIED = 20;
+export const ELSEWHERE_MAX = 10;
+export const AGE_OUT_DAYS = 14;
+export const TITLE_MAX = 60;
+export const CHECKLIST_MIN_WORDS = 12;
+export const STANDING = "standing";
+
+// The words that finish an item. An allowlist, so an unrecognised status stays open and
+// keeps the work visible (source `DONE_STATUSES`, in the source's order).
+export const DONE_STATUSES = [
+  "done", "complete", "completed", "closed", "fixed", "shipped", "answered",
+  "dropped", "withdrawn", "cancelled", "canceled", "n/a", "not needed", "superseded",
+];
+
+// Source `status_word`: one comparable word, no trailing full stop. `"dropped."` is the
+// same answer as `"dropped"`, and an item held open by a period is a defect the source had.
+export function statusWord(item) {
+  const status = item && typeof item.status === "string" ? item.status : "";
+  return status.trim().toLowerCase().replace(/\.+$/, "");
+}
+
+export function itemDone(item) {
+  return DONE_STATUSES.indexOf(statusWord(item)) !== -1;
+}
+
+// Source `INJECTED` and the two short-message exceptions (`opens_issue`).
+const INJECTED = /^\s*(?:Base directory for this skill|Caveat:|This session is being continued|Another Claude session sent a message|Stop hook feedback|\d+ background agents? (?:was|were) stopped|\[Cross-session (?:idle|delivery) notice\]|<(?:[a-z-]+-message|system-reminder|task-notification)\b)/i;
+const SLASH_COMMAND = /^\s*\/[A-Za-z][\w:.-]*(?=\s|$)/;
+const PICK_UP_REQUEST = /^\s*(?:please\s+|can\s+you\s+|could\s+you\s+|let'?s\s+)?(?:pick\s+up|continue|resume|carry\s+on)\b[^.!?]*\b(?:hand-?\s?off|where\s+we\s+left\s+off)\b/i;
+
+// Source `opens_issue`: whether this message opens an issue AND a checklist. Injected text
+// never does; under twelve words a message is almost always one ask and not new work, unless
+// it is a slash command or a handoff pick-up.
+export function opensIssue(prompt) {
+  const text = String(prompt || "");
+  if (INJECTED.test(text)) return false;
+  return text.trim().split(/\s+/).filter(Boolean).length >= CHECKLIST_MIN_WORDS ||
+    SLASH_COMMAND.test(text) || PICK_UP_REQUEST.test(text);
+}
+
+// An item still owed. The fallback is the message itself, never evidence of undone work
+// (source `session_items` + `judge_issue`). A spawn row is the port's own P16 mechanism and
+// keeps its state; every other row is finished by its status word.
+export function itemOpen(item) {
+  if (!item || typeof item !== "object") return false;
+  if (item.fallback === true) return false;
+  if (item.channel === "spawn") return String(item.state || "") === "open";
+  if (typeof item.status === "string") return !itemDone(item);
+  // A row written before status words landed carries `state`; read it the old way rather
+  // than treat an empty status as open forever.
+  return String(item.state || "open") === "open";
+}
+
+export function issueOpen(issue) {
+  return Boolean(issue) && issue.state === "open" &&
+    (issue.items || []).some(itemOpen);
+}
+
+// The id as the source spells it: `i12`. A session may write the file's own name
+// (`<session>.i12`), which is the same issue, so the prefix is dropped rather than a
+// different issue being invented.
+export function bareID(value) {
+  const text = String(value || "");
+  const match = /^(?:.*\.)?(i[0-9]{1,9})$/.exec(text);
+  return match ? match[1] : text;
+}
+
+export function askCut(text) {
+  return String(text || "").replace(/\s+/g, " ").trim().slice(0, CARRY_ASK).trim();
+}
+
+export function pathFor(root, sessionID, issueID) {
+  const safe = String(sessionID || "unknown").replace(/[^A-Za-z0-9._-]/g, "_");
+  const id = String(issueID || "i1").replace(/[^A-Za-z0-9._-]/g, "_");
+  return joinPath(root, safe + "." + id + ".json");
+}
+
+// A path join without importing `node:path`, so the module is testable on its own terms.
+function joinPath(root, ...parts) {
+  return String(root || "").replace(/\/+$/, "") + "/" + parts.join("/");
+}
+
+// The file as written at the prompt: this message's issue, its ask, its title (empty until
+// the session names it) and the rows it must carry.
+export function openFile(issueID, prompt, carried) {
+  return {
+    version: 1,
+    issue: issueID,
+    prompt: askCut(prompt),
+    title: "",
+    items: [],
+    carried: carried || [],
+  };
+}
+
+// A file read back, or null. A malformed checklist is dropped rather than thrown: a
+// bookkeeping file that wedges a turn is worse than the defect.
+export function readFile(text) {
+  let data = null;
+  try {
+    data = JSON.parse(text);
+  } catch (error) {
+    return null;
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  const out = {
+    issue: typeof data.issue === "string" ? bareID(data.issue) : "",
+    prompt: askCut(data.prompt),
+    title: askCut(data.title),
+    items: [],
+    carried: [],
+    titles: {},
+  };
+  const items = Array.isArray(data.items) ? data.items : [];
+  for (const item of items) {
+    if (!item || typeof item !== "object") continue;
+    const ask = askCut(item.ask);
+    if (!ask) continue;
+    out.items.push({
+      ask: ask,
+      status: String(item.status || "open").trim().toLowerCase() || "open",
+      issue: typeof item.issue === "string" ? bareID(item.issue) : null,
+      fallback: item.fallback === true,
+    });
+  }
+  const carried = Array.isArray(data.carried) ? data.carried : [];
+  for (const row of carried) {
+    if (!row || typeof row !== "object") continue;
+    const ask = askCut(row.ask);
+    if (!ask) continue;
+    out.carried.push({
+      ask: ask,
+      status: String(row.status || "open").trim().toLowerCase() || "open",
+      issue: typeof row.issue === "string" ? bareID(row.issue) : null,
+      session: typeof row.session === "string" ? row.session : null,
+    });
+  }
+  if (data.titles && typeof data.titles === "object" && !Array.isArray(data.titles)) {
+    for (const key of Object.keys(data.titles)) {
+      if (!/^i[0-9]{1,9}$/.test(key)) continue;
+      const title = askCut(data.titles[key]).slice(0, TITLE_MAX).trim();
+      if (title) out.titles[key] = title;
+    }
+  }
+  return out;
+}
+
+// Absorb one checklist onto its issue (source `absorb_items`). Replacing the session rows
+// rather than merging is the source's rule: the file is the live view of that issue,
+// statuses included, and a merge would resurrect a row the session struck. An empty list
+// keeps what is there; a row tagged with another issue's id is this message's row that
+// continues it, kept here with `continues` and never moved (source 1.88.0's measured fold
+// was the defect).
+export function absorbFile(ledger, issueID, file, options) {
+  const opts = options || {};
+  if (!ledger || !issueID || !file) return false;
+  const issue = (ledger.issues || []).find((row) => row && row.id === issueID);
+  if (!issue) return false;
+  const known = new Set((ledger.issues || []).map((row) => row && row.id));
+  const fallbacks = new Set((issue.items || [])
+    .filter((item) => item.fallback === true).map((item) => item.ask));
+  let changed = false;
+  if (file.title && file.title !== issue.title) {
+    issue.title = file.title.slice(0, TITLE_MAX).trim();
+    changed = true;
+  }
+  if (file.items.length) {
+    const kept = (issue.items || []).filter((item) => item.channel);
+    for (const row of file.items) {
+      const entry = { ask: row.ask, status: row.status };
+      if (row.fallback === true && fallbacks.has(row.ask)) entry.fallback = true;
+      if (row.issue && row.issue !== issueID && known.has(row.issue)) {
+        entry.continues = row.issue;
+      }
+      kept.push(entry);
+    }
+    issue.items = kept;
+    changed = true;
+  }
+  if (absorbCarried(ledger, file.carried, opts)) changed = true;
+  if (absorbTitles(ledger, file.titles)) changed = true;
+  if (changed) {
+    issue.updated = opts.at || issue.updated;
+    ledger.updated = opts.at || ledger.updated;
+  }
+  return changed;
+}
+
+// A carried row's status lands on the issue it names (source `absorb_carried`). Any change
+// among unfinished words is a move the session made (`open` to `blocked`), and a finished
+// word, or any word on an unfinished item, closes it. A row from another session is written
+// back into that session's own ledger, never this one.
+export function absorbCarried(ledger, rows, opts) {
+  let changed = false;
+  for (const row of (Array.isArray(rows) ? rows : [])) {
+    if (row.session && row.session !== ledger.sessionID) continue;
+    const issue = (ledger.issues || []).find((item) => item && item.id === row.issue);
+    if (!issue || issue.state === "closed") continue;
+    const item = (issue.items || []).find((entry) => !entry.channel &&
+      entry.fallback !== true && entry.ask === row.ask &&
+      statusWord(entry) !== statusWord(row) &&
+      (itemDone(row) || !itemDone(entry)));
+    if (!item) continue;
+    item.status = row.status;
+    issue.updated = opts.at || issue.updated;
+    changed = true;
+  }
+  return changed;
+}
+
+// Titles land on the OPEN, UNTITLED issue they name, cut to `TITLE_MAX` (source
+// `absorb_titles` + `plain_text`).
+export function absorbTitles(ledger, titles) {
+  let changed = false;
+  for (const key of Object.keys(titles || {})) {
+    const issue = (ledger.issues || []).find((item) => item && item.id === key);
+    if (!issue || issue.state === "closed" || issue.title) continue;
+    issue.title = titles[key].slice(0, TITLE_MAX).trim();
+    changed = true;
+  }
+  return changed;
+}
+
+// The rows this message carries: this session's still-open session items, newest issue
+// first, and the project's earlier sessions' rows after them. Channel-only debt is not
+// carried as a row, because it is the plugin's fallback and the session cannot act on it.
+export function carry(ledger, options) {
+  const opts = options || {};
+  const limit = Number(opts.max) > 0 ? Number(opts.max) : MAX_CARRIED;
+  const rows = [];
+  const issues = (ledger && ledger.issues) || [];
+  for (let index = issues.length - 1; index >= 0 && rows.length < limit; index -= 1) {
+    const issue = issues[index];
+    if (!issue || issue.state !== "open" || issue.id === opts.skip) continue;
+    for (const item of issue.items || []) {
+      if (item.channel || item.fallback || !itemOpen(item)) continue;
+      rows.push({ issue: issue.id, ask: item.ask, status: statusWord(item) || "open",
+                  title: issue.title });
+      if (rows.length >= limit) break;
+    }
+  }
+  return rows;
+}
+
+// The earlier sessions' open rows, from the project index. The index names the session
+// beside the id, because an issue id is only unique inside its own ledger.
+export function earlier(index, sessionID, limit) {
+  const cap = Number(limit) > 0 ? Number(limit) : MAX_CARRIED;
+  const rows = [];
+  const sessions = (index && index.sessions) || {};
+  const ids = Object.keys(sessions).filter((id) => id !== sessionID);
+  for (const id of ids) {
+    const entry = sessions[id];
+    for (const issue of (entry && entry.open) || []) {
+      if (!issue) continue;
+      for (const item of issue.items || []) {
+        if (!item || itemDone(item)) continue;
+        if (!item.ask) continue;
+        rows.push({ session: id, issue: issue.id, ask: askCut(item.ask),
+                    status: statusWord(item) || "open", title: issue.title || "" });
+        if (rows.length >= cap) return rows;
+      }
+    }
+  }
+  return rows;
+}
+
+// One row per open issue that has something to show, for the project index. Written at the
+// prompt and at every absorb, so another session reads what this one can see. The source's
+// shape is `{sessions: {sid: {file, open: [...]}}}`.
+export function indexRows(ledger, at, sessionID) {
+  const issues = ((ledger && ledger.issues) || []).filter((issue) => issue && issue.state === "open");
+  return {
+    updated: at || null,
+    file: (sessionID || (ledger && ledger.sessionID) || "") + ".json",
+    open: issues.map((issue) => {
+      const items = (issue.items || []).filter((item) => !item.channel &&
+        item.fallback !== true);
+      const open = items.filter((item) => itemOpen(item));
+      const running = (issue.items || []).filter((item) => item.channel === "spawn" &&
+        item.state === "open");
+      return {
+        id: issue.id,
+        title: issue.title || "",
+        ask: askCut(issue.prompt || issue.ask).slice(0, 120),
+        state: issue.state,
+        items_open: open.length,
+        agents_running: running.length,
+        items: open.slice(0, DISPLAY_MAX).map((item) => ({
+          ask: item.ask, status: item.status || "open",
+        })),
+      };
+    }),
+  };
+}
+
+// Source `restore_carried`: a session's write that drops the carried rows is repaired before
+// the file is read, because the rows are the only way an earlier issue's item can still be
+// finished. The measured defect: a turn rewrote its list and an earlier issue's item had no
+// path back. Returns the file unchanged when it already carries rows or there are none to
+// offer.
+export function restoreCarried(file, rows) {
+  if (!file || !Array.isArray(rows) || !rows.length) return file;
+  if (Array.isArray(file.carried) && file.carried.length) return file;
+  file.carried = rows.map((row) => ({
+    issue: row.issue,
+    ask: row.ask,
+    status: row.status || "open",
+  }));
+  return file;
+}
+
+// Source `untitled_issues`: the open issues with no title, so the turn can name them once.
+// The source also excludes an issue judged `open`/`closed`/`tracked`; without `judge_issue`
+// here, an issue with no written rows is the case that cannot be shown, and it is skipped so
+// the line does not ask for a title on every bare message.
+export function untitledIssues(ledger, skip) {
+  return ((ledger && ledger.issues) || []).filter((issue) => issue &&
+    issue.state === "open" && issue.id !== skip && !issue.title &&
+    (issue.items || []).some((item) => !item.channel && item.fallback !== true)
+  ).map((issue) => issue.id);
+}
+
+// The sentence the turn is given. Facts about the file, never an out-of-band command: the
+// display is what asks for the list, and this asks for the file.
+export function headLine(filePath, options) {
+  const opts = options || {};
+  const parts = [];
+  parts.push("Asks checklist for this message: " + filePath + ".");
+  parts.push("Write it in a tool call of its own before any other tool call. It holds " +
+             "{\"issue\": \"" + (opts.issue || "i1") + "\", \"prompt\", \"title\", " +
+             "\"items\", \"carried\"}, and its \"items\" " +
+             "start empty. Each separate ask is one item, {\"ask\": <the ask>, \"status\": " +
+             "\"open\"}. Give the issue a short \"title\" of a few words. A finished item is " +
+             "\"done\", or \"answered\" when the work was answering it; one the user withdrew " +
+             "or sent by mistake is \"dropped\". An open-ended instruction with no finish " +
+             "condition is \"standing\". Update the statuses as the work goes, and add an ask " +
+             "found along the way.");
+  parts.push("Then show that list to the user as the first text of your reply, before any " +
+             "other tool call: the file is the list, so print its title and each item with " +
+             "its status, and keep it in view as the rows change.");
+  if (opts.carried && opts.carried.length) {
+    parts.push("\"carried\" holds " + opts.carried.length + " still-open item(s) from this " +
+               "session's earlier issues, each naming its own issue id. Mark one done, " +
+               "answered or dropped when this turn finishes or withdraws it and leave the " +
+               "rest as they are; a carried row's status is written back onto the issue it " +
+               "names.");
+  }
+  if (opts.elsewhere && opts.elsewhere.length) {
+    parts.push("\"carried\" also holds " + opts.elsewhere.length + " open item(s) from this " +
+               "project's earlier sessions, each naming its \"session\" beside its issue id; " +
+               "the mark closes it in that session's own ledger.");
+  }
+  if (opts.untitled && opts.untitled.length) {
+    parts.push("No title yet on " + opts.untitled.join(", ") + ": give each a few words in " +
+               "\"titles\": {\"<id>\": \"<title>\"}.");
+  }
+  return parts.join(" ");
+}
+
+// What the session is told to put in front of the user, ported from `SHOW_LIST`.
+export const SHOW_LIST = ("Show the user this work list now, as the first text of your reply " +
+                          "and before your next tool call:\n");
+
+// The list. `current` is this message's issue when the checklist has been written; without
+// it the block carries only what is still open elsewhere and what was answered last turn.
+export function render(ledger, options) {
+  const opts = options || {};
+  const issues = Array.isArray(ledger && ledger.issues) ? ledger.issues : [];
+  const turn = Number(opts.turn) || 0;
+  const current = opts.current
+    ? issues.find((issue) => issue && issue.id === opts.current) : null;
+  const lines = [];
+  const budget = { left: DISPLAY_MAX, hidden: 0 };
+
+  if (current) {
+    const rows = rowsFor(current, budget);
+    const status = current.state === "open" ? "working" : "answered";
+    lines.push("WORK LIST  " + current.id + "  " + (current.title || askCut(current.ask)) +
+               "  " + status);
+    for (const row of rows) lines.push("  " + row);
+  }
+
+  const carried = issues.filter((issue) => issue && issue.state === "open" &&
+    (!current || issue.id !== current.id) && hasRowsFor(issue)).reverse();
+  if (carried.length) {
+    const blocks = [];
+    for (const issue of carried) {
+      const rows = rowsFor(issue, budget);
+      if (!rows.length) continue;
+      const block = ["  " + issue.id + "  " + (issue.title || askCut(issue.ask))];
+      for (const row of rows) block.push("    " + row);
+      blocks.push(block);
+    }
+    if (blocks.length) {
+      lines.push("STILL OPEN FROM EARLIER MESSAGES");
+      for (const block of blocks) for (const line of block) lines.push(line);
+    }
+  }
+
+  const elsewhere = (opts.earlier || []).filter((row) => row && row.ask);
+  if (elsewhere.length) {
+    lines.push("OPEN FROM EARLIER SESSIONS");
+    for (const row of elsewhere) {
+      if (budget.left <= 0) { budget.hidden += 1; continue; }
+      budget.left -= 1;
+      lines.push("  " + row.session + " " + row.issue + "  " +
+                 (row.title || row.ask) + "  " + row.status + "  " + row.ask);
+    }
+  }
+
+  const answered = issues.filter((issue) => issue && issue.state === "done" &&
+    (issue.closedTurn === turn || issue.closedTurn === turn - 1));
+  if (answered.length) {
+    lines.push("ANSWERED");
+    for (const issue of answered) {
+      if (budget.left <= 0) { budget.hidden += 1; continue; }
+      budget.left -= 1;
+      lines.push("  " + issue.id + "  " + (issue.title || askCut(issue.ask)) + "  answered");
+    }
+  }
+
+  if (budget.hidden > 0) {
+    lines.push("  (" + budget.hidden + " older item(s) not shown)");
+  }
+  if (!lines.length) return "";
+  return SHOW_LIST + lines.join("\n");
+}
+
+function hasRowsFor(issue) {
+  return (issue.items || []).some((item) => !item.fallback && showable(item));
+}
+
+function showable(item) {
+  if (!item || typeof item !== "object") return false;
+  if (item.channel === "spawn") {
+    return item.state === "open" || Boolean(item.outcome);
+  }
+  if (item.channel) return Boolean(item.ask) && !itemDone(item);
+  if (item.fallback === true) return false;
+  return Boolean(item.ask);
+  return item.state === "open" && Boolean(item.ask);
+}
+
+function rowsFor(issue, budget) {
+  const out = [];
+  const items = issue.items || [];
+  // A session-written checklist is the work; the plugin's channel debt is the fallback and
+  // is shown only when the session wrote nothing.
+  const written = items.filter((item) => !item.channel && item.fallback !== true);
+  const shown = written.length
+    ? written
+    : items.filter((item) => (item.channel === "spawn" && showable(item)) ||
+                             (item.channel !== "spawn" && item.state === "open"));
+  for (const item of shown) {
+    if (budget.left <= 0) { budget.hidden += 1; continue; }
+    if (!showable(item)) continue;
+    budget.left -= 1;
+    out.push(statusOf(item) + "  " + (item.ask || ""));
+  }
+  return out;
+}
+
+// Ported from `shown_status` and `working_label`: an open row says who holds it, and any
+// finished row keeps the word the session wrote.
+export function statusOf(item) {
+  if (item.channel === "spawn") {
+    if (item.state === "open") {
+      if (item.outcome && item.outcome !== "completed" && item.outcome !== "running") {
+        return "did not hand back";
+      }
+      return "running";
+    }
+    if (item.outcome === "completed") return "returned";
+    return "did not hand back";
+  }
+  if (item.channel) return itemDone(item) ? "done" : (statusWord(item) || "open");
+  if (item.status === STANDING) return "standing";
+  return itemDone(item) ? (statusWord(item) || "done") : "open";
+}

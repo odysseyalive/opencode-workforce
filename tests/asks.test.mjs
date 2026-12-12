@@ -1,0 +1,289 @@
+// The checklist the session writes (5.12). These rules are the ones the source learned the
+// hard way: a row is replaced, never merged; a carried mark lands on the issue it names;
+// an empty list does not erase the fallback; and an unreadable file is dropped, not thrown.
+
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  CARRY_ASK,
+  DISPLAY_MAX,
+  absorbCarried,
+  absorbFile,
+  absorbTitles,
+  askCut,
+  bareID,
+  carry,
+  earlier,
+  headLine,
+  indexRows,
+  itemDone,
+  itemOpen,
+  issueOpen,
+  openFile,
+  opensIssue,
+  pathFor,
+  readFile,
+  restoreCarried,
+  statusOf,
+  statusWord,
+  untitledIssues,
+} from "../owf/plugin/asks.js";
+
+function ledger(issues) {
+  return { version: 1, sessionID: "ses_1", issues: issues };
+}
+
+function issue(id, state, items, extra) {
+  return Object.assign({ id: id, state: state, ask: "", items: items || [] }, extra || {});
+}
+
+function row(ask, status, extra) {
+  return Object.assign({ ask: ask, status: status || "open", source: "session" }, extra || {});
+}
+
+test("a finished word is an allowlist, and standing work is not done", () => {
+  for (const word of ["done", "answered", "dropped", "superseded", "n/a"]) {
+    assert.equal(itemDone({ status: word }), true);
+  }
+  assert.equal(itemDone({ status: "open" }), false);
+  assert.equal(itemDone({ status: "standing" }), false);
+  assert.equal(itemDone({}), false);
+});
+
+test("the display-only fallback owes nothing, so its issue can close", () => {
+  assert.equal(itemOpen({ source: "session", fallback: true, status: "open" }), false);
+  assert.equal(itemOpen(row("a task")), true);
+  assert.equal(itemOpen(row("a task", "done")), false);
+  assert.equal(itemOpen({ channel: "taste", state: "open" }), true);
+  assert.equal(issueOpen(issue("i1", "open", [])), false);
+});
+
+test("the ask is cut to the same length on both sides", () => {
+  const long = "x".repeat(CARRY_ASK + 50);
+  assert.equal(askCut(long).length, CARRY_ASK);
+  assert.equal(askCut("  a\n b  "), "a b");
+  assert.equal(askCut(""), "");
+});
+
+test("a malformed file reads as null and an empty ask is dropped", () => {
+  assert.equal(readFile("not json"), null);
+  assert.equal(readFile("[]"), null);
+  const file = readFile(JSON.stringify({
+    issue: "i2",
+    title: "the title",
+    items: [{ ask: "a real row", status: "DONE" }, { ask: "" }, { nope: 1 }],
+    carried: [{ ask: "earlier", status: "open", issue: "i1" }],
+    titles: { i9: "nine", nope: "bad" },
+  }));
+  assert.equal(file.issue, "i2");
+  assert.equal(file.title, "the title");
+  assert.equal(file.items.length, 1);
+  assert.equal(file.items[0].status, "done");
+  assert.equal(file.carried.length, 1);
+  assert.deepEqual(Object.keys(file.titles), ["i9"]);
+});
+
+test("the file opens with the ask, an empty checklist and the carried rows", () => {
+  const file = openFile("i3", "Fix the report", [{ issue: "i2", ask: "old row" }]);
+  assert.equal(file.issue, "i3");
+  assert.equal(file.items.length, 0);
+  assert.equal(file.carried.length, 1);
+  assert.equal(file.prompt, "Fix the report");
+});
+
+test("absorbing a checklist replaces the session rows and takes the title", () => {
+  const led = ledger([issue("i1", "open", [
+    row("the fallback", "open", { fallback: true }),
+  ])]);
+  const changed = absorbFile(led, "i1", {
+    issue: "i1", title: "the title",
+    items: [{ ask: "one", status: "done" }, { ask: "two", status: "open" }],
+    carried: [], titles: {},
+  }, { turn: 2, at: "2026-12-12T00:00:00Z" });
+  assert.equal(changed, true);
+  assert.equal(led.issues[0].title, "the title");
+  const asks = led.issues[0].items.map((x) => x.ask);
+  assert.deepEqual(asks, ["one", "two"]);
+  assert.equal(led.issues[0].items[0].status, "done");
+
+});
+
+test("an empty checklist keeps the rows already there", () => {
+  const led = ledger([issue("i1", "open", [row("kept")])]);
+  absorbFile(led, "i1", { issue: "i1", items: [], carried: [], titles: {} },
+             { turn: 2, at: null });
+  assert.deepEqual(led.issues[0].items.map((x) => x.ask), ["kept"]);
+});
+
+test("a channel row survives a checklist write", () => {
+  const led = ledger([issue("i1", "open", [
+    { ask: "open taste", channel: "taste", state: "open" },
+  ])]);
+  absorbFile(led, "i1", { issue: "i1", items: [{ ask: "write it", status: "open" }],
+                          carried: [], titles: {} }, { turn: 2, at: null });
+  assert.deepEqual(led.issues[0].items.map((x) => x.ask), ["open taste", "write it"]);
+});
+
+test("a carried mark closes the row on the issue it names", () => {
+  const led = ledger([
+    issue("i1", "open", [row("finish this")]),
+    issue("i2", "open", [row("new ask")]),
+  ]);
+  absorbFile(led, "i2", {
+    issue: "i2", items: [{ ask: "new ask", status: "open" }], titles: {},
+    carried: [{ issue: "i1", ask: "finish this", status: "done" }],
+  }, { turn: 3, at: "2026-12-12T00:00:00Z" });
+  const first = led.issues.find((x) => x.id === "i1");
+  assert.equal(first.items[0].status, "done");
+});
+
+test("a carried row from another session is not written into this ledger", () => {
+  const led = ledger([issue("i1", "open", [])]);
+  absorbFile(led, "i1", {
+    issue: "i1", titles: {},
+    items: [{ ask: "same id, other session", status: "open" }],
+    carried: [{ session: "ses_other", issue: "i1", ask: "same id, other session",
+                status: "done" }],
+  }, { turn: 3, at: null });
+  assert.equal(led.issues[0].items.find((x) => x.ask === "same id, other session").status,
+               "open");
+});
+
+test("a late checklist still lands on a closed issue, as the source's absorb does", () => {
+  const led = ledger([issue("i1", "closed", [])]);
+  assert.equal(absorbFile(led, "i1", { issue: "i1", title: "late", items: [], carried: {},
+                                       titles: {} }, { turn: 4, at: null }), true);
+  assert.equal(led.issues[0].title, "late");
+});
+
+test("the carry skips this message's issue and only takes open session rows", () => {
+  const led = ledger([
+    issue("i1", "open", [row("old open"), row("old done", "done")], { title: "one" }),
+    issue("i2", "open", [row("current")], { title: "two" }),
+    issue("i3", "done", [row("closed")]),
+    issue("i4", "open", [{ ask: "open taste", channel: "taste", state: "open" }]),
+  ]);
+  const rows = carry(led, { skip: "i2" });
+  assert.deepEqual(rows.map((x) => x.ask), ["old open"]);
+  assert.equal(rows[0].issue, "i1");
+  assert.equal(rows[0].title, "one");
+});
+
+test("another session's rows come from the index, never from a ledger on disk", () => {
+  const index = { sessions: {
+    ses_1: { issues: [issue("i1", "open", [row("mine")])] },
+    ses_2: { issues: [issue("i4", "open", [row("theirs")], { title: "deploy" })] },
+  } };
+  index.sessions.ses_2 = { open: index.sessions.ses_2.issues };
+  delete index.sessions.ses_2.issues;
+  const rows = earlier(index, "ses_1");
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].session, "ses_2");
+  assert.equal(rows[0].ask, "theirs");
+  assert.equal(rows[0].title, "deploy");
+});
+
+test("the index row counts open tasks and running agents", () => {
+  const rows = indexRows(ledger([issue("i1", "open", [
+    row("one"), row("two", "done"),
+    { ask: "spawn explore ses_a", channel: "spawn", state: "open" },
+  ], { title: "the title" })]), "2026-12-12T00:00:00Z");
+  assert.equal(rows.open[0].items_open, 1);
+  assert.equal(rows.open[0].agents_running, 1);
+  assert.equal(rows.open[0].title, "the title");
+  assert.equal(rows.open[0].items.length, 1);
+});
+
+test("the head line names the file and says each part only when it applies", () => {
+  const bare = headLine("/p/asks/ses_1.i2.json", {});
+  assert.match(bare, /^Asks checklist for this message: \/p\/asks\/ses_1\.i2\.json\./);
+  assert.match(bare, /Write it in a tool call of its own/);
+  assert.doesNotMatch(bare, /"carried" holds/);
+  const full = headLine("/p/x.json", {
+    carried: [{ ask: "a" }, { ask: "b" }],
+    elsewhere: [{ ask: "c" }],
+    untitled: ["i4", "i5"],
+  });
+  assert.match(full, /"carried" holds 2 still-open/);
+  assert.match(full, /earlier sessions/);
+  assert.match(full, /No title yet on i4, i5/);
+});
+
+test("a path is stable and scoped to the session and the issue", () => {
+  assert.equal(pathFor("/p", "ses_1", "i3"), "/p/ses_1.i3.json");
+  assert.equal(pathFor("/p", "ses/../1", "i3"), "/p/ses_.._1.i3.json");
+});
+
+test("the status words read the way the source's do", () => {
+  assert.equal(statusOf(row("a")), "open");
+  assert.equal(statusOf(row("a", "answered")), "answered");
+  assert.equal(statusOf(row("a", "standing")), "standing");
+  assert.equal(statusOf({ channel: "spawn", state: "open" }), "running");
+  assert.equal(statusOf({ channel: "spawn", state: "done", outcome: "completed" }), "returned");
+  assert.equal(statusOf({ channel: "spawn", state: "done", outcome: "error" }),
+               "did not hand back");
+  assert.equal(DISPLAY_MAX, 20);
+});
+
+test("statusWord strips case and a trailing full stop", () => {
+  assert.equal(statusWord({ status: "Dropped." }), "dropped");
+  assert.equal(statusWord({ status: "  DONE  " }), "done");
+  assert.equal(statusWord({}), "");
+  assert.equal(itemDone({ status: "dropped." }), true);
+});
+
+test("absorbCarried moves an unfinished status, and only on the named issue", () => {
+  const led = ledger([
+    issue("i1", "open", [row("in flight", "open")]),
+    issue("i2", "open", [row("other", "open")]),
+  ]);
+  absorbCarried(led, [{ issue: "i1", ask: "in flight", status: "blocked" }], { at: null });
+  assert.equal(led.issues[0].items[0].status, "blocked");
+  assert.equal(led.issues[1].items[0].status, "open");
+});
+
+test("absorbTitles lands on an open, untitled issue only", () => {
+  const led = ledger([issue("i1", "open", [], { title: "kept" }),
+                      issue("i2", "closed", []), issue("i3", "open", [])]);
+  const landed = absorbTitles(led, { i1: "no", i2: "no", i3: "yes" });
+  assert.equal(landed, true);
+  assert.equal(led.issues[0].title, "kept");
+  assert.equal(led.issues[1].title || "", "");
+  assert.equal(led.issues[2].title, "yes");
+});
+
+test("untitledIssues skips the current issue and an issue with no written rows", () => {
+  const led = ledger([
+    issue("i1", "open", [row("a")]),
+    issue("i2", "open", []),
+    issue("i3", "open", [row("c")]),
+  ]);
+  assert.deepEqual(untitledIssues(led, "i3"), ["i1"]);
+});
+
+test("opensIssue refuses injected text and short chatter, and admits the exceptions", () => {
+  assert.equal(opensIssue("Base directory for this skill: /x"), false);
+  assert.equal(opensIssue("yes"), false);
+  assert.equal(opensIssue("one two three four five six seven eight nine ten eleven"), false);
+  assert.equal(opensIssue("one two three four five six seven eight nine ten eleven twelve"),
+               true);
+  assert.equal(opensIssue("/agenda today"), true);
+  assert.equal(opensIssue("pick up from the latest handoff"), true);
+});
+
+test("restoreCarried puts back the rows a session's write dropped", () => {
+  const file = { issue: "i2", items: [{ ask: "new", status: "open" }], carried: [] };
+  const rows = [{ issue: "i1", ask: "old", status: "open" }];
+  restoreCarried(file, rows);
+  assert.deepEqual(file.carried, [{ issue: "i1", ask: "old", status: "open" }]);
+  const kept = { carried: [{ issue: "i1", ask: "mine", status: "open" }] };
+  restoreCarried(kept, rows);
+  assert.equal(kept.carried[0].ask, "mine");
+});
+
+test("a file named after the session still names its bare issue", () => {
+  assert.equal(bareID("ses_abc.i12"), "i12");
+  assert.equal(bareID("i3"), "i3");
+  assert.equal(bareID("not an id"), "not an id");
+});

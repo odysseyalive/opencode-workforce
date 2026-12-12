@@ -1,4 +1,4 @@
-# Provenance — what this project imported, and why
+# Provenance, what this project imported, and why
 
 Every file carried from `claude-workforce` gets one row here. The rule is the project's stopping
 rule (`plan/conversion-inventory.md` § The stopping rule):
@@ -17,7 +17,7 @@ file that does not exist here.
 | `commit` | the source commit the row was taken from |
 | `sha256` | hash of the source file at that commit, so a re-read can prove it is the same text |
 | `carried as` | the path here, or the tracker item that reproduces it as code |
-| `defect it prevents` | what went wrong that made the file exist. Not what it does — what it stops. |
+| `defect it prevents` | what went wrong that made the file exist. Not what it does, what it stops. |
 
 `sha256` is of the **source** bytes, not the carried file. The carried file is edited for OpenCode,
 so its hash would prove nothing about the import. Where the carried text is a rewrite, the row says
@@ -88,7 +88,7 @@ These ship but claim no source hash, because there is no source file to hash.
 
 | carried as | provenance | hash | note |
 |---|---|---|---|
-| `owf/agents/owf-juror.md` | authored here | — | prompt ported from `workforce/bin/wf-settings-apply:329` (`AGENT_HOOKS["wf-widen-agent"]`) |
+| `owf/agents/owf-juror.md` | authored here |, | prompt ported from `workforce/bin/wf-settings-apply:329` (`AGENT_HOOKS["wf-widen-agent"]`) |
 | `owf/plugin/jury.js` | authored here | n/a | runner pattern read from `codex-workforce/cwf/lib/cwf_juror.py:87-115` (nested, read-only, parse the last verdict); the payload composes the four blocks from `ctx.session.context` instead of reading the upstream flag file, and the verdict is the contract's text, not that adapter's JSON |
 | `owf/references/cost.md` | authored here | n/a | the jury had no measured price on this host, so shipping it on would have been a spend argued from adjectives; the page records three live samples and how each record carries its own numbers |
 | `owf/audit/survey.py` | authored here | n/a | rewrite of `workforce/references/procedures/audit/step-1-survey.md` § Step 1 and `workforce/bin/wf-census:677-729`: the survey list and the declared `.censusignore` rule as a read-only module that returns languages, manifests, declared commands, skills, agents, docs, instructions and git history, and runs none of the project's code. The defect is an org sized from a hand count or a guess, and a census that counts its own fixtures because exclusions were inferred instead of declared |
@@ -104,7 +104,8 @@ These ship but claim no source hash, because there is no source file to hash.
 | `owf/commands/wrap.md` | authored here | n/a | rewrite of `workforce/references/procedures/wrap.md`: the session's commits become one version, the census is derived from git rather than recalled, the note is written from the commit subjects (`owf release --bump`), and the two prose sections a commit cannot supply are filled from what the session measured. The upstream question (roll every per-commit bump into one) becomes a bump-level question, because this port never bumps per commit. The defect is twelve version numbers from one session with no change record, which the upstream measured on 2026-09-10 |
 | `owf/plugin/heal.js` | authored here | n/a | rewrite of `workforce/references/procedures/session-start.md` § the record tree and the directive reminder: the four bookkeeping directories are created when the location loads, and one session instruction (`owf.directives`) names the immutable-block rule so a compaction cannot summarize it away. The defect is a plugin that fails on its first write because its directory is missing, and a directive rule that lived only in a transcript a summary replaced |
 | `owf/plugin/directives.js` | authored here | n/a | rewrite of `workforce/bin/wf-protect-directives`: the guard runs in the permission hook, before the write, and judges the edit's own patch (`metadata.files[].patch`, F23) against the lines inside `<!-- origin: user \| immutable: true -->`. A change inside a block is refused with a message the model reads; a change around it is allowed. The upstream runs after the write against a stored hash and can only report drift, and its column-0 marker rule is kept because an indented marker is documentation. The defect is a user's immutable paragraph quietly rewritten by an employee, reported only after the fact |
-| `owf/plugin/issues.js` | authored here | n/a | rewrite of the issue ledger in `workforce/bin/wf-task-tag:960-1040` (`THE ISSUE LEDGER`, `checklist_items`, one file per session under the project): one issue per ask, keyed by the prompt's sha256 rather than its words, with a checklist item per channel the turn still owes and a closer that fires when a later turn opens it. Agent states and `index.json` are dropped because they need a dispatch layer this release does not have. The defect is an issue erased by the next message, so work handed back after its turn arrived with nothing left to judge it against |
+| `owf/plugin/issues.js` | authored here | n/a | rewrite of the issue ledger in `workforce/bin/wf-task-tag:960-4433` (`THE ISSUE LEDGER`, the checklist, `add_issue`, `absorb_items`, `carry_forward`): one file per session under the project, one issue per admitted ask, the ask's own text and title (the list the user reads), a fallback item for a message the session never itemized, the session's rows and the gate's channel debt, a closure with `state: closed` and `closed_at`, and the project index. `index.json` and the display are carried in `owf/plugin/asks.js`; the mechanism rows are `owf/data/mechanisms.tsv`. `track_message`, `judge_issue`, the `stale_*` heal, `restore_carried` and `late_marks` remain OPEN there. The defect is an issue erased by the next message, so work handed back after its turn arrived with nothing left to judge it against |
+| `owf/plugin/asks.js` | authored here | n/a | rewrite of `workforce/bin/wf-task-tag`'s checklist half: the per-message file the session writes (`checklist_items`, `checklist_titles`, `checklist_head`), the status words (`status_word`, `item_done`, `DONE_STATUSES`), the absorb (`absorb_items`, `absorb_carried`, `absorb_titles`), the carry (`carry_forward`, `untitled_issues`), the index (`refresh_index`, `indexRows`), the labels (`working_label`, `shown_status`) and the display (`SHOW_LIST`, `render`). The defect it prevents is the one the user reported: a work list that could not say what the turn was working on, because the ask was stored as a digest and the issue had no rows of its own. P21 measured the tool result's shape and P22 the lifecycle; the display instruction rides the prompt entry because F33 measured that an entry put mid-turn does not reach the same turn |
 | `owf/audit/roster.py` | authored here | n/a | rewrite of `workforce/references/procedures/roster.md`: the company reconciled from the chart and `.opencode/agents/**`, never from the chart alone, with every disagreement as a row. The budget and lane blocks are dropped (one model inherited, Q3), `Released` and `Loadable` are dropped as claims this release cannot make, and a map-form permissions file is named unloadable (F13). The defect is a roster that lists ghosts as employed, or that silently drops what it could not parse |
 | `owf/references/handbook.md` | authored here | n/a | rewrite of `workforce/references/handbook-templates.md` (IC template) and `workforce/references/procedure-for-procedures.md` sections File shape, Directives, The rules and The handbook length ceiling: the section order, the cold-reader rules, the verification protocol and the caps defaults, with the Claude frontmatter, ORG-RECORD, Backed by peers, Sources and trigger/reference output shapes removed. The defect is a handbook that reads plausibly but cannot be executed cold: a check nobody declared, a guardrail no one can quote, or a role that cannot tell where its artifact goes |
 
@@ -113,7 +114,7 @@ These ship but claim no source hash, because there is no source file to hash.
 | Repository | Commit | Date | Version |
 |---|---|---|---|
 | `claude-workforce` | `9f97ce96` | 2026-12-08 | 1.110.0 |
-| `codex-workforce` | `e3f0b52` | — | 0.1.57 (read for the adapter precedent, nothing imported) |
+| `codex-workforce` | `e3f0b52` |, | 0.1.57 (read for the adapter precedent, nothing imported) |
 
 `codex-workforce` is not a source of files. It is cited because it is the measured cost of the
 road not taken: an adapter that translates a host instead of using it, still incomplete after
@@ -124,10 +125,10 @@ road not taken: an adapter that translates a host instead of using it, still inc
 `plan/conversion-inventory.md` §2 records every drop with the host fact that makes it needless.
 Two are worth repeating here because they look like omissions until the reason is read:
 
-- **`workforce/references/platform.md`** — 801 lines of measured Claude Code facts. Its *method* is
+- **`workforce/references/platform.md`**, 801 lines of measured Claude Code facts. Its *method* is
   the model for `owf/platform.md`; its *facts* are about a host this project is leaving. Importing
   them would make every gate rest on a measurement of something else.
-- **`workforce/bin/wf-settings-apply`** — 3,741 lines whose job is to write `.claude/settings.json`
+- **`workforce/bin/wf-settings-apply`**, 3,741 lines whose job is to write `.claude/settings.json`
   surgically. There is no such file here; `install` writes `opencode.json`, which is JSON, reloads
   live, and needs no span parser.
 

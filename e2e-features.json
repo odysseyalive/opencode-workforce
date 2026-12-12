@@ -619,8 +619,17 @@
               "file": "tests/worklist.test.mjs"
             },
             {
+              "runner": "node",
+              "file": "tests/asks.test.mjs"
+            },
+            {
               "runner": "probe",
               "file": "tests/probes/p18_worklist_jury.py",
+              "live": true
+            },
+            {
+              "runner": "probe",
+              "file": "tests/probes/p22_worklist_lifecycle.py",
               "live": true
             }
           ]
