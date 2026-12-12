@@ -110,6 +110,7 @@ skill owf/skills/working-files/SKILL.md
 agent owf/agents/code-design-advisor.md
 agent owf/agents/deadcode-gardener.md
 agent owf/agents/owf-juror.md
+agent owf/agents/doctrine-auditor.md
 
 # ── Commands ─────────────────────────────────────────────────────────────────────────────────
 command owf/commands/blueprint.md
@@ -142,6 +143,10 @@ package owf/audit/org.py
 package owf/audit/roster.py
 package owf/audit/lint.py
 package owf/audit/probe.py
+package owf/audit/preflight.py
+package owf/audit/checksums.py
+package owf/audit/hooks.py
+package owf/audit/retire.py
 package owf/data/org-config.md
 package owf/data/task-kinds.json
 package owf/data/thresholds.json

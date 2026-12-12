@@ -147,7 +147,9 @@ engine** (defer) or **Claude-migration machinery** (drop).
 `wf-skill-match` (416), `wf-companion` (1,426).
 
 Combined ≈ 15,700 lines. Every one of them exists to design, validate, stamp, or advance a
-**company** — handbooks, contracts, personnel records, cold reads. `wf-census` and `wf-conform`
+**company**: handbooks, contracts, personnel records, cold reads. **Wave 4 is now closed row
+by row in the tracker's § Wave 4**: `retire` and the `doctrine-auditor` are carried, the rest are
+NOT-APPLICABLE with a host fact or OPEN with a named trigger. `wf-census` and `wf-conform`
 in particular read a project's existing `.claude/` tree and grade it. On a greenfield OpenCode
 install there is nothing to read yet; that is a different, smaller problem and it deserves its own
 tracker, not a row in this one.
@@ -195,7 +197,7 @@ prose. The exceptions are the files whose subject *is* Claude:
 
 | Group | Procedures | Disposition |
 |---|---|---|
-| **Host lifecycle** | `update`, `verify`, `version`, `hooks`, `checksums`, `wrap`, `preflight`, `intent-router` | CARRIED or DROP. `update`/`verify`/`version` become `owf update/verify/version`; `hooks` becomes "what plugins are installed"; `checksums` becomes the provenance check; `wrap` becomes the release command |
+| **Host lifecycle** | `update`, `verify`, `version`, `hooks`, `checksums`, `wrap`, `preflight`, `intent-router` | **CARRIED**: `owf update/verify/version`, `owf hooks`, `owf checksums`, `owf release` (the `wrap` half) and `owf preflight`; `intent-router` is the routing table in `owf/commands/owf.md`. The tracker's § Wave 4 records each with its artifact |
 | **HR / org** | `audit`, `org`, `handbook`, `hire`, `retire`, `split`, `review`, `amend`, `defect`, `ledger`, `roster`, `discharge`, `sweep`, `disband`, `model-map`, `principles` | DEFER (wave 4) |
 | **Recovery** | `backup`, `restore`, `rollback` | DEFER — and simpler here: the bridge never mutates, so rollback has little to undo |
 

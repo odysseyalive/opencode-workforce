@@ -24,6 +24,10 @@ is the one typed most.
 | `owf org` | Report drift between the chart and the agent files. |
 | `owf roster [--write]` | Who works here: one line per role, reconciled against the chart. |
 | `owf lint` | Check every generated agent's Verification command. |
+| `owf retire <role>` | Remove a role's agent file and its chart row, only while the ownership record still matches. `--dry-run` prints the plan. |
+| `owf preflight` | Refuse the config that fails silently before a run: invalid JSON, a map-form `permissions` block the host drops (F13), a skill directory with no `SKILL.md`, a chart with no audit marker. |
+| `owf checksums` | Re-hash every provenance row against the pinned source and check each carried file exists. `--upstream DIR`, `--json`. |
+| `owf hooks` | Every plugin file and the hook points it registers, including the files that register none. |
 | `owf release --bump <level>` | Cut a version: `VERSION`, the note from the commit subjects, `RESUME.md`'s header. `--review` prints the census and writes nothing. |
 
 ## Commands

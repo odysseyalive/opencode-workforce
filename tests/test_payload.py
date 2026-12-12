@@ -96,10 +96,11 @@ class Skills(unittest.TestCase):
 
 
 class Agents(unittest.TestCase):
-    def test_three_subagents(self):
+    def test_the_shipped_subagents(self):
         names = sorted(f for f in os.listdir(os.path.join(ROOT, "owf", "agents"))
                        if f.endswith(".md"))
-        self.assertEqual(["code-design-advisor.md", "deadcode-gardener.md", "owf-juror.md"], names)
+        self.assertEqual(["code-design-advisor.md", "deadcode-gardener.md",
+                          "doctrine-auditor.md", "owf-juror.md"], names)
 
     def test_each_is_a_read_only_subagent(self):
         for name in os.listdir(os.path.join(ROOT, "owf", "agents")):

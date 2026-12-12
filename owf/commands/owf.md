@@ -5,8 +5,8 @@ description: Report the workforce install, route a skill, or run the org command
 Report the state of the opencode-workforce install, route the request, or run an org
 subcommand.
 
-If `$ARGUMENTS` starts with `audit`, `org`, `hire`, `roster`, or `lint`, run that subcommand and report its
-output. Do not run doctor first and do not load a skill:
+If `$ARGUMENTS` starts with `audit`, `org`, `hire`, `roster`, `lint`, `retire`, `preflight`,
+`checksums`, or `hooks`, run that subcommand and report its output. Do not run doctor first and do not load a skill:
 
 - `audit` → `owf audit`. Review is the default and writes nothing; add `--execute` only when
   the user asked to write, and report the two files it wrote. A bare project gets the
@@ -21,6 +21,13 @@ output. Do not run doctor first and do not load a skill:
   every finding. Exit 1 means a ghost, an orphan, or a check that disagrees with the chart.
 - `lint` → `owf lint`. Report every finding with its agent file and reason.
   Exit 1 means a generated Verification cannot run, not that the command crashed.
+- `retire <role>` → `owf retire <role>`. Report the agent file and chart row it removed. Exit 1
+  means the file was edited or is not owned; nothing was deleted.
+- `preflight` → `owf preflight`. Report each finding. Exit 1 means the host would drop or ignore
+  something silently, which is exactly what this checks for.
+- `checksums` → `owf checksums`. Report stale and missing rows; `UNCHECKED` means no upstream
+  checkout was available, not that the row passed.
+- `hooks` → `owf hooks`. Report the hook points and any plugin file that registers none.
 - `update` → `owf update`. Run it only when the user asked to update. `owf update --check`
   writes nothing and says whether the install matches the tree; the default pulls the source
   tree and reinstalls, and stops before the install when the tree is dirty or the pull cannot

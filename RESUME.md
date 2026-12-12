@@ -19,8 +19,8 @@ wrong once.
 | Stage | **All stages complete; 8.4 closed as not applicable (F31: the host's question tool does it)** |
 | Next open item | **none in the tracker.** Next: the wave-4 set, then the next release |
 | Probe track | **Stage 4 complete, F15 to F30**: permission hook and glob semantics (F15-F17), forms (F18), the system prompt and instruction precedence (F19/F20), project `.claude/skills` (F21), TUI forms as DOCUMENTED (F22), the guard probes (F23-F26), F27 the chooser's blocker, F28 the spawn shape, F29 the dispatch channel, F30 work list and verdict visibility, F31 the native question tool |
-| Suite | `bash tests/run.sh` → 24 files, 303 Python checks; `node --test tests/*.test.mjs` → 124 JS rules, green |
-| Install | `~/.config/opencode/`: 13 skills, 3 subagents, 6 commands, the dispatcher on PATH, 105 install rows verified |
+| Suite | `bash tests/run.sh` → 25 files, 325 Python checks; `node --test tests/*.test.mjs` → 145 JS rules, green |
+| Install | `~/.config/opencode/`: 13 skills, 4 subagents, 6 commands, the dispatcher on PATH, 112 install rows verified |
 | Surfaces | `python3 tools/audit_surfaces.py` → OK: 252 upstream paths, 0 unclassified, 0 promised but absent |
 | Repo | `main`, clean |
 | Conversation | the work list and the last verdict are published as instruction entries, so they appear in the reply; the dispatch line is context, never the user's text |
@@ -53,7 +53,17 @@ wrong once.
 
 | Item | What it is | Gate before the next |
 |---|---|---|
-| Wave 4 (deferred) | From the inventory: amend/defect, discharge/sweep/disband, retire/split/review, checksums, preflight, hooks, intent-router, model-map, principles, backup/restore/rollback, the recruiter/staging doctrine, `wf-org-sync`'s write half, and four evaluator-adjacent agents. | a real need names one |
+| amend / defect | **OPEN, trigger: the first amendment or defect someone records.** `owf issues` already keeps asks alive; a ledger with no entries would be dormant. | a real entry to operate on |
+| discharge / sweep / disband | **OPEN, trigger: the first company whose work leaves a role.** Needs a hire history that outlives one session. | a departure to process |
+| split / review | **OPEN, trigger: a role whose Scope spans two owners, or a recorded review cadence.** `owf hire` covers the hire half. | evidence the role is too big or too stale |
+| recruiter / staging doctrine | **OPEN, trigger: designing a role from a description rather than from survey evidence.** | that design path to be wanted |
+| content-classifier | **OPEN, trigger: an audit panel that reads third-party content.** It classifies content for conversion, which the bridge does not do. | a panel to seat it on |
+
+Everything else in wave 4 is closed, not deferred: `checksums`, `preflight`, `hooks`, `retire` and
+`doctrine-auditor` are carried; `model-map`, `principles`, `backup/restore/rollback`, the
+`wf-org-sync` write half, `handbook-cold-reader`, `provenance-analyst`, `headcount-skeptic` and
+`conversion-auditor` are not applicable with their reasons. The tracker's § Wave 4 has the row for
+each, and `tools/audit_surfaces.py` now reads them as carried or not-carried rather than deferred.
 
 ## Waiting on the user
 

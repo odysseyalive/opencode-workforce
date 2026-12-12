@@ -109,7 +109,7 @@ proof is in the suite. The bridge runs against a fixture, and every file under `
 
 ```
 bin/owf                  dispatcher: version, verify, update, doctor, audit, hire, org, roster, lint
-owf/audit/               survey, design, chart, hire, probe, org, roster, lint
+owf/audit/               survey, design, chart, hire, probe, org, roster, lint, retire, preflight, checksums, hooks
 owf/plugin/              ledger, classify, gate, seating, jury
 owf/skills/              the evaluator and page skills, installed at user scope
 owf/agents/              the read-only subagents: juror, advisors

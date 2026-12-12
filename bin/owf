@@ -16,6 +16,10 @@
   roster    who works here: one line per role, reconciled against the chart
   release   write VERSION, a changelog stub, and RESUME's header
   lint      check every generated agent's Verification command
+  retire    remove a role's agent file and chart row, only while the record owns them
+  preflight refuse the config that fails silently before a run
+  checksums re-hash the provenance rows against the pinned source
+  hooks     list every plugin file and the hook points it registers
 
 A subcommand that cannot do its job exits non-zero rather than pretending. `claude-workforce`'s
 worst measured defect was a mechanism that shipped dormant and looked like success, so a stub
@@ -1078,6 +1082,50 @@ def cmd_lint(argv):
     return lint.run(argv)
 
 
+def cmd_preflight(argv):
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    try:
+        from owf.audit import preflight
+    except ImportError as exc:
+        sys.stderr.write("owf preflight: cannot load owf/audit (%s)\n" % exc)
+        return 2
+    return preflight.run(argv)
+
+
+def cmd_checksums(argv):
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    try:
+        from owf.audit import checksums
+    except ImportError as exc:
+        sys.stderr.write("owf checksums: cannot load owf/audit (%s)\n" % exc)
+        return 2
+    return checksums.run(argv)
+
+
+def cmd_hooks(argv):
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    try:
+        from owf.audit import hooks
+    except ImportError as exc:
+        sys.stderr.write("owf hooks: cannot load owf/audit (%s)\n" % exc)
+        return 2
+    return hooks.run(argv)
+
+
+def cmd_retire(argv):
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    try:
+        from owf.audit import retire
+    except ImportError as exc:
+        sys.stderr.write("owf retire: cannot load owf/audit (%s)\n" % exc)
+        return 2
+    return retire.run(argv)
+
+
 SUBCOMMANDS = (
     ("version", "print the version installed here"),
     ("verify", "check every manifest row is present; repair a lost executable bit"),
@@ -1094,6 +1142,10 @@ SUBCOMMANDS = (
     ("roster", "who works here: one line per role, reconciled against the chart"),
     ("release", "write VERSION, a changelog stub, and RESUME's header"),
     ("lint", "check every generated agent's Verification command"),
+    ("retire", "remove a role's agent file and chart row, only while the record owns them"),
+    ("preflight", "refuse the config that fails silently before a run"),
+    ("checksums", "re-hash the provenance rows against the pinned source"),
+    ("hooks", "list every plugin file and the hook points it registers"),
 )
 
 
@@ -1139,6 +1191,14 @@ def main(argv):
         return cmd_org(argv[1:])
     if command == "lint":
         return cmd_lint(argv[1:])
+    if command == "retire":
+        return cmd_retire(argv[1:])
+    if command == "preflight":
+        return cmd_preflight(argv[1:])
+    if command == "checksums":
+        return cmd_checksums(argv[1:])
+    if command == "hooks":
+        return cmd_hooks(argv[1:])
     if command == "roster":
         return cmd_roster(argv[1:])
     if command == "release":
