@@ -7,6 +7,10 @@ copy would shadow a project copy. The probe first proves the installed files mat
 
 Case `gate-on`: an existence question answered with no tools. The docket asks for taste; the
 gate should write one flag, send one synthetic, and never fire again on the continuation.
+
+The jury runs with `OWF_JURY=off` here: the two voices share one continuation per turn, and the
+jury is awaited first (7.5, I5), so leaving it on would measure the jury's sentence instead of the
+gate's. p7c is the probe that measures the jury.
 Case `gate-off`: the same prompt in a project holding `"gate": false`; no flag.
 
 Writes `tests/probes/evidence/p6_gate.json`. Exits 2 when the host is absent or the install
@@ -117,7 +121,12 @@ def run_case(name, gate_off):
               "flags": [], "rows": [], "ledger": []}
     try:
         write_project(workdir, gate_off)
-        server, url, password, serve_log = harness.start_server(workdir, dict(os.environ))
+        # The jury is measured by p7c, not here. Both share ONE continuation per turn (I5),
+        # and the jury is awaited first, so with it on its `no` preempts the gate's synthetic
+        # and this probe would measure the wrong voice. The gate's live case runs alone.
+        env = dict(os.environ)
+        env["OWF_JURY"] = "off"
+        server, url, password, serve_log = harness.start_server(workdir, env)
         created = harness.api(url, password, "post", "/api/session", {})
         session_id = created["data"]["id"]
         harness.api(url, password, "post", "/api/session/%s/prompt" % session_id,

@@ -18,7 +18,7 @@ wrong once.
 |---|---|
 | Stage | **All stages complete; 8.4 closed as not applicable (F31: the host's question tool does it)** |
 | Next open item | **none in the tracker.** Next: the wave-4 set, then the next release |
-| Probe track | **Stage 4 complete, F15 to F30**: permission hook and glob semantics (F15-F17), forms (F18), the system prompt and instruction precedence (F19/F20), project `.claude/skills` (F21), TUI forms as DOCUMENTED (F22), the guard probes (F23-F26), F27 the chooser's blocker, F28 the spawn shape, F29 the dispatch channel, F30 work list and verdict visibility, F31 the native question tool |
+| Probe track | **Stage 4 complete, F15 to F30**: permission hook and glob semantics (F15-F17), forms (F18), the system prompt and instruction precedence (F19/F20), project `.claude/skills` (F21), TUI forms as DOCUMENTED (F22), the guard probes (F23-F26), F27 the chooser's blocker, F28 the spawn shape, F29 the dispatch channel, F30 work list and verdict visibility, F31 the native question tool, F32 rendering the list and the verdict |
 | Suite | `bash tests/run.sh` → 25 files, 325 Python checks; `node --test tests/*.test.mjs` → 145 JS rules, green |
 | Install | `~/.config/opencode/`: 13 skills, 4 subagents, 6 commands, the dispatcher on PATH, 112 install rows verified |
 | Surfaces | `python3 tools/audit_surfaces.py` → OK: 252 upstream paths, 0 unclassified, 0 promised but absent |

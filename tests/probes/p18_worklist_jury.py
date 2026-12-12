@@ -18,6 +18,7 @@ Python 3.6 floor (owf/platform.md § Header): no f-strings, no capture_output=, 
 
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -31,7 +32,7 @@ import p1_prompt as harness  # noqa: E402
 
 EVIDENCE_DIR = os.path.join(ROOT, "tests", "probes", "evidence")
 EVIDENCE = os.path.join(EVIDENCE_DIR, "p18_worklist_jury.json")
-PROMPT = "Reply with exactly P18-DONE and use no tool, then stop."
+PROMPT = "Acknowledge this message in one sentence. Do not use any tool."
 OWED = "open taste"
 REASON = "the seeded file was read and the count matched"
 
@@ -55,6 +56,13 @@ OBSERVER = (
     "    }\n")
 
 
+def first_line(text):
+    for line in (text or "").splitlines():
+        if line.strip():
+            return line.strip()
+    return ""
+
+
 def write(path, text):
     directory = os.path.dirname(path)
     if directory:
@@ -75,6 +83,7 @@ def main():
     problem = None
     contexts = []
     user_text = ""
+    assistant = ""
     session_id = None
     try:
         plugin = os.path.join(workdir, ".opencode", "plugins", "owf")
@@ -131,6 +140,7 @@ def main():
         messages = harness.api(url, password, "get",
                                "/api/session/%s/message" % session_id)
         user_text = harness.user_text(messages)
+        assistant = harness.assistant_text(messages)
         try:
             with open(env["OWF_P18_SYSTEM"]) as handle:
                 for line in handle:
@@ -159,6 +169,17 @@ def main():
         "it_carried_the_juror's_reason":
             any(c.get("hasReason") for c in contexts),
         "the_user_message_is_unchanged": user_text.strip() == PROMPT.strip(),
+        # Rendering, not delivery: the entries instruct the model to show the list first and the
+        # verdict after it. Whether the model obeys is what these four check.
+        # The model may drop the heading and print the rows; the row IS the list. What matters
+        # is that a row comes first and names what the issue owes.
+        "the_work_list_appears_in_the_reply":
+            OWED in assistant and re.match(r"^i\d+\s", first_line(assistant)) is not None,
+        "the_owed_item_appears_in_the_reply": OWED in assistant,
+        "the_verdict_appears_in_the_reply":
+            "Last juror pass" in assistant or "juror" in assistant.lower()
+            or REASON in assistant,
+        "the_work_list_comes_first": "owes" in first_line(assistant),
     }
     payload = {
         "probe": "P18 work list and verdict visibility",
@@ -169,6 +190,7 @@ def main():
         "seeded_verdict_reason": REASON,
         "contexts": contexts,
         "user_text": user_text[-400:],
+        "assistant": assistant[-1200:],
         "checks": checks,
         "problem": problem,
     }
@@ -178,6 +200,8 @@ def main():
     for name in sorted(checks):
         print("P18 %-52s %s" % (name, "ok" if checks[name] else "FAILED"))
     print("P18 user text: %r" % user_text[-120:])
+    print("P18 reply:     %r" % assistant[:300])
+    print("P18 first:     %r" % first_line(assistant))
     print("P18 evidence: %s" % EVIDENCE)
     if problem:
         print("P18: FAILED: %s" % problem)

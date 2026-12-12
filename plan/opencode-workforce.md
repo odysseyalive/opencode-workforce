@@ -24,7 +24,7 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | Last updated | 2026-12-11 |
 | Current stage | **All stages complete (1 to 10).** 8.4 is closed as not applicable: the host's question tool does it (F31) |
 | Next open item | **none in the tracker and none in wave 4.** Next: the next release |
-| Probe track | **Stage 4 complete: F1 to F30.** 4.3 the permission hook, 4.6 forms, 4.8 to 4.10 project skills and instruction precedence, F15 to F18 measured, F19 to F22 instructions and the table, F23 to F26 the guards, F27 the chooser's blocker, F28 the spawn shape, F29 the dispatch channel, F30 work list and verdict visibility, F31 the native question tool |
+| Probe track | **Stage 4 complete: F1 to F30.** 4.3 the permission hook, 4.6 forms, 4.8 to 4.10 project skills and instruction precedence, F15 to F18 measured, F19 to F22 instructions and the table, F23 to F26 the guards, F27 the chooser's blocker, F28 the spawn shape, F29 the dispatch channel, F30 work list and verdict visibility, F31 the native question tool, F32 rendering the list and the verdict |
 | Blockers | none. 8.4 is closed as not applicable: the host's native question tool creates the form and waits (F31) |
 | Release | **`0.2.0`, cut 2026-12-11**; `owf update` and its test landed after the cut and wait for the next release |
 | Conversion ledger | `plan/conversion-inventory.md`: 254 manifest rows, all classified; `tools/audit_surfaces.py` now reports 0 promised but absent |
@@ -619,7 +619,8 @@ no behavior. Stage 6 and 7 follow the same rule; the file names in those items a
       says how many it hid, a malformed ledger renders nothing). `node --test
       tests/issues.test.mjs` -> 19 rules, 2 on the sweep. Live: `python3
       tests/probes/p18_worklist_jury.py` -> the system prompt carries "Open work for this session"
-      and the seeded `open taste`, and the user message is exactly the prompt (F30).*
+      and the seeded `open taste`, and the user message is exactly the prompt (F30). Rendering
+      measured too: the reply's first line is the work-list row (F32).*
 - [x] 5.11 **The junor's verdict is said to the user once.** The record was written and never read
       back: a `yes` was silent, and this session's one live juror run timed out after 180 s with
       nothing said. `owf/plugin/juryline.js` turns the newest record into one sentence (`supported`,
@@ -628,8 +629,11 @@ no behavior. Stage 6 and 7 follow the same rule; the file names in those items a
       *Evidence: `node --test tests/juryline.test.mjs` -> 9 rules (yes, no, abstain, timeout, a
       missing reason, the clip, no record, and `parseLast` skipping a torn tail). Live:
       `python3 tests/probes/p18_worklist_jury.py` -> the system prompt carries "Last juror pass" and
-      the seeded reason (F30). The timeout is visible now instead of silent: `owf jury --last` still
-      prints the diagnostic, and the conversation carries it too.*
+      the seeded reason (F30). Rendering needed one fix: the entry was delivered and the model
+      ignored it until `juryline.js` asked for the sentence, so every verdict line now ends
+      "Report this to the user in one line, after the work list"; the reply then carried it (F32).
+      The timeout is visible now instead of silent: `owf jury --last` still prints the diagnostic,
+      and the conversation carries it too.*
 
 ## Stage 6 — The gate: block once, then continue
 

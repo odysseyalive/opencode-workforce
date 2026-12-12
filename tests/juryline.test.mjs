@@ -41,8 +41,16 @@ test("a missing reason still renders a line", () => {
 
 test("the reason is clipped so one entry stays small", () => {
   const line = render(record("no", "x".repeat(MAX_REASON * 2)));
-  assert.ok(line.length < MAX_REASON + 120, "line is " + line.length);
-  assert.match(line, /\.\.\.$/);
+  assert.ok(line.length < MAX_REASON + 200, "line is " + line.length);
+  assert.match(line, /\.\.\. /);
+});
+
+test("every line asks the model to say it, not just to know it", () => {
+  for (const line of [render(record("yes", "a")), render(record("no", "b")),
+                      render(record("abstain", "c")),
+                      render({ turn: 1, diagnostic: "timed out" })]) {
+    assert.match(line, /Report this to the user in one line, after the work list\.$/);
+  }
 });
 
 test("no record renders as nothing", () => {

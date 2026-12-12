@@ -11,6 +11,9 @@
 
 export const ENTRY_KEY = "owf.juryline";
 export const MAX_REASON = 400;
+// The entry is context, so it has to ask for the one thing it wants: a sentence in the reply.
+// Without this the model reads the verdict, agrees with it, and says nothing (P18 measured it).
+export const SAY = "Report this to the user in one line, after the work list.";
 
 // The last complete object in a JSONL file's text, or null. A malformed tail is skipped, not
 // thrown: a bookkeeping read that wedges a turn is worse than the silence it replaces.
@@ -40,7 +43,7 @@ export function render(record) {
   if (!verdict || typeof verdict !== "object") {
     const why = record.diagnostic
       ? clip(record.diagnostic) : "the juror returned no verdict";
-    return "Last juror pass (turn " + turn + "): " + why + ".";
+    return "Last juror pass (turn " + turn + "): " + why + ". " + SAY;
   }
   const ok = String(verdict.ok || "").toLowerCase();
   const reason = clip(verdict.reason) || "(no reason recorded)";
@@ -52,5 +55,5 @@ export function render(record) {
   } else {
     head = "Last juror pass (turn " + turn + ") abstained";
   }
-  return head + ": " + reason;
+  return head + ": " + reason + ". " + SAY;
 }
