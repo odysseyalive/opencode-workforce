@@ -1214,7 +1214,10 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
       *Evidence: `wf-ratchet` -> `owf/audit/ratchet.py`, `owf ratchet`, 7 rules in
       `tests/test_ratchet.py`: the four verdicts, the annotation round-trip with a pipe, a
       fixed row dropping, a missing baseline saying so, and a new finding under a known pass
-      exiting 1. `python3 tools/audit_rules.py` OK.*
+      exiting 1. `wf-skill-match` -> `owf/audit/skill_match.py`, `owf skill-match`, 12 rules:
+      frontmatter then heading, a name hit beating two description hits, an unrecognised file
+      and an empty directory reported, an empty answer not an error, byte-identical reruns.
+      `python3 tools/audit_rules.py` OK.*
 - [ ] 11.2 **`wf-turn-budget`** (`workforce/bin/wf-turn-budget`, 1,373 lines). Marked
       CARRIED-runtime in the inventory and absent from the plugin. It owns the `handoff` agent
       state, so the port cannot claim the third state until this lands.

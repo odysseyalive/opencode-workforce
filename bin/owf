@@ -1126,6 +1126,13 @@ def cmd_map(argv):
     return cli.run(argv)
 
 
+def cmd_skill_match(argv):
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    from owf.audit import skill_match
+    return skill_match.run(argv)
+
+
 def cmd_ratchet(argv):
     if ROOT not in sys.path:
         sys.path.insert(0, ROOT)
@@ -1166,6 +1173,7 @@ SUBCOMMANDS = (
     ("hooks", "list every plugin file and the hook points it registers"),
     ("map", "where in a file, which files mention a topic, what covers a file"),
     ("ratchet", "findings against the pass baseline: improved, carried, inherited, regression"),
+    ("skill-match", "which installed skills fit a role, with the overlap that matched"),
 )
 
 
@@ -1217,6 +1225,8 @@ def main(argv):
         return cmd_preflight(argv[1:])
     if command == "ratchet":
         return cmd_ratchet(argv[1:])
+    if command == "skill-match":
+        return cmd_skill_match(argv[1:])
     if command == "checksums":
         return cmd_checksums(argv[1:])
     if command == "hooks":

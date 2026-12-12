@@ -142,6 +142,7 @@ package owf/audit/hire.py
 package owf/audit/org.py
 package owf/audit/org_sync.py
 package owf/audit/ratchet.py
+package owf/audit/skill_match.py
 package owf/map/__init__.py
 package owf/map/cli.py
 package owf/audit/roster.py
@@ -169,6 +170,7 @@ workforce owf/audit/hire.py
 workforce owf/audit/org.py
 workforce owf/audit/org_sync.py
 workforce owf/audit/ratchet.py
+workforce owf/audit/skill_match.py
 workforce owf/map/__init__.py
 workforce owf/map/cli.py
 workforce owf/audit/lint.py

@@ -343,6 +343,17 @@
               "file": "tests/test_ratchet.py"
             }
           ]
+        },
+        {
+          "id": "org.skill-match",
+          "title": "Which installed skills fit a role",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "python3",
+              "file": "tests/test_skill_match.py"
+            }
+          ]
         }
       ]
     },

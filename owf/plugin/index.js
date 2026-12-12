@@ -39,7 +39,8 @@ import { report as codeOrigin } from "./code-origin.js";
 import { stdinWarning } from "./warnings.js";
 import { unfinished } from "./stop.js";
 import { orderExpectation } from "./subagent.js";
-import { effectiveIssue, shouldContinue as worklistContinue, MAX_CONTINUES } from "./worklist-continue.js";
+import { effectiveIssue, openRows, shouldContinue as worklistContinue,
+         MAX_CONTINUES } from "./worklist-continue.js";
 import { memoryFiles, note as memoryNote, readLedger as readMemoryLedger,
          uncarried } from "./memory.js";
 import { absorb, carriedDocket, closeFinished, currentIssue, emptyLedger, healEmpty,
@@ -800,18 +801,30 @@ export default {
       // one-skip guard would otherwise let every second end through untouched.
       const current = (ledger.issues || []).find((issue) => issue.lastTurn === state.turn) ||
         currentIssue(ledger);
-      // The ledger row is the record, but a turn can end before the absorb lands (the live
-      // session showed exactly that: turns 23-26 held only the fallback). The file the session
-      // wrote is the list, so it is read directly and used when it has rows.
+      // The ledger can be stale (the live session showed turns whose absorb never landed),
+      // and a short message opens no issue at all. So the list to continue on is the NEWEST
+      // checklist file this session wrote that still has open rows; the ledger is the
+      // fallback, not the authority. This is also what stops an older list's stale row from
+      // driving the loop after a newer list exists.
       let wlIssue = current;
-      if (current) {
-        try {
-          const file = asksPath(asksRoot(ctx), sessionID, current.id);
-          const written = readAsksFile(fs.readFileSync(file, "utf8"));
-          wlIssue = effectiveIssue(current, written);
-        } catch (error) {
-          // No file this turn: the ledger row is all there is.
+      try {
+        const dir = asksRoot(ctx);
+        const prefix = safeID(sessionID) + ".";
+        const files = fs.readdirSync(dir)
+          .filter((name) => name.startsWith(prefix) && name.endsWith(".json"))
+          .map((name) => ({ name: name,
+                            at: fs.statSync(path.join(dir, name)).mtimeMs }))
+          .sort((a, b) => b.at - a.at);
+        for (const file of files) {
+          const written = readAsksFile(fs.readFileSync(path.join(dir, file.name), "utf8"));
+          if (!written) continue;
+          if (openRows({ items: written.items }).length) {
+            wlIssue = { items: written.items };
+            break;
+          }
         }
+      } catch (error) {
+        // No asks directory: the ledger row is all there is.
       }
       const cap = worklistCap(ctx.location.directory);
       const wl = worklistContinue({
