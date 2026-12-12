@@ -1,0 +1,354 @@
+{
+  "checks": {
+    "its_path_is_under_the_project_claude_tree": true,
+    "the_plugin_context_lists_skills": true,
+    "the_project_claude_skill_is_discovered": true
+  },
+  "discovered": [
+    {
+      "id": "probe-skill",
+      "name": "probe-skill",
+      "path": "/tmp/owf-p8-3mj1tw3a/.claude/skills/probe-skill/SKILL.md",
+      "when": "settled"
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-12-12T03:11:42.764Z",
+      "kind": "loaded"
+    },
+    {
+      "count": 2,
+      "kind": "skills",
+      "resultKeys": [
+        "location",
+        "data"
+      ],
+      "skills": [
+        {
+          "id": "opencode",
+          "name": "OpenCode",
+          "path": "skill://opencode/SKILL.md"
+        },
+        {
+          "id": "report",
+          "name": "Report",
+          "path": "skill://report/SKILL.md"
+        }
+      ],
+      "when": "setup"
+    },
+    {
+      "count": 59,
+      "kind": "skills",
+      "resultKeys": [
+        "location",
+        "data"
+      ],
+      "skills": [
+        {
+          "id": "opencode",
+          "name": "OpenCode",
+          "path": "skill://opencode/SKILL.md"
+        },
+        {
+          "id": "report",
+          "name": "Report",
+          "path": "skill://report/SKILL.md"
+        },
+        {
+          "id": "browser",
+          "name": "Browser",
+          "path": "skill://browser/SKILL.md"
+        },
+        {
+          "id": "blueprint",
+          "name": "blueprint",
+          "path": "/home/francis/.config/opencode/skills/blueprint/SKILL.md"
+        },
+        {
+          "id": "build-as-you-go",
+          "name": "build-as-you-go",
+          "path": "/home/francis/.config/opencode/skills/build-as-you-go/SKILL.md"
+        },
+        {
+          "id": "code-evaluator",
+          "name": "code-evaluator",
+          "path": "/home/francis/.config/opencode/skills/code-evaluator/SKILL.md"
+        },
+        {
+          "id": "handoff",
+          "name": "handoff",
+          "path": "/home/francis/.config/opencode/skills/handoff/SKILL.md"
+        },
+        {
+          "id": "notebooklm-prep",
+          "name": "notebooklm-prep",
+          "path": "/home/francis/.config/opencode/skills/notebooklm-prep/SKILL.md"
+        },
+        {
+          "id": "omarchy-contribute",
+          "name": "omarchy-contribute",
+          "path": "/home/francis/.agents/skills/omarchy-contribute/SKILL.md"
+        },
+        {
+          "id": "omarchy-diagnose-crash",
+          "name": "omarchy-diagnose-crash",
+          "path": "/home/francis/.agents/skills/omarchy-diagnose-crash/SKILL.md"
+        },
+        {
+          "id": "omarchy-make-app",
+          "name": "omarchy-make-app",
+          "path": "/home/francis/.agents/skills/omarchy-make-app/SKILL.md"
+        },
+        {
+          "id": "omarchy-make-game",
+          "name": "omarchy-make-game",
+          "path": "/home/francis/.agents/skills/omarchy-make-game/SKILL.md"
+        },
+        {
+          "id": "omarchy-make-plugin",
+          "name": "omarchy-make-plugin",
+          "path": "/home/francis/.agents/skills/omarchy-make-plugin/SKILL.md"
+        },
+        {
+          "id": "omarchy-make-theme",
+          "name": "omarchy-make-theme",
+          "path": "/home/francis/.agents/skills/omarchy-make-theme/SKILL.md"
+        },
+        {
+          "id": "omarchy",
+          "name": "omarchy",
+          "path": "/home/francis/.agents/skills/omarchy/SKILL.md"
+        },
+        {
+          "id": "playwright-mcp-migrate",
+          "name": "playwright-mcp-migrate",
+          "path": "/home/francis/.config/opencode/skills/playwright-mcp-migrate/SKILL.md"
+        },
+        {
+          "id": "reconcile-memory",
+          "name": "reconcile-memory",
+          "path": "/home/francis/.config/opencode/skills/reconcile-memory/SKILL.md"
+        },
+        {
+          "id": "records-code-map",
+          "name": "records-code-map",
+          "path": "/home/francis/.config/opencode/skills/records-code-map/SKILL.md"
+        },
+        {
+          "id": "security-evaluator",
+          "name": "security-evaluator",
+          "path": "/home/francis/.config/opencode/skills/security-evaluator/SKILL.md"
+        },
+        {
+          "id": "shared-artifact",
+          "name": "shared-artifact",
+          "path": "/home/francis/.config/opencode/skills/shared-artifact/SKILL.md"
+        },
+        {
+          "id": "algorithmic-art",
+          "name": "algorithmic-art",
+          "path": "/home/francis/.claude/skills/synced/46e3875e-8de0-4e3b-a228-133b4a93b574_11cbad28-bc0c-4991-9766-f3b2f3000fc3/algorithmic-art/SKILL.md"
+        },
+        {
+          "id": "brand-guidelines",
+          "name": "brand-guidelines",
+          "path": "/home/francis/.claude/skills/synced/46e3875e-8de0-4e3b-a228-133b4a93b574_11cbad28-bc0c-4991-9766-f3b2f3000fc3/brand-guidelines/SKILL.md"
+        },
+        {
+          "id": "built-in-browser",
+          "name": "built-in-browser",
+          "path": "/home/francis/.claude/skills/synced/46e3875e-8de0-4e3b-a228-133b4a93b574_11cbad28-bc0c-4991-9766-f3b2f3000fc3/built-in-browser/SKILL.md"
+        },
+        {
+          "id": "canvas-design",
+          "name": "canvas-design",
+          "path": "/home/francis/.claude/skills/synced/46e3875e-8de0-4e3b-a228-133b4a93b574_11cbad28-bc0c-4991-9766-f3b2f3000fc3/canvas-design/SKILL.md"
+        },
+        {
+          "id": "chrome-browser",
+          "name": "chrome-browser",
+          "path": "/home/francis/.claude/skills/synced/46e3875e-8de0-4e3b-a228-133b4a93b574_11cbad28-bc0c-4991-9766-f3b2f3000fc3/chrome-browser/SKILL.md"
+        },
+        {
+          "id": "computer-use",
+          "name": "computer-use",
+          "path": "/home/francis/.claude/skills/synced/46e3875e-8de0-4e3b-a228-133b4a93b574_11cbad28-bc0c-4991-9766-f3b2f3000fc3/computer-use/SKILL.md"
+        },
+        {
+          "id": "deep-research",
+          "name": "deep-research",
+          "path": "/home/francis/.claude/skills/synced/46e3875e-8de0-4e3b-a228-133b4a93b574_11cbad28-bc0c-4991-9766-f3b2f3000fc3/deep-research/SKILL.md"
+        },
+        {
+          "id": "doc-coauthoring",
+          "name": "doc-coauthoring",
+          "path": "/home/francis/.claude/skills/synced/46e3875e-8de0-4e3b-a228-133b4a93b574_11cbad28-bc0c-4991-9766-f3b2f3000fc3/doc-coauthoring/SKILL.md"
+        },
+        {
+          "id": "docs",
+          "name": "docs",
+          "path": "/home/francis/.claude/skills/synced/46e3875e-8de0-4e3b-a228-133b4a93b574_11cbad28-bc0c-4991-9766-f3b2f3000fc3/docs/SKILL.md"
+        },
+        {
+          "id": "docx",
+          "name": "docx",
+          "path": "/home/francis/.claude/skills/synced/46e3875e-8de0-4e3b-a228-133b4a93b574_11cbad28-bc0c-4991-9766-f3b2f3000fc3/docx/SKILL.md"
+        },
+        {
+          "id": "google-workspace",
+          "name": "google-workspace",
+          "path": "/home/francis/.claude/skills/synced/46e3875e-8de0-4e3b-a228-133b4a93b574_11cbad28-bc0c-4991-9766-f3b2f3000fc3/google-workspace/SKILL.md"
+        },
+        {
+          "id": "import-memory",
+          "name": "import-memory",
+          "path": "/home/francis/.claude/skills/synced/46e3875e-8de0-4e3b-a228-133b4a93b574_11cbad28-bc0c-4991-9766-f3b2f3000fc3/import-memory/SKILL.md"
+        },
+        {
+          "id": "internal-comms",
+          "name": "internal-comms",
+          "path": "/home/francis/.claude/skills/synced/46e3875e-8de0-4e3b-a228-133b4a93b574_11cbad28-bc0c-4991-9766-f3b2f3000fc3/internal-comms/SKILL.md"
+        },
+        {
+          "id": "learn",
+          "name": "learn",
+          "path": "/home/francis/.claude/skills/synced/46e3875e-8de0-4e3b-a228-133b4a93b574_11cbad28-bc0c-4991-9766-f3b2f3000fc3/learn/SKILL.md"
+        },
+        {
+          "id": "mcp-builder",
+          "name": "mcp-builder",
+          "path": "/home/francis/.claude/skills/synced/46e3875e-8de0-4e3b-a228-133b4a93b574_11cbad28-bc0c-4991-9766-f3b2f3000fc3/mcp-builder/SKILL.md"
+        },
+        {
+          "id": "morning",
+          "name": "morning",
+          "path": "/home/francis/.claude/skills/synced/46e3875e-8de0-4e3b-a228-133b4a93b574_11cbad28-bc0c-4991-9766-f3b2f3000fc3/morning/SKILL.md"
+        },
+        {
+          "id": "pdf",
+          "name": "pdf",
+          "path": "/home/francis/.claude/skills/synced/46e3875e-8de0-4e3b-a228-133b4a93b574_11cbad28-bc0c-4991-9766-f3b2f3000fc3/pdf/SKILL.md"
+        },
+        {
+          "id": "pptx",
+          "name": "pptx",
+          "path": "/home/francis/.claude/skills/synced/46e3875e-8de0-4e3b-a228-133b4a93b574_11cbad28-bc0c-4991-9766-f3b2f3000fc3/pptx/SKILL.md"
+        },
+        {
+          "id": "skill-creator",
+          "name": "skill-creator",
+          "path": "/home/francis/.claude/skills/synced/46e3875e-8de0-4e3b-a228-133b4a93b574_11cbad28-bc0c-4991-9766-f3b2f3000fc3/skill-creator/SKILL.md"
+        },
+        {
+          "id": "theme-factory",
+          "name": "theme-factory",
+          "path": "/home/francis/.claude/skills/synced/46e3875e-8de0-4e3b-a228-133b4a93b574_11cbad28-bc0c-4991-9766-f3b2f3000fc3/theme-factory/SKILL.md"
+        },
+        {
+          "id": "web-artifacts-builder",
+          "name": "web-artifacts-builder",
+          "path": "/home/francis/.claude/skills/synced/46e3875e-8de0-4e3b-a228-133b4a93b574_11cbad28-bc0c-4991-9766-f3b2f3000fc3/web-artifacts-builder/SKILL.md"
+        },
+        {
+          "id": "xlsx",
+          "name": "xlsx",
+          "path": "/home/francis/.claude/skills/synced/46e3875e-8de0-4e3b-a228-133b4a93b574_11cbad28-bc0c-4991-9766-f3b2f3000fc3/xlsx/SKILL.md"
+        },
+        {
+          "id": "text-eval",
+          "name": "text-eval",
+          "path": "/home/francis/.config/opencode/skills/text-eval/SKILL.md"
+        },
+        {
+          "id": "timezone",
+          "name": "timezone",
+          "path": "/home/francis/.config/opencode/skills/timezone/SKILL.md"
+        },
+        {
+          "id": "ui-design",
+          "name": "ui-design",
+          "path": "/home/francis/.config/opencode/skills/ui-design/SKILL.md"
+        },
+        {
+          "id": "use-railway",
+          "name": "use-railway",
+          "path": "/home/francis/.config/opencode/skills/use-railway/SKILL.md"
+        },
+        {
+          "id": "workforce",
+          "name": "workforce",
+          "path": "/home/francis/.claude/skills/workforce/SKILL.md"
+        },
+        {
+          "id": "working-files",
+          "name": "working-files",
+          "path": "/home/francis/.config/opencode/skills/working-files/SKILL.md"
+        },
+        {
+          "id": "probe-skill",
+          "name": "probe-skill",
+          "path": "/tmp/owf-p8-3mj1tw3a/.claude/skills/probe-skill/SKILL.md"
+        },
+        {
+          "id": "cwf-blueprint",
+          "name": "cwf-blueprint",
+          "path": "/home/francis/.agents/skills/cwf-blueprint/SKILL.md"
+        },
+        {
+          "id": "cwf-code-evaluator",
+          "name": "cwf-code-evaluator",
+          "path": "/home/francis/.agents/skills/cwf-code-evaluator/SKILL.md"
+        },
+        {
+          "id": "cwf-dev",
+          "name": "cwf-dev",
+          "path": "/home/francis/.agents/skills/cwf-dev/SKILL.md"
+        },
+        {
+          "id": "cwf-records-code-map",
+          "name": "cwf-records-code-map",
+          "path": "/home/francis/.agents/skills/cwf-records-code-map/SKILL.md"
+        },
+        {
+          "id": "cwf-security-evaluator",
+          "name": "cwf-security-evaluator",
+          "path": "/home/francis/.agents/skills/cwf-security-evaluator/SKILL.md"
+        },
+        {
+          "id": "cwf-shared-artifact",
+          "name": "cwf-shared-artifact",
+          "path": "/home/francis/.agents/skills/cwf-shared-artifact/SKILL.md"
+        },
+        {
+          "id": "cwf-text-eval",
+          "name": "cwf-text-eval",
+          "path": "/home/francis/.agents/skills/cwf-text-eval/SKILL.md"
+        },
+        {
+          "id": "cwf-timezone",
+          "name": "cwf-timezone",
+          "path": "/home/francis/.agents/skills/cwf-timezone/SKILL.md"
+        },
+        {
+          "id": "cwf-ui-design",
+          "name": "cwf-ui-design",
+          "path": "/home/francis/.agents/skills/cwf-ui-design/SKILL.md"
+        },
+        {
+          "id": "cwf-workforce",
+          "name": "cwf-workforce",
+          "path": "/home/francis/.agents/skills/cwf-workforce/SKILL.md"
+        }
+      ],
+      "when": "settled"
+    }
+  ],
+  "host": "opencode v2.4.6",
+  "measured_at": "2026-12-11T19:11:47-0800",
+  "probe": "P8 project scope: a project .claude/skills entry without a connector",
+  "problem": null,
+  "serve_log": "server listening on http://127.0.0.1:39453\nserver password 4KS9_O13kX5XVx5uWPaOM9Un1grjp0x5Bet0zy-N5bY\n",
+  "skill": "probe-skill"
+}

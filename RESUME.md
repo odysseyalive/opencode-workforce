@@ -17,10 +17,10 @@ wrong once.
 
 | | |
 |---|---|
-| Stage | **Stages 1-3, 5, 6 and 10 complete; 4.3 and 4.6 done, next 4.8** |
-| Next open item | **4.8: the project-scope probe** |
-| Probe track | **4.6 measured F18**: forms create, list, reply and cancel, and the server announces them; TUI rendering DOCUMENTED. 4.3 measured F15-F17; F14 (6.5), F12/F13 (10.9), F5-F11 earlier |
-| Suite | `bash tests/run.sh` → 19 files, 257 Python checks; `node --test tests/*.test.mjs` → 98 JS rules, green |
+| Stage | **Stages 1-3, 5, 6 and 10 complete; Stage 4 complete; next Stage 8** |
+| Next open item | **8.1: the directives guard** |
+| Probe track | **Stage 4 complete, F15 to F22**: permission hook and glob semantics (F15-F17), forms (F18), the system prompt and instruction precedence (F19/F20), project `.claude/skills` (F21), and the one DOCUMENTED row, TUI forms (F22) |
+| Suite | `bash tests/run.sh` → 20 files, 265 Python checks; `node --test tests/*.test.mjs` → 98 JS rules, green |
 | Install | `~/.config/opencode/` — 13 skills, 3 subagents, 5 commands, 3 helpers |
 | Repo | `main`, clean |
 
@@ -55,7 +55,7 @@ wrong once.
 
 | Item | What it is | Gate before the next |
 |---|---|---|
-| 4.3, 4.6, 4.8–4.10, then 8.1–8.6 | Permission deny, form, project scope, instructions, then the housekeeping guards | each fact MEASURED, 8.6 fixture |
+| 8.1–8.6 | The housekeeping guards: directives, heal, dispatch, chooser, timezone, one fixture each | each fact MEASURED, 8.6 fixture |
 | 9.1–9.8 | Docs, images, `COMMANDS.md`, changelog, release command, packaging | suite green, § Definition of done re-run |
 
 ## Known hazards, measured

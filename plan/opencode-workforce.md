@@ -23,8 +23,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 |---|---|
 | Last updated | 2026-12-11 |
 | Current stage | **Stage 10 complete; Stage 6 complete.** Next: the Stage 4 probes |
-| Next open item | **4.8: the project-scope probe.** |
-| Probe track | **4.6 measured F18** (form lifecycle and events; TUI rendering DOCUMENTED); 4.3 measured F15 to F17 and found a hire defect, fixed |
+| Next open item | **8.1: the directives guard.** |
+| Probe track | **Stage 4 complete: F15 to F22.** 4.9 measured the system prompt (F19) and instruction precedence (F20), 4.8 project skills (F21), 4.10 the table contract (F22 DOCUMENTED) |
 | Blockers | none |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
 | Conversion ledger | `plan/conversion-inventory.md` — 254 manifest rows, all classified |
@@ -471,13 +471,37 @@ gates.
       **`OWF_NESTED=1` does not reach a shared server's plugin process**; the plugin now skips a
       session whose agent is `owf-juror`, which is the guard that holds. Recorded as F11;
       evidence `tests/probes/evidence/p7_nested.json`.*
-- [ ] 4.8 **P8 project scope** — does a project `.claude/skills` appear in OpenCode without any
+- [x] 4.8 **P8 project scope** — does a project `.claude/skills` appear in OpenCode without any
       connector? Gates 3.2's "no connector needed" claim.
-- [ ] 4.9 **P9 instructions** — in a directory holding both, is `CLAUDE.md` really unread when
+      *Evidence: `python3 tests/probes/p8_project_scope.py` -> the plugin context lists
+      `probe-skill` with the path `<project>/.claude/skills/probe-skill/SKILL.md` and no connector,
+      a skill file written only under `.claude/` (F21). `ctx.skill.list()` returns
+      `{location, data}`, and discovery happens when the location loads: 2 built-in skills at
+      plugin setup, 59 after the session, the project skill among them. Evidence
+      `tests/probes/evidence/p8_project_scope.json`. `bash tests/run.sh` -> 19 files, 257 Python
+      checks.*
+- [x] 4.9 **P9 instructions** — in a directory holding both, is `CLAUDE.md` really unread when
       `AGENTS.md` exists, and does `"instructions": ["CLAUDE.md"]` restore it? Does
       `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1` suppress the fallback? Gates N2/N3 and 3.4.
-- [ ] 4.10 Every fact written to `owf/platform.md` with version, date, conditions, and evidence
+      *Evidence: `python3 tests/probes/p9_instructions.py` -> 6 checks, judged on the system prompt
+      itself, which the `context` hook exposes as `event.system` beside `sessionID`, `model`,
+      `messages`, `options`, `agent` and `tools` (F19). With both files the system carries the
+      AGENTS token and not the CLAUDE one; with `"instructions": ["CLAUDE.md"]` at the project root
+      the CLAUDE token is present; `CLAUDE.md` alone is the fallback; and
+      `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1` leaves neither (F20). The first attempt put the
+      instructions key in `.opencode/opencode.json` with a relative path and injected nothing,
+      because a relative instructions path resolves against the config file's directory. Evidence
+      `tests/probes/evidence/p9_instructions.json`. `bash tests/run.sh` -> 19 files, 257 Python
+      checks.*
+- [x] 4.10 Every fact written to `owf/platform.md` with version, date, conditions, and evidence
       path; anything unmeasured written as DOCUMENTED and barred from gating (I7).
+      *Evidence: `python3 tests/test_platform.py` passes 7 checks over the table itself: the header
+      states MEASURED-ON, MEASURED-AT and PYTHON-FLOOR; every row has five cells; the IDs are
+      unique and sequential F1 to F22; every state is MEASURED or DOCUMENTED; **a DOCUMENTED row
+      names no gate** (I7); every MEASURED row's evidence carries a date and a command; and every
+      `tests/probes/evidence/*.json` a row cites exists. F22, the TUI's rendering of a form, is the
+      single DOCUMENTED row, with `nothing` in its Gates cell. `bash tests/run.sh` -> 20 files, 265
+      Python checks; `bin/owf verify` -> 77 rows.*
 
 ## Stage 5 — The ledger: tag the ask, count the channels
 
