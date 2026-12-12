@@ -2,10 +2,10 @@
 
 Handoff updated 2026-12-11. **0.1.0 is a version marker, not a release.**
 
-Stages 1 to 3 are complete: skeleton, payload, bridge. Stage 10.1 to 10.10 are done (the org
-template, survey, design, audit, handbook, hire, org drift, the verification lint, the cold read
-and the roster), the ledger and gate are online, and the jury is complete: on by default at G3,
-seated from the ask and the reply's claims, recording verdicts with reasons, and sending one
+Stages 1 to 3 are complete: skeleton, payload, bridge. Stage 10.1 to 10.11 are done (the org
+template, survey, design, audit, handbook, hire, org drift, the verification lint, the cold read,
+the roster and the end-to-end fixture), the ledger and gate are online, and the jury is
+complete: on by default at G3, seated from the ask and the reply's claims, recording verdicts with reasons, and sending one
 continuation on a verified `no`. Stage 6's background half (6.5), 5.6 and 5.8 remain open.
 Stage 4's probes are done except 4.3, 4.6, 4.8 to 4.10.
 
@@ -17,10 +17,10 @@ wrong once.
 
 | | |
 |---|---|
-| Stage | **Stage 10 in progress: 10.1 to 10.10 done; next 10.11** |
-| Next open item | **10.11: the auditable fixture** |
+| Stage | **Stage 10 in progress: 10.1 to 10.11 done; next 10.12** |
+| Next open item | **10.12: the README paragraph** |
 | Probe track | **10.9 measured 2026-12-11**: F12 project-scope discovery, F13 the map-form permissions vanish; F4 upgraded to MEASURED. F5 to F11 from the earlier probes |
-| Suite | `bash tests/run.sh` → 18 files, 247 Python checks + 75 JS rules, green |
+| Suite | `bash tests/run.sh` → 19 files, 257 Python checks + 75 JS rules, green |
 | Install | `~/.config/opencode/` — 13 skills, 3 subagents, 5 commands, 3 helpers |
 | Repo | `main`, clean |
 
@@ -55,7 +55,7 @@ wrong once.
 
 | Item | What it is | Gate before the next |
 |---|---|---|
-| **10.11 to 10.12** | **The rest of the org engine: fixture, README paragraph.** | 10.11's fixture green |
+| **10.12** | **The README paragraph that closes Stage 10.** | suite green |
 | 5.6, 5.8, 6.5's background half | The issues file, the classifier fixture, and the waiting-on-child probe | 6.5 measured, 5.3 parity already green |
 | 4.3, 4.6, 4.8–4.10, then 8.1–8.6 | Permission deny, form, project scope, instructions, then the housekeeping guards | each fact MEASURED, 8.6 fixture |
 | 9.1–9.8 | Docs, images, `COMMANDS.md`, changelog, release command, packaging | suite green, § Definition of done re-run |

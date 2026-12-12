@@ -22,8 +22,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 10 in progress: 10.1 to 10.10 done; next 10.11. 6.5 partial** |
-| Next open item | **10.11: the fixture.** 5.6, 5.8 and 6.5's background half stay open |
+| Current stage | **Stage 10 in progress: 10.1 to 10.11 done; next 10.12. 6.5 partial** |
+| Next open item | **10.12: the README paragraph.** 5.6, 5.8 and 6.5's background half stay open |
 | Probe track | **4.7 measured 2026-12-11** (F5 to F13 in `owf/platform.md`); 10.9 measured F12/F13 and upgraded F4 |
 | Blockers | none |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
@@ -848,10 +848,25 @@ amender, canary and discharge queue stay out until a real need names them.
       tests/test_audit_roster.py` passes 18 checks, including the `bin/owf` dispatcher.
       `bash tests/run.sh` -> 18 files, 247 Python checks + 75 JS rules; `bin/owf verify` -> 76
       rows. Text scan: the added prose carries no MUST FIX row.*
-- [ ] 10.11 Fixture `tests/fixtures/auditable-project/` — a tiny repo with a real test command.
+- [x] 10.11 Fixture `tests/fixtures/auditable-project/` — a tiny repo with a real test command.
       Test: `owf audit` proposes roles with that command in Verification; `--execute` writes the
       chart; `owf hire` writes agents whose permissions match their scope; a hand-edited agent is a
       conflict, not an overwrite; `owf org` reports drift after one file is deleted.
+      *Evidence: the fixture is `README.md`, `src/greeter.py`, `tests/test_greeter.py` and
+      `tests/run.sh`; `bash tests/run.sh` prints `fixture-check ok` and exits 0. `python3
+      tests/test_audit_e2e.py` passes 10 checks, copying the fixture before each run: review exits
+      0 and leaves no `.opencode/`; the chart lists engineering, quality and documentation with
+      `bash tests/run.sh` in Verification; `--execute` writes the chart and the config; `hire
+      engineering` writes `mode: subagent`, `**/*.py` allowed, `tests/**` denied after the allow,
+      `subagent` denied, and `- Check: `bash tests/run.sh``; a hand-edited agent makes the next hire
+      exit 1 with `was edited since the hire wrote it` and the bytes unchanged; deleting
+      `quality.md` makes `owf org` print `chart lists quality, no agent file` at exit 1; a hand-made
+      `sales.md` prints `agent sales has no chart role`; the roster names the ghost, writes its page,
+      and returns to `roster: OK` once the role is re-hired; `owf lint` reports `agents 3 checked`
+      and `lint: OK`; the whole sequence ends with `drift none`, a clean lint and
+      `Findings: none.` on the page. `bash tests/run.sh` -> 19 files, 257 Python checks + 75 JS
+      rules; `bin/owf verify` -> 76 rows. Text scan: no prose was added outside the fixture README,
+      which carries no MUST FIX row.*
 - [ ] 10.12 `README.md` states the company in one paragraph, with the images already carried.
 
 **What this stage does not include, and why:** amendment ledger, cure/defect loop, canaries,
