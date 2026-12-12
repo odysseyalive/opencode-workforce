@@ -1,0 +1,15 @@
+{
+  "assistant": "The command printed:\n\n```\nJST\n```\n\nDONE",
+  "checks": {
+    "it_named_the_chart_role": true,
+    "the_dispatch_line_reached_the_persisted_prompt": true,
+    "the_shell_reported_the_project_zone": true
+  },
+  "host": "opencode v2.4.6",
+  "measured_at": "2026-12-11T19:25:21-0800",
+  "probe": "P14 dispatch line and project time zone",
+  "problem": null,
+  "prompt": "Run the shell command `date +%Z` and tell me exactly what it printed. Use no other tool. Then reply DONE.",
+  "user_text": "Run the shell command `date +%Z` and tell me exactly what it printed. Use no other tool. Then reply DONE.\n This project has a workforce org: engineering (1 role(s), `.opencode/workforce/org-chart.md`). A job in this message that an employee's description fits goes to that employee, spawned as a subagent with the `task` tool; each spawn is that employee's work, not this session's. `owf hire <role>` writes one if its file is missing.",
+  "zone": "Asia/Tokyo"
+}

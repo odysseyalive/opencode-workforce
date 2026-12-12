@@ -19,6 +19,8 @@ import crypto from "node:crypto";
 import { SENSES, addToCounts, classify, emptyCounts, summariseInput } from "./ledger.js";
 import { decide as decideDirectives, readFile as readDirectiveFile } from "./directives.js";
 import { REMINDER, REMINDER_KEY, ensureDirs } from "./heal.js";
+import { dispatchLine, readChart } from "./dispatch.js";
+import { applyZone, projectZone } from "./tz.js";
 import { classifyPrompt, loadTable } from "./classify.js";
 import { decide, blockingSenses, waitingOnParts } from "./gate.js";
 import { collectTurn, composePrompt, runJuror, verdictRecord, shouldContinue, continuationReason } from "./jury.js";
@@ -32,6 +34,8 @@ const JURY_OFF = process.env.OWF_JURY === "off";
 const ISSUES_OFF = process.env.OWF_ISSUES === "off";
 const DIRECTIVES_OFF = process.env.OWF_DIRECTIVES === "off";
 const HEAL_OFF = process.env.OWF_HEAL === "off";
+const DISPATCH_OFF = process.env.OWF_DISPATCH === "off";
+const TZ_OFF = process.env.OWF_TZ === "off";
 const NESTED = process.env.OWF_NESTED === "1";
 
 function stateRoot(ctx) {
@@ -191,6 +195,18 @@ export default {
       } catch (error) {
         console.error("owf.ledger: cannot write a gate flag: " + error);
       }
+    }
+
+    // 8.5: the project's zone on every shell it runs, unless the command sets its own.
+    if (!TZ_OFF) {
+      await ctx.shell.hook("create.before", (event) => {
+        try {
+          const zone = projectZone(ctx.location.directory, projectConfigs);
+          applyZone(event, zone);
+        } catch (error) {
+          console.error("owf.tz: cannot set TZ: " + error);
+        }
+      });
     }
 
     // 8.2: the bookkeeping tree exists before anything writes into it, and the directive
@@ -529,7 +545,16 @@ export default {
         } catch (error) {
           // If the session cannot be read, keep observing; the gate's own check repeats it.
         }
-        const text = (event.prompt && event.prompt.text) || "";
+        let text = (event.prompt && event.prompt.text) || "";
+        // 8.3: one prose line about who does a job. It informs; it never gates.
+        if (!DISPATCH_OFF && !configOff(ctx.location.directory, "dispatch") &&
+            text.indexOf("workforce org") === -1) {
+          const line = dispatchLine(readChart(ctx.location.directory));
+          if (line) {
+            text = text + "\n" + line;
+            if (event.prompt) event.prompt.text = text;
+          }
+        }
         const turn = lastTurn(sessionID) + 1;
         turns.set(sessionID, turn);
         const ask = table ? classifyPrompt(text, table) : null;

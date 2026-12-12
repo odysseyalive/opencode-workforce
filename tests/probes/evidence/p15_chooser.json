@@ -1,0 +1,13 @@
+{
+  "assistant": "",
+  "host": "opencode v2.4.6",
+  "measured_at": "2026-12-11T19:29:01-0800",
+  "probe": "P15 chooser: does a parking reply reach the turn-end event",
+  "problem": null,
+  "prompt": "Ask me which deployment target to use, staging or production, and stop without doing anything else.",
+  "text_events": [],
+  "turn_end_events": [],
+  "verdict": "the parking turn did not end within 90s; no turn-end event fired",
+  "wait_returned": false,
+  "wait_seconds": 90.1
+}

@@ -1,0 +1,41 @@
+{
+  "_note": "8.6: one fixture per gate, and the platform fact each rests on. tests/test_gates.py checks that every fixture path exists and every fact ID is in owf/platform.md. A gate that is not carried names the measurement that stopped it instead of a fixture.",
+  "gates": [
+    {
+      "item": "8.1",
+      "name": "directives",
+      "fixture": "tests/probes/p11_directives.py",
+      "facts": ["F23"],
+      "what": "a write that would delete an immutable block is refused, and the file is unchanged"
+    },
+    {
+      "item": "8.2",
+      "name": "heal",
+      "fixture": "tests/probes/p13_heal.py",
+      "facts": ["F24", "F19"],
+      "what": "the workforce tree exists and the directive reminder is in the system prompt"
+    },
+    {
+      "item": "8.3",
+      "name": "dispatch",
+      "fixture": "tests/probes/p14_dispatch_tz.py",
+      "facts": ["F25"],
+      "what": "the dispatch line reaches the persisted prompt and names the chart roles"
+    },
+    {
+      "item": "8.4",
+      "name": "chooser",
+      "fixture": null,
+      "facts": ["F27"],
+      "carried": false,
+      "what": "not carried: a parking turn does not end, so the turn-end trigger never fires"
+    },
+    {
+      "item": "8.5",
+      "name": "timezone",
+      "fixture": "tests/probes/p14_dispatch_tz.py",
+      "facts": ["F26"],
+      "what": "a shell runs under the project's zone"
+    }
+  ]
+}

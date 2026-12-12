@@ -23,9 +23,9 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 |---|---|
 | Last updated | 2026-12-11 |
 | Current stage | **Stage 10 complete; Stage 6 complete.** Next: the Stage 4 probes |
-| Next open item | **8.3: the dispatch line.** |
+| Next open item | **Stage 9: docs, assets, release.** |
 | Probe track | **Stage 4 complete: F15 to F22.** 4.9 measured the system prompt (F19) and instruction precedence (F20), 4.8 project skills (F21), 4.10 the table contract (F22 DOCUMENTED) |
-| Blockers | none |
+| Blockers | **8.4 is not carried**: a parking turn does not end (F27), so its trigger never fires |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
 | Conversion ledger | `plan/conversion-inventory.md` — 254 manifest rows, all classified |
 | Repo | git, branch `main` |
@@ -754,13 +754,42 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       the one that put it. A project copy runs with a sanitized config directory, because a copy
       shares its plugin id with the installed one. `bin/owf verify` -> 79 rows; `node --test
       tests/*.test.mjs` -> 114 rules.*
-- [ ] 8.3 `owf/plugin/dispatch.ts` — the dispatch line, prose only, never a gate (the upstream
+- [x] 8.3 `owf/plugin/dispatch.ts` — the dispatch line, prose only, never a gate (the upstream
       keeps it prose because a hook has no model: `wf-task-tag`).
-- [ ] 8.4 `owf/plugin/chooser.ts` — on idle, a reply that parks on the user with no `form` gets
-      one; patterns ported from `wf-chooser:43-50`.
-- [ ] 8.5 `owf/plugin/timezone.ts` — `shell.hook("create.before")` sets `TZ` from the project
+      *Evidence: shipped as `owf/plugin/dispatch.js`, appended in the prompt hook when the
+      project has a chart (marker-checked, capped at 64 KB, role names only) and a no-org line
+      when it has none. `node --test tests/dispatch_tz.test.mjs` passes 10 rules across 8.3 and
+      8.5. Live (`python3 tests/probes/p14_dispatch_tz.py`): the persisted user text carries the
+      line and the role name `engineering` (F25). Kill switches `OWF_DISPATCH=off` and a project
+      `"dispatch": false`. It decides nothing; `owf audit` and `owf hire` remain the only creators
+      of an org.
+- [ ] 8.4 `owf/plugin/chooser.ts` — **not carried:** on idle, a reply that parks on the user with
+      no `form` gets one; patterns ported from `wf-chooser:43-50`.
+      *Measured blocker (`python3 tests/probes/p15_chooser.py`): a turn whose reply parks on the
+      user does not end. `wait` did not return in 90 s, no `session.execution.succeeded` fired, no
+      `session.text.*` event arrived, and no assistant text persisted (F27). The chooser's trigger
+      is a turn end, and the state it waits for never produces one, so shipping it would repeat
+      the defect this project exists to avoid: a mechanism that ships unwired enforces nothing.
+      It is left unticked rather than implemented as dead code. The upstream's `[[form]]` idea
+      needs a host event that fires while a turn waits, which v2.4.6 does not emit.*
+- [x] 8.5 `owf/plugin/timezone.ts` — `shell.hook("create.before")` sets `TZ` from the project
       record (OpenCode does not read a settings file for env).
-- [ ] 8.6 Fixture per gate; each names the `platform.md` fact it rests on.
+      *Evidence: shipped as `owf/plugin/tz.js`, wired to `ctx.shell.hook("create.before")`. The
+      zone comes from `.opencode/workforce/timezone` or a `"timezone"` key in the project config;
+      a shell that already carries `TZ` keeps it, and a zone that does not match the region pattern
+      is refused rather than passed through (a bad `TZ` silently prints UTC). Live
+      (`python3 tests/probes/p14_dispatch_tz.py`): with `"timezone": "Asia/Tokyo"`, `date +%Z`
+      printed `JST` (F26). Kill switches `OWF_TZ=off` and a project `"timezone": false`. Unit rules
+      in `tests/dispatch_tz.test.mjs`.*
+- [x] 8.6 Fixture per gate; each names the `platform.md` fact it rests on.
+      *Evidence: `tests/fixtures/gates.json` lists 8.1 to 8.5 with the fixture and the facts
+      each rests on: 8.1 -> `tests/probes/p11_directives.py` (F23), 8.2 -> `p13_heal.py` (F24,
+      F19), 8.3 -> `p14_dispatch_tz.py` (F25), 8.5 -> the same probe (F26), and 8.4 -> no fixture,
+      `carried: false`, F27, the measurement that stopped it. `python3 tests/test_gates.py` passes
+      4 checks: every Stage 8 item is listed, every carried gate's fixture exists, every named
+      fact is in `owf/platform.md`, and an uncarried gate names no fixture and says why.
+      `bash tests/run.sh` -> 21 files, 273 Python checks; `node --test tests/*.test.mjs` -> 124
+      JS rules; `bin/owf verify` -> 81 rows.*
 
 ## Stage 9 — Docs, assets, release
 
