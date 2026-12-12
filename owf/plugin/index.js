@@ -39,7 +39,7 @@ import { report as codeOrigin } from "./code-origin.js";
 import { stdinWarning } from "./warnings.js";
 import { unfinished } from "./stop.js";
 import { orderExpectation } from "./subagent.js";
-import { effectiveIssue, openRows, shouldContinue as worklistContinue,
+import { effectiveIssue, liveItems, openRows, shouldContinue as worklistContinue,
          MAX_CONTINUES } from "./worklist-continue.js";
 import { memoryFiles, note as memoryNote, readLedger as readMemoryLedger,
          uncarried } from "./memory.js";
@@ -844,8 +844,12 @@ export default {
         for (const file of files) {
           const written = readAsksFile(fs.readFileSync(path.join(dir, file.name), "utf8"));
           if (!written) continue;
-          if (openRows({ items: written.items }).length) {
-            wlIssue = { items: written.items };
+          // The ledger is the record. A file row whose ask is finished there was closed
+          // through a later message's carried list, and only that later file was pruned.
+          const record = (ledger.issues || []).find((issue) => issue.id === written.issue);
+          const live = { items: liveItems(written, record) };
+          if (openRows(live).length) {
+            wlIssue = live;
             break;
           }
         }

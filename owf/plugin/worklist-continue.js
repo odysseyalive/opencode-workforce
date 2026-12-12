@@ -18,15 +18,23 @@
 
 export const MAX_CONTINUES = 25;
 
+// The words a row can close with. `answered` is a finish for an ask that was a question.
+export const FINISHED = ["done", "complete", "completed", "closed", "fixed", "shipped",
+  "answered", "dropped", "withdrawn", "cancelled", "canceled", "n/a", "not needed",
+  "superseded"];
+
+export function itemDone(item) {
+  const word = String((item && item.status) || "").trim().toLowerCase().replace(/\.+$/, "");
+  return FINISHED.indexOf(word) !== -1;
+}
+
 // The rows that owe work: session-written, unfinished, and not standing.
 export function openRows(issue) {
   const items = issue && Array.isArray(issue.items) ? issue.items : [];
   return items.filter((item) => item && !item.channel && item.fallback !== true &&
     typeof item.ask === "string" && item.ask.trim() &&
-    String(item.status || "").trim().toLowerCase() !== "standing" &&
-    ["done", "complete", "completed", "closed", "fixed", "shipped", "answered",
-     "dropped", "withdrawn", "cancelled", "canceled", "n/a", "not needed", "superseded"]
-      .indexOf(String(item.status || "").trim().toLowerCase().replace(/\.+$/, "")) === -1);
+    !itemDone(item) &&
+    String(item.status || "").trim().toLowerCase() !== "standing");
 }
 
 // A question or an offer is the user's turn, not a stop to continue past.
@@ -40,6 +48,24 @@ export const HANDOFF = new RegExp(
 export function effectiveIssue(issue, file) {
   if (file && Array.isArray(file.items) && file.items.length) return { items: file.items };
   return issue;
+}
+
+// A checklist file is one message's display, and a row can outlive the mark that finished it:
+// when a later message's carried list closes the item, only that later file is pruned, and the
+// older file keeps saying `open`. The Stop scan then reads the stale file and sends a
+// continuation for work already done (measured in this repository on 2026-12-12: the i1 rows
+// were answered and done in the ledger while the i1 file still said open). The ledger is the
+// record, so a file row whose ask is finished there takes the ledger's word. Only a finished
+// match moves: an open ledger row never reopens a row the file already closed, and an ask the
+// ledger does not hold is left exactly as written.
+export function liveItems(file, issue) {
+  const rows = file && Array.isArray(file.items) ? file.items : [];
+  const record = issue && Array.isArray(issue.items) ? issue.items : [];
+  return rows.map((row) => {
+    const match = record.find((item) => item && item.ask === row.ask);
+    if (!match || !itemDone(match)) return row;
+    return Object.assign({}, row, { status: match.status });
+  });
 }
 
 // `shouldContinue` answers whether to send the continuation, and with what words.

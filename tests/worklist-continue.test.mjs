@@ -3,7 +3,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { MAX_CONTINUES, effectiveIssue, openRows, shouldContinue } from "../owf/plugin/worklist-continue.js";
+import { MAX_CONTINUES, effectiveIssue, itemDone, liveItems, openRows,
+         shouldContinue } from "../owf/plugin/worklist-continue.js";
 
 function issue(items) {
   return { id: "i1", items: items };
@@ -62,4 +63,38 @@ test("the written checklist wins over a ledger row that holds only the fallback"
   assert.equal(openRows(issue).length, 1);
   assert.equal(openRows(issue)[0].ask, "real row");
   assert.equal(effectiveIssue(ledgerRow, { items: [] }), ledgerRow);
+});
+
+// The measured defect (2026-12-12): the i1 rows were answered and done in the ledger while
+// the older i1 checklist file still said open, because the mark landed through a later
+// message's carried list. The Stop scan read the stale file and sent a continuation for work
+// already finished.
+test("a finished ledger item overrides the stale file row, so it cannot resurrect", () => {
+  const file = { items: [{ ask: "close the handoffs", status: "open" }] };
+  const record = { items: [{ ask: "close the handoffs", status: "done" }] };
+  const live = liveItems(file, record);
+  assert.equal(live[0].status, "done");
+  assert.equal(openRows({ items: live }).length, 0);
+  assert.equal(shouldContinue({ issue: { items: live }, reply: "" }).continue, false);
+});
+
+test("an open or absent ledger row leaves the file row open", () => {
+  const file = { items: [{ ask: "wire the gate", status: "open" }] };
+  assert.equal(liveItems(file, { items: [{ ask: "wire the gate", status: "open" }] })[0].status,
+               "open");
+  assert.equal(liveItems(file, { items: [] })[0].status, "open");
+  assert.equal(liveItems(file, null)[0].status, "open");
+});
+
+test("an answered ledger row also closes its stale file copy", () => {
+  const file = { items: [{ ask: "is it a bug", status: "open" }] };
+  assert.equal(liveItems(file, { items: [{ ask: "is it a bug", status: "answered" }] })[0].status,
+               "answered");
+  assert.equal(itemDone({ status: "answered." }), true);
+});
+
+test("a finished file row is never reopened by an open ledger row", () => {
+  const file = { items: [{ ask: "wire the gate", status: "done" }] };
+  assert.equal(liveItems(file, { items: [{ ask: "wire the gate", status: "open" }] })[0].status,
+               "done");
 });

@@ -1202,7 +1202,11 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
       rather than a runaway: only session-written rows count, `standing` never counts, a
       question or an offer is a handoff, a running child is in flight, and at most five
       continuations per user turn (`worklist_continue` in the project config, or 0 to disable).
-      *Evidence: `node --test tests/worklist-continue.test.mjs` -> 7 rules.*
+      *Evidence: `node --test tests/worklist-continue.test.mjs` -> 12 rules: the 7 guards, and
+      5 on the stale-file defect measured here on 2026-12-12 (a row finished through a later
+      message's carried list was still `open` in its own file, and the Stop scan read that file
+      and sent a continuation for finished work). `liveItems` now takes the ledger's word for
+      any ask the ledger has finished, and never reopens a row the file closed.*
 - [ ] 11.6 **The wave-4 set, G5 decided by the user on 2026-12-12.** Port the org engine's
       deferred scripts in size order, each with its mechanism rows in
       `owf/data/mechanisms.tsv`, its tests, and its CLI: `wf-ratchet` (273, done),
