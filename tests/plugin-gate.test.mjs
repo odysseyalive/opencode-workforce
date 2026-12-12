@@ -331,3 +331,24 @@ test("a carried row closed in the newest checklist is not reworked from an older
     h.dispose();
   }
 });
+
+test("a carried row whose home issue is closed is not work", async () => {
+  const h = await boot();
+  try {
+    await prompt(h, WORK);
+    const issuesDir = path.join(h.dir, ".opencode", "workforce", "issues");
+    fs.mkdirSync(issuesDir, { recursive: true });
+    fs.writeFileSync(path.join(issuesDir, "ses_other.json"),
+      JSON.stringify({ version: 1, issues: [{ id: "i9", state: "closed", items: [] }] }));
+    writeCarried(h, path.join(h.dir, ".opencode", "workforce", "asks",
+                              SESSION + ".i1.json"), "port the passages module");
+
+    h.bus.queue.push({ type: "session.execution.succeeded", data: { sessionID: SESSION } });
+    if (h.bus.wake) { const wake = h.bus.wake; h.bus.wake = null; wake(); }
+    await sleep(150);
+    assert.equal(h.synthetic.length, 0,
+                 "a closed home issue cannot be re-opened by its carried copy");
+  } finally {
+    h.dispose();
+  }
+});

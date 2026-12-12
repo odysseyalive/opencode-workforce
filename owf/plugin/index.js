@@ -1074,6 +1074,27 @@ export default {
       const ledger = loadIssues(sessionID);
       const running = (ledger.issues || []).reduce((count, issue) =>
         count + (issue.agents || []).filter((agent) => agent.state === "running").length, 0);
+      // A carried row's home record is the authority, not the copy in this checklist. An
+      // issue that is closed, or an item finished there, is not work here either; without
+      // this a closed issue re-opened from the carry file every turn.
+      function carriedHomeDone(row) {
+        const sid = row.session && row.session !== sessionID ? row.session : sessionID;
+        let target = ledger;
+        if (sid !== sessionID) {
+          try {
+            const file = path.join(issuesRoot(ctx), safeID(sid) + ".json");
+            if (!fs.existsSync(file)) return false;
+            target = readLedger(fs.readFileSync(file, "utf8"), sid,
+                                ctx.location.directory, now());
+          } catch (error) {
+            return false;
+          }
+        }
+        const issue = (target.issues || []).find((item) => item.id === row.issue);
+        if (issue && issue.state !== "open") return true;
+        const found = issue && (issue.items || []).find((item) => item.ask === row.ask);
+        return Boolean(found) && openRows({ items: [found] }).length === 0;
+      }
       const key = guardKey(sessionID, state);
       // THE PRE-WORK GATE, in the last stage so it reads the context the jury just read. A
       // `work` ask has no blocking docket; the work list sent the plan, and this checks it
@@ -1128,7 +1149,7 @@ export default {
           // done. The newest checklist's status wins over an older copy's `open`.
           const carriedOpen = (written.carried || [])
             .filter((row) => {
-              if (!row || typeof row.ask !== "string") return false;
+              if (!row || typeof row.ask !== "string" || carriedHomeDone(row)) return false;
               const status = newestCarried.has(row.ask) ? newestCarried.get(row.ask)
                 : row.status;
               return openRows({ items: [{ ask: row.ask, status: status }] }).length > 0;
