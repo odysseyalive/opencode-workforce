@@ -354,6 +354,61 @@
               "file": "tests/test_skill_match.py"
             }
           ]
+        },
+        {
+          "id": "org.apply",
+          "title": "Auto-apply with a reversal written first",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "python3",
+              "file": "tests/test_apply.py"
+            }
+          ]
+        },
+        {
+          "id": "org.census",
+          "title": "Computed registry, marker and hook counts",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "python3",
+              "file": "tests/test_census.py"
+            }
+          ]
+        },
+        {
+          "id": "org.passages",
+          "title": "Which template passages a handbook holds",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "python3",
+              "file": "tests/test_passages.py"
+            }
+          ]
+        },
+        {
+          "id": "org.checkrun",
+          "title": "Resolve a handbook check and report what is declared",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "python3",
+              "file": "tests/test_checkrun.py"
+            }
+          ]
+        },
+        {
+          "id": "org.chart-parse",
+          "title": "Parse, validate and query the org chart",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "python3",
+              "file": "tests/test_org_chart.py"
+            }
+          ]
         }
       ]
     },

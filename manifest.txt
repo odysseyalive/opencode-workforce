@@ -140,7 +140,12 @@ package owf/audit/chart.py
 package owf/audit/cli.py
 package owf/audit/hire.py
 package owf/audit/org.py
+package owf/audit/org_chart.py
 package owf/audit/org_sync.py
+package owf/audit/apply.py
+package owf/audit/census.py
+package owf/audit/checkrun.py
+package owf/audit/passages.py
 package owf/audit/ratchet.py
 package owf/audit/skill_match.py
 package owf/map/__init__.py
@@ -168,7 +173,12 @@ workforce owf/audit/chart.py
 workforce owf/audit/cli.py
 workforce owf/audit/hire.py
 workforce owf/audit/org.py
+workforce owf/audit/org_chart.py
 workforce owf/audit/org_sync.py
+workforce owf/audit/apply.py
+workforce owf/audit/census.py
+workforce owf/audit/checkrun.py
+workforce owf/audit/passages.py
 workforce owf/audit/ratchet.py
 workforce owf/audit/skill_match.py
 workforce owf/map/__init__.py

@@ -67,3 +67,21 @@ skill-match overlap	workforce/bin/wf-skill-match	103-120	owf/audit/skill_match.p
 skill-match scan	workforce/bin/wf-skill-match	167-228	owf/audit/skill_match.py	scan_container	tests/test_skill_match.py	PORTED	a matcher that silently skips what it does not recognise reports a clean sweep over the skills it never looked at
 skill-match rank	workforce/bin/wf-skill-match	245-290	owf/audit/skill_match.py	rank	tests/test_skill_match.py	PORTED	a name hit losing to incidental description hits, and two runs disagreeing about rank
 skill-match envelope	workforce/bin/wf-skill-match	301-416	owf/audit/skill_match.py	match	tests/test_skill_match.py	PORTED	counts silently shrinking when a skill cannot be read; a caller error read as an empty answer
+wf-apply six preconditions	workforce/bin/wf-apply	20-60	owf/audit/apply.py	Pass	tests/test_apply.py	PORTED	a pass declaring AUTO without legality/sacred/reversal/profit/precision/negative-test, handed back as an implicit promise
+wf-apply display default	workforce/bin/wf-apply	78-101	owf/audit/apply.py	plan	tests/test_apply.py	PORTED	an edit that happens before the exact bytes were read
+wf-apply reversal first	workforce/bin/wf-apply	153-252	owf/audit/apply.py	apply	tests/test_apply.py	PORTED	an auto-applied edit with no recorded way back
+wf-apply canary record	workforce/bin/wf-apply	266-682	owf/audit/apply.py	record_canary	tests/test_apply.py	PORTED	a canary PASS that never reached platform-local.md, so every later run re-measured it
+wf-apply canary runner	workforce/bin/wf-apply	690-980	-	-	-	OPEN	the claude -p --agents runner has no measured OpenCode equivalent; verdicts take a parsed run as input. Trigger: a measured nested-run canary
+wf-census counts	workforce/bin/wf-census	1-120	owf/audit/census.py	census	tests/test_census.py	PORTED	a hand-derived count that was wrong three times; every count is computed and re-runnable
+wf-census blocking conditions	workforce/bin/wf-census	120-400	owf/audit/census.py	run	tests/test_census.py	PORTED	a validator exiting 0 on a tree it could not read reports health it never measured
+wf-census manifest	workforce/bin/wf-census	400-900	owf/audit/census.py	main	tests/test_census.py	PORTED	the census artifact written without being read, or rewritten byte-differently on a second run
+wf-passages match	workforce/bin/wf-passages	202-535	owf/audit/passages.py	match	tests/test_passages.py	PORTED	a handbook stamped old that already held the current text, or an audit that rewrote one paragraph and had to restamp everything
+wf-passages record	workforce/bin/wf-passages	626-809	owf/audit/passages.py	record	tests/test_passages.py	PORTED	a recorded passage that does not mean reconciled; and an add-only change named with --passage refused in its own words
+wf-passages report	workforce/bin/wf-passages	553-626	owf/audit/passages.py	report	tests/test_passages.py	PORTED	a handbook whose passages are assumed current because a stamp says so
+wf-checkrun resolved	workforce/bin/wf-checkrun	1-400	owf/audit/checkrun.py	check_handbook	tests/test_checkrun.py	PORTED	a handbook naming a check that does not exist, or one that cannot fail, and every count printing clean
+wf-checkrun declared	workforce/bin/wf-checkrun	400-900	owf/audit/checkrun.py	resolve_token	tests/test_checkrun.py	PORTED	a Check:/Negative: pair assumed present because the section is not empty
+wf-checkrun never runs	workforce/bin/wf-checkrun	1-60	owf/audit/checkrun.py	check_handbook	tests/test_checkrun.py	PORTED	a check executed out of an illustration; six rounds of escapes, the last running rm -rf from a DO-NOT-RUN block
+wf-org-chart parse	workforce/bin/wf-org-chart	200-500	owf/audit/org_chart.py	parse_chart	tests/test_org_chart.py	PORTED	a chart that cannot be read, so every later query answers from a guess
+wf-org-chart validate	workforce/bin/wf-org-chart	500-800	owf/audit/org_chart.py	validate	tests/test_org_chart.py	PORTED	a missing marker, a duplicate role row or a ghost role going unreported
+wf-org-chart query	workforce/bin/wf-org-chart	800-927	owf/audit/org_chart.py	query	tests/test_org_chart.py	PORTED	a department/tier question answered from the chart without naming the rows it read
+wf-org-chart transform	workforce/bin/wf-org-chart	700-880	owf/audit/org_chart.py	transform	tests/test_org_chart.py	PORTED	a header re-stamped without the ownership record, so a hand edit is overwritten

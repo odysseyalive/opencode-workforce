@@ -1126,6 +1126,41 @@ def cmd_map(argv):
     return cli.run(argv)
 
 
+def cmd_chart(argv):
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    from owf.audit import org_chart
+    return org_chart.main(argv)
+
+
+def cmd_passages(argv):
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    from owf.audit import passages
+    return passages.run(argv)
+
+
+def cmd_checkrun(argv):
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    from owf.audit import checkrun
+    return checkrun.run(argv)
+
+
+def cmd_census(argv):
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    from owf.audit import census
+    return census.main(argv)
+
+
+def cmd_apply(argv):
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    from owf.audit import apply as apply_module
+    return apply_module.main(argv)
+
+
 def cmd_skill_match(argv):
     if ROOT not in sys.path:
         sys.path.insert(0, ROOT)
@@ -1174,6 +1209,11 @@ SUBCOMMANDS = (
     ("map", "where in a file, which files mention a topic, what covers a file"),
     ("ratchet", "findings against the pass baseline: improved, carried, inherited, regression"),
     ("skill-match", "which installed skills fit a role, with the overlap that matched"),
+    ("apply", "the auto-apply passes: display by default, reversal first, --execute writes"),
+    ("census", "the computed registry, marker and hook counts audit runs on"),
+    ("chart", "parse, validate and query the org chart"),
+    ("passages", "which template passages a handbook holds, by ID and hash"),
+    ("checkrun", "resolve the check a handbook names, and report what is declared"),
 )
 
 
@@ -1227,6 +1267,16 @@ def main(argv):
         return cmd_ratchet(argv[1:])
     if command == "skill-match":
         return cmd_skill_match(argv[1:])
+    if command == "apply":
+        return cmd_apply(argv[1:])
+    if command == "census":
+        return cmd_census(argv[1:])
+    if command == "chart":
+        return cmd_chart(argv[1:])
+    if command == "passages":
+        return cmd_passages(argv[1:])
+    if command == "checkrun":
+        return cmd_checkrun(argv[1:])
     if command == "checksums":
         return cmd_checksums(argv[1:])
     if command == "hooks":
