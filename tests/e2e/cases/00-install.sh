@@ -62,6 +62,15 @@ check_ok "update rewrites the edited file"
 run python3 "$CFG/bin/owf" update --check --source "$SRC"
 check_ok "and the tree is clean again"
 
+# Version drift: the source tree moves ahead of the install.
+printf '9.9.9\n' > "$SRC/VERSION"
+run python3 "$CFG/bin/owf" update --check --source "$SRC"
+check_code "update --check catches a version drift" 1
+check_out "the drift names both versions" "-> 9.9.9"
+cp "$ROOT/VERSION" "$SRC/VERSION"
+run python3 "$CFG/bin/owf" update --check --source "$SRC"
+check_ok "and restoring the version is clean again"
+
 run python3 "$CFG/bin/owf" doctor
 check_ok "doctor exits 0"
 check_out "doctor reports the host" "host"

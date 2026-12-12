@@ -9,7 +9,7 @@ check_out "version prints the VERSION file" "owf $(cat "$ROOT/VERSION")"
 
 run "$OWF"
 check_ok "no arguments prints usage"
-for command in version verify update doctor bridge audit hire org roster release lint retire preflight checksums hooks; do
+for command in version verify update doctor ledger flags jury issues bridge audit hire org roster release lint retire preflight checksums hooks; do
     check_out "usage lists $command" "$command"
 done
 
