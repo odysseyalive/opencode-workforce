@@ -22,8 +22,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 10 in progress: 10.1 to 10.9 done; next 10.10. 6.5 partial** |
-| Next open item | **10.10: the roster.** 5.6, 5.8 and 6.5's background half stay open |
+| Current stage | **Stage 10 in progress: 10.1 to 10.10 done; next 10.11. 6.5 partial** |
+| Next open item | **10.11: the fixture.** 5.6, 5.8 and 6.5's background half stay open |
 | Probe track | **4.7 measured 2026-12-11** (F5 to F13 in `owf/platform.md`); 10.9 measured F12/F13 and upgraded F4 |
 | Blockers | none |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
@@ -831,8 +831,23 @@ amender, canary and discharge queue stay out until a real need names them.
       `tests/probes/evidence/p10_cold_read.json`. F4 upgraded to MEASURED on the same run.
       `bash tests/run.sh` -> 17 files, 229 Python checks + 75 JS rules; `bin/owf verify` -> 75
       rows. Text scan: the added prose carries no MUST FIX row.*
-- [ ] 10.10 `owf/workforce/roster.md` — who works here, one line per role with its chart status.
+- [x] 10.10 `owf roster`: one line per role with its chart status, written to the project.
       `owf ledger` stays out: it exists to record amendments nobody is making yet.
+      *Evidence: the page is generated into the project at `.opencode/workforce/roster.md`, and
+      the repo ships no static copy: every value on it is derived, so a template would be a
+      dormant file. `owf roster --root <fixture>` prints `chart ... (3 role(s))`, one row per chart
+      role with tier, department, check and spawn bit, and `roster: OK` at exit 0. Deleting
+      `quality.md` makes that row `no agent file` and adds `- **ghost** `quality``; adding
+      `sales.md` adds `orphan`; a map-form `permissions` block adds `unloadable` (F13); pointing
+      engineering's Check at `bash tests/other.sh` prints `chart says `bash tests/run.sh`, the agent
+      runs `bash tests/other.sh``. Every one of those is a row in the page, never an omission.
+      `--write` prints `written`, a second run `same`, and a hand edit `conflict` with exit 1 and
+      the file untouched; without the flag the tree is byte-identical before and after. The page
+      opens with the auto-generated marker and closes with a `## Not claimed here` list: no stored
+      probe state, no live-server check, no budget or lane table (Q3). `python3
+      tests/test_audit_roster.py` passes 18 checks, including the `bin/owf` dispatcher.
+      `bash tests/run.sh` -> 18 files, 247 Python checks + 75 JS rules; `bin/owf verify` -> 76
+      rows. Text scan: the added prose carries no MUST FIX row.*
 - [ ] 10.11 Fixture `tests/fixtures/auditable-project/` — a tiny repo with a real test command.
       Test: `owf audit` proposes roles with that command in Verification; `--execute` writes the
       chart; `owf hire` writes agents whose permissions match their scope; a hand-edited agent is a
@@ -865,7 +880,7 @@ Stage 7: `owf/plugin/jury.js`, `owf/plugin/seating.js`, `owf/references/juror-pr
 Stage 8: `owf/plugin/{directives,heal,dispatch,chooser,timezone}.ts`, `tests/test_guards.py`.
 Stage 9: `README.md`, `COMMANDS.md`, `owf/references/**`, `changes/**`, `bin/owf release`.
 Stage 10: `owf/audit/{survey,design,chart,cli,hire,org}.py`, `owf audit|hire|org`,
-`owf/references/handbook.md`, `owf/workforce/roster.md`,
+`owf/references/handbook.md`, `.opencode/workforce/roster.md` (generated per project),
 `tests/fixtures/auditable-project/**`.
 
 ## Verification
