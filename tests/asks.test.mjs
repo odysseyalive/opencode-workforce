@@ -280,6 +280,12 @@ test("opensIssue refuses injected text and short chatter, and admits the excepti
                true);
   assert.equal(opensIssue("/agenda today"), true);
   assert.equal(opensIssue("pick up from the latest handoff"), true);
+  // A tracking request is work, and it is usually short: this exact message opened no issue
+  // until 2026-12-12, so the list it asked for had nowhere to go.
+  assert.equal(opensIssue("Can we add all remaining items to the work list?"), true);
+  assert.equal(opensIssue("please track these in the work list"), true);
+  assert.equal(opensIssue("add it"), false);
+  assert.equal(opensIssue("show me"), false);
 });
 
 test("restoreCarried puts back the rows a session's write dropped", () => {

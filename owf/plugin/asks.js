@@ -85,6 +85,14 @@ const INJECTED = /^\s*(?:Base directory for this skill|Caveat:|This session is b
 const SLASH_COMMAND = /^\s*\/[A-Za-z][\w:.-]*(?=\s|$)/;
 const PICK_UP_REQUEST = /^\s*(?:please\s+|can\s+you\s+|could\s+you\s+|let'?s\s+)?(?:pick\s+up|continue|resume|carry\s+on)\b[^.!?]*\b(?:hand-?\s?off|where\s+we\s+left\s+off)\b/i;
 
+// A TRACKING REQUEST IS WORK, however short. Measured 2026-12-12: "can we add all remaining
+// items to the work list?" is ten words, so the twelve-word rule opened no issue for it and
+// the list it asked for had nowhere to go; the session could describe the work and not
+// record it. The source had no such message to weigh, because its checklist was per-session
+// rather than per-issue. Nothing else moves: the word must name the list, the items or the
+// queue, so "add it" and "show me" still open nothing.
+const TRACK_REQUEST = /^\s*(?:please\s+|can\s+you\s+|can\s+we\s+|could\s+you\s+|would\s+you\s+|let'?s\s+)?(?:add|put|record|track|list|keep|show)\b[^.!?]*\b(?:work\s*-?\s*list|worklist|list|items?|asks|queue)\b/i;
+
 // Source `opens_issue`: whether this message opens an issue AND a checklist. Injected text
 // never does; under twelve words a message is almost always one ask and not new work, unless
 // it is a slash command or a handoff pick-up.
@@ -106,7 +114,7 @@ export function opensIssue(prompt) {
   if (peerFrom(text)) return true;
   if (isInjected(text)) return false;
   return text.trim().split(/\s+/).filter(Boolean).length >= CHECKLIST_MIN_WORDS ||
-    SLASH_COMMAND.test(text) || PICK_UP_REQUEST.test(text);
+    SLASH_COMMAND.test(text) || PICK_UP_REQUEST.test(text) || TRACK_REQUEST.test(text);
 }
 
 // An item still owed. The fallback is the message itself, never evidence of undone work
