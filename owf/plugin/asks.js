@@ -383,6 +383,16 @@ export function restoreCarried(file, rows) {
   return file;
 }
 
+// The file the session writes is also the list it shows, so a finished row is dropped from
+// the file once the plugin has absorbed it. The issue record keeps the row: the file is the
+// live view, the record is the close-out.
+export function pruneFile(file) {
+  if (!file || !Array.isArray(file.items)) return file;
+  const kept = file.items.filter((item) => !itemDone(item));
+  if (kept.length === file.items.length) return file;
+  return Object.assign({}, file, { items: kept });
+}
+
 // Source `untitled_issues`: the open issues with no title, so the turn can name them once.
 // The source also excludes an issue judged `open`/`closed`/`tracked`; without `judge_issue`
 // here, an issue with no written rows is the case that cannot be shown, and it is skipped so
@@ -478,8 +488,9 @@ export function headLine(filePath, options) {
              "condition is \"standing\". Update the statuses as the work goes, and add an ask " +
              "found along the way.");
   parts.push("Then show that list to the user as the first text of your reply, before any " +
-             "other tool call: the file is the list, so print its title and each item with " +
-             "its status, and keep it in view as the rows change.");
+             "other tool call: the file is the list, so print its title and the OPEN items " +
+             "with their status, and keep it in view as the rows change. A finished row is " +
+             "dropped from the list once its status is written; do not print it again.");
   if (opts.carried && opts.carried.length) {
     parts.push("\"carried\" holds " + opts.carried.length + " still-open item(s) from this " +
                "session's earlier issues, each naming its own issue id. Mark one done, " +
@@ -608,7 +619,10 @@ function rowsFor(issue, budget) {
   const items = issue.items || [];
   // A session-written checklist is the work; the plugin's channel debt is the fallback and
   // is shown only when the session wrote nothing.
-  const written = items.filter((item) => !item.channel && item.fallback !== true);
+  // A finished row is DROPPED from the list: the list is what is left, not a history. The
+  // issue record keeps the row for closure; the user's list shows open work only.
+  const written = items.filter((item) => !item.channel && item.fallback !== true &&
+    !itemDone(item));
   const shown = written.length
     ? written
     : items.filter((item) => (item.channel === "spawn" && showable(item)) ||
@@ -620,7 +634,7 @@ function rowsFor(issue, budget) {
     out.push(statusOf(item) + "  " + (item.ask || ""));
   }
   for (const agent of (issue.agents || [])) {
-    if (!agent || !agent.agent_id) continue;
+    if (!agent || !agent.agent_id || agent.state === "returned") continue;
     if (budget.left <= 0) { budget.hidden += 1; continue; }
     budget.left -= 1;
     out.push((agent.state || "running") + "  " + agentRow(agent));

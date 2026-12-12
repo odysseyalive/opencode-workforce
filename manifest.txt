@@ -177,6 +177,7 @@ workforce owf/data/task-kinds.json
 workforce owf/data/thresholds.json
 workforce owf/data/mechanisms.tsv
 workforce owf/references/senses.md
+workforce owf/references/work-list.md
 workforce owf/references/juror-prompt.md
 workforce owf/references/cost.md
 workforce owf/references/handbook.md

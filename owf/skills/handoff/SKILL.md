@@ -248,5 +248,7 @@ copied.
 5. Put the rest of the handoff on this session's Work list, the asks checklist's `items`: each
    `## Open items` entry and each `## Waiting on the user` entry becomes its own item. An entry
    that starts with an issue id is already on the checklist's `carried` list, so it is not added
-   again, and a folder held by another session stays with that session.
+   again, and a folder held by another session stays with that session. The file, the shape and
+   the write procedure are in `../../references/work-list.md`: read it, append the rows, write
+   the whole file back in one tool call.
 6. Continue from `next:`.

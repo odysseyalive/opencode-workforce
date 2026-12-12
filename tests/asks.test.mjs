@@ -31,6 +31,7 @@ import {
   relatedIssue,
   stampItem,
   pathFor,
+  pruneFile,
   peerFrom,
   readFile,
   restoreCarried,
@@ -358,4 +359,12 @@ test("a tmux agent message names its sender and is admitted as an ask", () => {
   assert.deepEqual(peerFrom("[agent-msg from=watch-local 15:54] long"), { from: "watch-local" });
   assert.equal(peerFrom("no marker"), null);
   assert.equal(opensIssue("[agent-msg from=dev] short"), true);
+});
+
+test("pruneFile drops finished rows and keeps the rest", () => {
+  const file = { issue: "i1", items: [{ ask: "a", status: "done" },
+                                      { ask: "b", status: "open" }], carried: [] };
+  assert.deepEqual(pruneFile(file).items.map((row) => row.ask), ["b"]);
+  const clean = { items: [{ ask: "b", status: "open" }] };
+  assert.equal(pruneFile(clean), clean);
 });

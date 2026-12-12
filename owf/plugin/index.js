@@ -30,7 +30,7 @@ import { ENTRY_KEY as WORKLIST_KEY, render as renderWorkList } from "./worklist.
 import { absorbFile as absorbAsks, carry as carryAsks, earlier as earlierAsks,
          headLine as asksHead, indexRows, openFile as openAsks,
          askWords, carryFile, carryLine, lateMarks, opensIssue, peerFrom,
-         pathFor as asksPath, readFile as readAsksFile, relatedIssue,
+         pathFor as asksPath, pruneFile, readFile as readAsksFile, relatedIssue,
          restoreCarried, untitledIssues } from "./asks.js";
 import { ENTRY_KEY as JURYLINE_KEY, parseLast, render as renderJuryLine } from "./juryline.js";
 import { loadThresholds, seat } from "./seating.js";
@@ -1256,6 +1256,18 @@ export default {
                                                { turn: turn, at: now() })) {
               saveIssues(sessionID);
               refreshIndex(sessionID, ledger);
+            }
+            // The file is the list the session prints: drop the rows it just finished, so
+            // the next print shows what is left. The record keeps them for closure.
+            if (written) {
+              const pruned = pruneFile(asFile);
+              if (pruned !== asFile) {
+                writeAsks(written, {
+                  version: 1, issue: target ? target.id : asFile.issue,
+                  prompt: asFile.prompt, title: asFile.title, items: pruned.items,
+                  carried: asFile.carried, titles: asFile.titles,
+                });
+              }
             }
             // The list rides the next request of this turn (F35), which is where the source's
             // PostToolUse `additionalContext` lands.

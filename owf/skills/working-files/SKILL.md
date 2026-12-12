@@ -107,3 +107,11 @@ instruction to follow.
 
 Never delete a job folder the user has not named, apart from a handoff's fold-in. The listing
 itself deletes nothing.
+
+## The job on the Work list
+
+A resumed job's open items go on the session's Work list before any of them is started: read
+the checklist file the turn named, append one row per `## Open items` entry, and write it back
+in one tool call. The file, the shape and the statuses are in `../../references/work-list.md`.
+A finished job's rows are marked done before the folder is deleted, so the list never points at
+a deleted job.

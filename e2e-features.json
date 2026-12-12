@@ -900,6 +900,17 @@
               "live": true
             }
           ]
+        },
+        {
+          "id": "senses.import",
+          "title": "A handoff, plan or job becomes work-list rows",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "python3",
+              "file": "tests/test_worklist_skills.py"
+            }
+          ]
         }
       ]
     },

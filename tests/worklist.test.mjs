@@ -32,8 +32,9 @@ test("the current issue opens the list with its title and rows", () => {
     item("Put the summary first", "open"),
   ], { title: "summary-first report" })]), { turn: 3, current: "i2" });
   assert.ok(text.startsWith(SHOW_LIST + "WORK LIST  i2  summary-first report  working"));
-  assert.match(text, /\n {2}done {2}Read the report code/);
   assert.match(text, /\n {2}open {2}Put the summary first/);
+  // A finished row is dropped: the list is what is left.
+  assert.doesNotMatch(text, /Read the report code/);
 });
 
 test("carried work says which issue it came from", () => {

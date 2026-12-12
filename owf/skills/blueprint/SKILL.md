@@ -42,7 +42,8 @@ which mode; the request answers it.
 2. **Never implement what the plan describes**, in the same turn or a later one, unless the
    operator asks for it in a new message. Writing the plan is not consent to run it. Ticking a
    tracker box records work that already happened; it is never a reason to do the work.
-   Putting a stage on the Work list is part of running the work, so writing or revising a plan
+   Putting a stage on the Work list (`../../references/work-list.md`) is part of running the
+   work, so writing or revising a plan
    never does that.
 3. **Never close by offering to start.** "Want me to implement this?" is the offer this skill
    is defined against. Close with the report line and stop.
@@ -154,8 +155,9 @@ tracker's stages are (below), and its steps take a tracker's checkboxes so the n
 see which section is done. Put this line above the first section, as written:
 
 > How to run: one section per session, starting at the first section with an open box. Put that
-> section's open steps on this session's Work list, the asks checklist's `items`. Work them in
-> order and tick each with evidence when it is done. When the section's last box is ticked, tell
+> section's open steps on this session's Work list, the asks checklist's `items`, using
+> `../../references/work-list.md`. Work them in order and tick each with evidence when it is
+> done. When the section's last box is ticked, tell
 > the user to start a fresh session (`/clear` or a new one) and continue from this file.
 
 A plan that fits one session stays as it is.
@@ -197,7 +199,8 @@ and 2 and stops there; steps 3 and 4 are the work, and rule 2 still holds.
 2. Re-check the evidence on the most recently ticked items. Untick any whose evidence no longer
    holds.
 3. Put the current stage's open items on this session's Work list, the asks checklist's
-   `items`. Then continue from the next open item, stopping at any human gate before it.
+   `items`, using `../../references/work-list.md`. Then continue from the next open item,
+   stopping at any human gate before it.
 4. When the stage's last item is done, tick it with evidence and rewrite Status first, because a
    fresh session resumes from this file. Then tell the user to start a fresh session (`/clear`
    or a new one) and resume from this tracker's path.
