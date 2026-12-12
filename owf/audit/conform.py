@@ -356,22 +356,25 @@ def _without(body, drop):
 def length_measure(body):
     """What the length row measures, and what a recorded floor is measured in.
 
-    `lines`/`bytes` - the handbook less its contract-mandated clauses.
+    `lines`/`bytes` - the AUTHORED body: the handbook less its generated lines (the
+    frontmatter `owf hire` writes, a `<!-- passages: ... -->` record) and less its
+    contract-mandated clauses. `owf/references/handbook.md:191-196` says the ceiling
+    counts the authored body and that the generated frontmatter sits outside it, so this
+    port cannot carry the source's ORG-RECORD allowance arithmetic unchanged.
     `clause_lines`/`clause_bytes` - what those clauses came to.
-    `floor_lines`/`floor_bytes` - the AUTHORED body, less the frontmatter and every
-    generated line too. A floor is a statement about what an author can relocate.
+    `floor_lines`/`floor_bytes` - the same authored body; a floor is a statement about
+    what an author can still relocate.
     """
+    lines = body.splitlines()
     clauses = _mandated_clause_lines(body)
-    counted = _without(body, clauses)
     authored = _without(body, clauses | _generated_lines(body))
-    size = len(counted.encode("utf-8"))
+    clause_bytes = len("\n".join(lines[index] for index in sorted(clauses)).encode("utf-8"))
+    size = len(authored.encode("utf-8"))
     return {
-        "lines": len(counted.splitlines()), "bytes": size,
-        "clause_lines": len(clauses),
-        "clause_bytes": len(body.encode("utf-8")) - size,
-        "floor_lines": len(authored.splitlines()),
-        "floor_bytes": len(authored.encode("utf-8")),
-        "counted": counted,
+        "lines": len(authored.splitlines()), "bytes": size,
+        "clause_lines": len(clauses), "clause_bytes": clause_bytes,
+        "floor_lines": len(authored.splitlines()), "floor_bytes": size,
+        "counted": authored,
     }
 
 
@@ -381,14 +384,17 @@ PROBE_CITE_RX = re.compile(r"`##([^`\n]+)`")
 def _ic_floor(body):
     """(floor, mandated, breakdown) for an IC handbook's length.
 
-    `mandated` counts the lines this script itself requires: the frontmatter, any
-    generated line, and each `## Probe` row that cites a section in backticks. `floor` is
-    the line count with every RELOCATABLE_SECTIONS section reduced to its residue: the
-    heading plus a pointer line, and for `## Verification` its `Check:`/`Regression:`/
-    `Negative:` lines.
+    `body` is the authored body (`length_measure`'s `counted`), so the generated
+    frontmatter is already outside it. `mandated` counts the lines this check itself
+    requires from an author: each `## Probe` row that cites a section in backticks. The
+    port's own frontmatter is generated, so there is no other mandated line to subtract
+    (source 616-684 subtracted the ORG-* block; this port has none).
+    `floor` is the line count with every RELOCATABLE_SECTIONS section reduced to its
+    residue: the heading plus a pointer line, and for `## Verification` its `Check:`/
+    `Regression:`/`Negative:` lines.
     """
     lines = body.splitlines()
-    mandated = len(_generated_lines(body))
+    mandated = 0
     probe = section(body, "## Probe") or ""
     for line in probe.splitlines():
         cells = line.strip().split("|")
@@ -749,12 +755,12 @@ def check_handbook(path, body, res, ceiling, floors=None, tiers=None):
         res.advise(
             "%s: IC handbook length OBSERVED - the required content alone exceeds the "
             "ceiling" % name,
-            "%d lines, %s: %d are lines this check itself requires (the generated "
-            "frontmatter, the tier line, the Probe rows citing a section), and %d are "
-            "authored. With the relocatable sections reduced to the heading, a pointer "
-            "and Verification's Check/Regression/Negative lines it would be %d, over %d, "
-            "so no relocation is ordered: it cannot reach the target. By section: %s. "
-            "ADVISORY: this row blocks nothing"
+            "%d lines, %s: %d are lines this check itself requires (the Probe rows "
+            "citing a section; the generated frontmatter sits outside this measure), "
+            "and %d are authored. With the relocatable sections reduced to the heading, "
+            "a pointer and Verification's Check/Regression/Negative lines it would be "
+            "%d, over %d, so no relocation is ordered: it cannot reach the target. By "
+            "section: %s. ADVISORY: this row blocks nothing"
             % (body_lines, density, mandated, body_lines - mandated, floor, ceiling,
                breakdown))
     else:
@@ -1497,11 +1503,34 @@ def _path_tokens(text):
     return out
 
 
+# A `## Scope` bullet is a LITERAL path list by contract (`owf/references/handbook.md:57`),
+# and this port's `owf hire` writes it BARE - `- IN: **/*.py, **/*.sh` - while the template
+# prose backticks its placeholders. A backtick-only reader therefore found no Scope path
+# in a generated handbook, and the write-list row reported `0 handbook(s) name one` on a
+# handbook carrying the contract's own carve-out. This reader is scoped to the IN/OUT
+# bullet, where bare paths are declared; `_path_tokens` remains the guard on prose.
+SCOPE_MARK_RX = re.compile(r"^\*{0,2}(?:IN|OUT)\*{0,2}\s*:\s*", re.I)
+
+
+def _scope_tokens(bullet):
+    """Backticked AND bare path tokens in one `## Scope` IN/OUT bullet."""
+    out = _path_tokens(bullet)
+    text = SCOPE_MARK_RX.sub("", bullet, count=1)
+    for token in re.split(r"[,\s]+", text):
+        token = token.strip("`;,").rstrip(".")
+        if not token or " " in token:
+            continue
+        if ("/" in token or "*" in token
+                or re.search(r"\.[A-Za-z0-9]{1,5}$", token)):
+            out.add(token.rstrip("/") or token)
+    return out
+
+
 def ownership_claims(body):
     """(claimed, attributed, exclusive) - what this handbook says about who owns what."""
     claimed, attributed, exclusive = {}, {}, set()
     for bullet in _bullets(section(body, "## Scope")):
-        tokens = _path_tokens(bullet)
+        tokens = _scope_tokens(bullet)
         if SCOPE_IN_RX.match(bullet):
             if QUALIFIED_CLAIM_RX.search(bullet):
                 continue
@@ -1745,7 +1774,7 @@ def write_allow_list(body):
                 scoped = set()
                 for item in _bullets(section(body, "## Scope")):
                     if re.match(r"^\*{0,2}IN\b", item):
-                        scoped |= _path_tokens(item)
+                        scoped |= _scope_tokens(item)
                 if not scoped:
                     return set(), None
                 tokens |= scoped
