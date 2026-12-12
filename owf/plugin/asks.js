@@ -607,17 +607,18 @@ export function render(ledger, options) {
   const lines = [];
   const budget = { left: DISPLAY_MAX, hidden: 0 };
 
+  const verdicts = opts.verdicts || {};
   if (current) {
     const rows = rowsFor(current, budget);
     const status = current.state === "open" ? "working" : "answered";
+    const verdict = verdicts[current.id] ? "  " + verdicts[current.id] : "";
     const see = current.see && current.see.issue
       ? "  see " + current.see.session + " " + current.see.issue : "";
     lines.push("WORK LIST  " + current.id + "  " + (current.title || askCut(current.prompt)) +
-               "  " + status + see);
+               "  " + status + verdict + see);
     for (const row of rows) lines.push("  " + row);
   }
 
-  const verdicts = opts.verdicts || {};
   const carried = issues.filter((issue) => issue && issue.state === "open" &&
     (!current || issue.id !== current.id) && hasRowsFor(issue)).reverse();
   if (carried.length) {

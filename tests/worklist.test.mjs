@@ -116,3 +116,10 @@ test("an issue that names another session's ask shows the link", () => {
   })]), { turn: 2, current: "i2" });
   assert.match(text, /WORK LIST  i2  the same ask  working  see ses_b i4/);
 });
+
+test("the current issue's verdict is on its header", () => {
+  const text = render(ledger([issue("i2", "open", [item("do it", "open")], { title: "the work" })]),
+    { current: "i2", verdicts: { i2: "kickback" } });
+  assert.match(text, /WORK LIST {2}i2 {2}the work {2}working {2}kickback/);
+  assert.match(text, /\n {2}open {2}do it/);
+});
