@@ -23,8 +23,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 |---|---|
 | Last updated | 2026-12-11 |
 | Current stage | **Stage 10 complete; Stage 6 complete.** Next: the Stage 4 probes |
-| Next open item | **4.6: the form probe.** |
-| Probe track | **4.3 measured F15 to F17** (and found a hire defect, fixed); 6.5 measured F14; 10.9 measured F12/F13 and upgraded F4 |
+| Next open item | **4.8: the project-scope probe.** |
+| Probe track | **4.6 measured F18** (form lifecycle and events; TUI rendering DOCUMENTED); 4.3 measured F15 to F17 and found a hire defect, fixed |
 | Blockers | none |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
 | Conversion ledger | `plan/conversion-inventory.md` — 254 manifest rows, all classified |
@@ -453,8 +453,17 @@ gates.
       *Evidence: `python3 tests/probes/p5_context.py` → 4 messages at the turn end, tool parts
       `read` and `shell`, both `completed` with their input, and the final reply text present.
       Recorded as F10; evidence `tests/probes/evidence/p5_context.json`.*
-- [ ] 4.6 **P6 form** — does `session.form.create` surface in the TUI, and can the plugin settle
+- [x] 4.6 **P6 form** — does `session.form.create` surface in the TUI, and can the plugin settle
       it? Gates 8.4.
+      *Evidence: `python3 tests/probes/p6_form.py` -> 7 checks. A plugin creates a form at a turn
+      end and inside the prompt hook; `form.list` returns it for the session; `form.get` shows
+      `{status: "pending"}` with its fields; `form.reply` settles it to `{status: "answered",
+      answer: {...}}`; a second form is `{status: "cancelled", message}`; and the server announces
+      `form.created`, `form.replied` and `form.cancelled` to `ctx.event.subscribe`, which is the
+      path a TUI renders from (F18). Creating a form during prompt admission did not block the
+      turn. **TUI rendering is DOCUMENTED, not observed**: no screenshot or terminal capture was
+      taken, so 8.4 rests on the session and the event, never on a claim about pixels. Evidence
+      `tests/probes/evidence/p6_form.json`. `bash tests/run.sh` -> 19 files, 257 Python checks.*
 - [x] 4.7 **P7 nested** — does `opencode run --agent owf-juror --archived --format json` work
       read-only, and does `OWF_NESTED=1` keep the plugin inert? Gates 7.2.
       *Evidence: `python3 tests/probes/p7_nested.py` → exit 0, tool `shell` only, verdict

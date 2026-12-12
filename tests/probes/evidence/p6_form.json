@@ -1,0 +1,270 @@
+{
+  "admission_case": {
+    "events": [
+      {
+        "kind": "admission-start",
+        "sessionID": "ses_d97c6e54affecrfQbQK5Fq3WM4"
+      },
+      {
+        "formID": "frm_2683920ca001nYw7da872663D6",
+        "kind": "admission-created",
+        "sessionID": "ses_d97c6e54affecrfQbQK5Fq3WM4"
+      },
+      {
+        "data": {
+          "form": {
+            "fields": [
+              {
+                "key": "answer",
+                "type": "string"
+              }
+            ],
+            "id": "frm_2683920ca001nYw7da872663D6",
+            "sessionID": "ses_d97c6e54affecrfQbQK5Fq3WM4",
+            "title": "Admission form"
+          }
+        },
+        "kind": "event",
+        "type": "form.created"
+      },
+      {
+        "form": {
+          "fields": [
+            {
+              "key": "region",
+              "required": true,
+              "type": "string"
+            }
+          ],
+          "id": "frm_2683926cb001Akf0FDZAtXURA3",
+          "sessionID": "ses_d97c6e54affecrfQbQK5Fq3WM4",
+          "title": "Deploy target"
+        },
+        "kind": "created",
+        "sessionID": "ses_d97c6e54affecrfQbQK5Fq3WM4"
+      },
+      {
+        "data": {
+          "form": {
+            "fields": [
+              {
+                "key": "region",
+                "required": true,
+                "type": "string"
+              }
+            ],
+            "id": "frm_2683926cb001Akf0FDZAtXURA3",
+            "sessionID": "ses_d97c6e54affecrfQbQK5Fq3WM4",
+            "title": "Deploy target"
+          }
+        },
+        "kind": "event",
+        "type": "form.created"
+      },
+      {
+        "count": 2,
+        "forms": [
+          {
+            "id": "frm_2683920ca001nYw7da872663D6"
+          },
+          {
+            "id": "frm_2683926cb001Akf0FDZAtXURA3"
+          }
+        ],
+        "kind": "listed"
+      },
+      {
+        "fields": [
+          {
+            "key": "answer",
+            "type": "string"
+          }
+        ],
+        "formID": "frm_2683920ca001nYw7da872663D6",
+        "kind": "got",
+        "state": {
+          "status": "pending"
+        }
+      },
+      {
+        "error": "Form.InvalidAnswerError: Unknown form field: region",
+        "kind": "reply-error"
+      },
+      {
+        "formID": "frm_2683920ca001nYw7da872663D6",
+        "kind": "after-reply",
+        "state": {
+          "status": "pending"
+        }
+      },
+      {
+        "data": {
+          "form": {
+            "fields": [
+              {
+                "key": "answer",
+                "type": "string"
+              }
+            ],
+            "id": "frm_2683926cf001jcpdm7DmrvAk6m",
+            "sessionID": "ses_d97c6e54affecrfQbQK5Fq3WM4",
+            "title": "Stale question"
+          }
+        },
+        "kind": "event",
+        "type": "form.created"
+      },
+      {
+        "formID": "frm_2683926cf001jcpdm7DmrvAk6m",
+        "kind": "cancelled",
+        "state": {
+          "message": "no longer needed",
+          "status": "cancelled"
+        }
+      },
+      {
+        "data": {
+          "id": "frm_2683926cf001jcpdm7DmrvAk6m",
+          "sessionID": "ses_d97c6e54affecrfQbQK5Fq3WM4"
+        },
+        "kind": "event",
+        "type": "form.cancelled"
+      }
+    ],
+    "problem": null,
+    "turn_started": true
+  },
+  "assistant": "FORM-DONE",
+  "checks": {
+    "a_second_form_can_be_cancelled": true,
+    "form_get_returns_its_state_and_fields": true,
+    "form_list_returns_it_for_the_session": true,
+    "the_plugin_can_reply": true,
+    "the_prompt_hook_created_a_form": true,
+    "the_reply_settles_the_form": true,
+    "the_server_announces_the_form_to_subscribers": true
+  },
+  "events": [
+    {
+      "form": {
+        "fields": [
+          {
+            "key": "region",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "id": "frm_268390beb0015JKjbl1mkq8oPr",
+        "sessionID": "ses_d97c704cdffeGTbl9iWgH0aev4",
+        "title": "Deploy target"
+      },
+      "kind": "created",
+      "sessionID": "ses_d97c704cdffeGTbl9iWgH0aev4"
+    },
+    {
+      "data": {
+        "form": {
+          "fields": [
+            {
+              "key": "region",
+              "required": true,
+              "type": "string"
+            }
+          ],
+          "id": "frm_268390beb0015JKjbl1mkq8oPr",
+          "sessionID": "ses_d97c704cdffeGTbl9iWgH0aev4",
+          "title": "Deploy target"
+        }
+      },
+      "kind": "event",
+      "type": "form.created"
+    },
+    {
+      "count": 1,
+      "forms": [
+        {
+          "id": "frm_268390beb0015JKjbl1mkq8oPr"
+        }
+      ],
+      "kind": "listed"
+    },
+    {
+      "fields": [
+        {
+          "key": "region",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "formID": "frm_268390beb0015JKjbl1mkq8oPr",
+      "kind": "got",
+      "state": {
+        "status": "pending"
+      }
+    },
+    {
+      "formID": "frm_268390beb0015JKjbl1mkq8oPr",
+      "kind": "replied"
+    },
+    {
+      "data": {
+        "answer": {
+          "region": "us-east-1"
+        },
+        "id": "frm_268390beb0015JKjbl1mkq8oPr",
+        "sessionID": "ses_d97c704cdffeGTbl9iWgH0aev4"
+      },
+      "kind": "event",
+      "type": "form.replied"
+    },
+    {
+      "formID": "frm_268390beb0015JKjbl1mkq8oPr",
+      "kind": "after-reply",
+      "state": {
+        "answer": {
+          "region": "us-east-1"
+        },
+        "status": "answered"
+      }
+    },
+    {
+      "data": {
+        "form": {
+          "fields": [
+            {
+              "key": "answer",
+              "type": "string"
+            }
+          ],
+          "id": "frm_268390bef001b2OhB2YKYxTg2x",
+          "sessionID": "ses_d97c704cdffeGTbl9iWgH0aev4",
+          "title": "Stale question"
+        }
+      },
+      "kind": "event",
+      "type": "form.created"
+    },
+    {
+      "formID": "frm_268390bef001b2OhB2YKYxTg2x",
+      "kind": "cancelled",
+      "state": {
+        "message": "no longer needed",
+        "status": "cancelled"
+      }
+    },
+    {
+      "data": {
+        "id": "frm_268390bef001b2OhB2YKYxTg2x",
+        "sessionID": "ses_d97c704cdffeGTbl9iWgH0aev4"
+      },
+      "kind": "event",
+      "type": "form.cancelled"
+    }
+  ],
+  "host": "opencode v2.4.6",
+  "measured_at": "2026-12-11T19:08:28-0800",
+  "probe": "P6 form: create, list, get, reply, cancel, and the event",
+  "problem": null,
+  "prompt": "Reply with exactly FORM-DONE and nothing else.",
+  "tui_rendering": "DOCUMENTED: not observed by this probe"
+}
