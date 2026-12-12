@@ -2,12 +2,12 @@
 
 Handoff updated 2026-12-11. **0.1.0 is a version marker, not a release.**
 
-Stages 1 to 3 are complete: skeleton, payload, bridge. Stage 10.1 to 10.8 are done (the org
-template, survey, design, audit, handbook, hire, org drift and the verification lint), the ledger
-and gate are online, and the jury is complete: on by default at G3, seated from the ask and the
-reply's claims, recording verdicts with reasons, and sending one continuation on a verified `no`.
-Stage 6's background half (6.5), 5.6 and 5.8 remain open. Stage 4's probes are done except 4.3,
-4.6, 4.8 to 4.10.
+Stages 1 to 3 are complete: skeleton, payload, bridge. Stage 10.1 to 10.9 are done (the org
+template, survey, design, audit, handbook, hire, org drift, the verification lint and the cold
+read), the ledger and gate are online, and the jury is complete: on by default at G3, seated from
+the ask and the reply's claims, recording verdicts with reasons, and sending one continuation on a
+verified `no`. Stage 6's background half (6.5), 5.6 and 5.8 remain open. Stage 4's probes are done
+except 4.3, 4.6, 4.8 to 4.10.
 
 **Operating instruction for an unattended run: read this file to the end, then work exactly one
 numbered item, then commit, then stop.** Every rule below exists because something already went
@@ -17,10 +17,10 @@ wrong once.
 
 | | |
 |---|---|
-| Stage | **Stage 10 in progress: 10.1 to 10.8 done; next 10.9** |
-| Next open item | **10.9: the cold read (`owf hire --probe`)** |
-| Probe track | **4.7 measured 2026-12-11**: F5–F11 in `owf/platform.md`; 7.2's runner measured by P7b; 7.7's seating by P7c |
-| Suite | `bash tests/run.sh` → 16 files, 201 Python checks + 75 JS rules, green |
+| Stage | **Stage 10 in progress: 10.1 to 10.9 done; next 10.10** |
+| Next open item | **10.10: `owf/workforce/roster.md`** |
+| Probe track | **10.9 measured 2026-12-11**: F12 project-scope discovery, F13 the map-form permissions vanish; F4 upgraded to MEASURED. F5 to F11 from the earlier probes |
+| Suite | `bash tests/run.sh` → 17 files, 229 Python checks + 75 JS rules, green |
 | Install | `~/.config/opencode/` — 13 skills, 3 subagents, 5 commands, 3 helpers |
 | Repo | `main`, clean |
 
@@ -55,7 +55,7 @@ wrong once.
 
 | Item | What it is | Gate before the next |
 |---|---|---|
-| **10.9 to 10.12** | **The rest of the org engine: cold read, roster, fixture, README paragraph.** | 10.11's fixture green |
+| **10.10 to 10.12** | **The rest of the org engine: roster, fixture, README paragraph.** | 10.11's fixture green |
 | 5.6, 5.8, 6.5's background half | The issues file, the classifier fixture, and the waiting-on-child probe | 6.5 measured, 5.3 parity already green |
 | 4.3, 4.6, 4.8–4.10, then 8.1–8.6 | Permission deny, form, project scope, instructions, then the housekeeping guards | each fact MEASURED, 8.6 fixture |
 | 9.1–9.8 | Docs, images, `COMMANDS.md`, changelog, release command, packaging | suite green, § Definition of done re-run |
@@ -72,7 +72,13 @@ wrong once.
   `"jury": false` silences it.
 - **`opencode api get /api/skill` ignores the working directory** and reports the home directory
   (observed 2026-12-11). Project-scope discovery must be tested through a real session.
-- **The subagents have not been observed doing a tool call.** F4 is DOCUMENTED. P2/P3 settle it.
+- **A project agent's `permissions:` must be a list of `{action, resource, effect}`.** A map form
+  (`read: allow`) makes the host drop the agent entirely: `opencode run --agent <slug>` says
+  `Agent not found` (F13). `owf hire --probe` refuses the shape before spending a run; nothing
+  else checks it yet.
+- **`shell: allow` on `*` outruns `edit`/`write` denies.** The 10.9 cold read watched a generated
+  engineering agent write a path its `edit`/`write` rules denied, by using `shell`. Permissions
+  scope the tools, not the bytes; P3 (4.3) is the probe that can say how far that goes.
 - **`port_skill.py` overwrites hand edits** unless you pass `--rebuild`. Do not re-run it to "sync".
 
 ## Where the plan lives

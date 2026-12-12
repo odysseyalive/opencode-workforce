@@ -172,6 +172,14 @@ def permissions(role):
             continue
         rules.append({"action": "edit", "resource": path, "effect": "deny"})
         rules.append({"action": "write", "resource": path, "effect": "deny"})
+    # `## Reporting` sends the artifact to `.opencode/workforce/work/...`, and the
+    # Directives already carve that path out of the Scope IN rule. The deny above
+    # covers `.opencode/**`, so the carve-out has to follow it or the employee is
+    # told to write somewhere it cannot write. Found by the 10.9 cold read.
+    for action in ("edit", "write"):
+        rules.append({"action": action,
+                      "resource": ".opencode/workforce/work/**",
+                      "effect": "allow"})
     rules.append({"action": "subagent", "resource": "*",
                   "effect": "allow" if may_spawn(role) else "deny"})
     return rules
@@ -341,9 +349,12 @@ def find_role(design_report, slug):
 
 def print_usage(stream):
     stream.write(
-        "usage: owf hire <role> [--root DIR] [--dry-run]\n\n"
+        "usage: owf hire <role> [--root DIR] [--dry-run]\n"
+        "       owf hire --probe <role> [--root DIR] [--ask TEXT] [--timeout SECS]\n\n"
         "  <role>      a slug the project's org chart lists\n"
-        "  --dry-run   print the agent file; write nothing\n\n"
+        "  --dry-run   print the agent file; write nothing\n"
+        "  --probe     run the drafted handbook in one fresh subagent and report\n"
+        "              whether it could act (see `owf hire --probe --help`)\n\n"
         "Writes .opencode/agents/<role>.md. Never .claude/, CLAUDE.md, or AGENTS.md.\n")
     stream.flush()
 
@@ -353,6 +364,10 @@ def run(argv):
     slug = None
     dry = False
     args = list(argv)
+    if "--probe" in args:
+        args.remove("--probe")
+        from owf.audit import probe
+        return probe.run(args)
     while args:
         arg = args.pop(0)
         if arg in ("--dry-run", "--review"):

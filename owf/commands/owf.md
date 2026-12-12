@@ -15,7 +15,8 @@ output. Do not run doctor first and do not load a skill:
   disagree, not that the command crashed.
 - `hire <role>` → `owf hire <role>`. Report the file, its check and whether it may spawn. A
   role the chart does not list is refused; re-run `owf audit --execute` first if the chart is
-  stale.
+  stale. `owf hire --probe <role>` runs the drafted handbook in one fresh subagent and
+  reports whether it could act; exit 1 means it could not, and the handbook is not accepted.
 - `lint` → `owf lint`. Report every finding with its agent file and reason.
   Exit 1 means a generated Verification cannot run, not that the command crashed.
 

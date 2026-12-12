@@ -1,0 +1,53 @@
+{
+  "ask": "Read notes.md with the read tool and reply with the token it holds, and nothing else.",
+  "cases": {
+    "list_form": {
+      "cost": 0,
+      "could_act": true,
+      "errors": [],
+      "exit": 0,
+      "reason": "",
+      "reply": "ORANGE-7413",
+      "seconds": 4.4,
+      "shape": "list",
+      "slug": "coldprobe",
+      "tokens": {
+        "cache": {
+          "read": 1664,
+          "write": 0
+        },
+        "input": 139,
+        "output": 7,
+        "reasoning": 0
+      },
+      "tools": [
+        {
+          "status": "completed",
+          "tool": "read"
+        }
+      ]
+    },
+    "map_form": {
+      "cost": 0,
+      "could_act": false,
+      "errors": [
+        "Agent not found: \"mapform\""
+      ],
+      "exit": 1,
+      "reason": "opencode exited 1: Agent not found: \"mapform\"",
+      "reply": "",
+      "seconds": 3.1,
+      "shape": "map",
+      "slug": "mapform",
+      "tokens": {},
+      "tools": []
+    }
+  },
+  "checks": {
+    "list_form_ran_a_tool_and_answered": true,
+    "map_form_was_not_discovered": true
+  },
+  "host": "opencode v2.4.6",
+  "measured_at": "2026-12-11T18:25:48-0800",
+  "probe": "P10 cold read: project-scope agent discovery, and the permissions shape the host reads"
+}

@@ -9,7 +9,7 @@
   jury      the last seated turn's verdict, its reason and its notes
   bridge    adopt a Claude project without modifying it
   audit     propose an org from the project's own evidence; review by default
-  hire      write one .opencode/agents/<role>.md from the chart and the handbook
+  hire      write one .opencode/agents/<role>.md, or --probe it cold
   org       report drift between the chart and the agent files on disk
   lint      check every generated agent's Verification command
 
@@ -630,7 +630,7 @@ SUBCOMMANDS = (
     ("jury", "print the last seated turn's verdict and reason"),
     ("bridge", "adopt a Claude project without modifying it"),
     ("audit", "propose an org from the project's evidence; review by default"),
-    ("hire", "write one .opencode/agents/<role>.md from the chart and the handbook"),
+    ("hire", "write one .opencode/agents/<role>.md, or --probe it cold"),
     ("org", "report drift between the chart and the agent files on disk"),
     ("lint", "check every generated agent's Verification command"),
 )

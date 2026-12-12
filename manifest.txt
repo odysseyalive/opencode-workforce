@@ -128,6 +128,7 @@ workforce owf/audit/cli.py
 workforce owf/audit/hire.py
 workforce owf/audit/org.py
 workforce owf/audit/lint.py
+workforce owf/audit/probe.py
 workforce owf/data/org-config.md
 workforce owf/data/task-kinds.json
 workforce owf/data/thresholds.json

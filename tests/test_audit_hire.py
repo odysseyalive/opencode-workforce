@@ -212,6 +212,17 @@ class Permissions(Project):
         self.assertIn('action: "edit"\n    resource: "**/*.py"\n    effect: "deny"',
                       head)
 
+    def test_the_reporting_path_is_writable_after_the_opencode_deny(self):
+        # Found by the 10.9 cold read: `## Reporting` names
+        # `.opencode/workforce/work/...`, which the `.opencode/**` deny covers, so the
+        # employee was told to write where its own permissions forbade it.
+        head = self.rules("engineering")
+        carve_out = ('resource: ".opencode/workforce/work/**"\n    effect: "allow"')
+        self.assertIn(carve_out, head)
+        deny = head.index('resource: ".opencode/**"\n    effect: "deny"')
+        allow = head.index(carve_out)
+        self.assertLess(deny, allow, "the reporting carve-out does not follow the deny")
+
 
 class PermissionMapping(unittest.TestCase):
     def test_a_role_with_no_scope_cannot_edit(self):

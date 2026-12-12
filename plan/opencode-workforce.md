@@ -22,9 +22,9 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 10 in progress: 10.1 to 10.8 done; next 10.9. 6.5 partial** |
-| Next open item | **10.9: the cold read.** 5.6, 5.8 and 6.5's background half stay open |
-| Probe track | **4.7 measured 2026-12-11** (F5–F11 in `owf/platform.md`); the jury's probe is done |
+| Current stage | **Stage 10 in progress: 10.1 to 10.9 done; next 10.10. 6.5 partial** |
+| Next open item | **10.10: the roster.** 5.6, 5.8 and 6.5's background half stay open |
+| Probe track | **4.7 measured 2026-12-11** (F5 to F13 in `owf/platform.md`); 10.9 measured F12/F13 and upgraded F4 |
 | Blockers | none |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
 | Conversion ledger | `plan/conversion-inventory.md` — 254 manifest rows, all classified |
@@ -769,7 +769,12 @@ amender, canary and discharge queue stay out until a real need names them.
       slug not in the chart is refused. `python3 tests/test_audit_hire.py` passes 20 checks, including
       the read-only and spawning permission branches. The generated body is 114 lines, under the
       154-line authored ceiling. `bash tests/run.sh` -> 14 files green; `bin/owf verify` -> 72 rows.
-      Text scan: no MUST FIX row.*
+      Text scan: no MUST FIX row. **Amended in 10.9:** the cold read watched the generated
+      engineering agent get told by its own `## Reporting` to write under
+      `.opencode/workforce/work/...` while the derived `.opencode/**` deny forbade exactly that, and
+      the agent escaped through `shell`. `permissions()` now appends an `edit`/`write` allow for
+      `.opencode/workforce/work/**` after the deny; `python3 tests/test_audit_hire.py` passes **21**
+      checks, one of them asserting the carve-out follows the deny.*
 - [x] 10.7 `/owf audit`, `/owf org`, `/owf hire` commands. `org` reads the chart back and reports
       drift between chart and files on disk (a role in the chart with no agent file, or the reverse).
       *Evidence: `owf/commands/owf.md` routes the three subcommands and says exit 1 means drift.
@@ -800,9 +805,32 @@ amender, canary and discharge queue stay out until a real need names them.
       the `bin/owf` dispatcher. `owf lint` is routed in `owf/commands/owf.md`; provenance row added
       to `owf/provenance.md`. `bash tests/run.sh` -> 16 files, 201 Python checks + 75 JS rules;
       `bin/owf verify` -> 74 rows. Text scan: `owf/commands/owf.md` has no MUST FIX row.*
-- [ ] 10.9 Cold read — `owf hire --probe <role>` runs the drafted handbook in a fresh subagent
+- [x] 10.9 Cold read: `owf hire --probe <role>` runs the drafted handbook in a fresh subagent
       against one real ask and reports whether it could act. The handbook is accepted only if it
       could; the upstream's `handbook-cold-reader` idea, at one probe instead of a panel.
+      *Evidence: the ask is the role's own `## Probe` task; `--ask` replaces it. A probe with no
+      `## Probe`, a template placeholder task, a map-form `permissions` block (F13), a mode other
+      than `subagent`, or no Scope IN is refused before a model is spent. The run is
+      `opencode run --standalone --agent <role> --archived --format json` in a staged copy of the
+      project, with a config copy holding `opencode.json` and `cli.json` and no plugin, so the
+      probe turn is not docketed or juried and the project is never edited; `--in-place` opts out.
+      Could act means a completed `read`/`grep`/`glob`/`edit`/`write`/`patch` reached a path in the
+      role's Scope IN. Two weaker rules were measured and discarded: a bare tool call passed an
+      agent that only explored, and exempting the report path passed one that wrote its `OUTPUT.md`
+      through `shell`. Live on a throwaway project (`src/app.py`, `tests/run.sh`, `README.md`,
+      audited and hired in place): engineering ->
+      `tools read, shell, read, read, read, shell, shell, edit, shell, write, shell`, `wrote
+      src/app.py`, reply `PASS`, `probe: could act`, exit 0, 21.2 s, cost 0, project unchanged;
+      a hand-written `asker` whose Probe task says to ask -> reply `Which file should I modify?`,
+      `probe: COULD NOT ACT: nothing it completed touched a path in Scope IN`, exit 1.
+      **The first live probe found a real contradiction** between `## Reporting`
+      (`.opencode/workforce/work/...`) and the derived `.opencode/**` deny, which the agent escaped
+      through `shell`; `permissions()` was amended under 10.6. `python3 tests/test_audit_probe.py`
+      passes 27 checks with a fake `opencode`, so the suite spends no model call.
+      `python3 tests/probes/p10_cold_read.py` measures F12 and F13 live and writes
+      `tests/probes/evidence/p10_cold_read.json`. F4 upgraded to MEASURED on the same run.
+      `bash tests/run.sh` -> 17 files, 229 Python checks + 75 JS rules; `bin/owf verify` -> 75
+      rows. Text scan: the added prose carries no MUST FIX row.*
 - [ ] 10.10 `owf/workforce/roster.md` — who works here, one line per role with its chart status.
       `owf ledger` stays out: it exists to record amendments nobody is making yet.
 - [ ] 10.11 Fixture `tests/fixtures/auditable-project/` — a tiny repo with a real test command.
