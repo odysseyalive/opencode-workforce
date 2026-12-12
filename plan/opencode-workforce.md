@@ -22,10 +22,10 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **All stages complete (1 to 10).** 8.4 is the one item not carried, on a measured fact |
-| Next open item | **none in the tracker.** Next candidate: 8.4's final disposition, then the wave-4 set |
-| Probe track | **Stage 4 complete: F1 to F30.** 4.3 the permission hook, 4.6 forms, 4.8 to 4.10 project skills and instruction precedence, F15 to F18 measured, F19 to F22 instructions and the table, F23 to F26 the guards, F27 the chooser's blocker, F28 the spawn shape, F29 the dispatch channel, F30 work list and verdict visibility |
-| Blockers | **8.4 is not carried**: a parking turn does not end (F27), so its trigger never fires |
+| Current stage | **All stages complete (1 to 10).** 8.4 is closed as not applicable: the host's question tool does it (F31) |
+| Next open item | **none in the tracker.** Next: the wave-4 set, then the next release |
+| Probe track | **Stage 4 complete: F1 to F30.** 4.3 the permission hook, 4.6 forms, 4.8 to 4.10 project skills and instruction precedence, F15 to F18 measured, F19 to F22 instructions and the table, F23 to F26 the guards, F27 the chooser's blocker, F28 the spawn shape, F29 the dispatch channel, F30 work list and verdict visibility, F31 the native question tool |
+| Blockers | none. 8.4 is closed as not applicable: the host's native question tool creates the form and waits (F31) |
 | Release | **`0.2.0`, cut 2026-12-11**; `owf update` and its test landed after the cut and wait for the next release |
 | Conversion ledger | `plan/conversion-inventory.md`: 254 manifest rows, all classified; `tools/audit_surfaces.py` now reports 0 promised but absent |
 | Repo | git, branch `main` |
@@ -806,15 +806,20 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       rides `session.instructions.entry.put` under `owf.dispatch`, so the model reads it as context
       and the user's message is byte-identical to what they typed. `p14` was rewritten to check
       both halves: system prompt carries the line and the role, user text does not (F29).*
-- [ ] 8.4 `owf/plugin/chooser.ts` — **not carried:** on idle, a reply that parks on the user with
-      no `form` gets one; patterns ported from `wf-chooser:43-50`.
-      *Measured blocker (`python3 tests/probes/p15_chooser.py`): a turn whose reply parks on the
-      user does not end. `wait` did not return in 90 s, no `session.execution.succeeded` fired, no
-      `session.text.*` event arrived, and no assistant text persisted (F27). The chooser's trigger
-      is a turn end, and the state it waits for never produces one, so shipping it would repeat
-      the defect this project exists to avoid: a mechanism that ships unwired enforces nothing.
-      It is left unticked rather than implemented as dead code. The upstream's `[[form]]` idea
-      needs a host event that fires while a turn waits, which v2.4.6 does not emit.*
+- [x] 8.4 `owf/plugin/chooser.ts` — **closed as not applicable: the host already does it.**
+      The upstream adds a form when a reply parks on the user in prose. On v2.4.6 the model has a
+      native question tool: a prompt that asks for a question makes it call that tool with
+      `input.questions[]`, and the HOST emits `form.created` carrying `metadata.kind: "question"`
+      and the tool id, then waits for the answer. That is the chooser's output, produced without a
+      plugin, so shipping one would duplicate a host mechanism and could double-ask.
+      *Evidence: `python3 tests/probes/p17_parked_events.py` on 2026-12-12, v2.4.6, with no OWF
+      plugin loaded: 31 events and 0 turn ends in 60 s (F27 stands: a parking turn still does not
+      end), `session.tool.called` with `input.questions`, and `form.created` with
+      `metadata.kind: question` and `metadata.tool` pointing at the call (F31). The first blocker
+      note said "no host event fires while a turn waits"; P17 corrected that as well, and the
+      events that do fire carry reasoning and tool input, not the assistant's reply. The earlier
+      choice not to ship an unwired mechanism stands; what changed is the reason, from "cannot"
+      to "must not".*
 - [x] 8.5 `owf/plugin/timezone.ts` — `shell.hook("create.before")` sets `TZ` from the project
       record (OpenCode does not read a settings file for env).
       *Evidence: shipped as `owf/plugin/tz.js`, wired to `ctx.shell.hook("create.before")`. The
@@ -827,8 +832,8 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
 - [x] 8.6 Fixture per gate; each names the `platform.md` fact it rests on.
       *Evidence: `tests/fixtures/gates.json` lists 8.1 to 8.5 with the fixture and the facts
       each rests on: 8.1 -> `tests/probes/p11_directives.py` (F23), 8.2 -> `p13_heal.py` (F24,
-      F19), 8.3 -> `p14_dispatch_tz.py` (F25), 8.5 -> the same probe (F26), and 8.4 -> no fixture,
-      `carried: false`, F27, the measurement that stopped it. `python3 tests/test_gates.py` passes
+      F19), 8.3 -> `p14_dispatch_tz.py` (F29), 8.5 -> the same probe (F26), and 8.4 -> no fixture,
+      `carried: false`, F31, the host mechanism that makes a plugin unnecessary. `python3 tests/test_gates.py` passes
       4 checks: every Stage 8 item is listed, every carried gate's fixture exists, every named
       fact is in `owf/platform.md`, and an uncarried gate names no fixture and says why.
       `bash tests/run.sh` -> 21 files, 273 Python checks; `node --test tests/*.test.mjs` -> 124

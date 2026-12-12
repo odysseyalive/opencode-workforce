@@ -5,36 +5,47 @@
       "item": "8.1",
       "name": "directives",
       "fixture": "tests/probes/p11_directives.py",
-      "facts": ["F23"],
+      "facts": [
+        "F23"
+      ],
       "what": "a write that would delete an immutable block is refused, and the file is unchanged"
     },
     {
       "item": "8.2",
       "name": "heal",
       "fixture": "tests/probes/p13_heal.py",
-      "facts": ["F24", "F19"],
+      "facts": [
+        "F24",
+        "F19"
+      ],
       "what": "the workforce tree exists and the directive reminder is in the system prompt"
     },
     {
       "item": "8.3",
       "name": "dispatch",
       "fixture": "tests/probes/p14_dispatch_tz.py",
-      "facts": ["F25"],
-      "what": "the dispatch line reaches the persisted prompt and names the chart roles"
+      "facts": [
+        "F29"
+      ],
+      "what": "the dispatch line reaches the system prompt and the user's message stays byte-identical"
     },
     {
       "item": "8.4",
       "name": "chooser",
       "fixture": null,
-      "facts": ["F27"],
+      "facts": [
+        "F31"
+      ],
       "carried": false,
-      "what": "not carried: a parking turn does not end, so the turn-end trigger never fires"
+      "what": "not carried: the host's native question tool creates the form and waits for the answer, so a plugin chooser would duplicate it"
     },
     {
       "item": "8.5",
       "name": "timezone",
       "fixture": "tests/probes/p14_dispatch_tz.py",
-      "facts": ["F26"],
+      "facts": [
+        "F26"
+      ],
       "what": "a shell runs under the project's zone"
     }
   ]

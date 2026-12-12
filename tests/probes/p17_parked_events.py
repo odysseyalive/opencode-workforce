@@ -74,12 +74,28 @@ export default {
       try {
         for await (const event of ctx.event.subscribe({ signal: controller.signal })) {
           if (!event) continue;
+          let sample = "";
+          try {
+            sample = JSON.stringify(event.data || {}).slice(0, 240);
+          } catch (error) {
+            sample = "unserialisable";
+          }
           log({
             kind: "event",
             type: String(event.type || ""),
             at: Date.now(),
             sessionID: (event.data && event.data.sessionID) || null,
             carriesText: textIn(event.data),
+            asksAboutTheTarget: sample.indexOf("staging") !== -1 ||
+              sample.indexOf("production") !== -1,
+            keys: (function () {
+              try {
+                return Object.keys(event.data || {});
+              } catch (error) {
+                return [];
+              }
+            })(),
+            sample: sample,
           });
         }
       } catch (error) {
@@ -129,6 +145,7 @@ def main():
     problem = None
     records = []
     assistant = ""
+    parked_parts = []
     wait_returned = False
     elapsed = 0.0
     session_id = None
@@ -165,6 +182,17 @@ def main():
         records = read_lines(env["OWF_P17_LOG"])
         messages = harness.api(url, password, "get", "/api/session/%s/message" % session_id)
         assistant = harness.assistant_text(messages)
+        rows = (messages or {}).get("data") or messages or []
+        if isinstance(rows, dict):
+            rows = rows.get("messages") or []
+        for message in rows:
+            for part in (message or {}).get("parts") or []:
+                if part and part.get("type") == "tool":
+                    parked_parts.append({
+                        "name": part.get("name"),
+                        "status": part.get("status"),
+                        "inputKeys": sorted((part.get("input") or {}).keys()),
+                    })
     except Exception as exc:
         problem = "run failed: %s" % exc
     finally:
@@ -188,7 +216,8 @@ def main():
         "the_model_asked_the_question":
             "staging" in assistant and "production" in assistant,
         "an_event_carried_assistant_text": bool(with_text),
-        "the_model_has_a_form_tool": "form" in [str(t) for t in tools],
+        "the_model_has_a_question_tool": "question" in [str(t) for t in tools] or any(
+            part.get("name") == "question" for part in parked_parts),
         "the_observer_saw_the_tool_list": bool(tools),
     }
     payload = {
@@ -202,8 +231,17 @@ def main():
         "event_types": types,
         "event_count": len(events),
         "types_carrying_text": with_text,
+        "types_asking_about_the_target": sorted(set(
+            event.get("type") for event in events if event.get("asksAboutTheTarget"))),
+        "samples": [{"type": e.get("type"), "keys": e.get("keys"),
+                     "sample": e.get("sample")}
+                    for e in events
+                    if e.get("type") in ("session.tool.called", "session.tool.input.ended",
+                                         "session.step.streamed", "form.created")
+                    or e.get("carriesText")],
         "turn_end_events": len(turn_ends),
         "tools": tools,
+        "parked_tool_parts": parked_parts,
         "assistant": assistant[-400:],
         "checks": checks,
         "problem": problem,
@@ -214,6 +252,9 @@ def main():
     print(json.dumps(checks, indent=2, sort_keys=True))
     print("events    %d, types: %s" % (len(events), ", ".join(sorted(types)) or "none"))
     print("text in   %s" % (", ".join(with_text) or "no event type"))
+    print("tools     %s" % (", ".join(str(t) for t in tools) or "no tool list"))
+    print("parked    %s" % (", ".join("%s/%s" % (p.get("name"), p.get("status"))
+                                      for p in parked_parts) or "none"))
     print("evidence  %s" % EVIDENCE)
     if problem:
         print("problem   %s" % problem)

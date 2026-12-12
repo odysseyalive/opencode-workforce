@@ -1,0 +1,116 @@
+{
+  "assistant": "",
+  "checks": {
+    "an_event_carried_assistant_text": true,
+    "the_model_asked_the_question": false,
+    "the_model_has_a_question_tool": false,
+    "the_observer_saw_the_tool_list": false,
+    "the_parked_turn_never_ended": true
+  },
+  "elapsed": 61.9,
+  "event_count": 27,
+  "event_types": {
+    "agent.updated": 1,
+    "artifact.updated": 1,
+    "command.updated": 1,
+    "form.created": 1,
+    "integration.updated": 1,
+    "mcp.resources.changed": 1,
+    "mcp.status.changed": 2,
+    "model.updated": 2,
+    "plugin.updated": 1,
+    "provider.updated": 1,
+    "reference.updated": 1,
+    "session.execution.started": 1,
+    "session.inbox.delivered": 1,
+    "session.inbox.enqueued": 1,
+    "session.instructions.updated": 1,
+    "session.renamed": 1,
+    "session.step.first-token": 1,
+    "session.step.started": 1,
+    "session.step.streamed": 1,
+    "session.tool.called": 1,
+    "session.tool.input.ended": 1,
+    "session.tool.input.started": 1,
+    "session.usage.updated": 1,
+    "skill.updated": 1,
+    "websearch.updated": 1
+  },
+  "host": "opencode v2.4.6",
+  "measured_at": "2026-12-11T20:17:24-0800",
+  "parked_tool_parts": [],
+  "probe": "P17 parked-turn events and the model's tool list",
+  "problem": null,
+  "prompt": "Ask me which deployment target to use, staging or production, and stop without doing anything else.",
+  "samples": [
+    {
+      "keys": [
+        "sessionID",
+        "inboxID",
+        "item"
+      ],
+      "sample": "{\"sessionID\":\"ses_d9788a727ffeeQNguEYQlB6FRN\",\"inboxID\":\"msg_2687759c6001rF56PcMXCeVeNg\",\"item\":{\"type\":\"user\",\"payload\":{\"text\":\"Ask me which deployment target to use, staging or production, and stop without doing anything else.\"},\"deliver",
+      "type": "session.inbox.enqueued"
+    },
+    {
+      "keys": [
+        "sessionID",
+        "delta"
+      ],
+      "sample": "{\"sessionID\":\"ses_d9788a727ffeeQNguEYQlB6FRN\",\"delta\":{\"core/codemode\":\"24b43af3d381a6741f9cfc909be50f7d7f255ba62d9a8efed139e80fc0ee7476\",\"core/mcp-guidance\":\"fc0d1b2aaf7cf7c199285ebe6481d8c31f8c907de45ddf9a83a2554127255f03\",\"core/skill-gui",
+      "type": "session.instructions.updated"
+    },
+    {
+      "keys": [
+        "sessionID",
+        "assistantMessageID",
+        "id",
+        "text"
+      ],
+      "sample": "{\"sessionID\":\"ses_d9788a727ffeeQNguEYQlB6FRN\",\"assistantMessageID\":\"msg_26877601a00105267NNhIV8MwP\",\"id\":\"call_abafae8e11c741ba85ceaefd\",\"text\":\"{\\\"questions\\\":[{\\\"question\\\":\\\"Which deployment target should I use \u2014 staging or production?\\\"",
+      "type": "session.tool.input.ended"
+    },
+    {
+      "keys": [
+        "sessionID",
+        "assistantMessageID",
+        "id",
+        "input",
+        "executed",
+        "native"
+      ],
+      "sample": "{\"sessionID\":\"ses_d9788a727ffeeQNguEYQlB6FRN\",\"assistantMessageID\":\"msg_26877601a00105267NNhIV8MwP\",\"id\":\"call_abafae8e11c741ba85ceaefd\",\"input\":{\"questions\":[{\"question\":\"Which deployment target should I use \u2014 staging or production?\",\"head",
+      "type": "session.tool.called"
+    },
+    {
+      "keys": [
+        "sessionID",
+        "assistantMessageID"
+      ],
+      "sample": "{\"sessionID\":\"ses_d9788a727ffeeQNguEYQlB6FRN\",\"assistantMessageID\":\"msg_26877601a00105267NNhIV8MwP\"}",
+      "type": "session.step.streamed"
+    },
+    {
+      "keys": [
+        "form"
+      ],
+      "sample": "{\"form\":{\"id\":\"frm_26877677d001UccW0xCXoXFeYg\",\"sessionID\":\"ses_d9788a727ffeeQNguEYQlB6FRN\",\"title\":\"Questions\",\"metadata\":{\"kind\":\"question\",\"tool\":{\"messageID\":\"msg_26877601a00105267NNhIV8MwP\",\"id\":\"call_abafae8e11c741ba85ceaefd\"}},\"field",
+      "type": "form.created"
+    }
+  ],
+  "tools": [],
+  "turn_end_events": 0,
+  "types_asking_about_the_target": [
+    "session.inbox.enqueued",
+    "session.renamed",
+    "session.tool.called",
+    "session.tool.input.ended"
+  ],
+  "types_carrying_text": [
+    "session.inbox.enqueued",
+    "session.instructions.updated",
+    "session.tool.input.ended"
+  ],
+  "wait_returned": false,
+  "wait_seconds": 60
+}

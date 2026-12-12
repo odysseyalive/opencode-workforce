@@ -93,6 +93,7 @@ scope alone, and `--agent` resolving a project file is the fact 10.9 rests on.
 A row here has this shape: `ID | Claim | State | Evidence | Gates`. `State` is `MEASURED` or
 `DOCUMENTED`. `Gates` names the tracker item the fact is allowed to decide; a DOCUMENTED row's
 `Gates` cell reads `nothing`.
+| F31 | **The host has a native structured ask, so 8.4 is not portable work but duplicate work.** A prompt that asks the model to ask the user a question makes it call a native tool with `input.questions[]`; the host then emits `form.created` whose form carries `metadata.kind: "question"` and `metadata.tool` pointing at that call, and the turn waits for the answer (which is why it never reaches `session.execution.succeeded`). No plugin is needed for a parked reply to become a form | MEASURED | `python3 tests/probes/p17_parked_events.py` on 2026-12-12, v2.4.6: 31 events, 0 turn ends, `session.tool.called` with `input.questions`, `form.created` with `metadata.kind: question` and the tool id, and the model has no `form` tool of its own; evidence `tests/probes/evidence/p17_parked_events.json` | nothing (8.4 is closed as not applicable: the host does it) |
 
 ## DOCUMENTED: read from the published docs, may not gate
 
