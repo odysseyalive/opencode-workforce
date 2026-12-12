@@ -42,6 +42,7 @@ import { unfinished } from "./stop.js";
 import { orderExpectation } from "./subagent.js";
 import { turnEnd } from "./turn-end.js";
 import { listInstruments, unusedInstruments, usedNames } from "./instruments.js";
+import { stateLine as staleLine, gitHead } from "./stale.js";
 import { effectiveIssue, liveItems, openRows, shouldContinue as worklistContinue,
          MAX_CONTINUES } from "./worklist-continue.js";
 import { memoryFiles, note as memoryNote, readLedger as readMemoryLedger,
@@ -1414,6 +1415,15 @@ export default {
           });
         } catch (error) {
           console.error("owf.gateline: cannot put the line: " + error);
+        }
+        // The state record's head must be the tree's head, or the next session reads a lie.
+        try {
+          await ctx.session.instructions.entry.put({
+            sessionID: sessionID, key: "owf.stale",
+            value: staleLine(ctx.location.directory, gitHead(ctx.location.directory)),
+          });
+        } catch (error) {
+          console.error("owf.stale: cannot put the line: " + error);
         }
         live.set(sessionID, {
           turn: turn,
