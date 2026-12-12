@@ -251,4 +251,9 @@ copied.
    again, and a folder held by another session stays with that session. The file, the shape and
    the write procedure are in `../../references/work-list.md`: read it, append the rows, write
    the whole file back in one tool call.
+   **Never one summary row.** `continue the handoff` is not an ask: it names none of the entries,
+   so the list cannot show which one is next, nothing can be ticked off, and the close-out and
+   the continuation both have no row to name. The `next:` line is not a row either; it is what
+   the first entry turns into. If the list the user sees is one generic row after a handoff was
+   read, step 5 was skipped.
 6. Continue from `next:`.

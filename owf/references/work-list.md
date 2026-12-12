@@ -49,6 +49,13 @@ Read the file, append the rows, and write the whole file back in one tool call:
 4. Do not rewrite from an older copy: another tool call may have written the file since. Read
    immediately before writing.
 
+**One row per entry, never one row for the block.** `continue the handoff`, `work the plan` and
+`resume the job` are not asks: they name no entry, so the list cannot say what is next, nothing
+can be ticked off, and a continuation message has no row to point at. The rows are the source
+file's own entries, in its order. A handoff, a plan and a job folder state those entries as
+bullets; an entry that cannot be worked as written is still a row, phrased as the question it
+raises rather than folded into the block.
+
 The write is the trigger: the plugin absorbs the rows onto the issue and shows the list on the
 next request of the turn. A rewrite that drops `carried` is repaired by the plugin, but the
 repair is a symptom, not the plan.
@@ -57,7 +64,8 @@ repair is a symptom, not the plan.
 
 `handoff` § Pick up step 5: each `## Open items` entry and each `## Waiting on the user`
 entry becomes one row. An entry that starts with an issue id (`i7 …`) is already on `carried`,
-so it is not added again. A folder held by another session stays with that session.
+so it is not added again. A folder held by another session stays with that session. The
+handoff's `next:` line is not a row of its own; it is what its first entry turns into.
 
 ### Plans and trackers
 

@@ -167,7 +167,8 @@ A fresh session does these, in order:
 2. Re-check the evidence on the most recently ticked items; untick any whose evidence no longer
    holds.
 3. Put the current stage's open items on this session's Work list. Work them in order, stopping
-   at any human gate before it.
+   at any human gate before it. One row per item, never one row for the stage
+   (`owf/references/work-list.md`).
 4. When the stage's last item is done, tick it with evidence, rewrite **Status**, then tell the
    user to start a fresh session and resume from this file.
 
@@ -304,6 +305,12 @@ OpenCode. This is the deliverable the user asked for first, and it needs no prob
       strings are historical citations, one per file, allowlisted in
       `tests/test_payload.py::test_no_claude_path_in_a_skill` (it forbids `.claude/`, not the
       word).*
+      **Amended 2026-12-12:** a live session read a handoff in full and put one row on the
+      work list, `continue from the last handoff`, against the rule the handoff skill
+      already stated. `owf/references/work-list.md` now says one row per entry and never
+      one for the block; `handoff` step 5, `blueprint` Resume 3 and its "How to run" line
+      state the ban where the intake happens, and `AGENTS.md` carries it as a rule that
+      must survive a lost context. `tests/test_worklist_skills.py` pins all four.
 - [x] 2.3 `owf/agents/` receives `code-design-advisor` and `deadcode-gardener` from
       `workforce/skills/code-evaluator/agents/*/AGENT.md`, rewritten: `tools: Read, Bash` becomes
       `permissions` allowing `read` and `shell` and denying `edit`; `disallowedTools: Agent`
