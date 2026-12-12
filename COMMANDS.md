@@ -12,6 +12,7 @@ is the one typed most.
 | `owf version` | The version installed here. |
 | `owf verify` | Every manifest row is present; repairs a lost executable bit. On an installed host, reads the install record instead. |
 | `owf update [--check]` | Pull the source tree (`--ff-only`) and re-run its install. `--check` compares the install with the tree and writes nothing: exit 0 is up to date, 1 differs, 2 cannot check. `--source DIR` is required on an installed host. A dirty tree or a failed pull stops it before the install. |
+| `bash install` | Refuses (exit 3) when Claude's workforce is installed beside this one and nothing excludes it, and prints `opencode service set env OPENCODE_DISABLE_CLAUDE_CODE 1`. A dry run reports the halt and still writes nothing. |
 | `owf doctor` | Host version, discovery roots, duplicate skill IDs. |
 | `owf ledger [--session ID]` | The last turn's tag, the four channel counts, the calls and each call's outcome. |
 | `owf flags` | The gate's flags, with the reason each was written. |

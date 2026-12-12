@@ -8,7 +8,9 @@
 # It never writes under .claude/, and it never edits CLAUDE.md, AGENTS.md, or opencode.json.
 # That is the coexistence guarantee, and it is structural: the destination root is checked for
 # every single write, not just the first. It warns when a Claude or Codex workforce is already
-# installed, and whether OpenCode is set to read the Claude one.
+# installed, and whether OpenCode is set to read the Claude one. When the Claude one is read and
+# nothing excludes it, it refuses before writing (exit 3) and prints the `opencode service set
+# env` line that ends the two-engine overlap.
 #
 # Why there is no install.ps1: the source project shipped a PowerShell port that its own CLAUDE.md
 # records as never having been executed on a real Windows host — two implementations, one of them
@@ -71,6 +73,62 @@ fi
 
 say() { [ "$QUIET" -eq 1 ] || printf '%s\n' "$*"; }
 
+# THE HALT (user direction, 2026-12-12). A Claude workforce under the Claude config directory
+# means two engines advertise the same 13 skill names, and the config copy wins by ID (F2), so
+# this install would look complete while the Claude copy is what the model reads. Stop before
+# the first write and print the one line that ends it.
+#
+# Where the exclusion is looked for, and why each place is not enough alone: the installing
+# shell's environment is what a server started from this shell inherits; `service.json` is what
+# persists across starts (F39); and a running server's own environ is the only place a flag
+# exported where the server started is visible. That last read is best effort: no /proc, no
+# answer, and it only counts for a server whose config root is the one being installed.
+#
+# The exclusion is NOT inferred from a missing file. An unreadable service.json refuses, and the
+# printed line is itself the fix, so a false halt costs one command and leaves nothing written.
+proc_config_root() {
+    local pid="$1" home xdg
+    [ -r "/proc/$pid/environ" ] || return 1
+    xdg="$(tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null | sed -n 's/^XDG_CONFIG_HOME=//p' | sed -n '1p')"
+    home="$(tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null | sed -n 's/^HOME=//p' | sed -n '1p')"
+    if [ -n "$xdg" ]; then
+        printf '%s/opencode' "$xdg"
+    elif [ -n "$home" ]; then
+        printf '%s/.config/opencode' "$home"
+    fi
+}
+
+server_excludes_claude() {
+    local pid root
+    [ -d /proc ] || return 1
+    command -v pgrep >/dev/null 2>&1 || return 1
+    for pid in $(pgrep -f opencode 2>/dev/null || true); do
+        [ -r "/proc/$pid/environ" ] || continue
+        root="$(proc_config_root "$pid")"
+        [ -n "$root" ] && [ "$root" = "$ROOT" ] || continue
+        if tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null | \
+           grep -q '^OPENCODE_DISABLE_CLAUDE_CODE=1$'; then
+            return 0
+        fi
+    done
+    return 1
+}
+
+HALT_SKILL=""
+find_halt() {
+    local skill service_json
+    skill="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/workforce/SKILL.md"
+    [ -f "$skill" ] || return 0
+    [ -n "${OPENCODE_DISABLE_CLAUDE_CODE:-}" ] && return 0
+    service_json="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/service.json"
+    if [ -f "$service_json" ] && \
+       grep -q '"OPENCODE_DISABLE_CLAUDE_CODE": *"1"' "$service_json" 2>/dev/null; then
+        return 0
+    fi
+    server_excludes_claude && return 0
+    HALT_SKILL="$skill"
+}
+
 # A second workforce on this machine is not an error, but the user should know which one
 # OpenCode will read. The Claude skill is read only while discovery is on; the Codex tree has
 # no exclusion setting at all, so the only fix there is to move or remove it.
@@ -101,6 +159,21 @@ compat_warnings() {
 }
 
 ROOT_ABS="$(cd "$ROOT" 2>/dev/null && pwd || printf '%s' "$ROOT")"
+
+find_halt
+if [ -n "$HALT_SKILL" ]; then
+    printf 'install: REFUSED  %s\n' "$HALT_SKILL" >&2
+    printf '         OpenCode will read Claude'"'"'s workforce beside this one, and the config copy\n' >&2
+    printf '         wins by ID, so the port would look installed while the Claude copy is read.\n' >&2
+    printf '         Persist the exclusion, then run install again:\n' >&2
+    printf '             opencode service set env OPENCODE_DISABLE_CLAUDE_CODE 1\n' >&2
+    if [ "$DRY" -eq 1 ]; then
+        say "halt       a real run would stop here; a dry run wrote nothing"
+    else
+        exit 3
+    fi
+fi
+
 written=0
 unchanged=0
 skipped=0

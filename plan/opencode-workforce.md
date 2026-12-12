@@ -22,8 +22,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-12 |
-| Current stage | **Stage 11, rule-level reconciliation: 88 of 103 mechanism rows ported.** 7 partial, 5 open, 3 not applicable; every remaining row names the measured host fact or the unported surface that blocks it (§ Blocked on the host, 11.2, 11.4). G5 is decided; 11.6's wave-4 set landed, and 11.7's mutation guard proves each PORTED row's test kills its symbol |
-| Next open item | **11.4: `wf-widen`'s subagent half (F37).** Then the 12 rows that are not PORTED: `wf-apply`'s canary runner and PASSES registry, `wf-org-chart`'s release half, `wf-ratchet`'s findings detector (needs `wf-remainder`), and the host-carried rows in § Blocked on the host. `wf-turn-budget` is ported at PARTIAL on the missing cap signal and child carrier |
+| Current stage | **Stage 11, rule-level reconciliation: 91 of 106 mechanism rows ported.** 7 partial, 5 open, 3 not applicable; every remaining row names the measured host fact or the unported surface that blocks it (§ Blocked on the host, 11.2, 11.4). G5 is decided; 11.6's wave-4 set landed, and 11.7's mutation guard proves each PORTED row's test kills its symbol |
+| Next open item | **The skill-conversion half of `owf bridge`** (user direction, 2026-12-12): with discovery disabled, a Claude project loses its skills until they are converted; add `.claude/skills/<id>` -> `.opencode/skills/<id>` with the same hash ownership, and expose it as `owf convert` (or document `owf bridge --execute` as convert). Then **11.4: `wf-widen`'s subagent half (F37)**, then the 12 rows that are not PORTED: `wf-apply`'s canary runner and PASSES registry, `wf-org-chart`'s release half, `wf-ratchet`'s findings detector (needs `wf-remainder`), and the host-carried rows in § Blocked on the host. `wf-turn-budget` is ported at PARTIAL on the missing cap signal and child carrier |
 | Probe track | **F1 to F37.** F33 and F34 are negatives (an entry and a tool result do not reach the same turn); F35 is the carrier that does (a `context`-hook system part on the next request), and the display, guards and memory notes ride it |
 | Blockers | none. 8.4 is closed as not applicable: the host's native question tool creates the form and waits (F31) |
 | Release | **`0.4.0` is current (`VERSION`, `owf version`)**; it freezes the wave-4 set, the mutation guard, the two gating set claims and the state-truth fixes. Push and tag are the user's gestures |
@@ -31,8 +31,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | Repo | git, branch `main` |
 | Resume trigger | `AGENTS.md` at the repo root names both plan files and the rules that must survive a lost context |
 | State record | The newest handoff under `.opencode/workforce/jobs/` owns the session handoff; where it and Status disagree, the handoff is right. `RESUME.md` was deleted 2026-12-12 as a superseded artifact |
-| Installed payload | `~/.config/opencode/`: 13 skills, 4 subagents, 6 commands, the dispatcher on PATH, 146 install rows (`owf verify` OK) |
-| Suite | `bash tests/run.sh` -> 41 files (Python + shell); `node --test tests/*.test.mjs` -> 271 JS rules; `bash tests/e2e/run.sh` -> 117 e2e checks (not re-run by the wave-4 commits); `python3 tools/audit_rules.py` -> 103 mechanism rows, 88 ported / 7 partial / 5 open / 3 not-applicable; `python3 tools/audit_mutations.py` -> 88 PORTED rows, 88 killed, 0 survivors |
+| Installed payload | `~/.config/opencode/`: 13 skills, 4 subagents, 6 commands, the dispatcher on PATH, 154 install rows (`owf verify` OK) |
+| Suite | `bash tests/run.sh` -> 41 files (Python + shell); `node --test tests/*.test.mjs` -> 292 JS rules; `bash tests/e2e/run.sh` -> 117 e2e checks (not re-run by the wave-4 commits); `python3 tools/audit_rules.py` -> 106 mechanism rows, 91 ported / 7 partial / 5 open / 3 not-applicable; `python3 tools/audit_mutations.py` -> 91 PORTED rows, 91 killed, 0 survivors |
 | E2E suite | `tests/e2e/` follows e2e-proof-mcp's methodology; `e2e-features.json` maps every working feature to its tests; fast tier 117 checks proven, live tier 12/12 probes green; a skip is never a pass |
 | Model policy | **one model, inherited**, no agent, skill, command, or audit question names a model or an effort level (Q3 resolved 2026-12-11) |
 | Continuation | the 2026-12-11 unattended loop is complete; it closed every stage and left `owf update` as 9.9 |
@@ -101,6 +101,13 @@ So the discipline is naming, not coordination:
   `.claude` skills at all; `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1` stops the `CLAUDE.md` fallback.
   Neither is set by default. Both are recorded in `owf/platform.md` as documented, and Stage 4's P9
   measures the fallback they turn off.
+- **N6. The installer refuses the two-engine overlap (user direction, 2026-12-12).** When a Claude
+  workforce sits under the Claude config directory and nothing excludes it, `install` stops before
+  the first write, exits 3, and prints `opencode service set env OPENCODE_DISABLE_CLAUDE_CODE 1`.
+  The exclusion is read from the installing shell's environment, from `service.json` (F39), and
+  best effort from a running server's own environ. A dry run reports the same halt and still writes
+  nothing. F2 is the reason the warning is not enough: the config copy wins by ID, so the port looks
+  installed while the Claude copy is what the model reads.
 
 What this buys: an audited project keeps a working Claude install, and OpenCode gets agents,
 commands, permissions, and skills without a single byte under `.claude/` or `CLAUDE.md` changing.
@@ -1262,6 +1269,17 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
 - [ ] 11.4 **The rest of the split files.** `wf-widen` (3,959) → gate/jury: check every named
       mechanism, not only the gate. `wf-chooser` (446) → forms: the host does 8.4, so the row is
       NOT-APPLICABLE with F31, and nothing else in the file may be silently dropped.
+      *Progress 2026-12-12: the order at a turn end is now one rule in `owf/plugin/turn-end.js`
+      (`turnEnd`), the promise then the gate then the **awaited** jury then the work list, because
+      a `no` landing after the list started sent a second continuation into a working turn
+      (`wf-widen:3063-3083`, I8; `tests/turn-end.test.mjs`, 8 rules). The block reason now carries
+      the registry the source makes the whole deliverable (`wf-widen:603-627`, `2382-2419`):
+      `owf/plugin/instruments.js` reads the agents and the skills off the machine at the turn end
+      (the host's own `ctx.skill.list`, F21, for skills) and subtracts what the turn spent, and
+      both voices end with "On this machine, unused" naming them by name, or keep their own
+      sentence when there is nothing to name (`tests/instruments.test.mjs`, 9 rules; the reason
+      tests in `gate.test.mjs` and `jury.test.mjs`). Three mechanism rows: `instruments`,
+      `widen_reason`, `stop block order`. What remains is the subagent half, on F37.*
 
 ## Blocked on the host
 

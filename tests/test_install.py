@@ -159,6 +159,39 @@ class Installed(unittest.TestCase):
         self.assertIn("codex-workforce is installed", out)
         self.assertIn("no setting to exclude", out)
 
+    # The halt (user direction, 2026-12-12). The warning above told the user; this refuses.
+    def test_a_claude_workforce_halts_the_install_before_the_first_write(self):
+        self.claude_workforce()
+        code, out, err = self.install()
+        self.assertEqual(3, code, out)
+        self.assertIn("REFUSED", err)
+        self.assertIn("opencode service set env OPENCODE_DISABLE_CLAUDE_CODE 1", err)
+        self.assertFalse(os.path.exists(self.root), "the halt wrote the config root")
+
+    def test_the_environment_exclusion_lets_the_install_run(self):
+        self.claude_workforce()
+        self.env["OPENCODE_DISABLE_CLAUDE_CODE"] = "1"
+        code, out, err = self.install()
+        self.assertEqual(0, code, err)
+        self.assertTrue(os.path.isfile(os.path.join(self.root, "bin", "owf")))
+
+    def test_the_persisted_exclusion_lets_the_install_run(self):
+        self.claude_workforce()
+        os.makedirs(self.root, exist_ok=True)
+        with open(os.path.join(self.root, "service.json"), "w") as handle:
+            handle.write('{"env": {"OPENCODE_DISABLE_CLAUDE_CODE": "1"}}\n')
+        code, out, err = self.install()
+        self.assertEqual(0, code, err)
+        self.assertTrue(os.path.isfile(os.path.join(self.root, "bin", "owf")))
+
+    def test_a_dry_run_reports_the_halt_and_writes_nothing(self):
+        self.claude_workforce()
+        code, out, err = self.install("--dry-run")
+        self.assertEqual(0, code, err)
+        self.assertIn("a real run would stop here", out)
+        self.assertIn("opencode service set env", err)
+        self.assertFalse(os.path.exists(self.root))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
