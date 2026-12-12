@@ -46,8 +46,10 @@ OWF=bin/owf; [ -x "$OWF" ] || OWF=owf
    probe or test that proves the change. If a row has nothing to say, delete the
    placeholder line rather than leaving it.
 
-5. **Run the suites and report each result, not a summary.** `bash tests/run.sh` and
-   `node --test tests/*.test.mjs`. A red suite means the release is not cut: fix or revert
+5. **Run the suites and report each result, not a summary.** `bash tests/run.sh`,
+   `node --test tests/*.test.mjs`, and `python3 tools/audit_mutations.py` (one test file per
+   PORTED mechanism, the release-time check that a test kills its mechanism rather than merely
+   naming it). A red suite or a surviving mutation means the release is not cut: fix or revert
    before step 3, not after.
 
 6. **Report what a reader gets:** the version, the note's first two bullets, the suite
