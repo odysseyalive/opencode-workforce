@@ -23,12 +23,14 @@ is the one typed most.
 | `owf org` | Report drift between the chart and the agent files. |
 | `owf roster [--write]` | Who works here: one line per role, reconciled against the chart. |
 | `owf lint` | Check every generated agent's Verification command. |
+| `owf release --bump <level>` | Cut a version: `VERSION`, the note from the commit subjects, `RESUME.md`'s header. `--review` prints the census and writes nothing. |
 
 ## Commands
 
 | Command | What it does |
 |---|---|
 | `/owf` | The dispatcher above. |
+| `/wrap` | Roll the session's commits into one version, with the note written from the commits. |
 | `/blueprint` | Write an implementation plan as a file, without implementing it. |
 | `/code-eval` | Review code for dead code, duplication and complexity hotspots. |
 | `/text-eval` | Evaluate prose for AI-generation tells and register drift. |

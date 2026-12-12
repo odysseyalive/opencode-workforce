@@ -54,7 +54,7 @@ class Release(unittest.TestCase):
         before = read(os.path.join(self.root, "VERSION"))
         code, out, err = run("release", "0.2.0", "--root", self.root, "--dry-run")
         self.assertEqual(0, code, err)
-        self.assertIn("would write", out)
+        self.assertIn("nothing written", out)
         self.assertEqual(before, read(os.path.join(self.root, "VERSION")))
         self.assertFalse(os.path.exists(os.path.join(self.root, "changes")))
 
@@ -89,6 +89,58 @@ class Release(unittest.TestCase):
         code, out, err = run("release", "--help")
         self.assertEqual(0, code, err)
         self.assertIn("owf release", out)
+
+
+class Bump(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp(prefix="owf-bump-")
+        subprocess.Popen(["git", "init", "-q", self.root]).wait()
+        with open(os.path.join(self.root, "VERSION"), "w") as handle:
+            handle.write("0.1.0\n")
+        self.commit("stage the marker")
+        with open(os.path.join(self.root, "a.txt"), "w") as handle:
+            handle.write("a\n")
+        self.commit("fix: the thing that was broken")
+        self.addCleanup(shutil.rmtree, self.root, True)
+
+    def commit(self, message):
+        subprocess.Popen(["git", "-C", self.root, "add", "-A"]).wait()
+        subprocess.Popen(["git", "-C", self.root, "-c", "user.name=t",
+                          "-c", "user.email=t@example.com", "commit", "-q", "-m",
+                          message]).wait()
+
+    def test_each_bump_increments_the_right_part(self):
+        for bump, want in (("patch", "0.1.1"), ("minor", "0.2.0"),
+                           ("major", "1.0.0")):
+            with open(os.path.join(self.root, "VERSION"), "w") as handle:
+                handle.write("0.1.0\n")
+            code, out, err = run("release", "--bump", bump, "--root", self.root)
+            self.assertEqual(0, code, err)
+            self.assertEqual(want + "\n", read(os.path.join(self.root, "VERSION")))
+
+    def test_the_note_is_written_from_the_commit_subjects(self):
+        code, out, err = run("release", "--bump", "patch", "--root", self.root)
+        self.assertEqual(0, code, err)
+        note = read(os.path.join(self.root, "changes", "0.1.1.md"))
+        self.assertIn("fix: the thing that was broken", note)
+        self.assertIn("## What changed", note)
+        self.assertIn("## What it cost", note)
+
+    def test_a_bad_bump_is_refused(self):
+        code, out, err = run("release", "--bump", "sideways", "--root", self.root)
+        self.assertEqual(2, code)
+        self.assertEqual("0.1.0\n", read(os.path.join(self.root, "VERSION")))
+
+
+class Wrap(unittest.TestCase):
+    def test_the_command_exists_and_drives_the_release(self):
+        path = os.path.join(ROOT, "owf", "commands", "wrap.md")
+        self.assertTrue(os.path.isfile(path))
+        with open(path, "r") as handle:
+            text = handle.read()
+        for marker in ("owf release --review", "owf release --bump", "tests/run.sh",
+                       "Never push"):
+            self.assertIn(marker, text)
 
 
 class Dispatcher(unittest.TestCase):

@@ -117,6 +117,7 @@ command owf/commands/code-eval.md
 command owf/commands/owf.md
 command owf/commands/text-eval.md
 command owf/commands/ui-design.md
+command owf/commands/wrap.md
 
 # ── Helpers ──────────────────────────────────────────────────────────────────────────────────
 exec owf/bin/wf-code-eval

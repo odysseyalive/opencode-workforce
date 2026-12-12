@@ -21,7 +21,7 @@ wrong once.
 | Next open item | **8.1: the directives guard** |
 | Probe track | **Stage 4 complete, F15 to F22**: permission hook and glob semantics (F15-F17), forms (F18), the system prompt and instruction precedence (F19/F20), project `.claude/skills` (F21), and the one DOCUMENTED row, TUI forms (F22) |
 | Suite | `bash tests/run.sh` → 23 files, 286 Python checks; `node --test tests/*.test.mjs` → 124 JS rules, green |
-| Install | `~/.config/opencode/` — 13 skills, 3 subagents, 5 commands, the dispatcher on PATH, 104 install rows verified |
+| Install | `~/.config/opencode/` — 13 skills, 3 subagents, 6 commands, the dispatcher on PATH, 105 install rows verified |
 | Repo | `main`, clean |
 
 ## The unattended protocol

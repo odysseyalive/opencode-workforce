@@ -645,27 +645,43 @@ def cmd_org(argv):
 
 
 def cmd_release(argv):
-    """Cut a version: VERSION, a changelog stub, and RESUME's header. Never a note rewrite."""
+    """Cut a version the way the upstream's wrap does: census, bump, note from the commits.
+
+    The note is derived, not authored twice: the commit subjects since the last commit that
+    touched VERSION are the change list, which is why this command can write the update
+    information instead of a stub. `--review` prints the census and writes nothing; the
+    `/wrap` command is the model-driven wrapper that asks the one question before this runs.
+    """
     import datetime
-    import re
 
     version = None
+    bump = None
     dry = False
     root = ROOT
     args = list(argv)
     while args:
         arg = args.pop(0)
-        if arg == "--dry-run":
+        if arg in ("--dry-run", "--review"):
             dry = True
         elif arg == "--root":
             if not args:
                 sys.stderr.write("owf release: --root needs a directory\n")
                 return 2
             root = args.pop(0)
+        elif arg == "--bump":
+            if not args:
+                sys.stderr.write("owf release: --bump needs patch, minor or major\n")
+                return 2
+            bump = args.pop(0)
+            if bump not in ("patch", "minor", "major"):
+                sys.stderr.write("owf release: --bump must be patch, minor or major\n")
+                return 2
         elif arg in ("-h", "--help"):
-            print("usage: owf release <version> [--root DIR] [--dry-run]\n\n"
-                  "Writes VERSION, creates changes/<version>.md if absent, and updates\n"
-                  "RESUME.md's version line and date. An existing note is not rewritten.\n")
+            print("usage: owf release [<version> | --bump patch|minor|major] "
+                  "[--root DIR] [--review]\n\n"
+                  "Writes VERSION, a note built from the commit subjects since the last\n"
+                  "VERSION change, and RESUME.md's version line and date. An existing note\n"
+                  "is not rewritten. --review prints the census and writes nothing.\n")
             return 0
         elif arg.startswith("-"):
             sys.stderr.write("owf release: unknown argument %r\n" % arg)
@@ -676,27 +692,93 @@ def cmd_release(argv):
             sys.stderr.write("owf release: one version at a time; got %r and %r\n"
                              % (version, arg))
             return 2
-    if not version:
-        sys.stderr.write("usage: owf release <version> [--root DIR] [--dry-run]\n")
+
+    if not version and not bump:
+        sys.stderr.write("usage: owf release [<version> | --bump patch|minor|major] "
+                         "[--root DIR] [--review]\n")
         return 2
-    if not re.match(r"^\d+\.\d+\.\d+$", version):
+    if version and bump:
+        sys.stderr.write("owf release: give a version or --bump, not both\n")
+        return 2
+
+    version_path = os.path.join(root, "VERSION")
+    if not os.path.isfile(version_path):
+        sys.stderr.write("owf release: no VERSION under %s\n" % root)
+        return 2
+    with open(version_path, "r") as handle:
+        current = handle.read().strip()
+    if not re.match(r"^\d+\.\d+\.\d+$", current):
+        sys.stderr.write("owf release: VERSION is not N.N.N: %r\n" % current)
+        return 2
+    if bump:
+        major, minor, patch = [int(part) for part in current.split(".")]
+        if bump == "major":
+            version = "%d.0.0" % (major + 1)
+        elif bump == "minor":
+            version = "%d.%d.0" % (major, minor + 1)
+        else:
+            version = "%d.%d.%d" % (major, minor, patch + 1)
+    elif not re.match(r"^\d+\.\d+\.\d+$", version):
         sys.stderr.write("owf release: %r is not a version (want N.N.N)\n" % version)
         return 2
 
+    # The census: what this release would roll up, derived from git rather than remembered.
+    base = (git(root, "log", "-1", "--format=%H", "--", "VERSION") or "").strip()
+    if base:
+        subjects = git(root, "log", "--format=%s", base + "..HEAD")
+    else:
+        subjects = git(root, "log", "--format=%s")
+    commits = [line.strip() for line in (subjects or "").splitlines() if line.strip()]
+    commits = [line for line in commits if not line.startswith("release ")]
+    status = git(root, "status", "--porcelain")
+    dirty = len([line for line in (status or "").splitlines() if line.strip()])
+
     today = datetime.date.today().isoformat()
-    version_path = os.path.join(root, "VERSION")
     note_path = os.path.join(root, "changes", version + ".md")
-    resume_path = os.path.join(root, "RESUME.md")
+    if os.path.exists(note_path):
+        note = None
+    else:
+        lines = ["# " + version, ""]
+        lines.append("## What changed")
+        lines.append("")
+        if commits:
+            for subject in commits:
+                lines.append("- " + subject)
+        else:
+            lines.append("- _No commit subjects between the last version and this one; "
+                         "write the change list by hand._")
+        lines.append("")
+        lines.append("## What it cost")
+        lines.append("")
+        lines.append("_State any added model call, wait, or stored file. Not derivable from "
+                     "commit subjects._")
+        lines.append("")
+        lines.append("## What was measured")
+        lines.append("")
+        lines.append("_Name the probe or test that proves it. Not derivable from commit "
+                     "subjects._")
+        lines.append("")
+        note = "\n".join(lines)
+
+    print("release  %s -> %s%s" % (current, version,
+                                   " (review, nothing written)" if dry else ""))
+    print("commits  %d since the last VERSION change" % len(commits))
+    print("tree     %s" % ("clean" if not dirty else "%d uncommitted" % dirty))
+    if commits:
+        for subject in commits[:12]:
+            print("  - %s" % subject[:100])
+
+    if dry:
+        if note is not None:
+            print("")
+            print(note)
+        return 0
 
     writes = []
     writes.append((version_path, version + "\n"))
-    if os.path.exists(note_path):
-        writes.append((note_path, None))
-    else:
-        writes.append((note_path,
-                       "# %s\n\n## What changed\n\n## What it cost\n\n"
-                       "## What was measured\n\n_Stub written by `owf release` on %s; "
-                       "edit it before the tag._\n" % (version, today)))
+    if note is not None:
+        writes.append((note_path, note))
+    resume_path = os.path.join(root, "RESUME.md")
     if os.path.isfile(resume_path):
         with open(resume_path, "r") as handle:
             text = handle.read()
@@ -715,8 +797,6 @@ def cmd_release(argv):
         name = os.path.relpath(path, root)
         if content is None:
             print("keep    %s (already written)" % name)
-        elif dry:
-            print("would write %s" % name)
         else:
             directory = os.path.dirname(path)
             if directory:
@@ -724,7 +804,21 @@ def cmd_release(argv):
             with open(path, "w") as handle:
                 handle.write(content)
             print("wrote   %s" % name)
+    if note is None:
+        print("keep    %s (already written)" % os.path.relpath(note_path, root))
     return 0
+
+
+def git(root, *args):
+    """A git answer from the release root, or None when git or the repository is absent."""
+    try:
+        proc = subprocess.Popen(["git", "-C", root] + list(args),
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                universal_newlines=True)
+        out, _ = proc.communicate(timeout=30)
+    except Exception:
+        return None
+    return out if proc.returncode == 0 else None
 
 
 def cmd_issues(argv):

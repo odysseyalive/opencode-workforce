@@ -138,10 +138,10 @@ class Agents(unittest.TestCase):
 
 
 class Commands(unittest.TestCase):
-    def test_five_commands_with_description(self):
+    def test_six_commands_with_description(self):
         names = sorted(os.listdir(os.path.join(ROOT, "owf", "commands")))
         self.assertEqual(["blueprint.md", "code-eval.md", "owf.md", "text-eval.md",
-                          "ui-design.md"], names)
+                          "ui-design.md", "wrap.md"], names)
         for name in names:
             self.assertIn("description:", read("owf", "commands", name), name)
 

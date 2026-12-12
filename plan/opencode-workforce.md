@@ -826,7 +826,15 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       `RESUME.md`'s version line and date. `python3 tests/test_release.py` passes 6 checks: a dry
       run writes nothing (and creates no `changes/`), a real run writes all three, an existing note
       is kept with `keep` printed, a malformed version exits 2 without touching `VERSION`, and the
-      dispatcher's help lists the command.*
+      dispatcher's help lists the command. **Amended in 9.5 after the user's correction:** the
+      upstream's `wrap` incremented the version and wrote the update information, and a stub was
+      not that. `owf release --bump patch|minor|major` increments `VERSION` itself, and the note is
+      built from the commit subjects since the last commit that touched `VERSION` (git-derived, so
+      nothing is authored twice); `--review` prints the census and the note and writes nothing.
+      `/wrap` (`owf/commands/wrap.md`) is the model-driven procedure: census, one bump-level
+      question, `owf release --bump`, fill the two prose sections from what the session measured,
+      run both suites, report, and never push or tag. `python3 tests/test_release.py` passes 10
+      checks, including each bump level and a note written from a temporary repository's commits.*
 - [x] 9.6 Full suite green; Definition of done re-run on a clean directory.
       *Evidence: `bash tests/run.sh` -> 23 files, 293 Python checks, green; `node --test
       tests/*.test.mjs` -> 124 rules, green. Definition of done re-run: (1) `bash install --user`
