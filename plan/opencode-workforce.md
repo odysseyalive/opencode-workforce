@@ -23,8 +23,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 |---|---|
 | Last updated | 2026-12-11 |
 | Current stage | **Stage 10 complete; Stage 6 complete.** Next: the Stage 4 probes |
-| Next open item | **4.3: the permission deny probe.** |
-| Probe track | **10.9 measured F12/F13, 6.5 measured F14**; F4 upgraded to MEASURED. F5 to F11 earlier |
+| Next open item | **4.6: the form probe.** |
+| Probe track | **4.3 measured F15 to F17** (and found a hire defect, fixed); 6.5 measured F14; 10.9 measured F12/F13 and upgraded F4 |
 | Blockers | none |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
 | Conversion ledger | `plan/conversion-inventory.md` — 254 manifest rows, all classified |
@@ -426,8 +426,19 @@ gates.
       `sh -c 'exit 7'` reports `result.metadata.exit = 7` and `result.output.exitCode = 7`, so
       the ledger must read the exit code, never `status`. A failed read is `status: "error"`.
       Recorded as F7 in `owf/platform.md`; evidence `tests/probes/evidence/p2_tool.json`.*
-- [ ] 4.3 **P3 permission** — can `permission.hook("evaluate")` deny one call with a message the
+- [x] 4.3 **P3 permission** — can `permission.hook("evaluate")` deny one call with a message the
       model sees? Does a configured deny skip the hook? Gates 8.1.
+      *Evidence: `python3 tests/probes/p3_permission.py` -> 7 checks, all measured on v2.4.6. The
+      hook runs for an `allow` decision (`action: read, resources: ["notes.md"], effect: allow`); a
+      hook-set `deny` with a message refuses the call, the reply carries `P3-DENIED`, and the
+      fixture token never surfaces (F15). A configured agent rule denying `blocked.md` is final and
+      the hook is not invoked for it; the file stays unread (F16). The rule's resource must match
+      the path the tool passes: `blocked.md` matched, `**/blocked.md` did not. And the same probe
+      measured that `**/*.py` covers `src/app.py` but not root-level `app.py` (F17), which exposed
+      a real defect in `owf hire`: every Scope IN of `**/*.py` denied the root file it named.
+      `permissions()` now also allows the bare form, with `tests/test_audit_hire.py` at 22 checks.
+      Evidence `tests/probes/evidence/p3_permission.json`. `bash tests/run.sh` -> 19 files, 257
+      Python checks; `bin/owf verify` -> 77 rows.*
 - [x] 4.4 **P4 idle** — does `session.idle` fire once per turn, and does a `session.synthetic`
       sent on idle start a turn? Does the synthetic re-run the prompt hook (docs say no)? Gates
       Stage 6 entirely.

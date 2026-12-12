@@ -17,9 +17,9 @@ wrong once.
 
 | | |
 |---|---|
-| Stage | **Stages 1-3, 5, 6 and 10 complete; next 4.3 (permission deny)** |
-| Next open item | **4.3: the permission-deny probe** |
-| Probe track | **6.5 measured F14**: no turn ends with a part still running, so the background skip is a no-op. 10.9 measured F12/F13 and upgraded F4; F5 to F11 earlier |
+| Stage | **Stages 1-3, 5, 6 and 10 complete; 4.3 done, next 4.6 (form)** |
+| Next open item | **4.6: the form probe** |
+| Probe track | **4.3 measured F15-F17**: the permission hook denies with a visible message, a configured deny skips it, and `**/x` misses root-level `x` (a hire defect, fixed). F14 (6.5), F12/F13 (10.9), F5-F11 earlier |
 | Suite | `bash tests/run.sh` → 19 files, 257 Python checks; `node --test tests/*.test.mjs` → 98 JS rules, green |
 | Install | `~/.config/opencode/` — 13 skills, 3 subagents, 5 commands, 3 helpers |
 | Repo | `main`, clean |

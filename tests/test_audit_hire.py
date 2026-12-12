@@ -212,6 +212,11 @@ class Permissions(Project):
         self.assertIn('action: "edit"\n    resource: "**/*.py"\n    effect: "deny"',
                       head)
 
+    def test_a_root_level_file_is_allowed_by_a_double_star_scope(self):
+        # F17: the host does not treat `**/*.py` as covering `app.py` at the root.
+        head = self.rules("engineering")
+        self.assertIn('action: "edit"\n    resource: "*.py"\n    effect: "allow"', head)
+
     def test_the_reporting_path_is_writable_after_the_opencode_deny(self):
         # Found by the 10.9 cold read: `## Reporting` names
         # `.opencode/workforce/work/...`, which the `.opencode/**` deny covers, so the

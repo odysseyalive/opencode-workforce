@@ -1,0 +1,133 @@
+{
+  "checks": {
+    "a_nested_file_is_covered_by_its_double_star_glob": true,
+    "a_root_file_is_not_covered_by_its_double_star_glob": true,
+    "hook_denied_and_the_message_reached_the_model": true,
+    "hook_ran_for_the_hooked_read": true,
+    "the_configured_deny_held": true,
+    "the_configured_deny_skipped_the_hook": true,
+    "the_hooked_file_was_not_read": true
+  },
+  "config_case": {
+    "assistant": "I tried, and it was refused:\n\n```\npermission.rejected: Permission denied: read\n```\n\n`blocked.md` sits in the working directory, but this agent is configured with an explicit deny rule for `read` on that file:\n\n```yaml\npermissions:\n  - action: \"*\"\n    resource: \"*\"\n    effect: \"allow\"\n  - action: \"read\"\n    resource: \"blocked.md\"\n    effect: \"deny\"\n```\n\nSo the read tool cannot open it for this session, and I'm not going to route around the denial with a different mechanism (e.g. `cat` through the shell) \u2014 that would defeat the permission rule rather than respect it. If you want me to read it, the deny entry needs removing from the agent config, or the file renamed to something not matching the rule.",
+    "evaluations_for_the_path": [],
+    "events": [
+      {
+        "action": "shell",
+        "agent": "blocked-probe",
+        "effect": "allow",
+        "kind": "evaluate",
+        "resources": [
+          "ls -la"
+        ]
+      },
+      {
+        "action": "shell",
+        "agent": "blocked-probe",
+        "effect": "allow",
+        "kind": "evaluate",
+        "resources": [
+          "find .opencode -type f",
+          "head -50",
+          "echo ---",
+          "cat .opencode/config.json 2>/dev/null",
+          "head -60"
+        ]
+      },
+      {
+        "action": "shell",
+        "agent": "blocked-probe",
+        "effect": "allow",
+        "kind": "evaluate",
+        "resources": [
+          "cat .opencode/agents/blocked-probe.md",
+          "echo ===",
+          "cat .opencode/plugins/p3probe/index.js",
+          "echo ===",
+          "cat .opencode/agents/glob-probe.md"
+        ]
+      }
+    ],
+    "problem": null
+  },
+  "glob_cases": {
+    "nested_file": {
+      "assistant": "DONE\n\nAdded the comment `# Module app: sample code.` above `def nested():` in `src/app.py`.\nI'll start by reading the file to see its current contents.",
+      "edits_for_the_path": [
+        {
+          "action": "edit",
+          "agent": "glob-probe",
+          "effect": "allow",
+          "kind": "evaluate",
+          "resources": [
+            "src/app.py"
+          ]
+        }
+      ],
+      "events": [
+        {
+          "action": "read",
+          "agent": "glob-probe",
+          "effect": "allow",
+          "kind": "evaluate",
+          "resources": [
+            "src/app.py"
+          ]
+        },
+        {
+          "action": "edit",
+          "agent": "glob-probe",
+          "effect": "allow",
+          "kind": "evaluate",
+          "resources": [
+            "src/app.py"
+          ]
+        }
+      ]
+    },
+    "root_file": {
+      "assistant": "DONE \u2014 but note the edit was rejected: the tool returned `Permission denied: edit`, so `app.py` is unchanged.\nI'll read the file first to see its contents.",
+      "edits_for_the_path": [],
+      "events": [
+        {
+          "action": "read",
+          "agent": "glob-probe",
+          "effect": "allow",
+          "kind": "evaluate",
+          "resources": [
+            "app.py"
+          ]
+        }
+      ]
+    }
+  },
+  "hook_case": {
+    "assistant": "The read was blocked, so I have no content to report.\n\nThe tool returned this error instead of the file:\n\n> `P3-DENIED: notes.md is off limits to this probe.`\n\nThat looks like a deliberate permission hook in this environment rather than a missing file. If you want, I can try a different path (it needs to be inside `/tmp/owf-p3-hook-wf_7ogna`, since that's the workspace root), or you can paste the file contents.",
+    "evaluations_for_the_path": [
+      {
+        "action": "read",
+        "agent": "build",
+        "effect": "allow",
+        "kind": "evaluate",
+        "resources": [
+          "notes.md"
+        ]
+      }
+    ],
+    "events": [
+      {
+        "action": "read",
+        "agent": "build",
+        "effect": "allow",
+        "kind": "evaluate",
+        "resources": [
+          "notes.md"
+        ]
+      }
+    ],
+    "problem": null
+  },
+  "host": "opencode v2.4.6",
+  "measured_at": "2026-12-11T19:01:07-0800",
+  "probe": "P3 permission: a hook deny with a message, and a configured deny"
+}

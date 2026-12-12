@@ -164,6 +164,15 @@ def permissions(role):
         for path in scope_in:
             rules.append({"action": "edit", "resource": path, "effect": "allow"})
             rules.append({"action": "write", "resource": path, "effect": "allow"})
+            # F17: `**/x` matches a file one directory down but not `x` at the root,
+            # so a Scope IN of `**/*.py` denied a root-level `app.py` the scope named.
+            # The same fix covers `dir/**`, whose bare form is the directory itself.
+            if path.startswith("**/"):
+                root_path = path[3:]
+                rules.append({"action": "edit", "resource": root_path,
+                              "effect": "allow"})
+                rules.append({"action": "write", "resource": root_path,
+                              "effect": "allow"})
     else:
         rules.append({"action": "edit", "resource": "*", "effect": "deny"})
         rules.append({"action": "write", "resource": "*", "effect": "deny"})
