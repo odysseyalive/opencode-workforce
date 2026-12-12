@@ -1,0 +1,211 @@
+// plugin-gate: the turn-end order must survive a continuation.
+//
+// The defect this file exists to prevent, named by the handoff of 2026-12-12: the branch
+// that consumes a gate or jury continuation returned true without sending anything, so
+// `turnEnd` treated that stage as fired and never reached the work list; the plan turn that
+// follows a gate block was never worked. And the once-per-turn key was
+// `gate.fired.<session>.<turn>`, while `state.turn` advances only on a real prompt; a
+// synthetic continuation does not reach the prompt hook (F39), so every continuation of one
+// user message shared one key: after the first block, `blockedBefore` was true and the gate
+// and the ASKS line were skipped for every later plan.
+//
+// The unit tests in `gate.test.mjs` prove `decide` from values. They cannot fail when the
+// wiring that calls it is removed, so this file drives `owf/plugin/index.js` through the real
+// turn-end event with a fake host: the gate fires, its continuation is consumed, the work
+// list runs, and the next plan is judged under a new key.
+
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+const HERE = path.dirname(new URL(import.meta.url).pathname);
+const ENTRY = path.resolve(HERE, "..", "owf", "plugin", "index.js");
+
+// Read by `index.js` at import time. The gate stays on; the jury would spawn a real session,
+// and the dispatcher would spawn a child, so both are off. The ledger, issues and work list
+// are the surfaces this file needs.
+process.env.OWF_JURY = "off";
+process.env.OWF_DISPATCH = "off";
+process.env.OWF_TZ = "off";
+process.env.OWF_BIN = path.join(os.tmpdir(), "owf-does-not-exist");
+delete process.env.OWF_GATE;
+
+const SESSION = "ses_gate0001";
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// A fake host: the hook points `index.js` registers, an instruction store, a storage map, a
+// record of every synthetic continuation, and an event bus the test pushes
+// `session.execution.succeeded` onto (F9 measured that event name).
+function host() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "owf-gate-"));
+  fs.mkdirSync(path.join(dir, ".opencode"), { recursive: true });
+  const hooks = { prompt: [], tool: [], context: [], perm: [], shell: [] };
+  const entries = {};
+  const storage = new Map();
+  const synthetic = [];
+  const bus = { queue: [], wake: null, closed: false };
+  let reply = "The row is planned.";
+
+  const ctx = {
+    location: { directory: dir },
+    storage: {
+      get: async (key) => storage.get(key),
+      set: async (key, value) => { storage.set(key, value); },
+    },
+    shell: { hook: (name, fn) => hooks.shell.push([name, fn]) },
+    permission: { hook: (name, fn) => hooks.perm.push([name, fn]) },
+    tool: { hook: (name, fn) => hooks.tool.push([name, fn]) },
+    skill: { list: async () => [] },
+    session: {
+      hook: (name, fn) => hooks[name].push(fn),
+      get: async () => ({ id: SESSION, agent: "build" }),
+      context: async () => [{ role: "assistant", parts: [{ type: "text", text: reply }] }],
+      synthetic: async (arg) => { synthetic.push(arg); },
+      instructions: {
+        entry: {
+          put: async (arg) => { entries[arg.key] = arg.value; },
+        },
+      },
+    },
+    event: {
+      subscribe: async function* (options) {
+        const signal = options && options.signal;
+        while (!bus.closed) {
+          if (!bus.queue.length) {
+            await new Promise((resolve) => {
+              bus.wake = resolve;
+              if (signal) signal.addEventListener("abort", resolve, { once: true });
+            });
+            continue;
+          }
+          yield bus.queue.shift();
+        }
+      },
+    },
+  };
+  return {
+    dir, hooks, entries, storage, synthetic, bus, ctx,
+    setReply: (text) => { reply = text; },
+    dispose: null,
+  };
+}
+
+async function boot() {
+  const h = host();
+  const mod = await import(ENTRY);
+  h.dispose = await mod.default.setup(h.ctx);
+  return h;
+}
+
+async function prompt(h, text) {
+  for (const fn of h.hooks.prompt) {
+    await fn({ sessionID: SESSION, prompt: { text } });
+  }
+}
+
+function asksFile(h) {
+  const line = String(h.entries["owf.asks"] || "");
+  const match = /asks checklist[^:]*: (\S+\.json)/i.exec(line);
+  return match ? match[1] : null;
+}
+
+function checklist(issue, items) {
+  return JSON.stringify({
+    version: 1, issue: issue, prompt: "the ask", title: "the work",
+    items: items, carried: [],
+  }, null, 2);
+}
+
+// The open row the work list continues on. Written where the plugin reads it at a turn end,
+// rather than through the tool hook, because this file is about the turn end.
+function writeRow(h, file, ask) {
+  fs.writeFileSync(file, checklist("i1", [{ ask: ask, status: "open" }]));
+}
+
+// A hook call is asynchronous and the turn end is an event on a subscription, so the
+// assertion waits for the records rather than for a fixed number of milliseconds.
+async function waitFor(read, what) {
+  for (let tries = 0; tries < 400; tries += 1) {
+    const value = read();
+    if (value) return value;
+    await sleep(10);
+  }
+  assert.fail("timed out waiting for " + what);
+}
+
+async function endTurn(h, count) {
+  h.bus.queue.push({ type: "session.execution.succeeded", data: { sessionID: SESSION } });
+  if (h.bus.wake) { const wake = h.bus.wake; h.bus.wake = null; wake(); }
+  await waitFor(() => h.synthetic.length >= count, "synthetic #" + count);
+}
+
+const HISTORY = "Why was the passages module removed from this project after the port landed?";
+const TWO_ASKS = "Two things: why was the passages module removed from this project, and " +
+  "what happened to its tests?";
+
+test("the work list runs after a gate continuation, and the plan turn is judged again", async () => {
+  const h = await boot();
+  try {
+    await prompt(h, HISTORY);
+    const file = asksFile(h);
+    assert.ok(file, "the prompt names the checklist file");
+    writeRow(h, file, "port the passages module");
+
+    await endTurn(h, 1);
+    assert.equal(h.synthetic[0].description, "owf gate: hearing",
+                 "the gate blocked on the untouched channel");
+
+    // The turn this continuation starts is not judged by either voice (I5), but it must
+    // reach the work list: that is the defect this test exists for.
+    h.setReply("The row is planned.");
+    await endTurn(h, 2);
+    assert.equal(h.synthetic[1].description, "owf gate: worklist",
+                 "the work list still runs after the gate's continuation");
+    assert.match(h.synthetic[1].text, /PLAN THIS ROW/);
+
+    // The plan turn ends. The gate must judge it, even though the previous turn was a
+    // continuation of the same user message: the guard advanced with the continuation.
+    await endTurn(h, 3);
+    assert.equal(h.synthetic[2].description, "owf gate: hearing",
+                 "the plan turn is gated under a new key");
+    assert.ok(h.storage.has("gate.fired." + SESSION + ".1.0"),
+              "the first block used the first cycle");
+    assert.ok(h.storage.has("gate.fired." + SESSION + ".1.1"),
+              "the plan turn used the next cycle, not the first block's key");
+  } finally {
+    h.dispose();
+  }
+});
+
+test("the ASKS line is checked once per user message, not once per plan turn", async () => {
+  const h = await boot();
+  try {
+    await prompt(h, TWO_ASKS);
+    const file = asksFile(h);
+    writeRow(h, file, "port the passages module");
+    h.setReply("The row is planned.");
+
+    await endTurn(h, 1);
+    assert.equal(h.synthetic[0].description, "owf gate: asks",
+                 "the reply carries fewer sections than the message raised");
+    assert.ok(h.storage.has("asks.checked." + SESSION + ".1"),
+              "the first look is marked against the user's message");
+
+    await endTurn(h, 2);
+    assert.equal(h.synthetic[1].description, "owf gate: worklist");
+
+    await endTurn(h, 3);
+    assert.equal(h.synthetic[2].description, "owf gate: hearing",
+                 "the plan turn is judged by the gate, not re-checked by the ASKS line");
+    const asksKeys = [...h.storage.keys()].filter((key) => key.startsWith("asks.checked."));
+    assert.deepEqual(asksKeys, ["asks.checked." + SESSION + ".1"],
+                     "one ask check for the one message");
+  } finally {
+    h.dispose();
+  }
+});

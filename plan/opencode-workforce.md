@@ -32,7 +32,7 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | Resume trigger | `AGENTS.md` at the repo root names both plan files and the rules that must survive a lost context |
 | State record | The newest handoff under `.opencode/workforce/jobs/` owns the session handoff; where it and Status disagree, the handoff is right. `RESUME.md` was deleted 2026-12-12 as a superseded artifact |
 | Installed payload | `~/.config/opencode/`: 13 skills, 4 subagents, 16 commands (one per skill, plus `/owf`, its upstream alias `/workforce`, and `/wrap`), the dispatcher on PATH, 166 install rows (`owf verify` OK) |
-| Suite | `bash tests/run.sh` -> 41 files (Python + shell); `node --test tests/*.test.mjs` -> 292 JS rules; `bash tests/e2e/run.sh` -> 121 e2e checks; `python3 tools/audit_rules.py` -> 113 mechanism rows, 96 ported / 6 partial / 8 open / 3 not-applicable; `python3 tools/audit_mutations.py` -> 96 PORTED rows, 96 killed, 0 survivors |
+| Suite | `bash tests/run.sh` -> 41 files (Python + shell); `node --test tests/*.test.mjs` -> 301 JS rules; `bash tests/e2e/run.sh` -> 121 e2e checks; `python3 tools/audit_rules.py` -> 113 mechanism rows, 96 ported / 6 partial / 8 open / 3 not-applicable; `python3 tools/audit_mutations.py` -> 96 PORTED rows, 96 killed, 0 survivors |
 | E2E suite | `tests/e2e/` follows e2e-proof-mcp's methodology; `e2e-features.json` maps every working feature to its tests; fast tier 117 checks proven, live tier 12/12 probes green; a skip is never a pass |
 | Model policy | **one model, inherited**, no agent, skill, command, or audit question names a model or an effort level (Q3 resolved 2026-12-11) |
 | Continuation | the 2026-12-11 unattended loop is complete; it closed every stage and left `owf update` as 9.9 |
@@ -668,7 +668,9 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
 - [x] 6.1 `owf/plugin/gate.js`, on `session.execution.succeeded` (F9; `session.idle` never
       arrived on v2.4.6), compare the docket (`ask.senses`) with the ledger's counts; a missing
       channel writes a flag. The flag goes to `.opencode/workforce/flags.jsonl` and to
-      `ctx.storage` under `gate.fired.<sessionID>.<turn>`.
+      `ctx.storage` under `gate.fired.<sessionID>.<turn>.<cycle>`, where `cycle` advances
+      when a synthetic continuation is consumed (F39: a continuation does not reach the prompt
+      hook, so `turn` alone would share one key across every plan of one message).
       *Evidence: `python3 tests/probes/p6_gate.py` → the gate-on case wrote exactly one flag,
       `missing: ["taste"]`, `kinds: ["existence"]`, with the live counts at zero. Unit rules in
       `tests/gate.test.mjs` (16 checks, 2 on the set-claim trip kind).*
@@ -678,7 +680,9 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
 - [x] 6.3 Once-per-turn guard (I5): the storage key plus an in-memory continuation flag; a
       continuation is never gated.
       *Evidence: the fixture's continuation ended with one flag still on disk, not two; the
-      gate-off case wrote none.*
+      gate-off case wrote none. `tests/plugin-gate.test.mjs` drives the real turn-end event:
+      the work list runs after a gate continuation, and the next plan is judged under the
+      advanced `cycle` key.*
 - [x] 6.4 Kill switch: `OWF_GATE=off` and a per-project `"gate": false` in `opencode.json`.
       *Evidence: the gate-off fixture case wrote zero flags. `OWF_GATE=off` is read at setup;
       the project switch is re-read on every turn.*
@@ -762,8 +766,8 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
       *Evidence: `shouldContinue` accepts any `no`; `continuationReason` names the channel
       when the gate found one and the unsupported claim when it did not. `node --test
       tests/jury.test.mjs` -> 29 checks, 5 on the continuation. The shared
-      `gate.fired.<sessionID>.<turn>` key and the in-memory continuation still cap a turn at
-      one. `python3 tests/probes/p6_gate.py` passes (gate-on 1 flag, gate-off 0). The live
+      `gate.fired.<sessionID>.<turn>.<cycle>` key and the in-memory continuation still cap a
+      turn at one. `python3 tests/probes/p6_gate.py` passes (gate-on 1 flag, gate-off 0). The live
       seat-only `no` was attempted in P7c and the main model refused to emit a knowingly false
       claim, so that rule is unit-tested; P7b proves a live juror `no`, and the synthetic
       plumbing is the gate's measured path.*

@@ -590,7 +590,7 @@ export default {
         .filter((sense) => !(state.counts && state.counts[sense] > 0));
       if (!shouldContinue(record.verdict)) return false;
 
-      const key = "gate.fired." + sessionID + "." + state.turn;
+      const key = guardKey(sessionID, state);
       try {
         if (await ctx.storage.get(key)) return false;
       } catch (error) {
@@ -747,6 +747,16 @@ export default {
       return value > 0 ? value : MAX_CONTINUES;
     }
 
+    // The once-per-turn guard. A synthetic continuation starts a new assistant turn and does
+    // not reach the prompt hook (F39), so `state.turn` — which advances only on a user
+    // message — is not enough: every continuation of one message shared one key, so the gate
+    // and the ASKS line were skipped for every plan after the first. `state.cycle` advances
+    // when a continuation is consumed, which gives each assistant turn its own guard.
+    function guardKey(sessionID, state, suffix) {
+      return "gate.fired." + sessionID + "." + state.turn + "." + (state.cycle || 0) +
+        (suffix ? "." + suffix : "");
+    }
+
     // One block per turn, whichever trigger caused it: the unopened sense or the promise the
     // turn made and did not keep.
     async function fireContinuation(sessionID, state, key, reason, missing, source, guard) {
@@ -795,8 +805,9 @@ export default {
     // The first two voices at a turn end: the promise the reply made and did not keep, then
     // the sense gate. It answers one question — did this stage send the turn's continuation?
     // A true also covers the turns that must not be judged at all (a nested run, a juror, a
-    // child session, the continuation turn itself), because none of them should reach the
-    // work list either.
+    // child session), because none of them should reach the work list either. The turn that
+    // consumes a gate or jury continuation is not one of those: neither voice may judge it
+    // (I5), but the work list must still run at its end, so it answers false.
     async function gateTurnEnded(sessionID, stage) {
       if (NESTED || !sessionID) return true;
       if (inert.has(sessionID)) return true;
@@ -804,9 +815,10 @@ export default {
       if (!state) return true;
       if (state.continuation) {
         // I5: the continuation the gate or the jury caused is never gated, whatever it
-        // recorded.
-        state.continuation = false;
-        return true;
+        // recorded. It is a new assistant turn, so the guard advances here. The flag stays
+        // set until the work-list stage, which runs last, so the jury skips this turn too.
+        state.cycle = (state.cycle || 0) + 1;
+        return false;
       }
       try {
         const info = await ctx.session.get({ sessionID: sessionID });
@@ -830,13 +842,37 @@ export default {
       const running = (ledger.issues || []).reduce((count, issue) =>
         count + (issue.agents || []).filter((agent) => agent.state === "running").length, 0);
 
-      const key = "gate.fired." + sessionID + "." + state.turn;
+      const key = guardKey(sessionID, state);
       let blockedBefore = false;
       try {
         blockedBefore = Boolean(await ctx.storage.get(key));
       } catch (error) {
         // A storage read failure must not become a double block; the in-memory flag is
         // already the primary guard.
+      }
+
+      // THE ASKS LINE (`wf-task-tag.count_asks` + `wf-widen.asks_line`) is checked once per
+      // USER message, not once per assistant turn. The later turns are plans and work, not
+      // the reply that answers the message; re-checking would compare a plan's one line with
+      // every ask the message raised and fire on work that is on course. The marker is
+      // written on the first look whether or not the line fires.
+      const asksKey = "asks.checked." + sessionID + "." + state.turn;
+      let asksDue = false;
+      if (state.ask && !state.ask.injected) {
+        let checked = false;
+        try {
+          checked = Boolean(await ctx.storage.get(asksKey));
+        } catch (error) {
+          checked = false; // an unreadable marker re-checks; it cannot silence the line
+        }
+        if (!checked) {
+          asksDue = true;
+          try {
+            await ctx.storage.set(asksKey, { at: now() });
+          } catch (error) {
+            // The marker is an optimisation; a failed write re-checks next turn.
+          }
+        }
       }
 
       // Source `wf-widen` § THE SECOND TRIGGER: the reply promised work and the turn ended.
@@ -855,10 +891,10 @@ export default {
       // raised several requests and a reply that carries fewer sections than it raised is
       // one continuation, before the sense gate. Not silenced by OWF_GATE, because this is
       // not the sense gate: it compares two counts and names the shape the reply owes.
-      if (!blockedBefore && state.ask && !state.ask.injected) {
+      if (asksDue && !blockedBefore) {
         const asks = asksLine(state.prompt, replyText(messages));
         if (asks) {
-          await fireContinuation(sessionID, state, key, asks, [], "asks");
+          await fireContinuation(sessionID, state, asksKey, asks, [], "asks");
           return true;
         }
       }
@@ -933,6 +969,10 @@ export default {
       if (inert.has(sessionID)) return false;
       const state = live.get(sessionID);
       if (!state) return false;
+      // This stage runs last, so it is the turn's boundary: the continuation the gate or
+      // the jury sent has now been skipped by both of them, and the next turn is judged
+      // normally. Clearing here is what makes the flag cover exactly one turn.
+      if (state.continuation) state.continuation = false;
       let messages = [];
       try {
         messages = await ctx.session.context({ sessionID: sessionID });
@@ -942,7 +982,7 @@ export default {
       const ledger = loadIssues(sessionID);
       const running = (ledger.issues || []).reduce((count, issue) =>
         count + (issue.agents || []).filter((agent) => agent.state === "running").length, 0);
-      const key = "gate.fired." + sessionID + "." + state.turn;
+      const key = guardKey(sessionID, state);
       const current = (ledger.issues || []).find((issue) => issue.lastTurn === state.turn) ||
         currentIssue(ledger);
       // The ledger can be stale (the live session showed turns whose absorb never landed),
@@ -1211,6 +1251,7 @@ export default {
         }
         live.set(sessionID, {
           turn: turn,
+          cycle: 0,
           agent: event.agent || null,
           ask: ask,
           prompt: text,

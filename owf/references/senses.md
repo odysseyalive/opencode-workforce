@@ -105,7 +105,9 @@ child is skipped. `"gate": false` in `opencode.json` or `OWF_GATE=off` silences 
 
 Before the sense gate, the ASKS line compares two counts (`countAsks`, `sectionCount`):
 a message that raised three requests and a reply that carries one section is one
-continuation asking for one heading per thing asked. It is not the sense gate and is
+continuation asking for one heading per thing asked. It is checked once per user message,
+not once per plan turn: the plan reply is not the answer to the message, and re-checking it
+would compare one line with every ask raised. It is not the sense gate and is
 not silenced by `OWF_GATE`.
 
 ## The jury
@@ -124,8 +126,9 @@ a score.
 
 G3 (2026-12-11) decided the jury ships on by default and that any verified `no` sends one
 continuation, matching `wf-widen-agent`. The gate and the jury share one once-per-turn guard,
-so a turn is continued once, whichever voice found the fault. `"jury": false` or
-`OWF_JURY=off` silences the jury.
+so a turn is continued once, whichever voice found the fault. The guard advances when a
+continuation starts a new assistant turn, so the plan after a block is judged too, but never
+by the voice that sent that continuation. `"jury": false` or `OWF_JURY=off` silences the jury.
 
 ## What this port does not carry
 
