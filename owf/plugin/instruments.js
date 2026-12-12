@@ -16,12 +16,10 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import { SPAWN_TOOLS } from "./issues.js";
+
 // The source prints eight names and a count; a reason naming forty is a wall, not a widening.
 export const NAME_LIMIT = 8;
-
-// The tool ids that spend an instrument. `subagent` is the measured spawn id on v2.4.6 (F28);
-// `task` and `agent` are the same tool under its other accepted names. `skill` loads a skill.
-const SPAWN_TOOLS = ["subagent", "task", "agent"];
 
 function readNames(dir, readdir) {
   let names = [];
@@ -57,8 +55,9 @@ export function listInstruments(roots, readdir) {
 }
 
 // usedNames is what this turn actually spent, read from the tool parts the host reports (F10:
-// each part carries `name` and `state.input`). A spawn names its agent; a skill load names its
-// skill. Anything else spends no named instrument.
+// each part carries `name` and `state.input`). A spawn names its agent (`subagent` is the
+// measured id on v2.4.6, F28; `task` and `agent` are its other accepted names); a skill load
+// names its skill. Anything else spends no named instrument.
 export function usedNames(messages) {
   const used = [];
   const note = (value) => {
