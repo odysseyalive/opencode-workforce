@@ -25,7 +25,7 @@ import { classifyPrompt, loadTable } from "./classify.js";
 import { decide, blockingSenses, waitingOnParts } from "./gate.js";
 import { collectTurn, composePrompt, runJuror, verdictRecord, shouldContinue, continuationReason } from "./jury.js";
 import { loadThresholds, seat } from "./seating.js";
-import { absorb, emptyLedger, openIssue, readLedger, toJSON } from "./issues.js";
+import { absorb, emptyLedger, openIssue, readLedger, recordSpawn, toJSON, SPAWN_TOOLS } from "./issues.js";
 
 const VERSION = 1;
 const OFF = process.env.OWF_LEDGER === "off";
@@ -641,6 +641,37 @@ export default {
         });
         const state = live.get(sessionID);
         if (state) addToCounts(state.counts, verdict);
+        // 5.9: a spawn is a work-list row on the issue that asked for it. P16 measured the
+        // shape: tool `subagent`, input {agent, description, prompt}, and the child session in
+        // result.metadata.sessionID with the hand-back in the same event. A row that handed
+        // back closes now; one that errored stays open and keeps its issue open.
+        if (!ISSUES_OFF && SPAWN_TOOLS.indexOf(String(event.tool || "").toLowerCase()) !== -1) {
+          try {
+            const ledger = loadIssues(sessionID);
+            const current = ledger.issues.find((item) => item.lastTurn === turn);
+            if (current) {
+              const input = event.input || {};
+              const result = event.result || {};
+              const metadata = result.metadata || {};
+              const output = result.output || {};
+              const description = typeof input.description === "string"
+                ? input.description : "";
+              recordSpawn(ledger, current.id, {
+                turn: turn,
+                agent: input.agent || input.subagent_type || "subagent",
+                job: digest(description),
+                chars: description.length,
+                child: metadata.sessionID || output.sessionID || null,
+                callID: event.id || null,
+                status: event.status || null,
+                at: now(),
+              });
+              saveIssues(sessionID);
+            }
+          } catch (error) {
+            console.error("owf.issues: spawn row failed: " + error);
+          }
+        }
       } catch (error) {
         console.error("owf.ledger: tool hook failed: " + error);
       }

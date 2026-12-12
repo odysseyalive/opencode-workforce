@@ -23,8 +23,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 |---|---|
 | Last updated | 2026-12-11 |
 | Current stage | **All stages complete (1 to 10).** 8.4 is the one item not carried, on a measured fact |
-| Next open item | **none in the tracker.** Next candidate: work-list spawn tracking (`RESUME.md` § Open work) |
-| Probe track | **Stage 4 complete: F1 to F27.** 4.3 the permission hook, 4.6 forms, 4.8 to 4.10 project skills and instruction precedence, F15 to F18 measured, F19 to F22 instructions and the table, F23 to F26 the guards, F27 the chooser's blocker |
+| Next open item | **none in the tracker.** Next candidate: 8.4's final disposition, then the wave-4 set |
+| Probe track | **Stage 4 complete: F1 to F28.** 4.3 the permission hook, 4.6 forms, 4.8 to 4.10 project skills and instruction precedence, F15 to F18 measured, F19 to F22 instructions and the table, F23 to F26 the guards, F27 the chooser's blocker, F28 the spawn shape |
 | Blockers | **8.4 is not carried**: a parking turn does not end (F27), so its trigger never fires |
 | Release | **`0.2.0`, cut 2026-12-11**; `owf update` and its test landed after the cut and wait for the next release |
 | Conversion ledger | `plan/conversion-inventory.md`: 254 manifest rows, all classified; `tools/audit_surfaces.py` now reports 0 promised but absent |
@@ -592,6 +592,20 @@ no behavior. Stage 6 and 7 follow the same rule; the file names in those items a
       sense, the fixture names its commit and covers five distinct kinds, and no prompt reads as an
       injected preamble. The JS classifier is at 94 rules. `bash tests/run.sh` -> 19 files, 257
       Python checks.*
+- [x] 5.9 **Spawn rows on the work list.** The issue record now links a `subagent`/`task` spawn to
+      the issue that asked for it and tracks it until it hands back, which is the upstream's
+      sentence (`wf-task-tag`, `DISPATCH_LINE`) and was the last partial capability
+      `tools/audit_surfaces.py` named.
+      *Evidence: `python3 tests/probes/p16_spawn.py` -> 8 checks: the tool is `subagent`, its input
+      is `{agent, description, prompt}`, `result.metadata.sessionID` is the child, the child carries
+      `parentID`, the hand-back arrives in the same `execute.after` as `completed`, and the live
+      issue file carries a `spawn` row (`state: done`, the child id, the description's sha256, never
+      its words). Recorded as F28. A row that errored stays open and keeps its issue open: that is
+      the work worth remembering, and `absorb` closes an issue only when no item is open. A retry of
+      the same job (same description digest and agent) updates the row instead of opening a twin;
+      `MAX_SPAWNS` (8) keeps open rows and drops the oldest done ones. `node --test
+      tests/issues.test.mjs` -> 17 rules, 5 on spawns. `owf issues` prints the row as
+      `spawn <agent> <child> <outcome>`, so the command a person reads needed no new flag.*
 
 ## Stage 6 — The gate: block once, then continue
 

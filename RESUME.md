@@ -17,8 +17,8 @@ wrong once.
 | | |
 |---|---|
 | Stage | **All stages complete; 8.4 measured as not carried (F27)** |
-| Next open item | **none in the tracker.** Next candidate: work-list spawn tracking (§ Open work) |
-| Probe track | **Stage 4 complete, F15 to F27**: permission hook and glob semantics (F15-F17), forms (F18), the system prompt and instruction precedence (F19/F20), project `.claude/skills` (F21), TUI forms as DOCUMENTED (F22), the guard probes (F23-F26), and the chooser's blocker (F27) |
+| Next open item | **none in the tracker.** Next candidate: 8.4's disposition, then the wave-4 set |
+| Probe track | **Stage 4 complete, F15 to F28**: permission hook and glob semantics (F15-F17), forms (F18), the system prompt and instruction precedence (F19/F20), project `.claude/skills` (F21), TUI forms as DOCUMENTED (F22), the guard probes (F23-F26), F27 the chooser's blocker, F28 the spawn shape |
 | Suite | `bash tests/run.sh` → 24 files, 303 Python checks; `node --test tests/*.test.mjs` → 124 JS rules, green |
 | Install | `~/.config/opencode/`: 13 skills, 3 subagents, 6 commands, the dispatcher on PATH, 105 install rows verified |
 | Surfaces | `python3 tools/audit_surfaces.py` → OK: 252 upstream paths, 0 unclassified, 0 promised but absent |
@@ -52,7 +52,6 @@ wrong once.
 
 | Item | What it is | Gate before the next |
 |---|---|---|
-| Work-list spawn tracking | Partial. `owf/plugin/issues.js` keeps one issue per ask and the channels it owes, but a `task`/`subagent` spawn is not linked to an issue and is not tracked until it hands back. The upstream's Work list does (`wf-task-tag`, `DISPATCH_LINE:4208-4235`); F12/F13 and `tests/probes/p10_cold_read.py` are the facts it rests on. | A measured shape for a spawn in the turn record, then a fixture that shows an issue reopening when a child hands back |
 | 8.4 chooser | Measured as not carried (F27). Reopen only when the host emits an event while a turn is waiting, or a form can be created from the model's own turn. | a new probe that observes one of those two |
 | Wave 4 (deferred) | From the inventory: amend/defect, discharge/sweep/disband, retire/split/review, checksums, preflight, hooks, intent-router, model-map, principles, backup/restore/rollback, the recruiter/staging doctrine, `wf-org-sync`'s write half, and four evaluator-adjacent agents. | a real need names one |
 

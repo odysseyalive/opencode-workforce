@@ -4,19 +4,28 @@
 // once, and a turn's checklist dies with the turn (`wf-task-tag:993`). This port keeps the
 // same shape and drops the parts that need machinery it does not have yet:
 //
-//   kept    one file per session under <project>/.opencode/workforce/issues/; one issue per
+// kept    one file per session under <project>/.opencode/workforce/issues/; one issue per
 //           ask, with the docket and a checklist of the channels the turn still owes;
 //           a max, because a session that opened 200 issues has a different problem.
-//   kept    the defect it exists to prevent: an issue that is open is not forgotten when
+// kept    the defect it exists to prevent: an issue that is open is not forgotten when
 //           the next message arrives, and an item is closed by evidence, not by silence.
-//   dropped agent states (running/returned/handoff) and index.json: both need a dispatch
+// kept    a spawn row, linked to the issue that asked for it (5.9): the upstream says each
+//           spawn is linked to an issue and the Work list tracks it until it hands back. P16
+//           measured the shape: the host calls the tool `subagent`, the input names the agent
+//           and the description, and `result.metadata.sessionID` is the child session. A spawn
+//           that handed back in its own turn closes its row at once; one that errored stays
+//           open on the work list, which is the case worth remembering.
+// dropped agent states (running/returned/handoff) and index.json: both need a dispatch
 //           layer that this release does not have, and an unread index is a decoration.
 //
 // PRIVACY, the same rule the ledger holds: the ask is stored as a length and a sha256,
 // never as its words. The checklist items are ours ("open taste"), so those read plainly.
+// A spawn keeps its description as a sha256 too, and the label is the agent's name.
 
 export const VERSION = 1;
 export const MAX_ISSUES = 40;
+export const MAX_SPAWNS = 8;
+export const SPAWN_TOOLS = ["subagent", "task", "agent"];
 
 function safeID(value) {
   return String(value || "unknown").replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 120) ||
@@ -132,6 +141,83 @@ export function absorb(ledger, issueID, { turn, opened, missing, at }) {
   }
   ledger.updated = at || ledger.updated;
   return issue;
+}
+
+// A spawn row (5.9). `job` is the description's digest, so a retried spawn updates the same
+// row instead of opening a twin; `callID` links the row to the call that made it. A completed
+// spawn closes its row at once (P16 measured the hand-back inside the same turn). A spawn
+// that errored stays open, and keeps its issue open: that is work the work list remembers.
+export function recordSpawn(ledger, issueID, spawn) {
+  const issue = ledger.issues.find((item) => item.id === issueID);
+  if (!issue) return null;
+  const turn = spawn.turn;
+  const handedBack = spawn.status === "completed";
+  const job = spawn.job || null;
+  let row = null;
+  if (callIDMatch(issue, spawn.callID)) {
+    row = callIDMatch(issue, spawn.callID);
+  } else if (job) {
+    row = issue.items.find((item) => item.channel === "spawn" && item.job === job &&
+      item.agent === spawn.agent && item.state === "open");
+  }
+  if (row) {
+    row.callID = spawn.callID || row.callID;
+    row.child = spawn.child || row.child;
+    row.outcome = spawn.status || row.outcome;
+    if (handedBack) {
+      row.state = "done";
+      row.doneAt = spawn.at || null;
+    }
+    row.ask = spawnLabel(row);
+  } else {
+    row = {
+      ask: "",
+      channel: "spawn",
+      agent: spawn.agent || "subagent",
+      job: job,
+      chars: Number(spawn.chars) || 0,
+      child: spawn.child || null,
+      callID: spawn.callID || null,
+      outcome: spawn.status || null,
+      state: handedBack ? "done" : "open",
+      addedTurn: turn,
+      doneAt: handedBack ? (spawn.at || null) : null,
+    };
+    row.ask = spawnLabel(row);
+    issue.items.push(row);
+  }
+  trimSpawns(issue);
+  issue.lastTurn = turn;
+  issue.updated = spawn.at || issue.updated;
+  ledger.updated = spawn.at || ledger.updated;
+  return row;
+}
+
+function callIDMatch(issue, callID) {
+  if (!callID) return null;
+  return issue.items.find((item) => item.channel === "spawn" && item.callID === callID);
+}
+
+function spawnLabel(row) {
+  const parts = ["spawn " + (row.agent || "subagent")];
+  if (row.child) parts.push(row.child);
+  if (row.state === "done" && row.outcome) parts.push(row.outcome);
+  else if (row.outcome && row.outcome !== "completed") parts.push("did not hand back");
+  return parts.join(" ");
+}
+
+// The cap keeps the newest rows and never drops an open one unless the cap forces it: an open
+// spawn is the thing the row exists to remember.
+function trimSpawns(issue) {
+  const rows = issue.items.filter((item) => item.channel === "spawn");
+  if (rows.length <= MAX_SPAWNS) return;
+  const drop = rows.length - MAX_SPAWNS;
+  let dropped = 0;
+  issue.items = issue.items.filter((item) => {
+    if (dropped >= drop || item.channel !== "spawn" || item.state === "open") return true;
+    dropped += 1;
+    return false;
+  });
 }
 
 // The cap keeps the newest issues and never drops one that is still open unless the cap

@@ -8,10 +8,12 @@ import assert from "node:assert/strict";
 
 import {
   MAX_ISSUES,
+  MAX_SPAWNS,
   absorb,
   emptyLedger,
   openIssue,
   readLedger,
+  recordSpawn,
   summarise,
   toJSON,
   trim,
@@ -135,4 +137,78 @@ test("the summary counts open issues and the items they owe", () => {
 test("absorb on an unknown issue is a no-op, not a throw", () => {
   const ledger = emptyLedger("ses_1", "/p");
   assert.equal(absorb(ledger, "i9", { turn: 1, opened: [], missing: [] }), null);
+});
+
+// 5.9: a spawn is a work-list row on the issue that asked for it, linked to the child the
+// host named (P16), and a completed hand-back closes the row.
+test("a spawn is a row on its issue naming the agent and the child", () => {
+  const ledger = emptyLedger("ses_1", "/p");
+  const issue = opened(ledger, "a".repeat(64), 1).issue;
+  const row = recordSpawn(ledger, issue.id, {
+    turn: 1, agent: "general", job: "b".repeat(64), chars: 18,
+    child: "ses_child", callID: "call_1", status: "completed",
+    at: "2026-12-11T00:00:01Z",
+  });
+  assert.equal(row.channel, "spawn");
+  assert.equal(row.state, "done");
+  assert.equal(row.child, "ses_child");
+  assert.equal(row.ask, "spawn general ses_child completed");
+  assert.equal(JSON.stringify(ledger).includes("Read README"), false);
+});
+
+test("a spawn still open at the turn end keeps its issue open", () => {
+  const ledger = emptyLedger("ses_1", "/p");
+  const issue = opened(ledger, "a".repeat(64), 1).issue;
+  recordSpawn(ledger, issue.id, {
+    turn: 1, agent: "general", job: "c".repeat(64), chars: 5,
+    child: "ses_child", callID: "call_2", status: "error",
+    at: "2026-12-11T00:00:01Z",
+  });
+  absorb(ledger, issue.id, { turn: 1, opened: ["hearing"], missing: [] });
+  assert.equal(issue.state, "open");
+  assert.equal(issue.items.filter((item) => item.state === "open").length, 1);
+  assert.match(issue.items[0].ask, /did not hand back/);
+});
+
+test("a retried spawn of the same job updates the row instead of opening a twin", () => {
+  const ledger = emptyLedger("ses_1", "/p");
+  const issue = opened(ledger, "a".repeat(64), 1).issue;
+  recordSpawn(ledger, issue.id, {
+    turn: 1, agent: "general", job: "d".repeat(64), chars: 4,
+    callID: "call_3", status: "error", at: "2026-12-11T00:00:01Z",
+  });
+  recordSpawn(ledger, issue.id, {
+    turn: 2, agent: "general", job: "d".repeat(64), chars: 4,
+    child: "ses_child", callID: "call_4", status: "completed",
+    at: "2026-12-11T00:00:02Z",
+  });
+  const rows = issue.items.filter((item) => item.channel === "spawn");
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].state, "done");
+  assert.equal(rows[0].child, "ses_child");
+});
+
+test("the spawn cap keeps open rows and drops the oldest done ones", () => {
+  const ledger = emptyLedger("ses_1", "/p");
+  const issue = opened(ledger, "a".repeat(64), 1).issue;
+  for (let index = 0; index < MAX_SPAWNS; index += 1) {
+    recordSpawn(ledger, issue.id, {
+      turn: 1, agent: "general", job: String(index).padStart(3, "0"), chars: 1,
+      callID: "call_d" + index, status: "completed", at: "2026-12-11T00:00:00Z",
+    });
+  }
+  recordSpawn(ledger, issue.id, {
+    turn: 1, agent: "general", job: "open", chars: 1,
+    callID: "call_open", status: "error", at: "2026-12-11T00:00:00Z",
+  });
+  const rows = issue.items.filter((item) => item.channel === "spawn");
+  assert.equal(rows.length, MAX_SPAWNS);
+  assert.equal(rows.some((item) => item.state === "open"), true);
+  assert.equal(rows.some((item) => item.job === "000"), false);
+});
+
+test("a spawn on an unknown issue is a no-op, not a throw", () => {
+  const ledger = emptyLedger("ses_1", "/p");
+  assert.equal(recordSpawn(ledger, "i9", { turn: 1, agent: "general",
+                                           status: "completed" }), null);
 });

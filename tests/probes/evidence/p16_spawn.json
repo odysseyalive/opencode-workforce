@@ -1,0 +1,105 @@
+{
+  "checks": {
+    "a_child_session_carries_the_parent": true,
+    "the_host_calls_it_subagent": true,
+    "the_input_names_the_subagent": true,
+    "the_issue_record_carries_the_spawn_row": true,
+    "the_ledger_recorded_the_spawn": true,
+    "the_result_exposes_a_child_session_id": true,
+    "the_spawn_handed_back_in_this_turn": true,
+    "the_spawn_tool_fired_execute_after": true
+  },
+  "child_sessions": [
+    {
+      "agent": "explore",
+      "id": "ses_d9794d62affePNC11EwEGSNmAI",
+      "parentID": "ses_d9794e3f2ffeIFDM6ONPcH90nv"
+    }
+  ],
+  "host": "opencode v2.4.6",
+  "issue_spawn_rows": [
+    {
+      "addedTurn": 1,
+      "agent": "explore",
+      "ask": "spawn explore ses_d9794d62affePNC11EwEGSNmAI completed",
+      "callID": "call_193081f565ea4a29aa64f0e6",
+      "channel": "spawn",
+      "chars": 22,
+      "child": "ses_d9794d62affePNC11EwEGSNmAI",
+      "doneAt": "2026-12-12T04:03:03.267Z",
+      "job": "c0628e84f9868f54d916abbb548e7c1879aa08263eb46736e39ef3c4be1afdfe",
+      "outcome": "completed",
+      "state": "done"
+    }
+  ],
+  "ledger_tools": [
+    {
+      "senses": [
+        "sight"
+      ],
+      "status": "completed",
+      "tool": "read"
+    },
+    {
+      "senses": [
+        "hearing"
+      ],
+      "status": "completed",
+      "tool": "subagent"
+    }
+  ],
+  "main_session": "ses_d9794e3f2ffeIFDM6ONPcH90nv",
+  "measured_at": "2026-12-11T20:03:06-0800",
+  "probe": "P16 spawn shape",
+  "problem": null,
+  "prompt": "Use the subagent tool exactly once to spawn a subagent with this prompt: 'Read README.md and reply with its first line.' Then reply with exactly SPAWN-DONE, and use no other tool.",
+  "spawn_after": [
+    {
+      "agent": "explore",
+      "at": "2026-12-12T04:03:03.266Z",
+      "contentTypes": [
+        "text"
+      ],
+      "description": "Read README first line",
+      "error": null,
+      "ids": {
+        "sessionID": "ses_d9794d62affePNC11EwEGSNmAI"
+      },
+      "kind": "after",
+      "metadataKeys": [
+        "sessionID",
+        "status"
+      ],
+      "outputKeys": [
+        "sessionID",
+        "status",
+        "output"
+      ],
+      "promptChars": 45,
+      "resultKeys": [
+        "output",
+        "content",
+        "metadata"
+      ],
+      "status": "completed",
+      "tool": "subagent"
+    }
+  ],
+  "spawn_before": [
+    {
+      "agent": "explore",
+      "at": "2026-12-12T04:03:03.251Z",
+      "inputKeys": [
+        "agent",
+        "description",
+        "prompt"
+      ],
+      "kind": "before",
+      "tool": "subagent"
+    }
+  ],
+  "tools_seen": [
+    "subagent",
+    "read"
+  ]
+}
