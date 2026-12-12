@@ -246,6 +246,17 @@ test("runJuror records a failed spawn instead of throwing", async () => {
   assert.match(result.diagnostic, /could not run/);
 });
 
+test("runJuror takes its cap from the project config it is given", async () => {
+  const spawn = fakeSpawn({ hang: true });
+  const started = Date.now();
+  const result = await runJuror({
+    prompt: "judge this", spawn: spawn, project: { juror_timeout_ms: 25 },
+  });
+  assert.equal(result.verdict, null);
+  assert.match(result.diagnostic, /timed out after 25ms/);
+  assert.ok(Date.now() - started < 1000);
+});
+
 test("runJuror times out and kills the child", async () => {
   let killed = false;
   const spawn = fakeSpawn({

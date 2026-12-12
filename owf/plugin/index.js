@@ -638,6 +638,9 @@ export default {
       const result = await runJuror({
         prompt: prompt,
         cwd: ctx.location.directory,
+        // The cap is read from the project config here, where the call is made. The isolated
+        // `jurorTimeout` test proved the rule; this line is what lets the rule reach it.
+        project: projectConfigs(ctx.location.directory)[0] || {},
       });
       const record = verdictRecord({
         at: now(),
