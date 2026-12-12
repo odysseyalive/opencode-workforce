@@ -1126,6 +1126,13 @@ def cmd_map(argv):
     return cli.run(argv)
 
 
+def cmd_personnel(argv):
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    from owf.audit import ledger as record_ledger
+    return record_ledger.main(argv)
+
+
 def cmd_chart(argv):
     if ROOT not in sys.path:
         sys.path.insert(0, ROOT)
@@ -1212,6 +1219,7 @@ SUBCOMMANDS = (
     ("apply", "the auto-apply passes: display by default, reversal first, --execute writes"),
     ("census", "the computed registry, marker and hook counts audit runs on"),
     ("chart", "parse, validate and query the org chart"),
+    ("personnel", "the personnel record store: new, pending, consult, accept, index, check"),
     ("passages", "which template passages a handbook holds, by ID and hash"),
     ("checkrun", "resolve the check a handbook names, and report what is declared"),
 )
@@ -1273,6 +1281,8 @@ def main(argv):
         return cmd_census(argv[1:])
     if command == "chart":
         return cmd_chart(argv[1:])
+    if command == "personnel":
+        return cmd_personnel(argv[1:])
     if command == "passages":
         return cmd_passages(argv[1:])
     if command == "checkrun":

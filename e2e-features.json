@@ -409,6 +409,17 @@
               "file": "tests/test_org_chart.py"
             }
           ]
+        },
+        {
+          "id": "org.personnel",
+          "title": "The personnel record store",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "python3",
+              "file": "tests/test_ledger_records.py"
+            }
+          ]
         }
       ]
     },

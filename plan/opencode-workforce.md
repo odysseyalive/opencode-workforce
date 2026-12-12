@@ -1206,7 +1206,7 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
 - [ ] 11.6 **The wave-4 set, G5 decided by the user on 2026-12-12.** Port the org engine's
       deferred scripts in size order, each with its mechanism rows in
       `owf/data/mechanisms.tsv`, its tests, and its CLI: `wf-ratchet` (273, done),
-      `wf-skill-match` (416), `wf-passages` (833, done), `wf-org-chart` (925, done), `wf-ledger` (982),
+      `wf-skill-match` (416), `wf-passages` (833, done), `wf-org-chart` (925, done), `wf-ledger` (982, done),
       `wf-apply` (1,180, done), `wf-checkrun` (1,255, done), `wf-census` (1,275, done), `wf-companion` (1,426),
       `wf-stamp` (2,997), `wf-conform` (4,939). A script whose detectors depend on another
       wave-4 script lands with the detector as a parameter and the token as PARTIAL, never
