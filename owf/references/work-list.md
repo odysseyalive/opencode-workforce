@@ -67,6 +67,14 @@ entry becomes one row. An entry that starts with an issue id (`i7 …`) is alrea
 so it is not added again. A folder held by another session stays with that session. The
 handoff's `next:` line is not a row of its own; it is what its first entry turns into.
 
+**Pickup and update are different acts.** Starting from a handoff (the session start names one,
+or the user says to continue it) makes the work list the handoff's representative: its entries
+become the rows, the handoff is marked consumed, and it is retired once those rows are done, by
+folding it into the next handoff or deleting the folder. Updating a handoff the user names, or
+one this session wrote and left open, rewrites that folder in place and keeps its `created:`
+line; it does not seed a second list. In both cases the list is the live record, and a handoff
+with no row left has nothing to carry.
+
 ### Plans and trackers
 
 `blueprint` § Resume step 3 and its "How to run" line: the current section's open steps become

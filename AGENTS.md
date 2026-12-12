@@ -43,6 +43,10 @@ Then work the current stage's open items in order, stopping at any human gate be
   (`owf/references/work-list.md`). One generic row such as `continue the handoff` hides what is
   next, cannot be ticked, and leaves a continuation with nothing to name: it is the defect this
   rule prevents, measured on 2026-12-12.
+- **A handoff is a projection of the work list.** Every `## Open items` and `## Waiting on the
+  user` entry is on the list; a new handoff is written from the current list and the tree, the
+  open handoff is folded into it, and no older handoff is left open. An orphaned or unupdated
+  handoff list is the defect this rule prevents.
 - **Tick an item only with evidence**, and rewrite **§ Status** when a stage closes. An unticked
   item with a note beats a ticked item with no proof.
 - **Run text-eval on every README and docs change before committing.** The character scan is a
