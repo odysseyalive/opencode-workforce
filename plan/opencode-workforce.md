@@ -22,8 +22,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 10 complete.** 6.5 partial; 5.8 open |
-| Next open item | **5.8: the classifier fixture.** 6.5's background half stays open |
+| Current stage | **Stage 10 complete.** 6.5's background half still open |
+| Next open item | **6.5: the background-work probe.** |
 | Probe track | **4.7 measured 2026-12-11** (F5 to F13 in `owf/platform.md`); 10.9 measured F12/F13 and upgraded F4 |
 | Blockers | none |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
@@ -535,8 +535,18 @@ no behavior. Stage 6 and 7 follow the same rule; the file names in those items a
       the four channel counts, the targets, the calls and each call's outcome; `tests/test_cli.py`
       exercises the `--root` path with a fixture turn. The default (no `--session`) reads the
       most recently written session file.*
-- [ ] 5.8 Fixture: five prompts that are each one task kind; the classifier returns the kind and
+- [x] 5.8 Fixture: five prompts that are each one task kind; the classifier returns the kind and
       the sense the upstream returns.
+      *Evidence: `tests/fixtures/classifier-prompts.json` holds five prompts, one per kind
+      (history, world, behaviour, judgment, existence), each with the kind and sense the upstream
+      returns and the commit it was read from (`9f97ce96`, table sha256 `58505701...`). The
+      expected values are not inferred from the table: `python3 tests/parity_task_kinds.py` runs
+      the real `classify` from `wf-task-tag` on the same five and prints `fixture: 5 prompts, 5
+      match the upstream classifier`, alongside its existing `12 prompts, 12 match`. `node --test
+      tests/classify_fixture.test.mjs` passes 7 rules: each prompt yields exactly one kind and its
+      sense, the fixture names its commit and covers five distinct kinds, and no prompt reads as an
+      injected preamble. The JS classifier is at 94 rules. `bash tests/run.sh` -> 19 files, 257
+      Python checks.*
 
 ## Stage 6 — The gate: block once, then continue
 

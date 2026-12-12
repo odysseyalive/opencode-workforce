@@ -24,6 +24,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 SOURCE = os.path.normpath(os.path.join(
     ROOT, os.pardir, "claude-workforce", "workforce", "bin", "wf-task-tag"))
 NODE_RUNNER = os.path.join(ROOT, "tests", "classify_parity.mjs")
+FIXTURE = os.path.join(ROOT, "tests", "fixtures", "classifier-prompts.json")
 
 # Each prompt is here because it measured a rule, not because it is representative.
 CASES = [
@@ -108,6 +109,20 @@ def main():
         return 1
 
     failures = []
+    # 5.8: the fixture's expected values are the upstream's own, not inferred from the
+    # table. Run the real classifier on the same five prompts and fail on any drift.
+    fixture_failures = []
+    try:
+        with open(FIXTURE, "r") as handle:
+            fixture_cases = json.load(handle)["cases"]
+    except (IOError, ValueError, KeyError):
+        fixture_cases = []
+    for item in fixture_cases:
+        got = pairs(classify(item["prompt"]) or [])
+        want = [[item["kind"], item["sense"]]]
+        if got != want:
+            fixture_failures.append((item["prompt"], want, got))
+
     for expected, actual in zip(cases, observed):
         want = expected["python"]
         got = actual.get("js") or []
@@ -117,6 +132,14 @@ def main():
         failures.append(("case count", len(cases), len(observed)))
 
     print("parity: %d prompts, %d match" % (len(cases), len(cases) - len(failures)))
+    for prompt, want, got in fixture_failures:
+        print("  FIXTURE MISMATCH %r" % prompt[:80])
+        print("    expected %s" % want)
+        print("    upstream %s" % got)
+    if fixture_cases:
+        print("fixture: %d prompts, %d match the upstream classifier"
+              % (len(fixture_cases), len(fixture_cases) - len(fixture_failures)))
+    failures.extend(fixture_failures)
     for prompt, want, got in failures:
         print("  MISMATCH %r" % prompt[:80])
         print("    python %s" % want)

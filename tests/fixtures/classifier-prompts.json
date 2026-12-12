@@ -1,0 +1,31 @@
+{
+  "_note": "Five prompts, one task kind each. The expected kind and sense are the upstream's own (claude-workforce 9f97ce96, workforce/bin/wf-task-tag, table sha256 5850570160824d45a648e76dd6fd894ab861b7ddc1da71f01294a529c17c3fd0). tests/parity_task_kinds.py re-runs the real Python classifier on these and fails if any expected value drifts; tests/classify_fixture.test.mjs checks the shipped JS classifier against the same file.",
+  "commit": "9f97ce96",
+  "cases": [
+    {
+      "prompt": "Why was the retry block removed from the client?",
+      "kind": "history",
+      "sense": "hearing"
+    },
+    {
+      "prompt": "What is the latest version of the API?",
+      "kind": "world",
+      "sense": "hearing"
+    },
+    {
+      "prompt": "Does it still work after the upgrade?",
+      "kind": "behaviour",
+      "sense": "touch"
+    },
+    {
+      "prompt": "Should we ship this on Friday?",
+      "kind": "judgment",
+      "sense": "hearing"
+    },
+    {
+      "prompt": "Is there a changelog file anywhere in the tree?",
+      "kind": "existence",
+      "sense": "taste"
+    }
+  ]
+}
