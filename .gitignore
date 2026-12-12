@@ -47,3 +47,6 @@ Thumbs.db
 
 # the e2e runner's own report (the proof loop writes its own under .e2e-proof)
 tests/e2e/last-run.log
+
+# e2e proof: per-run logs are scratch; the proof records are evidence
+.e2e-proof/runs/
