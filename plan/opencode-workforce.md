@@ -571,7 +571,7 @@ Contingent on G1 and P4. Both are measured 2026-12-11 (F9); the gate uses `sessi
 - [x] 6.4 Kill switch: `OWF_GATE=off` and a per-project `"gate": false` in `opencode.json`.
       *Evidence: the gate-off fixture case wrote zero flags. `OWF_GATE=off` is read at setup;
       the project switch is re-read on every turn.*
-- [ ] 6.5 A gate never fires on a turn waiting on background work, and never on a subagent's own
+- [x] 6.5 A gate never fires on a turn waiting on background work, and never on a subagent's own
       stop (both are upstream-measured exemptions, `senses.md:241-260`).
       *Evidence, both halves. **Subagent:** `python3 tests/probes/p6b_subagent.py` -> one child
       session with a `parentID`, an existence/taste docket and no tools, zero flags for it; the
