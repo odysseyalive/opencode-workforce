@@ -7,6 +7,7 @@
   ledger    what the last turn actually looked at, from the plugin's own JSONL
   flags     the gate's flags and the reason each was written
   jury      the last seated turn's verdict, its reason and its notes
+  issues    the issue record: one ask per issue, with the channels it still owes
   bridge    adopt a Claude project without modifying it
   audit     propose an org from the project's own evidence; review by default
   hire      write one .opencode/agents/<role>.md, or --probe it cold
@@ -611,6 +612,78 @@ def cmd_org(argv):
     return org.run(argv)
 
 
+def cmd_issues(argv):
+    """Print the issue record for a session, or every session's summary.
+
+    A file, not a verdict: `issues.js` opens one issue per ask and closes its items when a
+    later turn opens the channel. Reading is the user's.
+    """
+    import json
+    root = os.getcwd()
+    session = None
+    as_json = False
+    while argv:
+        arg = argv.pop(0)
+        if arg == "--root":
+            if not argv:
+                sys.stderr.write("owf issues: --root needs a directory\n")
+                return 2
+            root = argv.pop(0)
+        elif arg == "--session":
+            if not argv:
+                sys.stderr.write("owf issues: --session needs an id\n")
+                return 2
+            session = argv.pop(0)
+        elif arg == "--json":
+            as_json = True
+        else:
+            sys.stderr.write("owf issues: unknown argument %r\n" % arg)
+            return 2
+
+    directory = os.path.join(root, ".opencode", "workforce", "issues")
+    if session is not None:
+        files = [os.path.join(directory, session + ".json")]
+    elif os.path.isdir(directory):
+        files = sorted(os.path.join(directory, name) for name in os.listdir(directory)
+                       if name.endswith(".json"))
+    else:
+        files = []
+    if not files or not [name for name in files if os.path.exists(name)]:
+        print("issues: none under %s" % directory)
+        return 0
+
+    ledgers = []
+    for path in files:
+        if not os.path.exists(path):
+            continue
+        try:
+            with open(path, "r") as handle:
+                data = json.load(handle)
+        except (IOError, ValueError):
+            continue
+        if isinstance(data, dict) and isinstance(data.get("issues"), list):
+            ledgers.append(data)
+    if as_json:
+        print(json.dumps(ledgers, indent=2, sort_keys=True))
+        return 0
+
+    for ledger in ledgers:
+        issues = ledger.get("issues") or []
+        opened = [item for item in issues if item.get("state") == "open"]
+        print("issues  %s (%d issue(s), %d open)"
+              % (ledger.get("sessionID", "-"), len(issues), len(opened)))
+        for item in opened:
+            pending = [row.get("ask") for row in item.get("items") or []
+                       if row.get("state") == "open"]
+            print("  %s  turn %s  kinds %s  senses %s"
+                  % (item.get("id", "-"), item.get("lastTurn", "-"),
+                     ",".join(item.get("kinds") or []) or "-",
+                     ",".join(item.get("senses") or []) or "-"))
+            if pending:
+                print("    owes: %s" % "; ".join(pending))
+    return 0
+
+
 def cmd_roster(argv):
     if ROOT not in sys.path:
         sys.path.insert(0, ROOT)
@@ -640,6 +713,7 @@ SUBCOMMANDS = (
     ("ledger", "print the last turn's senses, targets and outcomes from the plugin"),
     ("flags", "print the gate's flags and their reasons"),
     ("jury", "print the last seated turn's verdict and reason"),
+    ("issues", "print the issue record and the channels each open issue owes"),
     ("bridge", "adopt a Claude project without modifying it"),
     ("audit", "propose an org from the project's evidence; review by default"),
     ("hire", "write one .opencode/agents/<role>.md, or --probe it cold"),
@@ -675,6 +749,8 @@ def main(argv):
         return cmd_ledger(argv[1:])
     if command == "flags":
         return cmd_flags(argv[1:])
+    if command == "issues":
+        return cmd_issues(argv[1:])
     if command == "jury":
         return cmd_jury(argv[1:])
     if command == "bridge":

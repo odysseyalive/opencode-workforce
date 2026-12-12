@@ -212,6 +212,69 @@ class Jury(unittest.TestCase):
             shutil.rmtree(root, ignore_errors=True)
 
 
+class Issues(unittest.TestCase):
+    LEDGER = {
+        "version": 1, "sessionID": "ses_test", "project": "/tmp/p",
+        "updated": "2026-12-11T00:00:02Z",
+        "issues": [
+            {"id": "i1", "sha256": "a" * 64, "chars": 40, "openedTurn": 1,
+             "lastTurn": 2, "kinds": ["existence"], "senses": ["taste"],
+             "state": "open",
+             "items": [{"ask": "open taste", "channel": "taste", "state": "open",
+                        "addedTurn": 1, "doneAt": None}]},
+            {"id": "i2", "sha256": "b" * 64, "chars": 20, "openedTurn": 2,
+             "lastTurn": 2, "kinds": ["work"], "senses": ["touch"],
+             "state": "done", "items": []},
+        ],
+    }
+
+    def write(self):
+        import json
+        import shutil
+        import tempfile
+
+        root = tempfile.mkdtemp(prefix="owf-issues-")
+        state = os.path.join(root, ".opencode", "workforce", "issues")
+        os.makedirs(state)
+        with open(os.path.join(state, "ses_test.json"), "w") as handle:
+            json.dump(self.LEDGER, handle)
+        self.addCleanup(shutil.rmtree, root, True)
+        return root
+
+    def test_prints_each_open_issue_and_what_it_owes(self):
+        root = self.write()
+        code, out, err = run("issues", "--root", root)
+        self.assertEqual(code, 0, err)
+        self.assertIn("ses_test (2 issue(s), 1 open)", out)
+        self.assertIn("i1  turn 2  kinds existence  senses taste", out)
+        self.assertIn("owes: open taste", out)
+        self.assertNotIn("i2", out)
+
+    def test_the_prompt_words_are_never_in_the_file(self):
+        root = self.write()
+        code, out, _ = run("issues", "--root", root, "--json")
+        self.assertEqual(code, 0)
+        self.assertNotIn("prompt", out.lower())
+
+    def test_one_session_can_be_selected(self):
+        root = self.write()
+        code, out, _ = run("issues", "--root", root, "--session", "ses_test")
+        self.assertEqual(code, 0)
+        self.assertIn("ses_test", out)
+
+    def test_no_record_is_not_an_error(self):
+        import shutil
+        import tempfile
+
+        root = tempfile.mkdtemp(prefix="owf-issues-empty-")
+        try:
+            code, out, err = run("issues", "--root", root)
+            self.assertEqual(code, 0, err)
+            self.assertIn("issues: none", out)
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+
+
 class Bridge(unittest.TestCase):
     def test_review_is_the_default_and_writes_nothing(self):
         marker = os.path.join(ROOT, ".opencode")

@@ -6,8 +6,8 @@ Handoff updated 2026-12-11. **0.1.0 is a version marker, not a release.**
 template, survey, design, audit, handbook, hire, org drift, verification lint, cold read, roster
 and fixture) are done; the ledger and gate are online, and the jury is complete: on by default at
 G3, seated from the ask and the reply's claims, recording verdicts with reasons, and sending one
-continuation on a verified `no`. Stage 6's background half (6.5), 5.6 and 5.8 remain open, then
-Stage 4's probes except 4.3, 4.6, 4.8 to 4.10, the Stage 8 guards, and Stage 9's release.
+continuation on a verified `no`. Stage 6's background half (6.5) and 5.8 remain open, then Stage
+4's probes except 4.3, 4.6, 4.8 to 4.10, the Stage 8 guards, and Stage 9's release.
 
 **Operating instruction for an unattended run: read this file to the end, then work exactly one
 numbered item, then commit, then stop.** Every rule below exists because something already went
@@ -17,10 +17,10 @@ wrong once.
 
 | | |
 |---|---|
-| Stage | **Stage 10 complete; next 5.6 (issues), 5.8 (classifier fixture), 6.5** |
-| Next open item | **5.6: the issues record** |
+| Stage | **Stage 10 complete; next 5.8 (classifier fixture), 6.5** |
+| Next open item | **5.8: the classifier fixture** |
 | Probe track | **10.9 measured 2026-12-11**: F12 project-scope discovery, F13 the map-form permissions vanish; F4 upgraded to MEASURED. F5 to F11 from the earlier probes |
-| Suite | `bash tests/run.sh` → 19 files, 257 Python checks + 75 JS rules, green |
+| Suite | `bash tests/run.sh` → 19 files, 257 Python checks; `node --test tests/*.test.mjs` → 87 JS rules, green |
 | Install | `~/.config/opencode/` — 13 skills, 3 subagents, 5 commands, 3 helpers |
 | Repo | `main`, clean |
 
@@ -55,7 +55,7 @@ wrong once.
 
 | Item | What it is | Gate before the next |
 |---|---|---|
-| 5.6, 5.8, 6.5's background half | The issues file, the classifier fixture, and the waiting-on-child probe | 6.5 measured, 5.3 parity already green |
+| 5.8, 6.5's background half | The classifier fixture and the waiting-on-child probe | 6.5 measured, 5.3 parity already green |
 | 4.3, 4.6, 4.8–4.10, then 8.1–8.6 | Permission deny, form, project scope, instructions, then the housekeeping guards | each fact MEASURED, 8.6 fixture |
 | 9.1–9.8 | Docs, images, `COMMANDS.md`, changelog, release command, packaging | suite green, § Definition of done re-run |
 

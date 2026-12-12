@@ -16,16 +16,18 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 
-import { addToCounts, classify, emptyCounts, summariseInput } from "./ledger.js";
+import { SENSES, addToCounts, classify, emptyCounts, summariseInput } from "./ledger.js";
 import { classifyPrompt, loadTable } from "./classify.js";
 import { decide, blockingSenses } from "./gate.js";
 import { collectTurn, composePrompt, runJuror, verdictRecord, shouldContinue, continuationReason } from "./jury.js";
 import { loadThresholds, seat } from "./seating.js";
+import { absorb, emptyLedger, openIssue, readLedger, toJSON } from "./issues.js";
 
 const VERSION = 1;
 const OFF = process.env.OWF_LEDGER === "off";
 const GATE_OFF = process.env.OWF_GATE === "off";
 const JURY_OFF = process.env.OWF_JURY === "off";
+const ISSUES_OFF = process.env.OWF_ISSUES === "off";
 const NESTED = process.env.OWF_NESTED === "1";
 
 function stateRoot(ctx) {
@@ -41,6 +43,11 @@ function flagPath(ctx) {
 function juryRoot(ctx) {
   if (process.env.OWF_JURY_DIR) return process.env.OWF_JURY_DIR;
   return path.join(ctx.location.directory, ".opencode", "workforce", "jury");
+}
+
+function issuesRoot(ctx) {
+  if (process.env.OWF_ISSUES_DIR) return process.env.OWF_ISSUES_DIR;
+  return path.join(ctx.location.directory, ".opencode", "workforce", "issues");
 }
 
 const CONFIG_FILES = ["opencode.json", "opencode.jsonc", ".opencode/opencode.json",
@@ -176,6 +183,64 @@ export default {
       } catch (error) {
         console.error("owf.ledger: cannot write a gate flag: " + error);
       }
+    }
+
+    // 5.6: one issue file per session. Loaded once, then kept in memory and rewritten on
+    // each change, so a reader always sees the state the last turn left.
+    const issueLedgers = new Map();
+
+    function loadIssues(sessionID) {
+      if (issueLedgers.has(sessionID)) return issueLedgers.get(sessionID);
+      let ledger = emptyLedger(sessionID, ctx.location.directory, now());
+      try {
+        const file = path.join(issuesRoot(ctx), safeID(sessionID) + ".json");
+        ledger = readLedger(fs.readFileSync(file, "utf8"), sessionID,
+                            ctx.location.directory, now());
+      } catch (error) {
+        // No file yet, or an unreadable one: start empty rather than fail the turn.
+      }
+      issueLedgers.set(sessionID, ledger);
+      return ledger;
+    }
+
+    function saveIssues(sessionID) {
+      const ledger = issueLedgers.get(sessionID);
+      if (!ledger) return;
+      try {
+        const dir = issuesRoot(ctx);
+        fs.mkdirSync(dir, { recursive: true });
+        fs.writeFileSync(path.join(dir, safeID(sessionID) + ".json"),
+                         toJSON(ledger), "utf8");
+      } catch (error) {
+        console.error("owf.issues: cannot write for " + safeID(sessionID) + ": " + error);
+      }
+    }
+
+    function openedChannels(counts) {
+      return SENSES.filter((sense) => counts && counts[sense] > 0);
+    }
+
+    // Absorbed on every turn end, including the gate's continuation: an item closes when a
+    // later turn finally opens its channel, which is the whole point of keeping the issue
+    // alive across messages. Only this turn's own issue takes on new missing items.
+    function issuesTurnEnded(sessionID, state) {
+      if (ISSUES_OFF || NESTED || !sessionID || !state || !state.ask) return;
+      const ledger = loadIssues(sessionID);
+      const current = ledger.issues.find((item) => item.lastTurn === state.turn);
+      const opened = openedChannels(state.counts);
+      const missing = blockingSenses(state.ask).filter((sense) => !opened.includes(sense));
+      let changed = false;
+      for (const issue of ledger.issues) {
+        if (issue.state !== "open") continue;
+        absorb(ledger, issue.id, {
+          turn: state.turn,
+          opened: opened,
+          missing: current && issue.id === current.id ? missing : [],
+          at: now(),
+        });
+        changed = true;
+      }
+      if (changed) saveIssues(sessionID);
     }
 
     function appendJury(sessionID, record) {
@@ -432,6 +497,10 @@ export default {
         const turn = lastTurn(sessionID) + 1;
         turns.set(sessionID, turn);
         const ask = table ? classifyPrompt(text, table) : null;
+        const issues = loadIssues(sessionID);
+        openIssue(issues, { ask: ask, turn: turn, sha256: digest(text),
+                            chars: text.length, at: now() });
+        saveIssues(sessionID);
         live.set(sessionID, {
           turn: turn,
           agent: event.agent || null,
@@ -511,6 +580,12 @@ export default {
         for await (const event of ctx.event.subscribe({ signal: controller.signal })) {
           if (!event || event.type !== "session.execution.succeeded") continue;
           const sessionID = event.data && event.data.sessionID;
+          // 5.6 is an observer like the ledger: it records every turn end, gate on or off.
+          try {
+            issuesTurnEnded(sessionID, live.get(sessionID));
+          } catch (error) {
+            console.error("owf.issues: turn end failed: " + error);
+          }
           // The jury is an observer: a failure there must not stop the gate below.
           try {
             await juryTurnEnded(sessionID);

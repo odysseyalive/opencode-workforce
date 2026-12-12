@@ -22,8 +22,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-11 |
-| Current stage | **Stage 10 complete.** 6.5 partial; 5.6 and 5.8 open |
-| Next open item | **5.6: the issues record.** 5.8 and 6.5's background half stay open |
+| Current stage | **Stage 10 complete.** 6.5 partial; 5.8 open |
+| Next open item | **5.8: the classifier fixture.** 6.5's background half stays open |
 | Probe track | **4.7 measured 2026-12-11** (F5 to F13 in `owf/platform.md`); 10.9 measured F12/F13 and upgraded F4 |
 | Blockers | none |
 | Release | not started; `VERSION` is `0.1.0`, a marker |
@@ -511,9 +511,25 @@ no behavior. Stage 6 and 7 follow the same rule; the file names in those items a
       `bash tests/run.sh` → 6 files green; `bin/owf verify` → 56 rows, OK. The live first record
       is `source tool-without-prompt` because the plugin loaded mid-turn; the probe proves the
       prompt-to-turn path.*
-- [ ] 5.6 `owf/plugin/issues.ts` — the issue record and asks checklist under
+- [x] 5.6 `owf/plugin/issues.ts` — the issue record and asks checklist under
       `.opencode/workforce/issues/`, one file per session, matching the upstream's per-session
       shape (`wf-task-tag:993`).
+      *Evidence: shipped as `owf/plugin/issues.js` (Stage 5 note). One JSON file per session at
+      `.opencode/workforce/issues/<sessionID>.json`, one issue per ask, keyed by the prompt's
+      sha256 and length so no prompt text is copied (the ledger's rule holds here); the checklist
+      holds one item per channel the turn still owes, written as `open <channel>`. A repeated ask
+      updates its issue instead of opening a twin (`i1`, `i2` numbered in order), a later turn
+      that opens the channel closes its item and then the issue, an item is never added twice
+      while open, a clean turn closes its issue with no items, a malformed file reads as empty,
+      and the 40-issue cap keeps open issues ahead of closed ones. `index.js` opens the issue in
+      the prompt hook and absorbs every turn end (gate on or off, kill switch `OWF_ISSUES=off`),
+      onto every open issue, so a continuation's evidence closes the item it was sent for.
+      `node --test tests/issues.test.mjs` passes 12 rules; `python3 tests/test_cli.py` passes 20
+      checks, 4 of them on `owf issues` (an open issue with what it owes, no prompt words in the
+      record, `--session`, and no record is not an error). Agent states and `index.json` are
+      dropped with their reason in the provenance row. The live wiring needs the plugin installed;
+      the installed payload predates Stage 10 and 9.7/9.8 own that. `bash tests/run.sh` -> 19
+      files, 257 Python checks, 87 JS rules; `bin/owf verify` -> 77 rows.*
 - [x] 5.7 `bin/owf ledger --session <id>` prints the last turn's tag, counts, and docket.
       *Evidence: `bin/owf ledger --session $OPENCODE_SESSION_ID` prints the ask kind and sense,
       the four channel counts, the targets, the calls and each call's outcome; `tests/test_cli.py`
