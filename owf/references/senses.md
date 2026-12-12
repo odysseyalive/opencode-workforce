@@ -130,6 +130,12 @@ so a turn is continued once, whichever voice found the fault. The guard advances
 continuation starts a new assistant turn, so the plan after a block is judged too, but never
 by the voice that sent that continuation. `"jury": false` or `OWF_JURY=off` silences the jury.
 
+The 300 s cap stays. One run hit it (turn 17, 300001 ms) while healthy runs took 19 s, 7.8 s,
+57 s, 106 s and 115 s; raising the cap would turn a hung child into a longer wait, and the cap
+is the safety net, not the failure to chase. The other failure was a no-verdict exit 1 in 19 s,
+which is not a timeout; the nested run now records the child's stderr tail in the diagnostic,
+so the next exit 1 names its own cause instead of reading as silence.
+
 ## What this port does not carry
 
 Named so a later reader can tell an omission from a promise:

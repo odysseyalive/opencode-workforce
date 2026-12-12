@@ -447,7 +447,9 @@ export function runJuror(options) {
         verdict: null,
         exit: null,
         stderr: clip(stderr, 2000),
-        diagnostic: "juror timed out after " + timeoutMs + "ms",
+        diagnostic: "juror timed out after " + timeoutMs + "ms" +
+          (String(stderr || "").trim()
+            ? ": " + clip(String(stderr).replace(/\s+/g, " ").trim(), 240) : ""),
       });
     }, timeoutMs);
 
@@ -475,13 +477,15 @@ export function runJuror(options) {
       const events = parseEvents(stdout);
       const verdict = verdictFromEvents(events);
       const usage = usageFromEvents(events);
+      const tail = String(stderr || "").replace(/\s+/g, " ").trim();
       finish({
         verdict: verdict,
         exit: code,
         stderr: clip(stderr, 2000),
         tokens: usage,
         cost: usage.cost,
-        diagnostic: verdict ? "" : "juror gave no verdict (exit " + code + ")",
+        diagnostic: verdict ? "" : "juror gave no verdict (exit " + code + ")" +
+          (tail ? ": " + clip(tail, 240) : ""),
       });
     });
   });

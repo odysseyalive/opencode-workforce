@@ -235,6 +235,15 @@ test("runJuror records a no-verdict run instead of throwing", async () => {
   assert.match(result.diagnostic, /no verdict/);
 });
 
+test("a no-verdict exit carries the child's stderr tail", async () => {
+  const result = await runJuror({
+    prompt: "judge this",
+    spawn: fakeSpawn({ code: 1, stderr: "Error: model unavailable\n" }),
+  });
+  assert.match(result.diagnostic, /exit 1/);
+  assert.match(result.diagnostic, /model unavailable/);
+});
+
 test("runJuror records a failed spawn instead of throwing", async () => {
   const result = await runJuror({
     prompt: "judge this",
