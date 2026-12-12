@@ -6,7 +6,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { blockingSenses, decide, gateLine, planCheck, reasonFor, waitingOnParts } from "../owf/plugin/gate.js";
+import { blockingSenses, decide, gateLine, planCheck, reasonFor, SENSE_HOW, waitingOnParts } from "../owf/plugin/gate.js";
+
+test("every channel names how to open it", () => {
+  for (const sense of Object.keys(SENSE_HOW)) assert.ok(SENSE_HOW[sense]);
+  assert.match(SENSE_HOW.hearing, /record/);
+});
 
 const ask = (kinds) => ({ injected: false, kinds });
 const counts = (over) => Object.assign(

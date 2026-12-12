@@ -6,11 +6,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  SENSES,
   addToCounts,
   classify,
   emptyCounts,
   summariseInput,
 } from "../owf/plugin/ledger.js";
+
+test("the four evidence channels are named once, with their order", () => {
+  assert.deepEqual(SENSES, ["sight", "hearing", "taste", "touch"]);
+});
 
 test("read opens sight", () => {
   const verdict = classify("read", { path: "README.md" }, "completed", {});

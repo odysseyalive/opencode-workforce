@@ -111,3 +111,11 @@ agent start slot	workforce/bin/wf-task-tag	906-929	owf/plugin/issues.js	recordSp
 silent agent line	workforce/bin/wf-widen	3638-3690	-	-	-	NOT-APPLICABLE	a subagent that stalls never says so; the host exposes no child transcript path (F36), so no silence can be measured. Trigger: a measured child transcript path
 audit sample	workforce/bin/wf-widen	2994-3010	owf/plugin/seating.js	claimTrips	tests/seating.test.mjs	PARTIAL	every claim-carrying turn seats here, stricter than the source's 1 in 5; a passing turn that trips no claim is still audited only by the blind 1-in-20
 delivered-message rows	workforce/bin/wf-widen	2654-2721	-	-	-	NOT-APPLICABLE	a message delivered into the running turn is not merged into the reply being judged; the host delivers on the next request (F35), not into the running turn. Trigger: a measured running-turn delivery
+senses_six	workforce/references/senses.md	1-31	owf/plugin/ledger.js	SENSES	tests/ledger.test.mjs	PORTED	the six channels named without one definition, so a count opens the wrong sense
+sense_how	workforce/references/senses.md	32-77	owf/plugin/gate.js	SENSE_HOW	tests/gate.test.mjs	PORTED	a block that names no way to open the channel
+tagging	workforce/references/senses.md	78-136	owf/plugin/classify.js	classifyPrompt	tests/classify.test.mjs	PORTED	an answer judged against a docket tagged after it existed
+widening	workforce/references/senses.md	193-288	owf/plugin/gate.js	decide	tests/gate.test.mjs	PARTIAL	the gate, the jury and the work list carry it; the subagent half waits on F37
+quantified_claims	workforce/references/senses.md	289-329	owf/plugin/seating.js	claimTrips	tests/seating.test.mjs	PORTED	a count stated as a claim with no trip, so no seat and no block
+worker_report	workforce/references/senses.md	330-367	owf/plugin/seating.js	claimTrips	tests/seating.test.mjs	PORTED	a worker's report read as the user's ask
+image_claim	workforce/references/senses.md	368-403	owf/plugin/seating.js	claimTrips	tests/seating.test.mjs	PORTED	an image in prose judged as if it were shown
+sense_enforcement	workforce/references/senses.md	404-414	owf/plugin/turn-end.js	turnEnd	tests/turn-end.test.mjs	PORTED	the count and the judgment folded into one voice

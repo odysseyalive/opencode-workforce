@@ -147,3 +147,20 @@ Named so a later reader can tell an omission from a promise:
 - The 1-in-5 audit of passing turns whose docket a claim trip raised.
 - The 1,909-prompt and 1,212-prompt corpora. Their rates are inherited, not re-measured on
   OpenCode traffic.
+
+## Section map to the source
+
+The source `workforce/references/senses.md` is 414 lines; this reference is a rewrite that keeps
+the rules and drops the repetition. The map:
+
+| Source lines | Source section | Here |
+|---|---|---|
+| 1-31 | The six senses | `## The six senses`, `owf/plugin/ledger.js` `SENSES` |
+| 32-77 | Guidelines | `## Rules that keep the count honest`, `owf/plugin/gate.js` `SENSE_HOW` |
+| 78-136 | Tagging the task | `## The ask is tagged before the answer exists`, `owf/plugin/classify.js` |
+| 137-192 | The jury | `## The jury`, `owf/plugin/jury.js` |
+| 193-288 | Widening | `## The gate` and the work list; the subagent half waits on F37 |
+| 289-329 | Quantified and relayed claims | `owf/plugin/seating.js` `claimTrips` |
+| 330-367 | A turn from a worker's report | `owf/plugin/seating.js` `claimTrips` (handback) |
+| 368-403 | An image | `owf/plugin/seating.js` `claimTrips` (image) |
+| 404-414 | Where this is enforced | `owf/plugin/index.js` turn end, `owf/plugin/gate.js` |
