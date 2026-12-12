@@ -126,7 +126,7 @@ exec owf/bin/wf-memory
 
 # ── The dispatcher and its packages ──────────────────────────────────────────────────────────
 exec bin/owf
-keep VERSION
+VERSION
 package owf/bridge/__init__.py
 package owf/bridge/census.py
 package owf/bridge/convert.py
