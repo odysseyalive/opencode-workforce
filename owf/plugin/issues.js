@@ -162,7 +162,13 @@ export function absorb(ledger, issueID, { turn, opened, missing, at }) {
   }
   const held = (issue.agents || []).some((agent) => agent &&
     (agent.state === "running" || agent.state === "handoff"));
-  if (!held && !issue.items.some(itemOpen) && missing.length === 0) {
+  // Every item done, not "no item open". A fallback row is the message itself, and it is
+  // NOT finished when the turn ends: the next turn's `track_message` supersedes it. Reading
+  // `itemOpen` here closed a fallback-only issue at its own Stop, and a closed issue is read
+  // by no later absorb, so the checklist the session wrote could never land on it. That is
+  // the defect measured on 2026-12-12 (the rows on disk, only the fallback on the record,
+  // `items_open: 0` in the index). The source closes only on `judge_issue`'s `closed`.
+  if (!held && issue.items.every(itemDone) && missing.length === 0) {
     issue.state = "closed";
     issue.closedTurn = turn;
     if (!issue.closed_at) issue.closed_at = at || null;

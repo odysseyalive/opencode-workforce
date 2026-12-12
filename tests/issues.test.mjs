@@ -123,6 +123,33 @@ test("a clean turn closes its issue with no items at all", () => {
   assert.equal(issue.state, "closed");
 });
 
+test("an issue whose only row is the message's fallback stays open for the next turn", () => {
+  // The defect measured on 2026-12-12: reading "no item open" closed a fallback-only issue
+  // at its own Stop. A closed issue is refused by every later absorb, so the checklist the
+  // session wrote could never land and the index said `items_open: 0` over real work.
+  const ledger = emptyLedger("ses_1", "/p");
+  const issue = openIssue(ledger, {
+    ask: ASK, turn: 1, sha256: "a".repeat(64), chars: 40,
+    at: "2026-12-12T00:00:00Z", prompt: "please do the thing this message is asking me for",
+  }).issue;
+  assert.equal(issue.items.length, 1);
+  assert.equal(issue.items[0].fallback, true);
+
+  absorb(ledger, issue.id, { turn: 1, opened: [], missing: [] });
+  assert.equal(issue.state, "open", "the message itself is not finished work");
+  assert.equal(judgeIssue(issue)[0], "tracked", "and it is never a kickback");
+
+  // The next message's Stop retires the earlier fallback, and only then does the issue close.
+  const second = openIssue(ledger, {
+    ask: ASK, turn: 2, sha256: "b".repeat(64), chars: 40,
+    at: "2026-12-12T00:01:00Z", prompt: "and now a second ask of about the same length",
+  }).issue;
+  trackMessage(ledger, second.id, false, "2026-12-12T00:01:00Z");
+  absorb(ledger, issue.id, { turn: 2, opened: [], missing: [] });
+  assert.equal(issue.items[0].status, "superseded");
+  assert.equal(issue.state, "closed");
+});
+
 test("a malformed file reads as an empty ledger, not a crash", () => {
   const ledger = readLedger("{not json", "ses_1", "/p", "2026-12-11T00:00:00Z");
   assert.deepEqual(ledger.issues, []);

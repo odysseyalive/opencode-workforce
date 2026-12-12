@@ -424,23 +424,74 @@ export function carryLine(filePath, count) {
     "Mark one done, answered or dropped when this turn finishes it, and leave the rest.";
 }
 
-// Source `late_marks`: a mark a session wrote after its own turn ended still sits in that
-// issue's checklist file, so every list this session wrote is read at the submit and its
-// carried statuses land on the issues they name. `files` are parsed `readFile` results.
+// Source `late_marks`, second half: the file's OWN rows, FORWARD ONLY and only onto what is
+// already there. A list written after its turn ended may hold a finished status for an item
+// the ledger still has open, and nothing reads a list again after its own turn. An item
+// already finished is never touched (a stale list cannot reopen it), an unfinished status is
+// ignored (a list cannot hold an item open either), nothing is appended, and a closed issue is
+// never written. The source's measured defect: i31's and i33's asks were marked done in their
+// own files after their Stops, and the ledger kept both issues open over finished work.
+export function lateItems(ledger, issueID, rows, options) {
+  const opts = options || {};
+  const issue = (ledger.issues || []).find((row) => row && row.id === issueID);
+  if (!issue || issue.state === "closed") return 0;
+  let landed = 0;
+  for (const row of (Array.isArray(rows) ? rows : [])) {
+    if (!row || !itemDone(row)) continue;
+    const want = String(row.status || "").trim().slice(0, 40);
+    for (const item of issue.items || []) {
+      if (!item || item.channel || item.fallback === true || itemDone(item)) continue;
+      if (String(item.ask || "").slice(0, CARRY_ASK) !==
+          String(row.ask || "").slice(0, CARRY_ASK)) continue;
+      item.status = want;
+      stampItem(issue, item, opts.at);
+      landed += 1;
+    }
+  }
+  if (landed) issue.updated = opts.at || issue.updated;
+  return landed;
+}
+
+// Source `late_marks`: every list this session wrote is read at the submit. A carried row
+// names its own issue and lands through `absorb_carried`; the file's own rows land through
+// `lateItems`. `files` are parsed `readFile` results.
 export function lateMarks(ledger, files, options) {
   const opts = options || {};
   let landed = 0;
   for (const file of files || []) {
-    if (!file || !(file.carried || []).length) continue;
+    if (!file) continue;
     if (!file.issue) {
       if (absorbCarried(ledger, file.carried, opts)) landed += 1;
       continue;
     }
-    if (absorbFile(ledger, file.issue, {
-      issue: file.issue, title: "", items: [], carried: file.carried, titles: file.titles || {},
-    }, opts)) landed += 1;
+    if (absorbCarried(ledger, file.carried, opts)) landed += 1;
+    if (lateItems(ledger, file.issue, file.items, opts)) landed += 1;
+    if (absorbTitles(ledger, file.titles)) landed += 1;
   }
   return landed;
+}
+
+// THE PORT'S OWN NET, named for the defect it prevents. The source absorbs a message's list
+// at its Stop and has no second reader for a list the Stop never reached. This host can miss
+// that read twice: a plugin reload leaves `live` empty, and a message sent while a turn is
+// still running moves the live turn on to the newer message, so the earlier turn's Stop reads
+// the newer file. Measured in this repository on 2026-12-12: the files of i24, i25, i26, i28
+// and i30 held the session's rows while their issues held only the fallback, and the project
+// index said `items_open: 0`.
+//
+// A file whose issue has NO session-written row is the primary record of that issue, so it is
+// absorbed whole (the same call the write and the Stop make). Every other file takes only the
+// forward marks: its finished rows were dropped from it when it was pruned, so absorbing it
+// whole would erase the record's own close-out. A closed issue is never written.
+export function landFile(ledger, issueID, file, options) {
+  if (!ledger || !file) return false;
+  if (!issueID) return lateMarks(ledger, [file], options) > 0;
+  const issue = (ledger.issues || []).find((row) => row && row.id === issueID);
+  if (!issue || issue.state === "closed") return false;
+  const written = (issue.items || []).some((item) => item && !item.channel &&
+    item.fallback !== true);
+  if (!written) return absorbFile(ledger, issueID, file, options);
+  return lateMarks(ledger, [file], options) > 0;
 }
 
 // Source `related_issue`: an open issue in another session of this project whose ask is the

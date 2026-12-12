@@ -29,9 +29,9 @@ import { collectTurn, composePrompt, runJuror, verdictRecord, shouldContinue, co
 import { ENTRY_KEY as WORKLIST_KEY, render as renderWorkList } from "./worklist.js";
 import { absorbFile as absorbAsks, carry as carryAsks, earlier as earlierAsks,
          headLine as asksHead, indexRows, openFile as openAsks,
-         askWords, carryFile, carryLine, lateMarks, opensIssue, peerFrom,
-         pathFor as asksPath, pruneFile, readFile as readAsksFile, relatedIssue,
-         restoreCarried, untitledIssues } from "./asks.js";
+         askWords, carryFile, carryLine, landFile as landAsks, opensIssue,
+         peerFrom, pathFor as asksPath, pruneFile, readFile as readAsksFile,
+         relatedIssue, restoreCarried, untitledIssues } from "./asks.js";
 import { ENTRY_KEY as JURYLINE_KEY, parseLast, render as renderJuryLine } from "./juryline.js";
 import { loadThresholds, seat } from "./seating.js";
 import { fetchDenied, fetchReason } from "./guards.js";
@@ -467,24 +467,42 @@ export default {
     // Absorbed on every turn end, including the gate's continuation: an item closes when a
     // later turn finally opens its channel, which is the whole point of keeping the issue
     // alive across messages. Only this turn's own issue takes on new missing items.
+    //
+    // EVERY FILE THIS SESSION WROTE IS READ, not only the issue `live` names. A message sent
+    // while a turn is still running moves the live turn on to the newer message before the
+    // older turn ends, so the older turn's Stop would read the newer message's file and the
+    // older checklist would never be read at all (measured 2026-12-12, the handoff's defect).
     function issuesTurnEnded(sessionID, state) {
-      if (ISSUES_OFF || NESTED || !sessionID || !state || !state.ask) return;
+      if (ISSUES_OFF || NESTED || !sessionID) return;
       const ledger = loadIssues(sessionID);
-      const current = ledger.issues.find((item) => item.lastTurn === state.turn);
+      let written = false;
+      let landed = false;
+      let current = null;
+      if (state) {
+        current = ledger.issues.find((item) => item.lastTurn === state.turn) || null;
+      }
       // Whatever the session last wrote, land it now: a shell write or a turn that ended
       // without another tool call would otherwise reach the ledger only on the next prompt.
-      let written = false;
-      if (current) {
-        try {
-          const file = asksPath(asksRoot(ctx), sessionID, current.id);
-          const asFile = readAsksFile(fs.readFileSync(file, "utf8"));
-          if (asFile) {
-            written = asFile.items.length > 0;
-            absorbAsks(ledger, current.id, asFile, { turn: state.turn, at: now() });
+      try {
+        const dir = asksRoot(ctx);
+        const prefix = safeID(sessionID) + ".";
+        for (const name of fs.readdirSync(dir)) {
+          if (!name.startsWith(prefix) || !name.endsWith(".json")) continue;
+          const asFile = readAsksFile(fs.readFileSync(path.join(dir, name), "utf8"));
+          if (!asFile) continue;
+          if (asFile.items.length && (!current || asFile.issue === current.id)) {
+            written = true;
           }
-        } catch (error) {
-          // No checklist this turn: the channel rows still carry the work.
+          landAsks(ledger, asFile.issue, asFile, { turn: state ? state.turn : 0, at: now() });
+          landed = true;
         }
+      } catch (error) {
+        // No checklist this turn: the channel rows still carry the work.
+      }
+      if (!state || !state.ask) {
+        if (landed) saveIssues(sessionID);
+        refreshIndex(sessionID, ledger);
+        return;
       }
       const opened = openedChannels(state.counts);
       const missing = blockingSenses(state.ask).filter((sense) => !opened.includes(sense));
@@ -507,7 +525,7 @@ export default {
         const verdict = judgeIssue(issue)[0];
         if (verdict === "closed") closeFinished(issue, now());
       }
-      if (changed) saveIssues(sessionID);
+      if (changed || landed) saveIssues(sessionID);
       refreshIndex(sessionID, ledger);
     }
 
@@ -972,12 +990,6 @@ export default {
           ? openIssue(issues, { ask: ask, turn: turn, sha256: digest(text),
                                 chars: text.length, at: now(), prompt: text, peer: peer })
           : { issue: null };
-        const index = refreshIndex(sessionID, issues);
-        // Source `related_issue`: the same ask open in another session is named, never merged.
-        if (opened.issue) {
-          const see = relatedIssue(index, sessionID, text);
-          if (see) opened.issue.see = see;
-        }
         // Source `late_marks`: a mark a session wrote after its own turn ended still sits in
         // that issue's checklist file, so every list this session wrote is read at the submit.
         try {
@@ -987,9 +999,19 @@ export default {
             .filter((name) => name.startsWith(prefix) && name.endsWith(".json"))
             .map((name) => readAsksFile(fs.readFileSync(path.join(dir, name), "utf8")))
             .filter((file) => file && (!opened.issue || file.issue !== opened.issue.id));
-          lateMarks(issues, files, { turn: turn, at: now() });
+          // A file whose rows never landed is the primary record and is absorbed whole; one
+          // already on the record takes only its forward marks (`landFile`).
+          for (const file of files) {
+            landAsks(issues, file.issue, file, { turn: turn, at: now() });
+          }
         } catch (error) {
           // No asks directory yet: nothing to carry late.
+        }
+        const index = refreshIndex(sessionID, issues);
+        // Source `related_issue`: the same ask open in another session is named, never merged.
+        if (opened.issue) {
+          const see = relatedIssue(index, sessionID, text);
+          if (see) opened.issue.see = see;
         }
         // Source `ask_words`: a turn that carries no words of its own (a hand-back, a
         // notification) is given the open issue's words, so a chooser cannot re-ask them.
