@@ -368,3 +368,12 @@ test("carriedDocket takes the senses of open issues that still have an open row"
   two.items = [{ ask: "done", status: "done" }];
   assert.deepEqual(carriedDocket(ledger), ["taste"]);
 });
+
+test("two replies to one sender do not fold when their re: pointers differ", () => {
+  const led = emptyLedger();
+  const a = openIssue(led, { ask: "work", turn: 1, sha256: "x", chars: 1, at: "t1",
+                             prompt: "[agent-msg from=bob re=aaaaaaaa/i1] one", peer: { from: "bob", re: "aaaaaaaa/i1" } });
+  const b = openIssue(led, { ask: "work", turn: 2, sha256: "x", chars: 1, at: "t2",
+                             prompt: "[agent-msg from=bob re=bbbbbbbb/i2] two", peer: { from: "bob", re: "bbbbbbbb/i2" } });
+  assert.notEqual(a.issue.id, b.issue.id, "different pointers are different work");
+});

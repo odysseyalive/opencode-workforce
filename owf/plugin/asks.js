@@ -106,9 +106,18 @@ const TRACK_REQUEST = /^\s*(?:please\s+|can\s+you\s+|can\s+we\s+|could\s+you\s+|
 // Source `peer_request` / `peer_sender` for this host's transport: a tmux `agent-say`
 // message arrives as `[agent-msg from=NAME ...]`. That is a structured sender, which is what
 // `repeat_of` needs; the source's other peer fields (delivery id, pointer) are absent.
+// Source `peer_request` / `repeat_of`: the peer transport's own header. `agent-say` writes
+// `[agent-msg from=NAME ...]`, and for a task reply it appends ` re=<session8>/iN`
+// (`re_mark`, agent-say:2180-2190). THAT POINTER IS THE IDENTITY A REPEAT CAN BE FOLDED ON:
+// the same `re:` names the issue the reply belongs to, so a redelivery is recognisable by
+// something other than its prose. A delivery id of its own is still absent; the pointer is not.
 export function peerFrom(text) {
-  const match = /^\s*\[agent-msg\s+from=([^\s\]]+)/i.exec(String(text || ""));
-  return match ? { from: match[1] } : null;
+  const line = /^\s*\[agent-msg\s+from=([^\s\]]+)([^\]]*)\]/i.exec(String(text || ""));
+  if (!line) return null;
+  const re = /(?:^|\s)re=([0-9a-f]{8}\/i[0-9]{1,4})(?:\s|$)/i.exec(line[2] || "");
+  const out = { from: line[1] };
+  if (re) out.re = re[1].toLowerCase();
+  return out;
 }
 
 export function isPickUp(text) {

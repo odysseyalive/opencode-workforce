@@ -517,3 +517,10 @@ test("the label sits beside another unfinished word, never on a done row", () =>
   assert.equal(shownStatus("done", "working (quality)"), "done");
   assert.equal(shownStatus("open", ""), "open");
 });
+
+test("the peer header's re: pointer is read, and only when it is there", () => {
+  const withRe = peerFrom("[agent-msg from=bob 2026-12-13T10:00Z re=deadbeef/i3] done");
+  assert.deepEqual(withRe, { from: "bob", re: "deadbeef/i3" });
+  assert.deepEqual(peerFrom("[agent-msg from=bob] done"), { from: "bob" });
+  assert.equal(peerFrom("hello"), null);
+});

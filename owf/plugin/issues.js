@@ -101,6 +101,11 @@ export function openIssue(ledger, { ask, turn, sha256, chars, at, prompt, peer }
     for (const issue of ledger.issues) {
       if (issue.state !== "open" || issue.sha256 !== sha256) continue;
       if (!issue.peer || issue.peer.from !== peer.from) continue;
+      // A task reply carries its own pointer (`re=<session8>/iN`); when both messages name
+      // one, it must match too, so two replies to one sender do not fold.
+      if (peer.re || issue.peer.re) {
+        if ((peer.re || "") !== (issue.peer.re || "")) continue;
+      }
       issue.lastTurn = turn;
       issue.repeats = (issue.repeats || 0) + 1;
       issue.updated = at || issue.updated;
