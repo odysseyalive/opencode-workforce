@@ -247,4 +247,5 @@ hook owf/plugin/instruments.js
 hook owf/plugin/worklist-continue.js
 hook owf/plugin/worklist.js
 hook owf/plugin/juryline.js
+hook owf/plugin/widenline.js
 hook owf/plugin/package.json

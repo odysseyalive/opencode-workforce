@@ -22,7 +22,7 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-12 |
-| Current stage | **Stage 11, rule-level reconciliation: 108 of 124 mechanism rows ported.** 9 partial, 0 open, 7 not applicable; every remaining row names the measured host fact or the unported surface that blocks it (§ Blocked on the host, 11.2, 11.4). G5 is decided; 11.6's wave-4 set landed, and 11.7's mutation guard proves each of the 108 PORTED rows' test kills its symbol |
+| Current stage | **Stage 11, rule-level reconciliation: 109 of 125 mechanism rows ported.** 9 partial, 0 open, 7 not applicable; every remaining row names the measured host fact or the unported surface that blocks it (§ Blocked on the host, 11.2, 11.4). G5 is decided; 11.6's wave-4 set landed, and 11.7's mutation guard proves each of the 108 PORTED rows' test kills its symbol |
 | Next open item | **No mechanism row is OPEN.** The 9 PARTIAL rows each wait on a measured host fact, named in § Blocked on the host: the canary runner (C2 measured in two runs; C1's depth and Phase D's model id are unreadable from the parent stream), `wf-widen`'s subagent half (F37), `wf-turn-budget`'s cap signal, the tmux pointer field, the pre-call carrier, the `webfetch` enforcer. The next fix is the handoff-pointer defect recorded under 11.1 (a pick-up prompt's row never closes once the handoff's rows land, from the user's report of 2026-12-12). The remaining work is the v1 definition of done and the five Stage 11 boxes (11.1 to 11.4, 11.6), each of which has evidence in its row |
 | Probe track | **F1 to F43.** F33 and F34 are negatives (an entry and a tool result do not reach the same turn); F35 is the carrier that does (a `context`-hook system part on the next request), and the display, guards and memory notes ride it; F43 is the background-PID shape the gate reads (`state.metadata.pid`) |
 | Blockers | none. 8.4 is closed as not applicable: the host's native question tool creates the form and waits (F31) |
@@ -32,7 +32,7 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | Resume trigger | `AGENTS.md` at the repo root names both plan files and the rules that must survive a lost context |
 | State record | The newest handoff under `.opencode/workforce/jobs/` owns the session handoff; where it and Status disagree, the handoff is right. `RESUME.md` was deleted 2026-12-12 as a superseded artifact |
 | Installed payload | `~/.config/opencode/`: 13 skills, 4 subagents, 16 commands (one per skill, plus `/owf`, its upstream alias `/workforce`, and `/wrap`), the dispatcher on PATH, 167 install rows (`owf verify` OK) |
-| Suite | `bash tests/run.sh` -> 45 files (Python + shell); `node --test tests/*.test.mjs` -> 344 JS rules; `bash tests/e2e/run.sh` -> the live tier is the proof, `--fast` -> 121 smoke checks that exit 4 and are never proof; `python3 tools/audit_rules.py` -> 124 mechanism rows, 108 ported / 9 partial / 0 open / 7 not-applicable; `python3 tools/audit_mutations.py` -> 108 PORTED rows, 108 killed, 0 survivors |
+| Suite | `bash tests/run.sh` -> 45 files (Python + shell); `node --test tests/*.test.mjs` -> 350 JS rules; `bash tests/e2e/run.sh` -> the live tier is the proof, `--fast` -> 121 smoke checks that exit 4 and are never proof; `python3 tools/audit_rules.py` -> 125 mechanism rows, 109 ported / 9 partial / 0 open / 7 not-applicable; `python3 tools/audit_mutations.py` -> 108 PORTED rows, 108 killed, 0 survivors |
 | E2E suite | `tests/e2e/` follows e2e-proof-mcp's methodology; `e2e-features.json` maps every working feature to its tests; the live tier (14 probes) is the only proof, the fast tier is a smoke check that exits 4; a skip is never a pass |
 | Model policy | **one model, inherited**, no agent, skill, command, or audit question names a model or an effort level (Q3 resolved 2026-12-11) |
 | Continuation | the 2026-12-11 unattended loop is complete; it closed every stage and left `owf update` as 9.9 |
@@ -1349,6 +1349,11 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
       *Added 2026-12-13: the juror is told that an output of `(none)` is a gap to read, never
       proof nothing ran (`composePrompt`), because a measured turn failed on exactly that. The
       turn number stays one user message by design; `state.cycle` counts the rounds.*
+      *Added 2026-12-13 (user, i17): the source's per-turn `WIDEN` line is ported as
+      `owf/plugin/widenline.js` (`describe`, row `widen line`): what kind of claim, which
+      channels it needed, which opened, whether the turn was sampled, said once in the turn
+      after, after the work list. It carries no count, because the decision is a missing
+      channel, not a score.*
 
 ## Blocked on the host
 

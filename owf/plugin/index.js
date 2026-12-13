@@ -35,6 +35,7 @@ import { absorbFile as absorbAsks, absorbCarried, carry as carryAsks, earlier as
          peerFrom, pathFor as asksPath, pruneFile, readFile as readAsksFile,
          relatedIssue, restoreCarried, untitledIssues } from "./asks.js";
 import { ENTRY_KEY as JURYLINE_KEY, parseLast, render as renderJuryLine } from "./juryline.js";
+import { ENTRY_KEY as WIDENLINE_KEY, render as renderWidenLine } from "./widenline.js";
 import { claimTrips, gateTrips, loadThresholds, sampleRate, seat } from "./seating.js";
 import { fetchDenied, fetchReason } from "./guards.js";
 import { report as codeOrigin } from "./code-origin.js";
@@ -82,6 +83,11 @@ function flagPath(ctx) {
 function juryRoot(ctx) {
   if (process.env.OWF_JURY_DIR) return process.env.OWF_JURY_DIR;
   return path.join(ctx.location.directory, ".opencode", "workforce", "jury");
+}
+
+function widenRoot(ctx) {
+  if (process.env.OWF_WIDEN_DIR) return process.env.OWF_WIDEN_DIR;
+  return path.join(ctx.location.directory, ".opencode", "workforce", "widen");
 }
 
 function issuesRoot(ctx) {
@@ -170,6 +176,7 @@ export default {
     // The newest juror record `at` already published for a session (5.11): a verdict is said
     // once, and the next prompt clears the entry instead of repeating it.
     const shownJury = new Map();
+    const shownWiden = new Map();
     let table = null;
     try {
       table = loadTable();
@@ -925,6 +932,25 @@ export default {
           // keep the last readable list; the next attempt may succeed
         }
       }
+      // THE WIDENING, WRITTEN DOWN FOR THE NEXT TURN TO SHOW (source `wf-widen.describe`,
+      // printed on every turn). It is a fact about the docket and the counts, never a score
+      // and never a summary of what was found.
+      if (state.ask) {
+        const needed = blockingSenses(state.ask);
+        const missingNow = needed.filter((sense) => !(state.counts && state.counts[sense] > 0));
+        try {
+          const dir = widenRoot(ctx);
+          fs.mkdirSync(dir, { recursive: true });
+          fs.appendFileSync(path.join(dir, safeID(sessionID) + ".jsonl"), JSON.stringify({
+            at: now(), turn: state.turn,
+            kinds: (state.ask.kinds || []).map((hit) => hit.kind),
+            needed: needed, missing: missingNow,
+            sampled: Boolean(state.jury && state.jury.sampled),
+          }) + "\n");
+        } catch (error) {
+          console.error("owf.widenline: cannot write the widening: " + error);
+        }
+      }
       const ledger = loadIssues(sessionID);
       const running = (ledger.issues || []).reduce((count, issue) =>
         count + (issue.agents || []).filter((agent) => agent.state === "running").length, 0);
@@ -1111,6 +1137,25 @@ export default {
         messages = await ctx.session.context({ sessionID: sessionID });
       } catch (error) {
         messages = [];
+      }
+      // THE WIDENING, WRITTEN DOWN FOR THE NEXT TURN TO SHOW (source `wf-widen.describe`,
+      // printed on every turn). It is a fact about the docket and the counts, never a score
+      // and never a summary of what was found.
+      if (state.ask) {
+        const needed = blockingSenses(state.ask);
+        const missingNow = needed.filter((sense) => !(state.counts && state.counts[sense] > 0));
+        try {
+          const dir = widenRoot(ctx);
+          fs.mkdirSync(dir, { recursive: true });
+          fs.appendFileSync(path.join(dir, safeID(sessionID) + ".jsonl"), JSON.stringify({
+            at: now(), turn: state.turn,
+            kinds: (state.ask.kinds || []).map((hit) => hit.kind),
+            needed: needed, missing: missingNow,
+            sampled: Boolean(state.jury && state.jury.sampled),
+          }) + "\n");
+        } catch (error) {
+          console.error("owf.widenline: cannot write the widening: " + error);
+        }
       }
       const ledger = loadIssues(sessionID);
       const running = (ledger.issues || []).reduce((count, issue) =>
@@ -1443,6 +1488,26 @@ export default {
           } catch (error) {
             console.error("owf.juryline: cannot put the verdict: " + error);
           }
+        }
+        // The widening, shown once in the turn after it was decided.
+        try {
+          let widen = null;
+          try {
+            widen = parseLast(fs.readFileSync(
+              path.join(widenRoot(ctx), safeID(sessionID) + ".jsonl"), "utf8"));
+          } catch (error) {
+            widen = null;
+          }
+          let widenText = "";
+          if (widen && widen.at && shownWiden.get(sessionID) !== widen.at) {
+            shownWiden.set(sessionID, widen.at);
+            widenText = renderWidenLine(widen);
+          }
+          await ctx.session.instructions.entry.put({
+            sessionID: sessionID, key: WIDENLINE_KEY, value: widenText,
+          });
+        } catch (error) {
+          console.error("owf.widenline: cannot put the widening: " + error);
         }
         // The gate's own line, every prompt: the reply says it in the block after the work
         // list, so a gate that ran and found nothing is visibly distinct from one that never
