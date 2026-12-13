@@ -1316,7 +1316,7 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
       *Remaining: `wf-companion` (1,426, done), `wf-stamp` (2,997, done), `wf-conform` (4,939, done at `f5247ba`). `wf-settings-apply` (114 mechanisms) is DROP, decided before G5.*
       *Closed 2026-12-13: all eleven scripts are ported, `wf-conform` last (`f5247ba`), each with its
       tests; `wf-settings-apply` stays DROP by the decision recorded before G5.*
-- [ ] 11.8 **The jury loops the current turn until it passes** (user direction, 2026-12-12). The
+- [x] 11.8 **The jury loops the current turn until it passes** (user direction, 2026-12-12). The
       source's widen agent blocks one Stop and `stop_hook_active` ends it there; the user's
       requirement is the loop instead: the jury re-seats on the same turn after each
       continuation until it returns yes (or abstains, or a cap ends it), and the work list
@@ -1338,7 +1338,10 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
       measured dead end where the jury skipped its own continuation and no round followed
       the first `no`. Tests: `tests/turn-end.test.mjs` (the continuation is gate-skipped and
       jury-judged; the round count survives) and `tests/jury.test.mjs` (the cap and its two
-      dials). Not yet proven live: the next real `no` is the first round of the loop.*
+      dials). **Proven live 2026-12-13 by `tests/probes/p31_jury_loop.py`:** a stubbed juror returned
+      `no` on a private server with `OWF_JURY_ROUNDS=2`; the run recorded 2 verdicts on ONE turn, a
+      `source: jury` continuation, and a `jury-cap` flag reading "the jury did not pass after 2
+      round(s)" — all four checks pass, evidence `tests/probes/evidence/p31_jury_loop.json`.*
 - [x] 11.7 **The mutation guard (proposed by the 2026-12-12 review of 4576723).** Ship it as
       `tools/audit_mutations.py`: cut a throwaway worktree at `HEAD`, rename each PORTED row's
       symbol at its definition, run the row's own test file, and exit 1 on a survivor. It is a

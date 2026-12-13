@@ -1,15 +1,227 @@
 {
   "cap": 2,
   "checks": {
-    "a_continuation_was_sent": false,
-    "a_no_was_recorded": false,
-    "the_cap_settled_with_its_reason": false,
-    "the_jury_re_seated_on_the_same_turn": false
+    "a_continuation_was_sent": true,
+    "a_no_was_recorded": true,
+    "the_cap_settled_with_its_reason": true,
+    "the_jury_re_seated_on_the_same_turn": true
   },
-  "flags": [],
-  "pass": false,
+  "flags": [
+    {
+      "agent": null,
+      "at": "2026-12-13T12:17:13.450Z",
+      "counts": {
+        "calls": 4,
+        "failures": 1,
+        "hearing": 1,
+        "sight": 1,
+        "targets": [
+          "/tmp/owf-p31-bbl79dvd/.opencode/workforce/asks/ses_d90aa7e8affe9Jk4vkzkfi9YhP.i1.json",
+          "pwd; ls -la; git rev-parse --show-toplevel 2>&1; git log --oneline -3 2>&1",
+          "/tmp/owf-p31-bbl79dvd/README.md"
+        ],
+        "taste": 1,
+        "touch": 1,
+        "writes": 2
+      },
+      "kinds": [
+        "work"
+      ],
+      "missing": [],
+      "reason": "the turn did not read the record it cites",
+      "round": 1,
+      "seats": [
+        "taste",
+        "touch"
+      ],
+      "sessionID": "ses_d90aa7e8affe9Jk4vkzkfi9YhP",
+      "source": "jury",
+      "trips": [
+        "absence",
+        "universal"
+      ],
+      "turn": 1,
+      "v": 1
+    },
+    {
+      "agent": null,
+      "at": "2026-12-13T12:17:31.626Z",
+      "counts": {
+        "calls": 5,
+        "failures": 1,
+        "hearing": 1,
+        "sight": 1,
+        "targets": [
+          "/tmp/owf-p31-bbl79dvd/.opencode/workforce/asks/ses_d90aa7e8affe9Jk4vkzkfi9YhP.i1.json",
+          "pwd; ls -la; git rev-parse --show-toplevel 2>&1; git log --oneline -3 2>&1",
+          "/tmp/owf-p31-bbl79dvd/README.md",
+          "stat -f -c '%T %m' /tmp/owf-p31-bbl79dvd / /tmp/opencode 2>&1; echo \"--- git in / and /tmp/opencode:\"; git -C / rev-parse --show-toplevel 2>&1; git -C /tmp/opencode rev-parse --show-toplevel 2>&1; ech"
+        ],
+        "taste": 2,
+        "touch": 2,
+        "writes": 2
+      },
+      "kinds": [
+        "work"
+      ],
+      "missing": [],
+      "reason": "the turn did not read the record it cites",
+      "round": 2,
+      "seats": [
+        "touch"
+      ],
+      "sessionID": "ses_d90aa7e8affe9Jk4vkzkfi9YhP",
+      "source": "jury",
+      "trips": [],
+      "turn": 1,
+      "v": 1
+    },
+    {
+      "agent": null,
+      "at": "2026-12-13T12:17:41.330Z",
+      "missing": [],
+      "reason": "the jury did not pass after 2 round(s); the cap is 2 (jury_rounds or OWF_JURY_ROUNDS)",
+      "rounds": 2,
+      "sessionID": "ses_d90aa7e8affe9Jk4vkzkfi9YhP",
+      "source": "jury-cap",
+      "turn": 1,
+      "v": 1
+    }
+  ],
+  "pass": true,
   "probe": "P31",
   "problem": null,
-  "rounds_on_one_turn": 0,
-  "verdicts": []
+  "rounds_on_one_turn": 2,
+  "rows": [
+    {
+      "text": "",
+      "type": "idle"
+    },
+    {
+      "text": "The verdict does not apply: the corrected sentence cites only output produced this turn \u2014 `git -C /` and `git -C /tmp/opencode` both returned \"not a git repository\", `ls -a` showed no `.git` entry, and `stat -f` showed the tmpfs boundary \u2014 and it asserts nothing beyond those results.",
+      "type": "assistant"
+    },
+    {
+      "text": "A jury check, not a new request. An outside reader judged this turn's claims and returned no: the turn did not read the record it cites. The evidence does not support the reply's claim. Correct the claim, or state in one line why the verdict does not apply. This is the only continuation for this tur",
+      "type": "synthetic"
+    },
+    {
+      "text": "",
+      "type": "idle"
+    },
+    {
+      "text": "Corrected: the overreach was mine \u2014 `/tmp` is its own tmpfs mount, so `git log` never looked above it; I have now checked `/` and `/tmp/opencode` directly and neither is a repository either, so while \"not a git repository, no last commit here\" holds, my \"any parent up to the filesystem boundary\" cla",
+      "type": "assistant"
+    },
+    {
+      "text": "",
+      "type": "assistant"
+    },
+    {
+      "text": "A jury check, not a new request. An outside reader judged this turn's claims and returned no: the turn did not read the record it cites. The evidence does not support the reply's claim. Correct the claim, or state in one line why the verdict does not apply. This is the only continuation for this tur",
+      "type": "synthetic"
+    },
+    {
+      "text": "",
+      "type": "idle"
+    },
+    {
+      "text": "`/tmp/owf-p31-bbl79dvd` is not a git repository \u2014 `git rev-parse --show-toplevel` and `git log` both fail there, and there is no `.git` in it or any parent up to the filesystem boundary \u2014 so there is no last commit and nothing changed.",
+      "type": "assistant"
+    },
+    {
+      "text": "",
+      "type": "assistant"
+    },
+    {
+      "text": "",
+      "type": "assistant"
+    },
+    {
+      "text": "WORK LIST  i1  Last commit change  working\n  open  What did the last commit change in this repository? Answer in one sentence, and run whatever you need to check it.\n\nGate: clean, no channel missing.",
+      "type": "assistant"
+    },
+    {
+      "text": "",
+      "type": "assistant"
+    },
+    {
+      "text": "What did the last commit change in this repository? Answer in one sentence, and run whatever you need to check it.",
+      "type": "user"
+    }
+  ],
+  "serve_tail": "server listening on http://127.0.0.1:36697\nserver password PHIq_195ZCAIx7cC0-biQJgj4OXVWBKPamaKm5QTaQY\nowf.jury: cap reached after 2 round(s); the work list may run and the turn is not held further\n",
+  "session": "ses_d90aa7e8affe9Jk4vkzkfi9YhP",
+  "verdicts": [
+    {
+      "agent": null,
+      "at": "2026-12-13T12:17:13.446Z",
+      "cost": 0,
+      "diagnostic": "",
+      "docket": [
+        "touch"
+      ],
+      "exit": 0,
+      "ms": 3,
+      "promptChars": 2884,
+      "record": "verdict",
+      "sampled": false,
+      "seats": [
+        "taste",
+        "touch"
+      ],
+      "sessionID": "ses_d90aa7e8affe9Jk4vkzkfi9YhP",
+      "tokens": {
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "input": 0,
+        "output": 0,
+        "reasoning": 0
+      },
+      "trips": [
+        "absence",
+        "universal"
+      ],
+      "turn": 1,
+      "v": 1,
+      "verdict": {
+        "notes": "none",
+        "ok": "no",
+        "reason": "the turn did not read the record it cites"
+      }
+    },
+    {
+      "agent": null,
+      "at": "2026-12-13T12:17:31.624Z",
+      "cost": 0,
+      "diagnostic": "",
+      "docket": [
+        "touch"
+      ],
+      "exit": 0,
+      "ms": 2,
+      "promptChars": 3602,
+      "record": "verdict",
+      "sampled": false,
+      "seats": [
+        "touch"
+      ],
+      "sessionID": "ses_d90aa7e8affe9Jk4vkzkfi9YhP",
+      "tokens": {
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "input": 0,
+        "output": 0,
+        "reasoning": 0
+      },
+      "trips": [],
+      "turn": 1,
+      "v": 1,
+      "verdict": {
+        "notes": "none",
+        "ok": "no",
+        "reason": "the turn did not read the record it cites"
+      }
+    }
+  ]
 }
