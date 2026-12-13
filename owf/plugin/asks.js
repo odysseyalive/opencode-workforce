@@ -777,7 +777,7 @@ function rowsFor(issue, budget) {
     if (budget.left <= 0) continue;
     if (!showable(item)) continue;
     budget.left -= 1;
-    out.push(statusOf(item) + "  " + (item.ask || ""));
+    out.push(statusOf(item, issue) + "  " + (item.ask || ""));
   }
   for (const agent of (issue.agents || [])) {
     if (!agent || !agent.agent_id || agent.state === "returned") continue;
@@ -790,7 +790,37 @@ function rowsFor(issue, budget) {
 
 // Ported from `shown_status` and `working_label`: an open row says who holds it, and any
 // finished row keeps the word the session wrote.
-export function statusOf(item) {
+// Source `working_label` (wf-task-tag:2270-2304): `working (<agent type>, ...)` for an issue an
+// agent is RUNNING on, or "". DISPLAY ONLY, never written into a row's status. `item` asks for
+// one row's label: only the agents that hold that row; an agent whose spawn named no items
+// holds every row, which is the per-issue label.
+export function workingLabel(issue, item) {
+  if (!issue) return "";
+  const agents = Array.isArray(issue.agents) ? issue.agents : [];
+  const have = new Set((issue.items || []).map((row) => itemKey(row)));
+  const want = item ? itemKey(item) : null;
+  const types = [];
+  for (const agent of agents) {
+    if (!agent || typeof agent.agent_id !== "string" || !agent.agent_id.trim()) continue;
+    const type = typeof agent.agent_type === "string" && agent.agent_type.trim()
+      ? agent.agent_type.trim() : "agent";
+    const held = Array.isArray(agent.items)
+      ? agent.items.filter((key) => typeof key === "string" && have.has(key)) : [];
+    if (want !== null && held.length && held.indexOf(want) === -1) continue;
+    if (agent.state === "running" && types.indexOf(type) === -1) types.push(type);
+  }
+  return types.length ? "working (" + types.join(", ") + ")" : "";
+}
+
+// Source `shown_status` (wf-task-tag:2322-2329): the item's own words, with the working label
+// in place of a bare `open`, or beside any other unfinished word.
+export function shownStatus(status, label) {
+  const word = String(status || "").trim() || "open";
+  if (!label || itemDone({ status: word })) return word;
+  return String(word).toLowerCase() === "open" ? label : word + ", " + label;
+}
+
+export function statusOf(item, issue) {
   if (item && item.agent_type && !item.ask) return item.state || "running";
   if (item.channel === "spawn") {
     if (item.state === "open") {
@@ -807,9 +837,10 @@ export function statusOf(item) {
   if (item.status === STANDING) return "standing";
   if (item.status === BLOCKED) return "blocked";
   // A row being worked KEEPS ITS WORD (user direction, 2026-12-13): `working` is a status, not
-  // an absence, so the list says "working" instead of folding it back into "open". Only a
-  // closed row leaves the list.
-  return statusWord(item) || (itemDone(item) ? "done" : "open");
+  // an absence, so the list says "working" instead of folding it back into "open". A running
+  // agent's label is the source's `working (<type>)`, display only. Only a closed row leaves.
+  const word = statusWord(item) || (itemDone(item) ? "done" : "open");
+  return shownStatus(word, workingLabel(issue, item));
 }
 
 // ── the ASKS count ──────────────────────────────────────────────────────────────────────────

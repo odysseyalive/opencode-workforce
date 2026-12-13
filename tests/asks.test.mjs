@@ -39,7 +39,9 @@ import {
   peerFrom,
   readFile,
   restoreCarried,
+  shownStatus,
   staleRow,
+  workingLabel,
   statusOf,
   statusWord,
   untitledIssues,
@@ -499,4 +501,19 @@ test("a row being worked says so, and only a closed row leaves the list", () => 
   assert.equal(statusOf({ ask: "x", status: "working" }), "working");
   assert.equal(statusOf({ ask: "x", status: "open" }), "open");
   assert.equal(statusOf({ ask: "x", status: "done" }), "done");
+});
+
+test("a running agent's row says working (type), and only while it runs", () => {
+  const issue = { items: [{ ask: "x", status: "open" }],
+                  agents: [{ agent_id: "ses_a", agent_type: "engineering", state: "running" }] };
+  assert.equal(workingLabel(issue, issue.items[0]), "working (engineering)");
+  assert.equal(statusOf(issue.items[0], issue), "working (engineering)");
+  issue.agents[0].state = "returned";
+  assert.equal(statusOf(issue.items[0], issue), "open");
+});
+
+test("the label sits beside another unfinished word, never on a done row", () => {
+  assert.equal(shownStatus("blocked", "working (quality)"), "blocked, working (quality)");
+  assert.equal(shownStatus("done", "working (quality)"), "done");
+  assert.equal(shownStatus("open", ""), "open");
 });
