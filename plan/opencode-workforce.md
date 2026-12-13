@@ -1288,6 +1288,22 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
       (`tests/test_ledger_records.py`). `python3 tools/audit_rules.py` OK.*
       *Remaining: `wf-companion` (1,426, done), `wf-stamp` (2,997, done), `wf-conform` (4,939, in
       flight). `wf-settings-apply` (114 mechanisms) is DROP, decided before G5.*
+- [ ] 11.8 **The jury loops the current turn until it passes** (user direction, 2026-12-12). The
+      source's widen agent blocks one Stop and `stop_hook_active` ends it there; the user's
+      requirement is the loop instead: the jury re-seats on the same turn after each
+      continuation until it returns yes (or abstains, or a cap ends it), and the work list
+      waits for the loop to settle. THE WIDEN IS WHAT MAKES THE LOOP WORTH PAYING FOR: each
+      round carries the instruments that were here and untouched (`owf/plugin/instruments.js`)
+      and the juror's note on where to look (`continuationReason`), so the round widens the
+      turn rather than asking it again.
+      Design: `state.juryRounds` counts the rounds of one turn, capped by `jury_rounds` in the
+      project config (default 3, measured cost per round: median 110 s in `owf/references/cost.md`);
+      `gateTurnEnded` skips the gate but not the jury when the continuation was the jury's; the
+      storage key becomes per round (`gate.fired.<session>.<turn>.jury.<n>`) so the gate and the
+      work list cannot double a round; the cap ends the loop with `source: jury-cap` and its
+      reason named, never silently. Tests: a `no` re-seats; a `yes` lets the work list run; the
+      cap stops and reports; the gate never runs on a jury continuation; a timeout does not
+      consume a round (it judges nothing).
 - [x] 11.7 **The mutation guard (proposed by the 2026-12-12 review of 4576723).** Ship it as
       `tools/audit_mutations.py`: cut a throwaway worktree at `HEAD`, rename each PORTED row's
       symbol at its definition, run the row's own test file, and exit 1 on a survivor. It is a
