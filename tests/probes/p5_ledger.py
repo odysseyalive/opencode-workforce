@@ -139,7 +139,13 @@ def check(result):
     shells = [r for r in tools if r.get("tool") == "shell"]
     if not reads:
         return "the read was not recorded"
-    if not any("sight" in (r.get("senses") or []) and r.get("target") == "README.md"
+    # THE PATH MAY BE ABSOLUTE. The model is free to call `read` on the project-relative
+    # file or on its absolute path; the ledger records the path it was given. Demanding the
+    # literal "README.md" failed a correct turn whose read used `/tmp/.../README.md`
+    # (measured 2026-12-12, two live runs), so the basename is what is checked.
+    if not any("sight" in (r.get("senses") or []) and
+               str(r.get("target") or "").replace("\\", "/").rstrip("/").split("/")[-1]
+               == "README.md"
                for r in reads):
         return "no read record carried sight and README.md"
     if not shells:
