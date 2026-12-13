@@ -94,9 +94,9 @@ GAPS - inputs this port does not fake, each taking a parameter instead
       `probe-verdicts` tables, a `--released` report under the run, and EMP Release
       Record lines. One of those four now has a writer: `owf hire --probe --record`
       files the run's `probe-verdicts.tsv` through `owf/audit/verdicts.py` (2026-12-12).
-      The `.spawn` edges and `--released` events are still written by no ported surface,
-      and the reader itself is `owf/audit/org_chart.py` G1
-      (`owf/audit/roster.py:15-16`). A record's shape is
+      Both remaining writers landed 2026-12-12: `owf hire --probe --record` writes the
+      `.spawn` edge (`owf/audit/verdicts.py::write_probe`), and this module's `--released`
+      records its event through `owf/audit/release.py::release_owner`. A record's shape is
       `{"verdict", "lo", "hi", "date", "where", "open"}`; with no verdicts supplied
       every handbook the run moved is held `held:pending`, which is the safe direction.
   G3. THE RELEASE INDEX FOR RULE 5. `rule5_reason` needs every run's verdicts, not one
@@ -115,12 +115,12 @@ GAPS - inputs this port does not fake, each taking a parameter instead
       `claude-workforce-pre-<UTC>.zip`, because the backup step is a procedure
       (`procedures/backup.md`) this port has not carried. `--restamp` under an audit run
       with no archive is refused, exactly as in the source.
-  G6. THE PROBE EDGE OWNERSHIP CHECK FOR `--released`. The source's `release_owner` (which
-      edge under the run names the report's probe directory as its callee, and what it
-      closed on) needs `wf-org-chart.CALLEE_RX`/`CLOSED_RX`/`_probe_target`, all deferred
-      by `owf/audit/org_chart.py` G1. `record_release` takes `check(root, report, name)`
-      as a parameter and REFUSES to record a release when none is supplied: a release
-      that no edge vouches for is the claim this module exists to stop.
+  G6. THE PROBE EDGE OWNERSHIP CHECK FOR `--released`. Ported 2026-12-12 at
+      `owf/audit/release.py::release_owner` (source 2809-2849), over the same edge readers
+      the chart uses, and `main()` supplies it. A handbook still cannot REACH a release on
+      this tree: `--released` only ends an amendment, and no port handbook carries the
+      ORG-RECORD block `--amended` stamps (G1), so the event writer is proven by test and
+      not yet by a live amendment.
   G7. THE `.directives.sha` HALF, `--floor`, AND THE MIRROR/PIN PASSES ARE NOT PORTED.
       They stamp other artifacts with different mismatch consequences, the source keeps
       them as separate gestures for that reason, and their readers
@@ -1885,7 +1885,9 @@ def main(argv=None):
     if args.amended:
         return record_amendment(root, args.amended, args.agent, args.execute)
     if args.released:
-        return record_release(root, args.released, args.agent, args.execute)
+        from owf.audit import release as release_module
+        return record_release(root, args.released, args.agent, args.execute,
+                              check=release_module.release_owner)
     return stamp_contracts(root, args.agent, args.execute, args.restamp, args.authority)
 
 

@@ -16,6 +16,7 @@ import sys
 
 from owf.audit import chart as chart_module
 from owf.audit import design as design_module
+from owf.audit import org_chart as org_chart_module
 from owf.audit import survey as survey_module
 
 TEMPLATE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
@@ -65,6 +66,11 @@ def run(argv):
         return 0
 
     text = chart_module.render_chart(report)
+    # The audit's chart carries its detail block: the header stamp and each role's
+    # release line, read from the probe records on disk. Without this the release half
+    # was a second command (`owf chart --execute`) that an audit-written chart never ran.
+    detail_problems = []
+    text, detail = org_chart_module.audit_text(root, text, detail_problems)
     drift = chart_module.drift(config, report) if config else []
 
     if not execute:

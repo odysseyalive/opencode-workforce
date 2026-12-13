@@ -68,15 +68,14 @@ ADAPTATIONS, each with the source line it replaces:
 
 GAPS - where the source needs another wave-4 surface or a host fact this port does not have:
 
-  G1. THE RELEASE LINE IS ON THE CHART NOW; TWO RECORDS ARE STILL UNWRITTEN. The source's
+  G1. THE RELEASE LINE IS ON THE CHART, AND ALL FOUR RECORDS HAVE A WRITER. The source's
       `collect_verdicts`, `latest_verdicts`, `release_line` and `release_states` (source
       256-582, 776-784) are ported in `owf/audit/release.py`, over the four records:
-      `probe-verdicts.tsv` (written by `owf hire --probe --record`), `.spawn` edges,
-      `wf-stamp --released` ledger events, and EMP Release Records. The detail block
-      (G3) writes that line, and `owf roster` shows the same state. Two of the four
-      records are still written by no ported surface (the `.spawn` edge and the
-      `released` event; `owf stamp --released` refuses without an edge reader, stamp G6),
-      so a PASS here comes from the probe table.
+      `probe-verdicts.tsv`, `.spawn` edges and the probe report (`owf hire --probe
+      --record` -> `verdicts.write_probe`), `owf stamp --released` ledger events, and EMP
+      Release Records (read only; no ported surface writes one). The detail block (G3)
+      writes that line, `audit_text` puts it in the chart the audit itself writes, and
+      `owf roster` shows the same state.
   G2. `wf-org-sync.project_agents` (source `wf-org-sync:167-197`) is copied locally rather
       than imported: the ported `owf/audit/org_sync.py:69-79` keeps a flat, stem-named
       reader. The difference is real - this copy is recursive, frontmatter-named and does
@@ -1049,6 +1048,19 @@ def print_report(rel_chart, version, harness, today, rep, problems):
 
 
 # -- the run ------------------------------------------------------------------
+
+def audit_text(root, text, problems=None):
+    """`transform` a chart the audit has just rendered, so `owf audit --execute` writes the
+    detail block in the same command that creates the chart.
+
+    Before this, the render and the detail pass were two commands (`owf audit --execute`
+    then `owf chart --execute`), so an audit-written chart carried no `- Release:` line at
+    all and the release half was reachable only if a person knew to run the second one.
+    """
+    return transform(text, root, chart_module.today(), harness_version(None),
+                     chart_module.project_version(),
+                     problems if problems is not None else [])
+
 
 def main(argv=None):
     parser = argparse.ArgumentParser(

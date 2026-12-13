@@ -228,8 +228,13 @@ class Recorded(Project):
         code, out, err = self.probe("--record")
         self.assertEqual(0, code, err)
         files = self.run_files()
-        self.assertEqual(1, len(files))
-        self.assertRegex(os.path.basename(os.path.dirname(files[0])),
+        # The record is three files since 2026-12-12: the row, the report a release cites,
+        # and the `.spawn` edge that proves the report is this handbook's probe.
+        names = sorted(os.path.basename(path) for path in files)
+        self.assertEqual(["audit-to-probe-engineering.spawn", "probe-verdicts.tsv",
+                          "report.md"], names)
+        table = [path for path in files if path.endswith("probe-verdicts.tsv")][0]
+        self.assertRegex(os.path.basename(os.path.dirname(table)),
                          r"^probe-[0-9]{8}T[0-9]{6}Z$")
 
     def test_a_refused_run_id_exits_2_and_writes_nothing(self):

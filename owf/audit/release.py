@@ -25,13 +25,15 @@ the latest verdict, never a pass. A bare date is widened by 14 hours each way, s
 day on any Earth offset can still be ordered.
 
 GAPS, named rather than faked:
-  G1. The chart has no per-role detail block to write this line into
-      (`owf/audit/org_chart.py` G3), so `owf roster` is the surface that shows it.
+  G1. CLOSED 2026-12-12: the chart's detail block writes this line
+      (`owf/audit/org_chart.py::transform`), and `audit_text` puts it into the chart the
+      audit itself writes. `owf roster` shows the same state.
   G2. EMP Release Records are read only from the simple `| Release Record | ... |` table
       row or a `## Release Record` section line. No ported surface writes an EMP record,
       so an adopted tree is the only place this path fires.
-  G3. `.spawn` edges are read, including a Lead's subdirectory, but no ported surface
-      writes one; the dispatch gate (F37) is where that record would come from.
+  G3. CLOSED 2026-12-12: `owf hire --probe --record` writes the edge and the report it
+      cites (`owf/audit/verdicts.py::write_probe`), so the reader below has records to read
+      on a tree this port created.
 
 Python 3.6 floor (owf/platform.md): no f-strings, no capture_output=, no text=.
 """
@@ -198,6 +200,62 @@ def close_superseded(out, edges, rows, superseded=None):
                 continue
             keep.append(event)
         evs[:] = keep
+
+
+def release_owner(root, report_rel, name, caller=None):
+    """None when the cited report may release `name`, else the reason it may not.
+
+    Ported from `wf-stamp.release_owner` (source 2809-2849). A release recorded against a
+    report that no edge vouches for is the claim this project exists to stop: the edge is
+    written before the spawn (`staging.md` Phase B) and names the probe's directory as its
+    callee. Exactly one edge may name it, it must be this handbook's probe, and the last
+    `closed:` line must be PASS.
+    """
+    real = os.path.realpath(os.path.join(root, report_rel))
+    probe_dir = os.path.dirname(real)
+    callee = os.path.basename(probe_dir)
+    if not re.match(r"^(?:re-?)?probe-", callee):
+        return ("%s is not inside a probe-<name>/ directory, so no edge can name it"
+                % str(report_rel))
+    run_dir = os.path.dirname(probe_dir)
+    edges = []
+    for dirpath, dirnames, filenames in os.walk(run_dir, followlinks=False):
+        dirnames[:] = sorted(d for d in dirnames if not re.match(r"^(?:re-?)?probe-", d))
+        for fn in sorted(filenames):
+            path = os.path.join(dirpath, fn)
+            if not fn.endswith(".spawn") or os.path.islink(path) or not os.path.isfile(path):
+                continue
+            try:
+                with open(path, "r") as handle:
+                    text = handle.read(65536)
+            except (OSError, UnicodeDecodeError):
+                continue
+            hit = CALLEE_RX.search(text)
+            edge_callee = ((hit.group(1) or hit.group(2)) if hit
+                           else fn[:-6].partition("-to-")[2])
+            if edge_callee.split(".")[0] == callee:
+                who = re.search(r"^caller:\s*(\S+)\s*$", text, re.M)
+                edges.append((os.path.relpath(path, root).replace(os.sep, "/"),
+                              who.group(1) if who else fn.partition("-to-")[0],
+                              CLOSED_RX.findall(text), edge_callee))
+    where = os.path.relpath(run_dir, root).replace(os.sep, "/")
+    if not edges:
+        return ("no edge under %s names %s as its callee, so the report is no caller's "
+                "probe (`staging.md` Phase B: the edge is written before the spawn)"
+                % (where, callee))
+    if len(edges) > 1:
+        return ("%d edges name %s as their callee (%s), so the report cannot be told to be "
+                "one caller's" % (len(edges), callee, ", ".join(e[0] for e in edges)))
+    rel, who, closed, edge_callee = edges[0]
+    names = {t[0] for t in stamp_module.select_targets(root, None)[0]} | {name}
+    target = probe_target(edge_callee, names)
+    if target != name:
+        return "%s is a probe of %s, not of %s" % (rel, target or "no employee", name)
+    if caller and who != caller:
+        return "%s was written by %s, not by --caller %s" % (rel, who, caller)
+    if closed and closed[-1][1] != "PASS":
+        return "%s closed `returned %s`, not PASS" % (rel, closed[-1][1])
+    return None
 
 
 def collect_verdicts(root, names, ledger, problems, only_run=None, superseded=None):

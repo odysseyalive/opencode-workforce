@@ -10,7 +10,10 @@ source's chart reads a probe verdict only from a record workforce already writes
 `wf-stamp --released` event, or an EMP Release Record (`org-chart-format.md` § What
 `wf-org-chart` writes). A verdict that exists only in a terminal reaches none of them, so
 every role charted "not probed" and `owf stamp --released` had nothing to release against.
-This module writes the first of those four records, and only that one.
+This module writes two of those four records, and the report a release cites: the
+`probe-verdicts.tsv` row, the `.spawn` edge, and `probe-<name>/report.md` (`write_probe`,
+2026-12-12). The EMP Release Record and the `wf-stamp --released` event belong to the
+surfaces that own them.
 
 WHAT IT WRITES, and why the shape is the source's
 -------------------------------------------------
@@ -34,11 +37,10 @@ WHAT IT WRITES, and why the shape is the source's
   probe maps `could act` to `PASS` and every refusal to `FAIL` with its reason.
 
 WHAT IT DOES NOT DO. It does not decide whether the probe passed: the caller judges, and
-this module records. It does not write a `.spawn` edge, a `wf-stamp --released` event or
-an EMP record; those belong to the surfaces that own them. It does not port the chart's
-side: `collect_verdicts`, `release_line` and `release_states` are still
-`owf/audit/org_chart.py` GAP G1, so the chart does not yet read this file. The writer and
-its reader rule land here first, which is what makes that half buildable.
+this module records. It does not write a `wf-stamp --released` event or an EMP record;
+those belong to the surfaces that own them. It does not port the chart's side:
+`collect_verdicts`, `release_line` and `release_states` are in `owf/audit/release.py`
+(authored 2026-12-12), and `write_probe` below writes the records that reader reads.
 
 WHY IT REFUSES rather than guesses:
 - a handbook name or a run id that is not one safe path segment is refused, because a
@@ -128,6 +130,60 @@ def write_verdict(root, run_id, handbook, verdict, reason=""):
         raise Refused("%s not written: %s" % (os.path.relpath(path, root),
                                               exc.strerror or exc))
     return path
+
+
+def probe_tail(root, run_id, handbook):
+    """`""`, `"_2"`, `"_3"` ...: the suffix the next probe of this handbook in this run takes.
+
+    The source's Phase B names a re-probe `probe-<name>_2` (`staging.md`), and the chart
+    strips a trailing `_<digits>` from a callee. The edge takes the same suffix as the
+    report directory, because `release_owner` matches them by name.
+    """
+    work = os.path.join(root, WORK, str(run_id))
+    for number in range(0, 100):
+        tail = "" if number == 0 else "_%d" % (number + 1)
+        report_dir = os.path.join(work, "probe-" + str(handbook) + tail)
+        edge = os.path.join(work, "audit-to-probe-" + str(handbook) + tail + ".spawn")
+        if not os.path.exists(report_dir) and not os.path.exists(edge):
+            return tail
+    raise Refused("100 probes of %r already sit under run %r; refusing a 101st"
+                  % (handbook, run_id))
+
+
+def _stamp(moment):
+    return moment.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def write_probe(root, run_id, handbook, verdict, reason, body, opened=None, closed=None):
+    """The row, the report and the `.spawn` edge, under one `probe-<name>[_n]` name.
+
+    Three records, because the chart and `owf stamp --released` read different ones: the
+    table row is the verdict, the report is the file a release cites, and the edge is what
+    proves the report is this handbook's probe (`release_owner`). Writing only the row, as
+    this module did until 2026-12-12, left `.spawn` and the release's own check with
+    nothing to read.
+    """
+    row = write_verdict(root, run_id, handbook, verdict, reason)
+    tail = probe_tail(root, run_id, handbook)
+    name = str(handbook) + tail
+    finished = closed or datetime.datetime.now(datetime.timezone.utc)
+    started = opened or finished
+    report_rel = os.path.join(WORK, str(run_id), "probe-" + name, "report.md")
+    report_path = os.path.join(root, report_rel)
+    try:
+        ledger_module.atomic_write(root, report_path, body.encode("utf-8"), makedirs=True)
+    except OSError as exc:
+        raise Refused("%s not written: %s" % (os.path.relpath(report_path, root),
+                                              exc.strerror or exc))
+    edge_rel = os.path.join(WORK, str(run_id), "audit-to-probe-" + name + ".spawn")
+    edge_text = ("opened: %s\ncallee: probe-%s\nclosed: %s returned %s\n"
+                 % (_stamp(started), name, _stamp(finished), str(verdict).upper()))
+    try:
+        ledger_module.atomic_write(root, os.path.join(root, edge_rel),
+                                   edge_text.encode("utf-8"), makedirs=True)
+    except OSError as exc:
+        raise Refused("%s not written: %s" % (edge_rel, exc.strerror or exc))
+    return {"table": row, "report": report_path, "edge": os.path.join(root, edge_rel)}
 
 
 def read_table(path):

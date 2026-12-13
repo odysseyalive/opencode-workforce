@@ -22,7 +22,9 @@ which is the record `wf-org-chart` reads. Python 3.6 floor (owf/platform.md): no
 f-strings, no capture_output=, no text=.
 """
 
+import datetime
 import fnmatch
+import io
 import json
 import os
 import re
@@ -363,6 +365,9 @@ def report(data, out):
                                           data.get("seconds") or 0))
     if data.get("recorded"):
         out.write("record  %s\n" % os.path.relpath(data["recorded"], data["root"]))
+        for key, label in (("record_report", "report"), ("record_edge", "edge")):
+            if data.get(key):
+                out.write("%-7s %s\n" % (label, os.path.relpath(data[key], data["root"])))
     elif data.get("record_error"):
         out.write("record  REFUSED: %s\n" % data["record_error"])
     out.write("probe: %s%s\n" % ("could act" if data["could_act"] else "COULD NOT ACT",
@@ -475,10 +480,17 @@ def run(argv):
     data.update(result)
     if record:
         rid = run_id or verdicts_module.new_run_id()
+        body = io.StringIO()
+        report(data, body)
+        finished = datetime.datetime.now(datetime.timezone.utc)
+        started = finished - datetime.timedelta(seconds=float(result.get("seconds") or 0))
         try:
-            data["recorded"] = verdicts_module.write_verdict(
-                root, rid, slug, "PASS" if could_act else "FAIL",
-                reason or "could act")
+            paths = verdicts_module.write_probe(
+                root, rid, slug, "PASS" if could_act else "FAIL", reason or "could act",
+                body.getvalue(), opened=started, closed=finished)
+            data["recorded"] = paths["table"]
+            data["record_report"] = paths["report"]
+            data["record_edge"] = paths["edge"]
             data["run"] = rid
         except verdicts_module.Refused as exc:
             data["record_error"] = str(exc)
