@@ -236,7 +236,7 @@ test("the status words read the way the source's do", () => {
   assert.equal(statusOf({ channel: "spawn", state: "done", outcome: "completed" }), "returned");
   assert.equal(statusOf({ channel: "spawn", state: "done", outcome: "error" }),
                "did not hand back");
-  assert.equal(DISPLAY_MAX, 20);
+  assert.ok(DISPLAY_MAX > 100000, "the display has no practical cap");
 });
 
 test("statusWord strips case and a trailing full stop", () => {

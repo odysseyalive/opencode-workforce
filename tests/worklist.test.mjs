@@ -77,16 +77,15 @@ test("a spawn row says running or returned, and an error says it did not hand ba
   assert.match(failed, /did not hand back {2}spawn explore/);
 });
 
-test("the list is capped, newest kept, and says what it hid", () => {
+test("no row is capped: every open row shows", () => {
   const issues = [];
   for (let index = 1; index <= MAX_ROWS + 2; index += 1) {
     issues.push(issue("i" + index, "open", [item("open ask " + index)], { title: "t" + index }));
   }
   const text = render(ledger(issues), { turn: 1 });
-  assert.equal((text.match(/^ {4}open/gm) || []).length, MAX_ROWS);
-  assert.match(text, /older item\(s\) not shown/);
-  assert.match(text, /i20 /);
-  assert.doesNotMatch(text, /\bi2 {2}t2/);
+  assert.equal((text.match(/^ {4}open/gm) || []).length, MAX_ROWS + 2);
+  assert.doesNotMatch(text, /not shown/);
+  assert.match(text, /open ask 1\b/);
 });
 
 test("an answered issue is shown for one turn and then dropped", () => {
@@ -131,14 +130,15 @@ test("the current issue's verdict is on its header", () => {
   assert.match(text, /\n {2}open {2}do it/);
 });
 
-test("the same ask recorded under two issues is one row", () => {
+test("every open row shows, even when two issues carry the same words", () => {
+  // User direction 2026-12-13: the list is the confirmation that the whole workload was read.
   const led = ledger([
     { id: "i1", state: "open", prompt: "first", items: [{ ask: "fix the parser", status: "open" }] },
     { id: "i2", state: "open", prompt: "second",
       items: [{ ask: "fix the parser", status: "open" }, { ask: "write the test", status: "open" }] },
   ]);
   const text = render(led, { turn: 3 });
-  assert.equal((text.match(/fix the parser/g) || []).length, 1,
-               "one ask is one row, however many issues carry it");
+  assert.equal((text.match(/fix the parser/g) || []).length, 2,
+               "a row is an item even when another issue states it the same way");
   assert.match(text, /write the test/);
 });
