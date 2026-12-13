@@ -63,12 +63,13 @@ export function reasonFor(missing, ask, unused, counts) {
 // turn end, even with a `task` call and a slow shell in the same turn. The question is kept
 // because it can only prevent a false block, and it is answered from the parts the host
 // reports rather than from the tool being synchronous by reputation.
-// A background shell is launched as a completed tool part whose output names the detached
-// process (`PID: <n>`), and the process outlives the turn end (F43, DOCUMENTED; the
-// host's concurrent-process limit is unmeasured, so this skip can only subtract a judgment). The host's turn-end event
-// cannot arrive while a tool part is still `running` (F14), so the live PID is the only
-// signal that this session's work is still in flight. A turn that is not finished is not
-// judged: the senses would read a half-written state.
+// A shell call that moves to the background is a `completed` tool part. MEASURED
+// 2026-12-12 (F43, tests/probes/p43_background_pid.py): the detached PID is
+// `state.metadata.pid` with `metadata.status: "running"`, the human-readable line is in
+// `state.content[].text`, and `state.output` is EMPTY. The gate read `output` only, so the
+// skip never fired; the metadata is read first now, and the two text shapes are fallbacks
+// for a host that reports them instead. The host's concurrent-process limit is unmeasured,
+// so this skip can only subtract a judgment.
 const BACKGROUND_PID = /^\s*PID: (\d+)\s*$/m;
 
 function pidAlive(pid) {
@@ -82,6 +83,21 @@ function pidAlive(pid) {
   }
 }
 
+function backgroundPid(state) {
+  const metadata = (state && state.metadata) || {};
+  if (Number.isInteger(metadata.pid) && metadata.pid > 0) return metadata.pid;
+  const output = String((state && state.output) || "");
+  const match = BACKGROUND_PID.exec(output);
+  if (match) return match[1];
+  const content = state && Array.isArray(state.content) ? state.content : [];
+  for (const piece of content) {
+    if (!piece || typeof piece.text !== "string") continue;
+    const hit = BACKGROUND_PID.exec(piece.text);
+    if (hit) return hit[1];
+  }
+  return null;
+}
+
 export function waitingOnParts(messages) {
   for (const message of messages || []) {
     for (const part of message.content || []) {
@@ -91,9 +107,8 @@ export function waitingOnParts(messages) {
         continue;
       }
       if (part.name !== "shell") continue;
-      const output = String((part.state && part.state.output) || "");
-      const match = BACKGROUND_PID.exec(output);
-      if (match && pidAlive(match[1])) return true;
+      const pid = backgroundPid(part.state);
+      if (pid && pidAlive(pid)) return true;
     }
   }
   return false;

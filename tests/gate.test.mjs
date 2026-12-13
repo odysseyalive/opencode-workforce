@@ -208,6 +208,34 @@ test("a background shell whose process is alive means the turn is still running"
   ])), true);
 });
 
+// MEASURED shape (F43, p43_background_pid.py): the PID is in metadata, `output` is empty,
+// and the human-readable line sits in content[].text. The gate read output alone, so this
+// case is the one that was never seen while the skip silently did nothing.
+test("the measured background shape carries its PID in metadata", () => {
+  assert.equal(waitingOnParts(turn([
+    { type: "tool", name: "shell", state: { status: "completed", output: "",
+      metadata: { pid: process.pid, status: "running" },
+      content: [{ type: "text", text: "Command moved to the background (shell ID: sh_x).\n"
+        + "PID: " + process.pid + "\nOutput is streaming to: /tmp/x.out\n" }] } },
+  ])), true);
+});
+
+test("a completed background part whose metadata PID is gone is not a wait", () => {
+  assert.equal(waitingOnParts(turn([
+    { type: "tool", name: "shell", state: { status: "completed", output: "",
+      metadata: { pid: 999999999, status: "running" },
+      content: [{ type: "text", text: "PID: 999999999\n" }] } },
+  ])), false);
+});
+
+test("the PID in content text is read when neither metadata nor output carries one", () => {
+  assert.equal(waitingOnParts(turn([
+    { type: "tool", name: "shell", state: { status: "completed", output: "",
+      content: [{ type: "text", text: "Command moved to the background.\nPID: "
+        + process.pid + "\n" }] } },
+  ])), true);
+});
+
 test("a background shell whose process is gone is not a wait", () => {
   assert.equal(waitingOnParts(turn([
     { type: "tool", name: "shell", state: { status: "completed",
