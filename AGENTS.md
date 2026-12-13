@@ -33,6 +33,11 @@ Then work the current stage's open items in order, stopping at any human gate be
   defect this rule prevents. A script file is never edited while a run of it is in flight: bash
   re-reads the file as it goes, so the edit changes the running program and the proof dies mid-file.
   Copy it, or wait for the run to finish.
+- **Every reply that shows the work list prints every open row, one row per line.** No
+  summarising, no folding, no "and the rest", no semicolon-joined groups. A row left out is
+  read as a row dropped, and the list exists to confirm the whole workload was read (user
+  direction, 2026-12-13). The render already prints them all (`asks.js` has no cap; test
+  `worklist.test.mjs` "no row is capped"); the reply is where they were being lost.
 - **Every reply ends with the work list block.** Open items with their status changes, the last
   gate or jury verdict, and the next action. The block is how the user sees what is being worked
   on and where the direction changed; a reply without it hides the loop.
