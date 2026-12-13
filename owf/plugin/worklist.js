@@ -11,7 +11,6 @@
 import { render as renderAsks } from "./asks.js";
 
 export const ENTRY_KEY = "owf.worklist";
-export const MAX_ROWS = 20;
 
 // `options` is passed through: `turn` and `current` select this message's issue, `earlier`
 // carries the project index's other sessions. An empty list returns "", which the caller

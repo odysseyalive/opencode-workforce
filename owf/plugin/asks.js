@@ -667,7 +667,7 @@ export function render(ledger, options) {
   const current = opts.current
     ? issues.find((issue) => issue && issue.id === opts.current) : null;
   const lines = [];
-  const budget = { left: DISPLAY_MAX, hidden: 0 };
+  const budget = { left: DISPLAY_MAX };
 
   const verdicts = opts.verdicts || {};
   if (current) {
@@ -705,15 +705,12 @@ export function render(ledger, options) {
   if (answered.length) {
     lines.push("ANSWERED");
     for (const issue of answered) {
-      if (budget.left <= 0) { budget.hidden += 1; continue; }
+      if (budget.left <= 0) continue;
       budget.left -= 1;
       lines.push("  " + issue.id + "  " + (issue.title || askCut(issue.ask)) + "  answered");
     }
   }
 
-  if (budget.hidden > 0) {
-    lines.push("  (" + budget.hidden + " older item(s) not shown)");
-  }
   if (!lines.length) return "";
   return SHOW_LIST + lines.join("\n");
 }
@@ -763,14 +760,14 @@ function rowsFor(issue, budget) {
                               (item.state === "open" ||
                                (item.fallback === true && !itemDone(item)))));
   for (const item of shown) {
-    if (budget.left <= 0) { budget.hidden += 1; continue; }
+    if (budget.left <= 0) continue;
     if (!showable(item)) continue;
     budget.left -= 1;
     out.push(statusOf(item) + "  " + (item.ask || ""));
   }
   for (const agent of (issue.agents || [])) {
     if (!agent || !agent.agent_id || agent.state === "returned") continue;
-    if (budget.left <= 0) { budget.hidden += 1; continue; }
+    if (budget.left <= 0) continue;
     budget.left -= 1;
     out.push((agent.state || "running") + "  " + agentRow(agent));
   }

@@ -5,7 +5,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { MAX_ROWS, render } from "../owf/plugin/worklist.js";
+import { render } from "../owf/plugin/worklist.js";
 import { SHOW_LIST } from "../owf/plugin/asks.js";
 
 function ledger(issues) {
@@ -79,11 +79,11 @@ test("a spawn row says running or returned, and an error says it did not hand ba
 
 test("no row is capped: every open row shows", () => {
   const issues = [];
-  for (let index = 1; index <= MAX_ROWS + 2; index += 1) {
+  for (let index = 1; index <= 22 + 2; index += 1) {
     issues.push(issue("i" + index, "open", [item("open ask " + index)], { title: "t" + index }));
   }
   const text = render(ledger(issues), { turn: 1 });
-  assert.equal((text.match(/^ {4}open/gm) || []).length, MAX_ROWS + 2);
+  assert.equal((text.match(/^ {4}open/gm) || []).length, 22 + 2);
   assert.doesNotMatch(text, /not shown/);
   assert.match(text, /open ask 1\b/);
 });
