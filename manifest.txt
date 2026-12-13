@@ -217,6 +217,9 @@ workforce owf/data/thresholds.json
 workforce owf/data/mechanisms.tsv
 workforce owf/references/senses.md
 workforce owf/references/work-list.md
+package owf/references/handbook.md
+package owf/references/cost.md
+package owf/references/juror-prompt.md
 workforce owf/references/juror-prompt.md
 workforce owf/references/cost.md
 workforce owf/references/handbook.md
