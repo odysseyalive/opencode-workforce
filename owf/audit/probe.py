@@ -16,8 +16,10 @@ A map-form `permissions` block is refused before any model is spent: the host do
 discover such an agent at all (F13), so a probe would report `Agent not found` and say
 nothing about the handbook.
 
-Writes nothing in the project. Python 3.6 floor (owf/platform.md): no f-strings, no
-capture_output=, no text=.
+Writes nothing in the project unless `--record`: that flag appends the verdict, as one
+row, to `.opencode/workforce/work/<run-id>/probe-verdicts.tsv` (`owf/audit/verdicts.py`),
+which is the record `wf-org-chart` reads. Python 3.6 floor (owf/platform.md): no
+f-strings, no capture_output=, no text=.
 """
 
 import fnmatch
@@ -29,6 +31,8 @@ import subprocess
 import sys
 import tempfile
 import time
+
+from owf.audit import verdicts as verdicts_module
 
 AGENTS = ".opencode/agents"
 CONFIG = os.path.join(os.path.expanduser("~"), ".config", "opencode")
@@ -327,12 +331,15 @@ def written_paths(parse):
 def print_usage(stream):
     stream.write(
         "usage: owf hire --probe <role> [--root DIR] [--ask TEXT] [--timeout SECS] "
-        "[--json] [--in-place]\n\n"
+        "[--record] [--run RUN-ID] [--json] [--in-place]\n\n"
         "Runs the drafted handbook in one fresh subagent against the task its own\n"
         "`## Probe` section names, and reports whether it could act: the session must\n"
         "finish a tool call. `--ask` replaces the task. The run happens in a copy, so\n"
-        "the project is not edited; --in-place runs in the project instead. Writes\n"
-        "nothing in the project. Exit 0 could act, 1 could not, 2 cannot probe.\n")
+        "the project is not edited; --in-place runs in the project instead. --record\n"
+        "writes the verdict to .opencode/workforce/work/<run-id>/probe-verdicts.tsv,\n"
+        "the record the org chart reads; --run names the run id (default: a new\n"
+        "probe-<stamp>). Without --record the probe writes nothing in the project.\n"
+        "Exit 0 could act, 1 could not, 2 cannot probe or cannot record.\n")
     stream.flush()
 
 
@@ -354,6 +361,10 @@ def report(data, out):
             out.write("wrote   %s\n" % ", ".join(paths))
         out.write("cost    %s (%.1fs)\n" % (parse.get("cost") or 0,
                                           data.get("seconds") or 0))
+    if data.get("recorded"):
+        out.write("record  %s\n" % os.path.relpath(data["recorded"], data["root"]))
+    elif data.get("record_error"):
+        out.write("record  REFUSED: %s\n" % data["record_error"])
     out.write("probe: %s%s\n" % ("could act" if data["could_act"] else "COULD NOT ACT",
                                  "" if data["could_act"] else ": " + data["reason"]))
     out.flush()
@@ -366,6 +377,8 @@ def run(argv):
     timeout = DEFAULT_TIMEOUT
     as_json = False
     in_place = False
+    record = False
+    run_id = None
     args = list(argv)
     while args:
         arg = args.pop(0)
@@ -388,6 +401,14 @@ def run(argv):
             except ValueError:
                 sys.stderr.write("owf hire --probe: --timeout must be a number\n")
                 return 2
+        elif arg == "--record":
+            record = True
+        elif arg == "--run":
+            if not args:
+                sys.stderr.write("owf hire --probe: --run needs a run id\n")
+                return 2
+            run_id = args.pop(0)
+            record = True
         elif arg == "--json":
             as_json = True
         elif arg == "--in-place":
@@ -452,8 +473,22 @@ def run(argv):
     data = {"root": root, "workdir": workdir, "agent": agent, "ask": ask,
             "in_place": in_place, "could_act": could_act, "reason": reason}
     data.update(result)
+    if record:
+        rid = run_id or verdicts_module.new_run_id()
+        try:
+            data["recorded"] = verdicts_module.write_verdict(
+                root, rid, slug, "PASS" if could_act else "FAIL",
+                reason or "could act")
+            data["run"] = rid
+        except verdicts_module.Refused as exc:
+            data["record_error"] = str(exc)
+            data["run"] = rid
     if as_json:
         print(json.dumps(data, indent=2, sort_keys=True))
     else:
         report(data, sys.stdout)
+    if data.get("record_error"):
+        sys.stderr.write("owf hire --probe: record REFUSED: %s\n" % data["record_error"])
+        return 2
     return 0 if could_act else 1
+

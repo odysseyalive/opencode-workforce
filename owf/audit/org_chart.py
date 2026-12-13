@@ -70,12 +70,13 @@ GAPS - where the source needs another wave-4 surface or a host fact this port do
       `_close_superseded` (388-401), `_table_rows` (325-345), `_probe_target` (305-322),
       `_when` (256-272), `_run_start` (275-283), `_mtime` (286-290), `parent_run` (360-362),
       `run_dirs` (365-373), `_cited_runs` (376-377), `latest_verdicts` (526-529), `_kind`
-      (509-512), `_at`/`_shown` (515-523) and the EMP read (480-501) all read records that
-      no ported surface writes: `probe-verdicts.tsv` and `.spawn` closures (probe edges),
-      `wf-stamp --released` ledger events, and EMP Release Records. `owf hire --probe`
-      prints a verdict and records nothing (`owf/audit/roster.py:15-16`), and wf-stamp
-      (2,997 lines) is unported, so every role would chart "not probed - no verdict on
-      disk". They cross when wf-stamp and the probe verdict writer land.
+      (509-512), `_at`/`_shown` (515-523) and the EMP read (480-501) all read records.
+      One of those records now has a writer: `owf hire --probe --record` files the run's
+      `probe-verdicts.tsv` through `owf/audit/verdicts.py` (2026-12-12), and that module
+      carries the source's `_table_rows` column rule so the table parses as the chart
+      reads it. The `.spawn` closures and `wf-stamp --released` ledger events are still
+      written by no ported surface. Porting `collect_verdicts` and `release_line` here,
+      over the table plus the unported two, is the change that closes this gap.
   G2. `wf-org-sync.project_agents` (source `wf-org-sync:167-197`) is copied locally rather
       than imported: the ported `owf/audit/org_sync.py:69-79` keeps a flat, stem-named
       reader. The difference is real - this copy is recursive, frontmatter-named and does

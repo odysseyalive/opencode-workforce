@@ -22,6 +22,7 @@ sys.path.insert(0, ROOT)
 
 from owf.audit import hire as hire_module  # noqa: E402
 from owf.audit import probe as probe_module  # noqa: E402
+from owf.audit import verdicts as verdicts_module  # noqa: E402
 
 FAKE = """\
 #!/bin/sh
@@ -190,6 +191,59 @@ class CouldAct(Project):
         finally:
             probe_module.CONFIG = saved
             shutil.rmtree(tmp, ignore_errors=True)
+
+
+class Recorded(Project):
+    """`--record`: the verdict becomes the row the org chart reads, and only then."""
+
+    def record(self, *extra):
+        return self.probe("--record", *extra)
+
+    def run_files(self):
+        work = os.path.join(self.root, ".opencode", "workforce", "work")
+        found = []
+        for current, _dirs, files in os.walk(work):
+            for name in files:
+                found.append(os.path.join(current, name))
+        return found
+
+    def test_a_pass_is_one_row_under_a_dated_run_dir(self):
+        code, out, err = self.probe("--record", "--run", "probe-20261212T162500Z")
+        self.assertEqual(0, code, err)
+        self.assertIn("record  .opencode/workforce/work/probe-20261212T162500Z/"
+                      "probe-verdicts.tsv", out)
+        path = verdicts_module.run_path(self.root, "probe-20261212T162500Z")
+        self.assertEqual([("engineering", "PASS")], verdicts_module.read_table(path))
+
+    def test_a_refusal_records_fail_and_its_reason(self):
+        write(self.stream, ASKING_STREAM)
+        code, out, err = self.probe("--record", "--run", "probe-20261212T162500Z")
+        self.assertEqual(1, code, err)
+        path = verdicts_module.run_path(self.root, "probe-20261212T162500Z")
+        self.assertEqual([("engineering", "FAIL")], verdicts_module.read_table(path))
+        with open(path, "r") as fh:
+            self.assertIn("asks a question", fh.read())
+
+    def test_the_run_id_defaults_to_a_new_probe_stamp(self):
+        code, out, err = self.probe("--record")
+        self.assertEqual(0, code, err)
+        files = self.run_files()
+        self.assertEqual(1, len(files))
+        self.assertRegex(os.path.basename(os.path.dirname(files[0])),
+                         r"^probe-[0-9]{8}T[0-9]{6}Z$")
+
+    def test_a_refused_run_id_exits_2_and_writes_nothing(self):
+        code, out, err = self.probe("--record", "--run", "../escape")
+        self.assertEqual(2, code)
+        self.assertIn("record REFUSED", err)
+        self.assertEqual([], self.run_files())
+
+    def test_json_reports_the_record_and_its_run(self):
+        code, out, err = self.probe("--record", "--run", "probe-20261212T162500Z", "--json")
+        self.assertEqual(0, code, err)
+        data = json.loads(out)
+        self.assertEqual("probe-20261212T162500Z", data["run"])
+        self.assertTrue(data["recorded"].endswith("probe-verdicts.tsv"))
 
 
 class CouldNotAct(Project):

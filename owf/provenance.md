@@ -122,6 +122,7 @@ These ship but claim no source hash, because there is no source file to hash.
 
 | `owf/audit/companion.py` | authored here | n/a | rewrite of `workforce/bin/wf-companion`: generate, migrate and refresh a role's companion files, proving each moved passage, preserving customized text and pinning the directives mirror. The shipped doctrine it reads is absent here, so the builders report `UNREADABLE` and tests build a fixture tree |
 | `owf/audit/stamp.py` | authored here | n/a | rewrite of `workforce/bin/wf-stamp`: the stamp line, the contract digest, release states, staged paths, the audit gate and `--versions`. Inputs written by other wave-4 scripts are parameters. The defect is a stamp written without evidence, and a downgrade accepted |
+| `owf/audit/verdicts.py` | authored here | n/a | the write half of `workforce/bin/wf-org-chart`'s `_table_rows` reader (source 325-345) and the `probe-verdicts.tsv` record `org-chart-format.md` § What `wf-org-chart` writes names. The defect is a probe verdict that exists only in a terminal, so no role can chart it and `wf-stamp --released` has no record to release against |
 | `owf/audit/conform.py` | authored here | n/a | rewrite of `workforce/bin/wf-conform`: validate agents, skills, chart, markers and handbooks section by section, reusing the port's parsers, with the exit contract (0 clean, 1 findings, 2 unreadable). The defect is a section reporting clean because it could not read its body |
 
 ## Source pins

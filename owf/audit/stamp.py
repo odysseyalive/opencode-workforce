@@ -88,13 +88,15 @@ GAPS - inputs this port does not fake, each taking a parameter instead
       `write_stamp` finds no site and `stamp_contracts` counts the write as an
       unplaceable stamp. The integrating change picks the site (an ORG-RECORD block, or a
       machine-owned line after the frontmatter) and passes it as `write_stamp(site=...)`.
-  G2. THE PROBE VERDICT WRITER. `verdicts`, `outputs` and `open_edges` are parameters of
+  G2. THE PROBE VERDICT READER. `verdicts`, `outputs` and `open_edges` are parameters of
       `audit_gate`, `audit_hold` and `stamp_contracts`. The source collected them with
       `wf-org-chart.collect_verdicts` over one run: closed `.spawn` edges, the run's
       `probe-verdicts` tables, a `--released` report under the run, and EMP Release
-      Record lines. No ported surface writes any of those (`owf/audit/org_chart.py` G1;
-      `owf hire --probe` prints a verdict and records nothing,
-      `owf/audit/roster.py:15-16`). A record's shape is
+      Record lines. One of those four now has a writer: `owf hire --probe --record`
+      files the run's `probe-verdicts.tsv` through `owf/audit/verdicts.py` (2026-12-12).
+      The `.spawn` edges and `--released` events are still written by no ported surface,
+      and the reader itself is `owf/audit/org_chart.py` G1
+      (`owf/audit/roster.py:15-16`). A record's shape is
       `{"verdict", "lo", "hi", "date", "where", "open"}`; with no verdicts supplied
       every handbook the run moved is held `held:pending`, which is the safe direction.
   G3. THE RELEASE INDEX FOR RULE 5. `rule5_reason` needs every run's verdicts, not one
