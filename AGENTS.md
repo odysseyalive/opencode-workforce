@@ -52,6 +52,12 @@ Then work the current stage's open items in order, stopping at any human gate be
   user` entry is on the list; a new handoff is written from the current list and the tree, the
   open handoff is folded into it, and no older handoff is left open. An orphaned or unupdated
   handoff list is the defect this rule prevents.
+- **A blocked row is re-checked against the current schema or docs before it is believed.**
+  Fetch the config schema or the page, quote the key and its offset or line, and correct the
+  row when the doc disagrees with the note. An old note naming a key the host no longer uses
+  is the defect this prevents: on 2026-12-13 `maxTurns` turned out to be `agents[].steps`
+  (`https://opencode.ai/config.json`, offset 37393), and two pre-call rows were settled as
+  ABSENT by quoting the plugin docs' `execute.before` line.
 - **Tick an item only with evidence**, and rewrite **§ Status** when a stage closes. An unticked
   item with a note beats a ticked item with no proof.
 - **Run text-eval on every README and docs change before committing.** The character scan is a

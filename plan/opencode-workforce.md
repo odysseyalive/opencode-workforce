@@ -1390,7 +1390,10 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
       loop all landed from the widen split; what remains is the subagent half, PARTIAL on F37.*
 ## Blocked on the host
 
-Every row below is a mechanism the source ships and this port cannot finish as written, because
+Each row is re-checked against the current config schema or docs before it is believed: the
+check quotes the key and its offset, and corrects the row when the doc disagrees with the note
+(2026-12-13: `maxTurns` was `agents[].steps`; the pre-call carrier was settled ABSENT by the
+plugin docs' `execute.before` line). Every row below is a mechanism the source ships and this port cannot finish as written, because
 an OpenCode measurement says the surface it needs does not exist or does not act. None is
 silently open: each names the fact and the trigger that would unblock it.
 
