@@ -1265,6 +1265,13 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
       **FIXED 2026-12-13:** `closePointer` (`owf/plugin/asks.js`) closes the fallback row on
       the landing that brings real rows into the same issue, so the issue opens (the source's
       rule) and the pointer does not outlive it. Tested in `tests/asks.test.mjs`.
+      **Amended 2026-12-13 (user direction): the cross-session half is REMOVED.**
+      `earlier()`, the head clause that named other sessions, the `OPEN FROM EARLIER SESSIONS`
+      block and both call sites are gone: another session's rows are no longer carried into a
+      checklist or rendered in a list. The source's `earlier_sessions`, `carry_elsewhere` and
+      `open_elsewhere` are a feature the user does not want, because two sessions working one
+      list is how two writers reach one tree. `tests/asks.test.mjs` pins it: `carry()` returns
+      this session's rows and nothing else.
       *Closed 2026-12-13: the ledger's functions are ported across `asks.js` and `issues.js`
       with their tests, the `blocked` status and `closePointers` landed today, and the rows that
       remain are the nine PARTIAL host facts, each named in § Blocked on the host. `tools/audit_rules.py`

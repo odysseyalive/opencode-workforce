@@ -28,7 +28,7 @@ import { decide, blockingSenses, gateLine, planCheck, waitingOnParts } from "./g
 import { collectTurn, composePrompt, incidentJurors, runJuror, verdictRecord, shouldContinue,
          continuationReason, juryRounds } from "./jury.js";
 import { ENTRY_KEY as WORKLIST_KEY, render as renderWorkList } from "./worklist.js";
-import { absorbFile as absorbAsks, absorbCarried, carry as carryAsks, earlier as earlierAsks,
+import { absorbFile as absorbAsks, absorbCarried, carry as carryAsks,
          foreignCarried, headLine as asksHead, indexRows, openFile as openAsks,
          askWords, carryFile, carryLine, closePointers, landFile as landAsks, opensIssue,
          countAsks, sectionCount, asksLine,
@@ -500,18 +500,11 @@ export default {
     async function showList(sessionID, ledger, options) {
       if (WORKLIST_OFF || configOff(ctx.location.directory, "worklist")) return "";
       const opts = options || {};
-      let far = opts.earlier;
-      if (!far) {
-        try {
-          far = earlierAsks(readIndex(), sessionID);
-        } catch (error) {
-          far = [];
-        }
-      }
+      // ANOTHER SESSION'S WORK IS NOT THIS ONE'S (user direction, 2026-12-13): the render takes
+      // no `earlier` rows at all, and no caller supplies them.
       const value = renderWorkList(ledger, {
         turn: opts.turn,
         current: opts.current || null,
-        earlier: far,
         verdicts: opts.verdicts || {},
       });
       try {
@@ -1443,13 +1436,12 @@ export default {
         // entry carries what is owed before this message's own rows exist; the write is
         // what shows the full list (F33). An empty display clears a stale entry.
         if (!WORKLIST_OFF && !configOff(ctx.location.directory, "worklist")) {
-          const far = earlierAsks(index, sessionID);
           const carried = carryAsks(issues, { skip: opened.issue && opened.issue.id });
           const issueID = opened.issue ? opened.issue.id : "carry";
           const file = asksPath(asksRoot(ctx), sessionID, issueID);
           writeAsks(file, opened.issue
-            ? openAsks(opened.issue.id, text, carried.concat(far))
-            : carryFile(carried.concat(far)));
+            ? openAsks(opened.issue.id, text, carried)
+            : carryFile(carried));
           try {
             await ctx.session.instructions.entry.put({
               sessionID: sessionID, key: ASKS_KEY,
@@ -1457,10 +1449,9 @@ export default {
                 ? asksHead(file, {
                   issue: opened.issue.id,
                   carried: carried,
-                  elsewhere: far,
                   untitled: untitledIssues(issues, opened.issue.id),
                 })
-                : carryLine(file, carried.length + far.length),
+                : carryLine(file, carried.length),
             });
           } catch (error) {
             console.error("owf.asks: cannot put the checklist line: " + error);
@@ -1470,7 +1461,7 @@ export default {
             if (issue.state !== "open") continue;
             verdicts[issue.id] = judgeIssue(issue)[0];
           }
-          await showList(sessionID, issues, { turn: turn, earlier: far, verdicts: verdicts });
+          await showList(sessionID, issues, { turn: turn, verdicts: verdicts });
         }
         // 5.11: the last verdict, once. The record is written at the previous turn's end, so
         // this is the first prompt that can carry it; the following prompt clears the entry.

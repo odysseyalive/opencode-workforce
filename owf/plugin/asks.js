@@ -12,7 +12,8 @@
 //                 the session in a tool call of its own before it starts working. `items`
 //                 is one row per separate ask, each with its own status; `title` is a few
 //                 words; `carried` is the still-open items from this session's earlier
-//                 issues and from the project's earlier sessions.
+//                 issues. Another session's rows are never carried or shown (user direction,
+//                 2026-12-13): the project index is a record, not a work source.
 //   the absorb    on every write to that file and at the turn end, the rows land on the
 //                 issue record, so the next message cannot erase them (the defect the
 //                 upstream ledger replaced: a per-turn artifact that died with the turn).
@@ -327,7 +328,7 @@ export function absorbTitles(ledger, titles) {
 }
 
 // The rows this message carries: this session's still-open session items, newest issue
-// first, and the project's earlier sessions' rows after them. Channel-only debt is not
+// first. Channel-only debt is not
 // carried as a row, because it is the plugin's fallback and the session cannot act on it.
 export function carry(ledger, options) {
   const opts = options || {};
@@ -351,29 +352,6 @@ export function carry(ledger, options) {
                   status: item.fallback === true ? "tracked" : (statusWord(item) || "open"),
                   title: issue.title });
       if (rows.length >= limit) break;
-    }
-  }
-  return rows;
-}
-
-// The earlier sessions' open rows, from the project index. The index names the session
-// beside the id, because an issue id is only unique inside its own ledger.
-export function earlier(index, sessionID, limit) {
-  const cap = Number(limit) > 0 ? Number(limit) : MAX_CARRIED;
-  const rows = [];
-  const sessions = (index && index.sessions) || {};
-  const ids = Object.keys(sessions).filter((id) => id !== sessionID);
-  for (const id of ids) {
-    const entry = sessions[id];
-    for (const issue of (entry && entry.open) || []) {
-      if (!issue) continue;
-      for (const item of issue.items || []) {
-        if (!item || itemDone(item)) continue;
-        if (!item.ask) continue;
-        rows.push({ session: id, issue: issue.id, ask: askCut(item.ask),
-                    status: statusWord(item) || "open", title: issue.title || "" });
-        if (rows.length >= cap) return rows;
-      }
     }
   }
   return rows;
@@ -632,11 +610,6 @@ export function headLine(filePath, options) {
                "rest as they are; a carried row's status is written back onto the issue it " +
                "names.");
   }
-  if (opts.elsewhere && opts.elsewhere.length) {
-    parts.push("\"carried\" also holds " + opts.elsewhere.length + " open item(s) from this " +
-               "project's earlier sessions, each naming its \"session\" beside its issue id; " +
-               "the mark closes it in that session's own ledger.");
-  }
   if (opts.carried && opts.carried.length >= 3) {
     parts.push("With this many items open they are partitioned rather than worked one after " +
                "another: grouped by the files or areas they touch, the groups that share no " +
@@ -695,16 +668,6 @@ export function render(ledger, options) {
     }
   }
 
-  const elsewhere = (opts.earlier || []).filter((row) => row && row.ask);
-  if (elsewhere.length) {
-    lines.push("OPEN FROM EARLIER SESSIONS");
-    for (const row of elsewhere) {
-      if (budget.left <= 0) { budget.hidden += 1; continue; }
-      budget.left -= 1;
-      lines.push("  " + row.session + " " + row.issue + "  " +
-                 (row.title || row.ask) + "  " + row.status + "  " + row.ask);
-    }
-  }
 
   const answered = issues.filter((issue) => issue && issue.state === "done" &&
     (issue.closedTurn === turn || issue.closedTurn === turn - 1));

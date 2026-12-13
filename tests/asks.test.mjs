@@ -20,7 +20,6 @@ import {
   carryFile,
   carryLine,
   carry,
-  earlier,
   foreignCarried,
   headLine,
   indexRows,
@@ -197,20 +196,6 @@ test("the carry skips this message's issue and only takes open session rows", ()
   assert.equal(rows[0].title, "one");
 });
 
-test("another session's rows come from the index, never from a ledger on disk", () => {
-  const index = { sessions: {
-    ses_1: { issues: [issue("i1", "open", [row("mine")])] },
-    ses_2: { issues: [issue("i4", "open", [row("theirs")], { title: "deploy" })] },
-  } };
-  index.sessions.ses_2 = { open: index.sessions.ses_2.issues };
-  delete index.sessions.ses_2.issues;
-  const rows = earlier(index, "ses_1");
-  assert.equal(rows.length, 1);
-  assert.equal(rows[0].session, "ses_2");
-  assert.equal(rows[0].ask, "theirs");
-  assert.equal(rows[0].title, "deploy");
-});
-
 test("the index row counts open tasks and running agents", () => {
   const rows = indexRows(ledger([issue("i1", "open", [
     row("one"), row("two", "done"),
@@ -229,11 +214,9 @@ test("the head line names the file and says each part only when it applies", () 
   assert.doesNotMatch(bare, /"carried" holds/);
   const full = headLine("/p/x.json", {
     carried: [{ ask: "a" }, { ask: "b" }],
-    elsewhere: [{ ask: "c" }],
     untitled: ["i4", "i5"],
   });
   assert.match(full, /"carried" holds 2 still-open/);
-  assert.match(full, /earlier sessions/);
   assert.match(full, /No title yet on i4, i5/);
 });
 
@@ -476,4 +459,11 @@ test("a pointer behind an empty handoff stays open", () => {
 test("a blocked row is shown as blocked, not as open work", () => {
   const shown = statusOf(row("the child carrier", "blocked"));
   assert.equal(shown, "blocked");
+});
+
+test("another session's rows are never carried into this one", () => {
+  // User direction 2026-12-13: sessions should not work each other's lists.
+  const led = ledger([issue("i1", "open", [row("mine")])]);
+  const carried = carry(led, {});
+  assert.deepEqual(carried.map((r) => r.ask), ["mine"]);
 });

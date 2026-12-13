@@ -32,8 +32,10 @@ rows in place, and absorbs whatever the session writes back.
 ```
 
 - `items` is the work: one row per separate ask, in the order it should be worked.
-- `carried` is earlier work the plugin put there; do not copy it into `items`, and do not edit
-  a row that belongs to another issue.
+- `carried` is earlier work the plugin put there, from this session's own issues only; do not
+  copy it into `items`, and do not edit a row that belongs to another issue. Another session's
+  work is never carried or shown: the user withdrew that in 2026-12-13, because a session
+  working another session's list is how two writers end up on one tree.
 - `title` is a few words, for the list header.
 - Statuses: `open`; a finished row is `done`, or `answered` when the work was answering a
   question; a withdrawn row is `dropped`; an open-ended instruction with no finish condition is

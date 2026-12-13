@@ -97,14 +97,6 @@ test("an answered issue is shown for one turn and then dropped", () => {
   assert.equal(render(ledger(issues), { turn: 6 }), "");
 });
 
-test("another session's open rows are shown with the session that holds them", () => {
-  const text = render(ledger([]), { turn: 1, earlier: [
-    { session: "ses_b", issue: "i4", ask: "check the deploy", status: "open",
-      title: "deploy" },
-  ] });
-  assert.match(text, /OPEN FROM EARLIER SESSIONS\n {2}ses_b i4 {2}deploy {2}open {2}check the deploy/);
-});
-
 test("the plugin's channel debt is shown only when the session wrote no rows", () => {
   const withRows = render(ledger([issue("i1", "open", [
     { ask: "open taste", channel: "taste", state: "open" },
