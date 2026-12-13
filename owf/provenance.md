@@ -88,7 +88,7 @@ These ship but claim no source hash, because there is no source file to hash.
 
 | carried as | provenance | hash | note |
 |---|---|---|---|
-| `owf/agents/owf-juror.md` | authored here |, | prompt ported from `workforce/bin/wf-settings-apply:329` (`AGENT_HOOKS["wf-widen-agent"]`) |
+| `owf/agents/owf-juror.md` | authored here | n/a | prompt ported from `workforce/bin/wf-settings-apply:329-430` (`AGENT_HOOKS["wf-widen-agent"]`), including the four incident jurors; Read, Grep and Glob only, no shell |
 | `owf/plugin/jury.js` | authored here | n/a | runner pattern read from `codex-workforce/cwf/lib/cwf_juror.py:87-115` (nested, read-only, parse the last verdict); the payload composes the four blocks from `ctx.session.context` instead of reading the upstream flag file, and the verdict is the contract's text, not that adapter's JSON |
 | `owf/references/cost.md` | authored here | n/a | the jury had no measured price on this host, so shipping it on would have been a spend argued from adjectives; the page records three live samples and how each record carries its own numbers |
 | `owf/audit/survey.py` | authored here | n/a | rewrite of `workforce/references/procedures/audit/step-1-survey.md` § Step 1 and `workforce/bin/wf-census:677-729`: the survey list and the declared `.censusignore` rule as a read-only module that returns languages, manifests, declared commands, skills, agents, docs, instructions and git history, and runs none of the project's code. The defect is an org sized from a hand count or a guess, and a census that counts its own fixtures because exclusions were inferred instead of declared |
