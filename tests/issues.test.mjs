@@ -16,6 +16,7 @@ import {
   emptyLedger,
   healEmpty,
   judgeIssue,
+  markStarted,
   openIssue,
   readLedger,
   recordSpawn,
@@ -376,4 +377,16 @@ test("two replies to one sender do not fold when their re: pointers differ", () 
   const b = openIssue(led, { ask: "work", turn: 2, sha256: "x", chars: 1, at: "t2",
                              prompt: "[agent-msg from=bob re=bbbbbbbb/i2] two", peer: { from: "bob", re: "bbbbbbbb/i2" } });
   assert.notEqual(a.issue.id, b.issue.id, "different pointers are different work");
+});
+
+test("the child's own start stamps its spawn row", () => {
+  const led = emptyLedger();
+  const opened = openIssue(led, { ask: "delegate", turn: 1, sha256: "x", chars: 1, at: "t1",
+                                  prompt: "delegate this work to engineering" });
+  recordSpawn(led, opened.issue.id, { agent: "engineering", callID: "c1",
+                                      child: "ses_child", job: "j1", state: "running" });
+  const stamped = markStarted(led, "ses_child", "2026-12-13T12:00:00Z");
+  assert.equal(stamped, true);
+  assert.equal(opened.issue.agents[0].started_at, "2026-12-13T12:00:00Z");
+  assert.equal(markStarted(led, "ses_other", "2026-12-13T12:00:01Z"), false);
 });

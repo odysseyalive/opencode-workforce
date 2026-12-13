@@ -189,6 +189,26 @@ export function absorb(ledger, issueID, { turn, opened, missing, at }) {
 // (P16 measured it inside the same event); an error is also `returned`, with its outcome
 // kept, so a failed spawn cannot hold an issue open forever. `handoff` is written by the
 // turn budget when that module lands.
+// THE CHILD'S OWN START (2026-12-13). The port recorded the parent's call time because the
+// row said the child had no start event; F36's own evidence says it does: the child emits
+// `session.created` and `session.execution.started` with the parent id. This stamps the row
+// with the child's own start when that event names it, and leaves the call order as the
+// fallback (a session created before this build carries none).
+export function markStarted(ledger, childID, at) {
+  if (!ledger || !childID) return false;
+  let changed = false;
+  for (const issue of ledger.issues || []) {
+    for (const agent of issue.agents || []) {
+      if (!agent || agent.agent_id !== childID) continue;
+      if (agent.started_at === at) continue;
+      agent.started_at = at || null;
+      issue.updated = at || issue.updated;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 export function recordSpawn(ledger, issueID, spawn) {
   const issue = ledger.issues.find((item) => item.id === issueID);
   if (!issue) return null;

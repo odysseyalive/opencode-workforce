@@ -51,7 +51,7 @@ import { effectiveIssue, liveItems, openRows, shouldContinue as worklistContinue
 import { memoryFiles, note as memoryNote, readLedger as readMemoryLedger,
          uncarried } from "./memory.js";
 import { absorb, carriedDocket, closeFinished, currentIssue, emptyLedger, healEmpty,
-         judgeIssue, openIssue, readLedger, recordSpawn, toJSON, trackMessage,
+         judgeIssue, markStarted, openIssue, readLedger, recordSpawn, toJSON, trackMessage,
          SPAWN_TOOLS } from "./issues.js";
 
 const VERSION = 1;
@@ -1847,6 +1847,22 @@ export default {
     void (async () => {
       try {
         for await (const event of ctx.event.subscribe({ signal: controller.signal })) {
+          // The child's own start (F36): stamp the spawn row with the event that names it,
+          // rather than leaving the parent's call order as the only record.
+          if (event && event.type === "session.execution.started") {
+            const started = event.data || {};
+            if (started.parentID && started.sessionID) {
+              try {
+                const ledger = loadIssues(started.parentID);
+                if (markStarted(ledger, started.sessionID, event.at || now())) {
+                  saveIssues(started.parentID);
+                }
+              } catch (error) {
+                // A session we cannot read is not a reason to fail the stream.
+              }
+            }
+            continue;
+          }
           if (!event || event.type !== "session.execution.succeeded") continue;
           const sessionID = event.data && event.data.sessionID;
           // 5.6 is an observer like the ledger: it records every turn end, gate on or off.

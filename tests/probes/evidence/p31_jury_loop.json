@@ -1,0 +1,15 @@
+{
+  "cap": 2,
+  "checks": {
+    "a_continuation_was_sent": false,
+    "a_no_was_recorded": false,
+    "the_cap_settled_with_its_reason": false,
+    "the_jury_re_seated_on_the_same_turn": false
+  },
+  "flags": [],
+  "pass": false,
+  "probe": "P31",
+  "problem": null,
+  "rounds_on_one_turn": 0,
+  "verdicts": []
+}
