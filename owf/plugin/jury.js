@@ -23,11 +23,12 @@ import { spawn } from "node:child_process";
 import { appendUnused } from "./instruments.js";
 
 export const JUROR_AGENT = "owf-juror";
-// The source's juror is an agent the harness runs with no fixed cap; this port owns the cap
-// because it spawns the nested run itself. 180 s was chosen without data and six turns of
-// this repository timed out at exactly 180001 ms while passing verdicts took 45-159 s, so the
-// default is now 300 s and both an environment variable and the project config can raise it:
-// a verdict that arrives is worth more than a cap that saves nothing.
+// The source's agent hook is capped at 120 s (`wf-settings-apply:329-332`, `"timeout": 120`);
+// this port owns its own cap because it spawns the nested run itself. 180 s was chosen
+// without data and six turns of this repository timed out at exactly 180001 ms while passing
+// verdicts took 45-159 s, so the default is now 300 s and both an environment variable and
+// the project config can raise it: a verdict that arrives is worth more than a cap that
+// saves nothing.
 export const DEFAULT_TIMEOUT_MS = 300000;
 
 export function jurorTimeout(project, fallback) {
