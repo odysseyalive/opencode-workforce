@@ -7,8 +7,8 @@
     "the_observer_saw_the_tool_list": false,
     "the_parked_turn_never_ended": true
   },
-  "elapsed": 62.3,
-  "event_count": 30,
+  "elapsed": 61.6,
+  "event_count": 27,
   "event_types": {
     "agent.updated": 1,
     "artifact.updated": 1,
@@ -25,9 +25,6 @@
     "session.inbox.delivered": 1,
     "session.inbox.enqueued": 1,
     "session.instructions.updated": 1,
-    "session.reasoning.delta": 1,
-    "session.reasoning.ended": 1,
-    "session.reasoning.started": 1,
     "session.renamed": 1,
     "session.step.first-token": 1,
     "session.step.started": 1,
@@ -40,7 +37,7 @@
     "websearch.updated": 1
   },
   "host": "opencode v2.4.6",
-  "measured_at": "2026-12-12T23:42:39-0800",
+  "measured_at": "2026-12-12T23:56:25-0800",
   "parked_tool_parts": [],
   "probe": "P17 parked-turn events and the model's tool list",
   "problem": null,
@@ -52,7 +49,7 @@
         "inboxID",
         "item"
       ],
-      "sample": "{\"sessionID\":\"ses_d91a66668ffepIXzcBlB5BgOEW\",\"inboxID\":\"msg_26e599b81001fg1Dc60AbMxC9d\",\"item\":{\"type\":\"user\",\"payload\":{\"text\":\"Ask me which deployment target to use, staging or production, and stop without doing anything else.\"},\"deliver",
+      "sample": "{\"sessionID\":\"ses_d9199c91affe9rj1eBW9UZVIkI\",\"inboxID\":\"msg_26e6637ec0015SSfthUmoBoxjp\",\"item\":{\"type\":\"user\",\"payload\":{\"text\":\"Ask me which deployment target to use, staging or production, and stop without doing anything else.\"},\"deliver",
       "type": "session.inbox.enqueued"
     },
     {
@@ -60,29 +57,8 @@
         "sessionID",
         "delta"
       ],
-      "sample": "{\"sessionID\":\"ses_d91a66668ffepIXzcBlB5BgOEW\",\"delta\":{\"core/codemode\":\"24b43af3d381a6741f9cfc909be50f7d7f255ba62d9a8efed139e80fc0ee7476\",\"core/mcp-guidance\":\"fc0d1b2aaf7cf7c199285ebe6481d8c31f8c907de45ddf9a83a2554127255f03\",\"core/skill-gui",
+      "sample": "{\"sessionID\":\"ses_d9199c91affe9rj1eBW9UZVIkI\",\"delta\":{\"core/codemode\":\"24b43af3d381a6741f9cfc909be50f7d7f255ba62d9a8efed139e80fc0ee7476\",\"core/mcp-guidance\":\"fc0d1b2aaf7cf7c199285ebe6481d8c31f8c907de45ddf9a83a2554127255f03\",\"core/skill-gui",
       "type": "session.instructions.updated"
-    },
-    {
-      "keys": [
-        "sessionID",
-        "assistantMessageID",
-        "ordinal",
-        "delta"
-      ],
-      "sample": "{\"sessionID\":\"ses_d91a66668ffepIXzcBlB5BgOEW\",\"assistantMessageID\":\"msg_26e59a299001ZHJ0FAByzo5pVy\",\"ordinal\":0,\"delta\":\"The user wants me to ask which deployment target to use, then stop. Use the question tool.\"}",
-      "type": "session.reasoning.delta"
-    },
-    {
-      "keys": [
-        "sessionID",
-        "assistantMessageID",
-        "ordinal",
-        "text",
-        "native"
-      ],
-      "sample": "{\"sessionID\":\"ses_d91a66668ffepIXzcBlB5BgOEW\",\"assistantMessageID\":\"msg_26e59a299001ZHJ0FAByzo5pVy\",\"ordinal\":0,\"text\":\"The user wants me to ask which deployment target to use, then stop. Use the question tool.\",\"native\":{\"itemId\":\"rs_d837a",
-      "type": "session.reasoning.ended"
     },
     {
       "keys": [
@@ -91,7 +67,7 @@
         "id",
         "text"
       ],
-      "sample": "{\"sessionID\":\"ses_d91a66668ffepIXzcBlB5BgOEW\",\"assistantMessageID\":\"msg_26e59a299001ZHJ0FAByzo5pVy\",\"id\":\"call_98a9d9e5da624e9cb8521bfc\",\"text\":\"{\\\"questions\\\":[{\\\"question\\\":\\\"Which deployment target should be used, staging or production?\\",
+      "sample": "{\"sessionID\":\"ses_d9199c91affe9rj1eBW9UZVIkI\",\"assistantMessageID\":\"msg_26e663d13001FhZtvXqf4A5FF1\",\"id\":\"call_0a7a16ce1bdd4b48a222b9a7\",\"text\":\"{\\\"questions\\\":[{\\\"question\\\":\\\"Which deployment target should I use?\\\",\\\"header\\\":\\\"Deployment",
       "type": "session.tool.input.ended"
     },
     {
@@ -103,37 +79,34 @@
         "executed",
         "native"
       ],
-      "sample": "{\"sessionID\":\"ses_d91a66668ffepIXzcBlB5BgOEW\",\"assistantMessageID\":\"msg_26e59a299001ZHJ0FAByzo5pVy\",\"id\":\"call_98a9d9e5da624e9cb8521bfc\",\"input\":{\"questions\":[{\"question\":\"Which deployment target should be used, staging or production?\",\"hea",
+      "sample": "{\"sessionID\":\"ses_d9199c91affe9rj1eBW9UZVIkI\",\"assistantMessageID\":\"msg_26e663d13001FhZtvXqf4A5FF1\",\"id\":\"call_0a7a16ce1bdd4b48a222b9a7\",\"input\":{\"questions\":[{\"question\":\"Which deployment target should I use?\",\"header\":\"Deployment target\",",
       "type": "session.tool.called"
-    },
-    {
-      "keys": [
-        "form"
-      ],
-      "sample": "{\"form\":{\"id\":\"frm_26e59aba1001pQyP97HtHuZ7oj\",\"sessionID\":\"ses_d91a66668ffepIXzcBlB5BgOEW\",\"title\":\"Questions\",\"metadata\":{\"kind\":\"question\",\"tool\":{\"messageID\":\"msg_26e59a299001ZHJ0FAByzo5pVy\",\"id\":\"call_98a9d9e5da624e9cb8521bfc\"}},\"field",
-      "type": "form.created"
     },
     {
       "keys": [
         "sessionID",
         "assistantMessageID"
       ],
-      "sample": "{\"sessionID\":\"ses_d91a66668ffepIXzcBlB5BgOEW\",\"assistantMessageID\":\"msg_26e59a299001ZHJ0FAByzo5pVy\"}",
+      "sample": "{\"sessionID\":\"ses_d9199c91affe9rj1eBW9UZVIkI\",\"assistantMessageID\":\"msg_26e663d13001FhZtvXqf4A5FF1\"}",
       "type": "session.step.streamed"
+    },
+    {
+      "keys": [
+        "form"
+      ],
+      "sample": "{\"form\":{\"id\":\"frm_26e664841001UxMqNz5XKEGN2g\",\"sessionID\":\"ses_d9199c91affe9rj1eBW9UZVIkI\",\"title\":\"Questions\",\"metadata\":{\"kind\":\"question\",\"tool\":{\"messageID\":\"msg_26e663d13001FhZtvXqf4A5FF1\",\"id\":\"call_0a7a16ce1bdd4b48a222b9a7\"}},\"field",
+      "type": "form.created"
     }
   ],
   "tools": [],
   "turn_end_events": 0,
   "types_asking_about_the_target": [
     "session.inbox.enqueued",
-    "session.tool.called",
-    "session.tool.input.ended"
+    "session.renamed"
   ],
   "types_carrying_text": [
     "session.inbox.enqueued",
     "session.instructions.updated",
-    "session.reasoning.delta",
-    "session.reasoning.ended",
     "session.tool.input.ended"
   ],
   "wait_returned": false,

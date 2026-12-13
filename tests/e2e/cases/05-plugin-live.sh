@@ -27,6 +27,8 @@ live "senses.ledger: one turn records its tools" \
     python3 "$ROOT/tests/probes/p5_ledger.py"
 live "senses.gate: one block, one continuation" \
     python3 "$ROOT/tests/probes/p6_gate.py"
+live "senses.child-gate: a subagent's own turn is judged" \
+    python3 "$ROOT/tests/probes/p6b_subagent.py"
 live "senses.jury: the nested juror returns a verdict" \
     node "$ROOT/tests/probes/p7b_jury.mjs"
 live "senses.seating: a judgment ask seats hearing, a work ask seats touch" \

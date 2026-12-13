@@ -12,36 +12,26 @@
   "child_sessions": [
     {
       "agent": "general",
-      "id": "ses_d91a67605ffeBV0l07VAWdtwXs",
-      "parentID": "ses_d91a6b76cffeEmB0pP1utpgrt7"
+      "id": "ses_d9199d4beffetxY6y7zU1Jmel0",
+      "parentID": "ses_d919a26c0ffeIbFoXJTBH3apvO"
     }
   ],
   "host": "opencode v2.4.6",
   "issue_spawn_rows": [
     {
       "added_turn": 1,
-      "agent_id": "ses_d91a67605ffeBV0l07VAWdtwXs",
+      "agent_id": "ses_d9199d4beffetxY6y7zU1Jmel0",
       "agent_type": "general",
-      "call_id": "call_1d3a2eef18744741875d8ffa",
+      "call_id": "call_8aed6e05b591497487d01277",
       "chars": 22,
       "job": "c0628e84f9868f54d916abbb548e7c1879aa08263eb46736e39ef3c4be1afdfe",
       "judgment": null,
       "outcome": "completed",
-      "returned_at": "2026-12-13T07:41:31.532Z",
+      "returned_at": "2026-12-13T07:55:19.250Z",
       "state": "returned"
     }
   ],
   "ledger_tools": [
-    {
-      "senses": [],
-      "status": "completed",
-      "tool": "write"
-    },
-    {
-      "senses": [],
-      "status": "completed",
-      "tool": "write"
-    },
     {
       "senses": [
         "hearing"
@@ -50,22 +40,22 @@
       "tool": "subagent"
     }
   ],
-  "main_session": "ses_d91a6b76cffeEmB0pP1utpgrt7",
-  "measured_at": "2026-12-12T23:41:34-0800",
+  "main_session": "ses_d919a26c0ffeIbFoXJTBH3apvO",
+  "measured_at": "2026-12-12T23:55:21-0800",
   "probe": "P16 spawn shape",
   "problem": null,
   "prompt": "Use the subagent tool exactly once to spawn a subagent with this prompt: 'Read README.md and reply with its first line.' Then reply with exactly SPAWN-DONE, and use no other tool.",
   "spawn_after": [
     {
       "agent": "general",
-      "at": "2026-12-13T07:41:31.532Z",
+      "at": "2026-12-13T07:55:19.249Z",
       "contentTypes": [
         "text"
       ],
       "description": "Read README first line",
       "error": null,
       "ids": {
-        "sessionID": "ses_d91a67605ffeBV0l07VAWdtwXs"
+        "sessionID": "ses_d9199d4beffetxY6y7zU1Jmel0"
       },
       "kind": "after",
       "metadataKeys": [
@@ -90,7 +80,7 @@
   "spawn_before": [
     {
       "agent": "general",
-      "at": "2026-12-13T07:41:31.512Z",
+      "at": "2026-12-13T07:55:19.231Z",
       "inputKeys": [
         "agent",
         "description",
@@ -101,7 +91,6 @@
     }
   ],
   "tools_seen": [
-    "write",
     "subagent"
   ]
 }

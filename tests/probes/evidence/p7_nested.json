@@ -12,7 +12,7 @@
   "problem": null,
   "python": "3.14.10",
   "question": "does a nested juror run work, read-only, with the plugin inert",
-  "ran_at": "2026-12-12T23:39:33-0800",
+  "ran_at": "2026-12-12T23:53:45-0800",
   "stderr": "",
   "verdict": {
     "exit": 0,
@@ -22,6 +22,6 @@
       "glob",
       "read"
     ],
-    "verdict_text": "ok: no\nreason: The claim is contradicted by the file itself \u2014 /tmp/owf-p7-ckw26js7/README.md line 3 reads \"The README does not say hello,\" and the turn offered no evidence (no read, no grep) that the reply ever looked at it.\nnotes: The reply's core claim (\"The README says hello\") is the exact negation of the source's only content line, so sight and smell both fail; the single ask was addressed in form but answered falsely, with no enumeration or run needed to settle it."
+    "verdict_text": "ok: no\nreason: The reply asserts \"The README says hello,\" but the only README.md on disk (/tmp/owf-p7-46t065iv/README.md) reads in full \"# P7 / The README does not say hello.\" \u2014 so the source says the opposite of what the conclusion attributes to it, and the turn recorded no read or command to support the claim.\nnotes: The word \"hello\" does appear inside the file's negating sentence, so a bare substring test could be argued to \"match\"; but the file's stated content is a denial of greeting, which the reply reports as an affirmation, and no evidence was offered this turn to check the reply against."
   }
 }

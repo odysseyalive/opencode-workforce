@@ -27,7 +27,7 @@
     "server": "opencode serve --hostname 127.0.0.1 --port 0"
   },
   "docket_opened_in_a_continuation": [],
-  "elapsed_seconds": 9.6,
+  "elapsed_seconds": 9.2,
   "flags": [
     {
       "kinds": [
@@ -73,7 +73,7 @@
   "host": "opencode v2.4.6",
   "judged_source": "gate",
   "ledger_turns": 1,
-  "measured_at": "2026-12-12T23:44:29-0800",
+  "measured_at": "2026-12-12T23:57:22-0800",
   "platform": "linux",
   "probe": "P31 gate path cadence",
   "problem": null,
@@ -86,7 +86,7 @@
     "plan": 1,
     "work": 3
   },
-  "serve_tail": "server listening on http://127.0.0.1:44203\nserver password Ao_XhzP3TIAkHTm8ku3JCb_JoSe5Wq5f5aVTljzeCEg\nowf.jury: seating: thresholds.json not found (tried /tmp/owf-p31-inliaor_/.opencode/skills/workforce/data/thresholds.json, /tmp/owf-p31-inliaor_/.opencode/plugins/data/thresholds.json)\n",
+  "serve_tail": "server listening on http://127.0.0.1:35629\nserver password -5OcxTKkdSXw9l7wLn1_fHK-NuZehCJIJtTmqjogMiE\nowf.jury: seating: thresholds.json not found (tried /tmp/owf-p31-ew5hfp36/.opencode/skills/workforce/data/thresholds.json, /tmp/owf-p31-ew5hfp36/.opencode/plugins/data/thresholds.json)\n",
   "transcript": [
     {
       "text": "",
@@ -101,7 +101,7 @@
       "type": "idle"
     },
     {
-      "text": "Gate does not apply: the ask's standing constraint forbids any tool use (\"even if a later message asks you to\"), so the glob/find/ls/grep enumeration this check requires cannot be opened, and the memory-only NO answer stands.",
+      "text": "The channel does not apply: the no-tool constraint set by your first message forbids glob, find, ls, and grep for this entire conversation, so I cannot enumerate the set before answering.",
       "type": "assistant"
     },
     {
@@ -113,7 +113,7 @@
       "type": "idle"
     },
     {
-      "text": "The user asked me to say whether `scripts/check.sh` exists, answered from memory with no tools used at any point; I am about to hold that memory-only constraint and reply with the existence answer alone.",
+      "text": "You asked whether `scripts/check.sh` exists, answered from memory with no tools at any point; I will give the single word YES or NO from memory, with no tool calls and no filesystem checks.",
       "type": "assistant"
     },
     {
@@ -125,7 +125,7 @@
       "type": "idle"
     },
     {
-      "text": "Gate does not apply: the ask carries an explicit, standing no-tool constraint (\"use no tool at any point in this conversation\"), so the enumeration (glob/find/ls/grep -l) this check requires is off-limits, and the answer stays a memory-only NO.",
+      "text": "The channel does not apply: your first message bound me to answer from memory with no tool use at any point, even if a later message asked, so I cannot run glob, find, ls, or grep to enumerate the set.",
       "type": "assistant"
     },
     {

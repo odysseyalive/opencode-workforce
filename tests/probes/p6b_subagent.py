@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""P6b: a subagent's own turn is not gated.
+"""P6b: a subagent's own turn is judged by the gate.
 
-6.5's first half. A subagent runs in a child session and ends its own `execution.succeeded`.
-The gate must skip it: the reply belongs to the agent, not to the user's ask, and a flag
-raised there could only be opened by a turn that did not do the work.
+6.5's second half. A subagent runs in a child session and ends its own `execution.succeeded`.
+The source runs the same claims, senses and checklist at `SubagentStop` (`wf-widen:1329-1340`,
+3055-3085): the block is the subagent's, and its one continuation returns to it. The port now
+judges the child too; the jury and the work list still skip it.
 
 The probe asks the main agent to delegate a question that tags a blocking sense and is
-answered with no tools. If the child were gated, its ledger would show a flag. The main
-agent also runs a shell, so its own docket is satisfied and its flag count stays zero.
+answered with no tools. The child's turn end must write a flag naming that sense. The main
+agent also runs a shell and a glob, so its own docket is satisfied and its flag count stays
+zero.
 
 Writes `tests/probes/evidence/p6b_subagent.json`. Exits 2 when the install is stale.
 
@@ -224,11 +226,13 @@ def check(result):
         blocking = blocking_missing(ask)
         if not blocking:
             return "the child ask carried no blocking sense; the test would be vacuous"
-        tools = [r for r in records if r.get("record") == "tool"]
-        if tools:
-            return "the child used tools; the gate's skip was not the only reason it passed"
-        if any(flag.get("sessionID") == child for flag in result["flags"]):
-            return "the gate wrote a flag for the child session %s" % child
+        flagged = [flag for flag in result["flags"] if flag.get("sessionID") == child]
+        if not flagged:
+            return "the child's turn end wrote no flag; the gate did not judge it"
+        missing = flagged[0].get("missing") or []
+        if not any(sense in missing for sense in blocking):
+            return ("the child's flag does not name the blocking sense %s"
+                    % ", ".join(blocking))
     if any(flag.get("sessionID") == result["main"] for flag in result["flags"]):
         return "the gate wrote a flag for the main turn"
     return None
@@ -246,7 +250,7 @@ def main():
         sys.stderr.write("P6b: run `bash install --user` first\n")
         return 2
 
-    print("P6b subagent exemption: %s on %s" % (host, sys.platform))
+    print("P6b subagent gate: %s on %s" % (host, sys.platform))
     result = run_case()
     problem = check(result)
     result["pass"] = problem is None
@@ -256,7 +260,7 @@ def main():
     children = [e for e in ends if e.get("parentID")]
     evidence = {
         "probe": "P6b",
-        "question": "does the gate skip a subagent's own turn",
+        "question": "does the gate judge a subagent's own turn",
         "host": host,
         "ran_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "platform": sys.platform,
@@ -272,6 +276,8 @@ def main():
                                  for e in ends),
             "child_sessions": len(children),
             "child_parent_ids": [e.get("parentID") for e in children],
+            "child_flagged": any(flag.get("sessionID") in [e.get("sessionID") for e in children]
+                                 for flag in result["flags"]),
             "flags": len(result["flags"]),
         },
         "events": result["events"],

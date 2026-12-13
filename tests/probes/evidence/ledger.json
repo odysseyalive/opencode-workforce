@@ -12,26 +12,26 @@
   "problem": null,
   "python": "3.14.10",
   "question": "does the shipped plugin record the turn's tool calls",
-  "ran_at": "2026-12-12T23:33:13-0800",
+  "ran_at": "2026-12-12T23:50:25-0800",
   "tools": [
     {
       "agent": "build",
-      "at": "2026-12-13T07:33:09.546Z",
-      "callID": "call_cc22f79fb4c144ed9b872fbd",
+      "at": "2026-12-13T07:50:23.399Z",
+      "callID": "call_383fe7bb3a9d478ba5afe0a2",
       "exit": null,
       "input": {
-        "path": "/tmp/owf-ledger-bh5enn9g/README.md"
+        "path": "README.md"
       },
-      "inputSha256": "a38970c350a17f3dbd60ceb1c3140036e135fa3cf946685f31583fb8ae75e63e",
-      "messageID": "msg_26e51d9ed001xQ1Z992hkwTiJP",
+      "inputSha256": "7d6441497d2a000b8143602a7817c90abe7db88e139f89c062a1c36cfe0ad9d6",
+      "messageID": "msg_26e619e40001nqlCva1QwhwBWj",
       "ok": true,
       "record": "tool",
       "senses": [
         "sight"
       ],
-      "sessionID": "ses_d91ae34d9ffeoILTIuTwzGTHPh",
+      "sessionID": "ses_d919e6c0dffe598zeGck2iwVPu",
       "status": "completed",
-      "target": "/tmp/owf-ledger-bh5enn9g/README.md",
+      "target": "README.md",
       "tool": "read",
       "turn": 1,
       "v": 1,
@@ -39,20 +39,20 @@
     },
     {
       "agent": "build",
-      "at": "2026-12-13T07:33:10.889Z",
-      "callID": "call_24573e7113724b36afaad3d9",
+      "at": "2026-12-13T07:50:23.505Z",
+      "callID": "call_12f8b1bad4284d14ae233448",
       "exit": 0,
       "input": {
         "command": "printf LEDGER-OK"
       },
       "inputSha256": "b057f2c90c03ce9d2cb02069d7a2d383338a661d65843a92f40e423f1fc1d193",
-      "messageID": "msg_26e51e16d001iYUh3nmtUG30W5",
+      "messageID": "msg_26e619e40001nqlCva1QwhwBWj",
       "ok": true,
       "record": "tool",
       "senses": [
         "touch"
       ],
-      "sessionID": "ses_d91ae34d9ffeoILTIuTwzGTHPh",
+      "sessionID": "ses_d919e6c0dffe598zeGck2iwVPu",
       "status": "completed",
       "target": "printf LEDGER-OK",
       "tool": "shell",
@@ -85,13 +85,13 @@
           "touch"
         ]
       },
-      "at": "2026-12-13T07:33:07.543Z",
+      "at": "2026-12-13T07:50:20.903Z",
       "prompt": {
         "chars": 151,
         "sha256": "f389e8d26314c327518d38e1f2d439ef872b708e6456563a38e3bfd91d0d6aba"
       },
       "record": "turn",
-      "sessionID": "ses_d91ae34d9ffeoILTIuTwzGTHPh",
+      "sessionID": "ses_d919e6c0dffe598zeGck2iwVPu",
       "source": "prompt",
       "turn": 1,
       "v": 1
