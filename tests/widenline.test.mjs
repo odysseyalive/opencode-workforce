@@ -39,3 +39,15 @@ test("a record with no turn still renders, and an empty record renders nothing",
   assert.equal(render({}), "");
   assert.equal(render(null), "");
 });
+
+test("the asks line rides the widen entry, so the user sees it without a continuation", () => {
+  const text = render({ turn: 9, kinds: ["history"], needed: ["hearing"], missing: [],
+                        asks: "ASKS: the prompt made 3 request(s) and this reply carries 1." });
+  assert.match(text, /^Widen \(turn 9\)/);
+  assert.match(text, /ASKS: the prompt made 3 request\(s\)/);
+});
+
+test("an asks-only record renders the complaint alone", () => {
+  const text = render({ turn: 4, asks: "ASKS: the prompt made 2 request(s) and this reply carries 1." });
+  assert.equal(text, "ASKS: the prompt made 2 request(s) and this reply carries 1.");
+});

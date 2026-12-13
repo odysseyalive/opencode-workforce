@@ -43,6 +43,13 @@ export function describe(record) {
 export function render(record) {
   if (!record || typeof record !== "object") return "";
   const turn = record.turn === undefined || record.turn === null ? "?" : String(record.turn);
-  if (!record.kinds && !record.needed) return "";
-  return "Widen (turn " + turn + "): " + describe(record) + ". " + SAY;
+  const lines = [];
+  if (record.kinds || record.needed) {
+    lines.push("Widen (turn " + turn + "): " + describe(record) + ". " + SAY);
+  }
+  // THE ASKS LINE, SAID TO THE USER (source `wf-widen.asks_line` sends it as a system
+  // message; the port's continuation reaches the model only). It rides this entry so a turn
+  // that could not continue still shows the complaint.
+  if (record.asks) lines.push(String(record.asks));
+  return lines.join("\n");
 }

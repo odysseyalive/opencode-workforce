@@ -934,6 +934,8 @@ export default {
       // THE WIDENING, WRITTEN DOWN FOR THE NEXT TURN TO SHOW (source `wf-widen.describe`,
       // printed on every turn). It is a fact about the docket and the counts, never a score
       // and never a summary of what was found.
+      const asksText = state.ask && !state.ask.injected
+        ? asksLine(state.prompt, replyText(messages)) : "";
       if (state.ask) {
         const needed = blockingSenses(state.ask);
         const missingNow = needed.filter((sense) => !(state.counts && state.counts[sense] > 0));
@@ -945,6 +947,7 @@ export default {
             kinds: (state.ask.kinds || []).map((hit) => hit.kind),
             needed: needed, missing: missingNow,
             sampled: Boolean(state.jury && state.jury.sampled),
+            asks: asksText || null,
           }) + "\n");
         } catch (error) {
           console.error("owf.widenline: cannot write the widening: " + error);
@@ -1003,12 +1006,9 @@ export default {
       // raised several requests and a reply that carries fewer sections than it raised is
       // one continuation, before the sense gate. Not silenced by OWF_GATE, because this is
       // not the sense gate: it compares two counts and names the shape the reply owes.
-      if (asksDue && !blockedBefore) {
-        const asks = asksLine(state.prompt, replyText(messages));
-        if (asks) {
-          await fireContinuation(sessionID, state, asksKey, asks, [], "asks");
-          return true;
-        }
+      if (asksDue && !blockedBefore && asksText) {
+        await fireContinuation(sessionID, state, asksKey, asksText, [], "asks");
+        return true;
       }
 
       // The sense gate is OPTIONAL: OWF_GATE=off or a project switch disables this and
@@ -1140,6 +1140,8 @@ export default {
       // THE WIDENING, WRITTEN DOWN FOR THE NEXT TURN TO SHOW (source `wf-widen.describe`,
       // printed on every turn). It is a fact about the docket and the counts, never a score
       // and never a summary of what was found.
+      const asksText = state.ask && !state.ask.injected
+        ? asksLine(state.prompt, replyText(messages)) : "";
       if (state.ask) {
         const needed = blockingSenses(state.ask);
         const missingNow = needed.filter((sense) => !(state.counts && state.counts[sense] > 0));
@@ -1151,6 +1153,7 @@ export default {
             kinds: (state.ask.kinds || []).map((hit) => hit.kind),
             needed: needed, missing: missingNow,
             sampled: Boolean(state.jury && state.jury.sampled),
+            asks: asksText || null,
           }) + "\n");
         } catch (error) {
           console.error("owf.widenline: cannot write the widening: " + error);
