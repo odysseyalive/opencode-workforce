@@ -170,6 +170,7 @@ package owf/audit/lint.py
 package owf/audit/probe.py
 package owf/audit/verdicts.py
 package owf/audit/release.py
+package owf/audit/canary.py
 package owf/audit/preflight.py
 package owf/audit/checksums.py
 package owf/audit/hooks.py

@@ -850,6 +850,45 @@ def main(argv):
         sys.stderr.write("apply: not a directory: %s\n" % root)
         return 2
 
+    if "--run-canary" in argv:
+        from owf.audit import canary as canary_module
+        timeout = 240
+        raw = _opt(argv, "--timeout")
+        if raw:
+            try:
+                timeout = max(30, int(raw))
+            except ValueError:
+                sys.stderr.write("apply --run-canary: --timeout %r is not seconds\n" % raw)
+                return 2
+        result = canary_module.run(root, timeout=timeout)
+        print("canary   %s" % os.path.abspath(root))
+        print("  c1      %s" % result["c1"])
+        print("  c2      %s" % result["c2"])
+        print("  phase-d %s" % result["phase_d"])
+        print("  state   %s" % result["state"])
+        control = result.get("control") or {}
+        if control and not control.get("ran"):
+            print("  control %s" % (control.get("reason") or "did not run"))
+        elif result["state"] == "UNAVAILABLE":
+            parse = control.get("parse") or {}
+            tools = ", ".join(str(tool.get("tool")) + ":" + str(tool.get("status"))
+                              for tool in (parse.get("tools") or [])) or "none"
+            print("  control tools %s" % tools)
+            reply = (parse.get("reply") or "").splitlines()
+            print("  control reply %s" % (reply[0][:160] if reply else "(none)"))
+        if result.get("treatment") and not result["treatment"].get("ran"):
+            print("  treat   %s" % (result["treatment"].get("reason") or "did not run"))
+        if result["state"] != "PASS":
+            print("run-canary: nothing recorded. A measurement is recorded only when all "
+                  "three verdicts are PASS (--record-canary); %s" % result["state"])
+            return 0
+        if not execute:
+            print("run-canary: would record platform-local.md (pass --execute)")
+            return 0
+        argv = argv + ["--c1-verdict", result["c1"], "--c2-verdict", result["c2"],
+                       "--phase-d-verdict", result["phase_d"]]
+        return record_canary(root, argv, execute)
+
     if "--record-canary" in argv:
         return record_canary(root, argv, execute)
 
