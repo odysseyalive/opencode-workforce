@@ -99,10 +99,10 @@ never points at a deleted job.
 - **A row being worked says `working` and stays on the list.** Only a closed row (done,
   answered, dropped) leaves it (user direction, 2026-12-13): a disappearing row reads as
   dropped work, and the list is the confirmation of what is in hand.
-- **Print every open row, one row per line, every time the list is shown.** No summarising,
-  no folding, no "and the rest". This is the default display for every install, not a
-  preference: the list is the user's confirmation that the whole workload was read, and a
-  row left out reads as a row dropped.
+- **The row's `status` is the display.** The renderer prints every non-closed row, one per
+  line, with the label the status and any running agent give it; the reply relays that output
+  as it stands. The behaviour lives in the data and the renderer, not in a paragraph a later
+  session has to remember.
 - A finished row is dropped from the list: once its status is written, the plugin absorbs it
   into the issue record and rewrites the file without it. The record keeps the finished row
   for the close-out; the list shows what is left. Do not print a finished row again.
