@@ -58,6 +58,11 @@ Then work the current stage's open items in order, stopping at any human gate be
   is the defect this prevents: on 2026-12-13 `maxTurns` turned out to be `agents[].steps`
   (`https://opencode.ai/config.json`, offset 37393), and two pre-call rows were settled as
   ABSENT by quoting the plugin docs' `execute.before` line.
+- **One writer per repo.** The writer is the session below; another session may read, propose
+  and report, but does not commit. Ownership moves only by a written handoff row naming the
+  new writer. The source's T2 says the same at the task level: never two agents on one tree.
+  Writer from 2026-12-13: `ses_d94569324ffeVXcmc0ETPDlBnh` (user's choice, after
+  `ses_d9342bcf` and this session both committed here within the same hour).
 - **Tick an item only with evidence**, and rewrite **§ Status** when a stage closes. An unticked
   item with a note beats a ticked item with no proof.
 - **Run text-eval on every README and docs change before committing.** The character scan is a
