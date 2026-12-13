@@ -665,8 +665,9 @@ export function render(ledger, options) {
   const budget = { left: DISPLAY_MAX, hidden: 0 };
 
   const verdicts = opts.verdicts || {};
+  const seen = new Set();
   if (current) {
-    const rows = rowsFor(current, budget);
+    const rows = rowsFor(current, budget, seen);
     const status = current.state === "open" ? "working" : "answered";
     const verdict = verdicts[current.id] ? "  " + verdicts[current.id] : "";
     const see = current.see && current.see.issue
@@ -681,7 +682,7 @@ export function render(ledger, options) {
   if (carried.length) {
     const blocks = [];
     for (const issue of carried) {
-      const rows = rowsFor(issue, budget);
+      const rows = rowsFor(issue, budget, seen);
       if (!rows.length) continue;
       const verdict = verdicts[issue.id] ? "  " + verdicts[issue.id] : "";
       const block = ["  " + issue.id + "  " + (issue.title || askCut(issue.prompt)) + verdict];
@@ -737,7 +738,17 @@ function showable(item) {
   return Boolean(item.ask);
 }
 
-function rowsFor(issue, budget) {
+// THE SAME ASK RECORDED UNDER THREE ISSUES IS ONE ROW (2026-12-13). A message that restates
+// open work opens a new issue and writes the rows again, so the list grew a copy per message
+// (19 rows for 11 asks). A row whose text already appeared on a newer issue is folded there:
+// the record keeps both, the list shows one, and the count of folded rows is named rather than
+// silently dropped.
+function rowKey(text) {
+  return String(text || "").toLowerCase().replace(/[`*]/g, "").replace(/\s+/g, " ")
+    .replace(/[.\s]+$/, "").trim();
+}
+
+function rowsFor(issue, budget, seen) {
   const out = [];
   const items = issue.items || [];
   // A session-written checklist is the work; the plugin's channel debt is the fallback and
@@ -755,6 +766,11 @@ function rowsFor(issue, budget) {
   for (const item of shown) {
     if (budget.left <= 0) { budget.hidden += 1; continue; }
     if (!showable(item)) continue;
+    const key = rowKey(item.ask);
+    if (seen && key) {
+      if (seen.has(key)) { budget.folded = (budget.folded || 0) + 1; continue; }
+      seen.add(key);
+    }
     budget.left -= 1;
     out.push(statusOf(item) + "  " + (item.ask || ""));
   }

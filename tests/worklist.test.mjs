@@ -130,3 +130,15 @@ test("the current issue's verdict is on its header", () => {
   assert.match(text, /WORK LIST {2}i2 {2}the work {2}working {2}kickback/);
   assert.match(text, /\n {2}open {2}do it/);
 });
+
+test("the same ask recorded under two issues is one row", () => {
+  const led = ledger([
+    { id: "i1", state: "open", prompt: "first", items: [{ ask: "fix the parser", status: "open" }] },
+    { id: "i2", state: "open", prompt: "second",
+      items: [{ ask: "fix the parser", status: "open" }, { ask: "write the test", status: "open" }] },
+  ]);
+  const text = render(led, { turn: 3 });
+  assert.equal((text.match(/fix the parser/g) || []).length, 1,
+               "one ask is one row, however many issues carry it");
+  assert.match(text, /write the test/);
+});
