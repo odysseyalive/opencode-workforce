@@ -366,6 +366,25 @@ export function usageFromEvents(events) {
   return usage;
 }
 
+// THE TRANSCRIPT PART CARRIES NO OUTPUT ON THIS HOST. P5 logged `outputKeys: []` for a read
+// and a shell that both completed, and a juror read that as "nothing ran" and failed a turn
+// on it. The plugin's own `execute.after` result does carry it (F7: `content`, `metadata`,
+// `output`), so the evidence is filled from the plugin's record: same tool, in order.
+export function attachOutputs(evidence, recorded) {
+  const pool = Array.isArray(recorded) ? recorded : [];
+  let at = 0;
+  return (Array.isArray(evidence) ? evidence : []).map((entry) => {
+    if (!entry || entry.output) return entry;
+    for (let index = at; index < pool.length; index += 1) {
+      if (pool[index] && pool[index].tool === entry.name) {
+        at = index + 1;
+        return Object.assign({}, entry, { output: pool[index].text || "" });
+      }
+    }
+    return entry;
+  });
+}
+
 export function buildArgs(prompt) {
   return [
     "run",

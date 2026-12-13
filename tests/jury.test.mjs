@@ -9,6 +9,7 @@ import { EventEmitter } from "node:events";
 import { readFileSync } from "node:fs";
 
 import {
+  attachOutputs,
   buildArgs,
   collectTurn,
   DEFAULT_TIMEOUT_MS,
@@ -491,4 +492,32 @@ test("the juror's cap is configurable and defaults above the measured verdict ti
   assert.equal(jurorTimeout({}, DEFAULT_TIMEOUT_MS), 300000);
   if (saved === undefined) delete process.env.OWF_JUROR_TIMEOUT_MS;
   else process.env.OWF_JUROR_TIMEOUT_MS = saved;
+});
+
+test("an empty transcript output is filled from the plugin's recorded result", () => {
+  // P5 logged `outputKeys: []`; the plugin's execute.after result is where the text is.
+  const evidence = [
+    { name: "shell", status: "completed", input: { command: "bash tests/run.sh" }, output: "" },
+    { name: "read", status: "completed", input: { path: "a.md" }, output: "" },
+  ];
+  const filled = attachOutputs(evidence, [
+    { tool: "shell", text: "OK: 45 passed" },
+    { tool: "read", text: "# Notes" },
+  ]);
+  assert.equal(filled[0].output, "OK: 45 passed");
+  assert.equal(filled[1].output, "# Notes");
+});
+
+test("a recorded output that is empty leaves the gap visible", () => {
+  const filled = attachOutputs(
+    [{ name: "shell", status: "completed", input: {}, output: "" }],
+    [{ tool: "shell", text: "" }]);
+  assert.equal(filled[0].output, "");
+});
+
+test("a real transcript output is never overwritten", () => {
+  const filled = attachOutputs(
+    [{ name: "shell", status: "completed", input: {}, output: "from the part" }],
+    [{ tool: "shell", text: "from the record" }]);
+  assert.equal(filled[0].output, "from the part");
 });

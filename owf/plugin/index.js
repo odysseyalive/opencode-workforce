@@ -156,6 +156,26 @@ function isJuror(agent) {
   return String(agent || "") === "owf-juror";
 }
 
+// 4,000 characters per call: enough for a failing test's assertion or a diff hunk, bounded so
+// one runaway output cannot crowd the rest out of the evidence block.
+const OUTPUT_MAX = 4000;
+
+function resultText(result) {
+  const value = result || {};
+  let text = "";
+  if (Array.isArray(value.content)) {
+    text = value.content.map((part) => (part && typeof part.text === "string" ? part.text : ""))
+      .join("\n");
+  }
+  if (!text && value.output) {
+    text = typeof value.output === "string" ? value.output
+      : (typeof value.output.output === "string" ? value.output.output
+        : (typeof value.output.content === "string" ? value.output.content : ""));
+  }
+  const clean = String(text || "").replace(/\s+$/, "");
+  return clean.length > OUTPUT_MAX ? clean.slice(0, OUTPUT_MAX) + " ... (truncated)" : clean;
+}
+
 function digest(text) {
   return crypto.createHash("sha256").update(String(text || "")).digest("hex");
 }
@@ -731,6 +751,7 @@ export default {
       if (await waitingOnChild(sessionID, messages)) return false;
 
       const turn = collectTurn(messages);
+      turn.evidence = attachOutputs(turn.evidence, state.outputs || []);
       if (!turn.reply) return false;
       const docket = (state.ask.senses || []).length ? state.ask.senses
         : carriedDocket(loadIssues(sessionID));
@@ -1612,7 +1633,13 @@ export default {
           target: verdict.target,
         });
         const state = live.get(sessionID);
-        if (state) addToCounts(state.counts, verdict);
+        if (state) {
+          addToCounts(state.counts, verdict);
+          // The juror's evidence source: the transcript part has no output (P5), this does.
+          state.outputs = state.outputs || [];
+          state.outputs.push({ tool: String(event.tool || ""),
+                               text: resultText(event.result) });
+        }
         // Source `wf-org-sync` (`PostToolUse`): a write under `.opencode/agents/` can add or
         // remove a role, so the chart is synced after it.
         const touched = String((event.input || {}).path || "");
