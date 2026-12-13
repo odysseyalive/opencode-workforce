@@ -118,20 +118,23 @@ test("the file opens with the ask, an empty checklist and the carried rows", () 
   assert.equal(file.prompt, "Fix the report");
 });
 
-test("absorbing a checklist replaces the session rows and takes the title", () => {
+test("absorbing a checklist adds rows and keeps the ones it does not name", () => {
   const led = ledger([issue("i1", "open", [
     row("the fallback", "open", { fallback: true }),
+    row("an older open row", "open"),
   ])]);
   const changed = absorbFile(led, "i1", {
     issue: "i1", title: "the title",
-    items: [{ ask: "one", status: "done" }, { ask: "two", status: "open" }],
+    items: [{ ask: "one", status: "open" }, { ask: "two", status: "open" }],
     carried: [], titles: {},
   }, { turn: 2, at: "2026-12-12T00:00:00Z" });
   assert.equal(changed, true);
   assert.equal(led.issues[0].title, "the title");
   const asks = led.issues[0].items.map((x) => x.ask);
-  assert.deepEqual(asks, ["one", "two"]);
-  assert.equal(led.issues[0].items[0].status, "done");
+  // The message's own pointer row leaves when the file carries work of its own; the other
+  // existing row stays, and the file's two rows append.
+  assert.deepEqual(asks, ["an older open row", "one", "two"]);
+  assert.equal(led.issues[0].items.length, 3);
 
 });
 
@@ -466,4 +469,20 @@ test("another session's rows are never carried into this one", () => {
   const led = ledger([issue("i1", "open", [row("mine")])]);
   const carried = carry(led, {});
   assert.deepEqual(carried.map((r) => r.ask), ["mine"]);
+});
+
+test("a file that omits an open row cannot erase it", () => {
+  // User direction 2026-12-13: work added later appends; it never replaces what is open.
+  const led = ledger([issue("i1", "open", [row("keep me", "open")])]);
+  absorbFile(led, "i1", { issue: "i1", items: [{ ask: "new work", status: "open" }],
+                          carried: [], titles: {} }, { turn: 3, at: "2026-12-13T00:00:00Z" });
+  assert.deepEqual(led.issues[0].items.map((x) => x.ask), ["keep me", "new work"]);
+});
+
+test("a row the file names takes the file's word", () => {
+  const led = ledger([issue("i1", "open", [row("finish me", "open")])]);
+  absorbFile(led, "i1", { issue: "i1", items: [{ ask: "finish me", status: "done" }],
+                          carried: [], titles: {} }, { turn: 3, at: "2026-12-13T00:00:00Z" });
+  assert.equal(led.issues[0].items[0].status, "done");
+  assert.equal(led.issues[0].items.length, 1);
 });

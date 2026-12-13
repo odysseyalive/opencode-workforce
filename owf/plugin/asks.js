@@ -255,17 +255,43 @@ export function absorbFile(ledger, issueID, file, options) {
     changed = true;
   }
   if (file.items.length) {
-    const kept = (issue.items || []).filter((item) => item.channel);
+    // NEW WORK APPENDS; IT NEVER REPLACES (user direction, 2026-12-13). The source rebuilt the
+    // issue from the file, so a message whose file omitted an open row erased it from the
+    // record, and the row came back only if some other file still named it. Every existing row
+    // is kept, the file's word wins for a row it names, and rows it adds go on the end. A
+    // kickback is the one case that may replace, and it arrives as a new issue, not as a file.
+    const all = (issue.items || []).filter((item) => item.channel);
+    const byAsk = new Map();
+    // The message's own row is a pointer, not work: it leaves when the file carries a row of
+    // its own. Every other existing row stays (see the note above).
+    const fileHasWork = file.items.some((row) => row.fallback !== true);
+    for (const item of (issue.items || [])) {
+      if (item.channel) continue;
+      if (fileHasWork && item.fallback === true) continue;
+      all.push(item);
+      byAsk.set(String(item.ask || "").trim(), item);
+    }
     for (const row of file.items) {
+      const key = String(row.ask || "").trim();
+      const prior = byAsk.get(key);
+      if (prior) {
+        if (prior.status !== row.status) {
+          prior.status = row.status;
+          changed = true;
+        }
+        stampItem(issue, prior, opts.at);
+        continue;
+      }
       const entry = { ask: row.ask, status: row.status };
       if (row.fallback === true && fallbacks.has(row.ask)) entry.fallback = true;
       if (row.issue && row.issue !== issueID && known.has(row.issue)) {
         entry.continues = row.issue;
       }
-      kept.push(entry);
+      all.push(entry);
+      byAsk.set(key, entry);
       stampItem(issue, entry, opts.at);
     }
-    issue.items = kept;
+    issue.items = all;
     changed = true;
   }
   if (absorbCarried(ledger, file.carried, opts)) changed = true;

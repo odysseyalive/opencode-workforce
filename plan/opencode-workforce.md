@@ -1265,6 +1265,12 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
       **FIXED 2026-12-13:** `closePointer` (`owf/plugin/asks.js`) closes the fallback row on
       the landing that brings real rows into the same issue, so the issue opens (the source's
       rule) and the pointer does not outlive it. Tested in `tests/asks.test.mjs`.
+      **Amended 2026-12-13 (user direction): a written checklist APPENDS.** `absorbFile`
+      keeps every existing row and takes the file's word only for the rows it names, so work
+      added later cannot erase work that is still open. The source rebuilt the issue from the
+      file, which is how a row vanished when a later message's file omitted it. Tests:
+      `tests/asks.test.mjs` (a file that omits a row cannot erase it; a named row takes the
+      file's word; rows append).
       **Amended 2026-12-13 (user direction): the cross-session half is REMOVED.**
       `earlier()`, the head clause that named other sessions, the `OPEN FROM EARLIER SESSIONS`
       block and both call sites are gone: another session's rows are no longer carried into a

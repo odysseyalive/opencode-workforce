@@ -48,6 +48,8 @@ Read the file, append the rows, and write the whole file back in one tool call:
 
 1. Read `<path>`.
 2. For each open entry, append `{"ask": "<the entry, in one line>", "status": "open"}`.
+   A file appends: a row it does not name stays on the issue, so new work never replaces work
+   that is still open (2026-12-13).
 3. Write the file back with the same `issue`, `prompt`, `title`, and `carried`.
 4. Do not rewrite from an older copy: another tool call may have written the file since. Read
    immediately before writing.
