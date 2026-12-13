@@ -650,8 +650,13 @@ export function headLine(filePath, options) {
 }
 
 // What the session is told to put in front of the user, ported from `SHOW_LIST`.
+// THE DEFAULT DISPLAY, EVERY TURN (user direction, 2026-12-13): every row, one per line, in the
+// reply. The sentence rides the entry so a fresh install carries it without anyone remembering;
+// the render below already prints every row, so the only way to lose one is a reply that
+// summarises, and this tells the model not to.
 export const SHOW_LIST = ("Show the user this work list now, as the first text of your reply " +
-                          "and before your next tool call:\n");
+                          "and before your next tool call. Print every row below, one row per " +
+                          "line, exactly as shown: do not summarise, group, or fold any of them:\n");
 
 // The list. `current` is this message's issue when the checklist has been written; without
 // it the block carries only what is still open elsewhere and what was answered last turn.

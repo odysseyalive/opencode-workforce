@@ -96,6 +96,10 @@ never points at a deleted job.
 
 - Work the rows in order. Update the status in the file as each one finishes, so the list the
   user sees is true.
+- **Print every open row, one row per line, every time the list is shown.** No summarising,
+  no folding, no "and the rest". This is the default display for every install, not a
+  preference: the list is the user's confirmation that the whole workload was read, and a
+  row left out reads as a row dropped.
 - A finished row is dropped from the list: once its status is written, the plugin absorbs it
   into the issue record and rewrites the file without it. The record keeps the finished row
   for the close-out; the list shows what is left. Do not print a finished row again.

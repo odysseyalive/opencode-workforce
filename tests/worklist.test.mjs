@@ -142,3 +142,10 @@ test("every open row shows, even when two issues carry the same words", () => {
                "a row is an item even when another issue states it the same way");
   assert.match(text, /write the test/);
 });
+
+test("the entry tells the model to print every row, one per line", () => {
+  // The product's default, not a preference (user direction, 2026-12-13). The sentence is the
+  // entry's header (`SHOW_LIST`), prepended by `showList`, not by `render`.
+  assert.match(SHOW_LIST, /Print every row below, one row per line/);
+  assert.match(SHOW_LIST, /do not summarise, group, or fold/);
+});
