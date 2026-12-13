@@ -13,6 +13,7 @@ import {
   sectionCount,
   absorbCarried,
   absorbFile,
+  closePointers,
   absorbTitles,
   askCut,
   bareID,
@@ -448,4 +449,31 @@ test("asksLine fires only when the reply carries fewer sections than the prompt 
   assert.equal(asksLine(prompt, "## a\n## b\n## c"), "");
   assert.equal(asksLine("do one thing", "## only"), "");
   assert.equal(asksLine(prompt, "   "), "", "an empty reply is no check");
+});
+
+test("the pointer closes when the session writes work of its own", () => {
+  // Measured 2026-12-12: a pick-up opened i1 with the fallback row "continue from the last
+  // handoff", and the row outlived every entry the handoff carried, which landed in i5.
+  const led = ledger([
+    issue("i1", "open", [row("continue from the last handoff", "open", { fallback: true })],
+          { ask: "please continue from the last handoff" }),
+    issue("i5", "open", [row("take the write half", "open")],
+          { ask: "pull the remaining work onto the list" }),
+  ]);
+  assert.equal(closePointers(led, "2026-12-12T00:00:00Z"), true);
+  assert.equal(led.issues[0].items[0].status, "done", "the pointer outlived its handoff");
+  assert.equal(led.issues[1].items[0].status, "open", "real work is not touched");
+});
+
+test("a pointer behind an empty handoff stays open", () => {
+  const led = ledger([issue("i1", "open",
+                            [row("continue from the last handoff", "open", { fallback: true })],
+                            { ask: "please continue from the last handoff" })]);
+  assert.equal(closePointers(led, "2026-12-12T00:00:00Z", false), false);
+  assert.equal(led.issues[0].items[0].status, "open");
+});
+
+test("a blocked row is shown as blocked, not as open work", () => {
+  const shown = statusOf(row("the child carrier", "blocked"));
+  assert.equal(shown, "blocked");
 });

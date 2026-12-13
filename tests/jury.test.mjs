@@ -15,6 +15,7 @@ import {
   jurorTimeout,
   composePrompt,
   continuationReason,
+  juryRounds,
   parseEvents,
   parseVerdict,
   runJuror,
@@ -143,7 +144,7 @@ test("the shipped juror instructions carry all seven questions", () => {
 
 test("composePrompt says when the turn ran nothing", () => {
   const prompt = composePrompt({ ask: { prompt: "why?", senses: ["hearing"] }, reply: "", evidence: [] });
-  assert.match(prompt, /none: the turn ran no tools\./);
+  assert.match(prompt, /none: the turn's own record carries no tool call\./);
   assert.match(prompt, /\(no assistant text in this turn\)/);
 });
 
@@ -398,6 +399,27 @@ test("a seat-only continuation names the unsupported claim, not a channel", () =
   assert.match(text, /the retry was never run\./);
   assert.match(text, /does not support the reply's claim/);
   assert.doesNotMatch(text, /this turn recorded no call/);
+});
+
+test("the loop's cap defaults to three rounds and both dials override it", () => {
+  assert.equal(juryRounds({}, undefined), 3);
+  assert.equal(juryRounds({ jury_rounds: 5 }), 5);
+  const saved = process.env.OWF_JURY_ROUNDS;
+  process.env.OWF_JURY_ROUNDS = "1";
+  assert.equal(juryRounds({ jury_rounds: 5 }), 1);
+  if (saved === undefined) delete process.env.OWF_JURY_ROUNDS;
+  else process.env.OWF_JURY_ROUNDS = saved;
+});
+
+test("an empty tool output is a gap to read, never proof nothing ran", () => {
+  const prompt = composePrompt({
+    ask: { prompt: "did the test run?", senses: ["touch"], kinds: [] },
+    reply: "The tests pass.",
+    evidence: [{ name: "shell", status: "completed", input: { command: "bash tests/run.sh" },
+                 output: "" }],
+  });
+  assert.match(prompt, /An output of \(none\) means the transcript did not carry it/);
+  assert.match(prompt, /read, grep and list the files/);
 });
 
 test("the juror's note rides the continuation: where to look is the widening", () => {

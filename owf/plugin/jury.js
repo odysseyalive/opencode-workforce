@@ -38,6 +38,21 @@ export function jurorTimeout(project, fallback) {
   return fallback || DEFAULT_TIMEOUT_MS;
 }
 
+// THE LOOP'S CAP. A `no` re-seats the jury on the same turn, cycle after cycle, until the
+// verdict stops being `no`. The source blocks one Stop and `stop_hook_active` ends it there;
+// the user asked for the loop instead (2026-12-12), so the cap is what keeps a juror that
+// will never say yes from holding the turn for the rest of the session. Three rounds is the
+// default: the measured median verdict is 110 s, and three of them is already a long turn.
+export const DEFAULT_JURY_ROUNDS = 3;
+
+export function juryRounds(project, fallback) {
+  const env = Number(process.env.OWF_JURY_ROUNDS);
+  if (env > 0) return env;
+  const fromProject = project && Number(project.jury_rounds);
+  if (fromProject > 0) return fromProject;
+  return fallback || DEFAULT_JURY_ROUNDS;
+}
+
 // Caps keep the prompt far under ARG_MAX and keep one huge tool output from crowding out
 // the rest of the evidence. The totals are chosen so the composed prompt stays below
 // PROMPT_LIMIT without clipping the docket.
@@ -172,8 +187,15 @@ export function composePrompt(input) {
   ];
 
   if (!evidence.length) {
-    lines.push("none: the turn ran no tools.");
+    lines.push("none: the turn's own record carries no tool call.");
   } else {
+    // MEASURED 2026-12-13: a turn's tool outputs can reach this block as "(none)" while the
+    // call ran, and a juror read that as "nothing ran" and failed a turn on it. The evidence
+    // rule is the tree's, not the transcript's: an empty output is a gap to fill by reading,
+    // never proof of what did or did not happen.
+    lines.push("An output of (none) means the transcript did not carry it, not that the call "
+               + "did nothing. Verify in the tree itself: read, grep and list the files the "
+               + "claim is about before judging it.");
     let budget = EVIDENCE_LIMIT;
     for (let index = 0; index < evidence.length; index += 1) {
       const entry = evidence[index] || {};

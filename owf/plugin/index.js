@@ -25,11 +25,12 @@ import { ENTRY_KEY, dispatchLine, readChart } from "./dispatch.js";
 import { applyZone, projectZone } from "./tz.js";
 import { classifyPrompt, loadTable } from "./classify.js";
 import { decide, blockingSenses, gateLine, planCheck, waitingOnParts } from "./gate.js";
-import { collectTurn, composePrompt, runJuror, verdictRecord, shouldContinue, continuationReason } from "./jury.js";
+import { collectTurn, composePrompt, runJuror, verdictRecord, shouldContinue, continuationReason,
+         juryRounds } from "./jury.js";
 import { ENTRY_KEY as WORKLIST_KEY, render as renderWorkList } from "./worklist.js";
 import { absorbFile as absorbAsks, absorbCarried, carry as carryAsks, earlier as earlierAsks,
          foreignCarried, headLine as asksHead, indexRows, openFile as openAsks,
-         askWords, carryFile, carryLine, landFile as landAsks, opensIssue,
+         askWords, carryFile, carryLine, closePointers, landFile as landAsks, opensIssue,
          countAsks, sectionCount, asksLine,
          peerFrom, pathFor as asksPath, pruneFile, readFile as readAsksFile,
          relatedIssue, restoreCarried, untitledIssues } from "./asks.js";
@@ -40,7 +41,7 @@ import { report as codeOrigin } from "./code-origin.js";
 import { stdinWarning } from "./warnings.js";
 import { unfinished } from "./stop.js";
 import { orderExpectation } from "./subagent.js";
-import { turnEnd } from "./turn-end.js";
+import { continuationState, turnEnd } from "./turn-end.js";
 import { listInstruments, unusedInstruments, usedNames } from "./instruments.js";
 import { stateLine as staleLine, gitHead } from "./stale.js";
 import { effectiveIssue, liveItems, openRows, shouldContinue as worklistContinue,
@@ -556,6 +557,7 @@ export default {
       } catch (error) {
         // No checklist this turn: the channel rows still carry the work.
       }
+      if (written) closePointers(ledger, now(), written);
       if (!state || !state.ask) {
         if (landed) saveIssues(sessionID);
         refreshIndex(sessionID, ledger);
@@ -637,6 +639,7 @@ export default {
       }
 
       state.continuation = true;
+      state.juryRounds = (state.juryRounds || 0) + 1;
       try {
         await ctx.session.synthetic({
           sessionID: sessionID,
@@ -664,6 +667,7 @@ export default {
         missing: missing,
         seats: record.seats || [],
         trips: record.trips || [],
+        round: state.juryRounds,
         kinds: (state.ask.kinds || []).map((hit) => hit.kind),
         counts: state.counts,
         reason: record.verdict.reason,
@@ -687,6 +691,24 @@ export default {
       if (!state || !state.ask || !state.prompt) return false;
       if (state.continuation) return false; // the gate's continuation was already judged
       if (!juryEnabled(ctx.location.directory, juryDefault)) return false;
+
+      // THE CAP (11.8, user direction 2026-12-12): a `no` re-seats the jury on the same
+      // turn, so a juror that will never say yes could hold it for the session. At the cap
+      // the loop settles with the reason written down, never silently.
+      const cap = juryRounds(projectConfigs(ctx.location.directory)[0] || {});
+      if ((state.juryRounds || 0) >= cap) {
+        appendFlag({
+          v: VERSION, at: now(), sessionID: sessionID, turn: state.turn,
+          agent: state.agent, source: "jury-cap", missing: [],
+          rounds: state.juryRounds,
+          reason: "the jury did not pass after " + state.juryRounds + " round(s); the cap is "
+            + cap + " (jury_rounds or OWF_JURY_ROUNDS)",
+        });
+        console.error("owf.jury: cap reached after " + state.juryRounds + " round(s); the "
+                      + "work list may run and the turn is not held further");
+        state.juryRounds = 0;
+        return false;
+      }
 
       let info = null;
       try {
@@ -866,9 +888,11 @@ export default {
       }
       if (state.continuation) {
         // I5: the continuation the gate or the jury caused is never gated, whatever it
-        // recorded. It is a new assistant turn, so the guard advances here. The flag stays
-        // set until the work-list stage, which runs last, so the jury skips this turn too.
-        state.cycle = (state.cycle || 0) + 1;
+        // recorded. 11.8: it IS judged. `continuationState` advances the guard and clears
+        // the flag; the gate was skipped by this return, the jury seats, and the work list
+        // still waits for the verdict. Leaving the flag set (the pre-11.8 code) made the
+        // jury skip its own continuation, so no round followed the first `no`.
+        Object.assign(state, continuationState(state));
         return false;
       }
       try {
@@ -1061,6 +1085,7 @@ export default {
         counts: emptyCounts(),
         continuation: false,
         worklistContinues: 0,
+        juryRounds: 0,
         plannedRow: "",
       };
       live.set(sessionID, state);
@@ -1449,6 +1474,7 @@ export default {
           counts: emptyCounts(),
           continuation: false,
           worklistContinues: 0,
+          juryRounds: 0,
         });
         append(sessionID, {
           record: "turn",

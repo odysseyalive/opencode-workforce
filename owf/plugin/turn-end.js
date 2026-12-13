@@ -19,6 +19,15 @@
 
 export const STAGES = ["gate", "jury", "worklist"];
 
+// 11.8 (user direction, 2026-12-12): at the end of the turn a continuation produced, the
+// GATE is skipped and the JURY is not. The source ran the continuation unjudged; the loop
+// needs the opposite, because the continuation is the turn the `no` asked for. Clearing the
+// flag here is what lets the jury seat again; the gate is skipped by the caller's early return,
+// and `cycle` advances so the next round has its own guard key.
+export function continuationState(state) {
+  return { cycle: ((state && state.cycle) || 0) + 1, continuation: false };
+}
+
 export async function turnEnd(steps, report) {
   const say = typeof report === "function" ? report : () => {};
   for (const name of STAGES) {

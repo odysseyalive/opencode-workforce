@@ -41,6 +41,12 @@ export const AGE_OUT_DAYS = 14;
 export const TITLE_MAX = 60;
 export const CHECKLIST_MIN_WORDS = 12;
 export const STANDING = "standing";
+// BLOCKED IS NOT DONE AND NOT OWED. It names a row whose next step is a measurement the
+// project cannot make (a host fact, a missing instrument). It stays visible with its reason
+// and owes no continuation: an `open` row the turn keeps re-offering is the defect the
+// 2026-12-12 direction names. The row moves when the fact is measured or the behaviour is
+// accepted, not by being retried.
+export const BLOCKED = "blocked";
 
 // The words that finish an item. An allowlist, so an unrecognised status stays open and
 // keeps the work visible (source `DONE_STATUSES`, in the source's order).
@@ -102,6 +108,10 @@ const TRACK_REQUEST = /^\s*(?:please\s+|can\s+you\s+|can\s+we\s+|could\s+you\s+|
 export function peerFrom(text) {
   const match = /^\s*\[agent-msg\s+from=([^\s\]]+)/i.exec(String(text || ""));
   return match ? { from: match[1] } : null;
+}
+
+export function isPickUp(text) {
+  return PICK_UP_REQUEST.test(String(text || ""));
 }
 
 export function isInjected(text) {
@@ -514,6 +524,43 @@ export function lateMarks(ledger, files, options) {
 // absorbed whole (the same call the write and the Stop make). Every other file takes only the
 // forward marks: its finished rows were dropped from it when it was pruned, so absorbing it
 // whole would erase the record's own close-out. A closed issue is never written.
+// THE POINTER ROW IS NOT WORK. A pick-up instruction opens its issue so the handoff's rows
+// have a checklist to land in (source `opens_issue`, wf-task-tag:3489-3497); once those rows
+// arrive, the pointer that brought them has done its job. Measured 2026-12-12: `i1` kept
+// "continue from the last handoff" open for the rest of a session, duplicating every row it
+// pointed at. The close happens on the landing, where both facts are in hand.
+export function closePointer(issue, at) {
+  if (!issue) return false;
+  const items = issue.items || [];
+  const real = items.some((item) => item && item.fallback !== true && !item.channel
+    && !itemDone(item));
+  const pointer = items.find((item) => item && item.fallback === true && !itemDone(item));
+  if (!real || !pointer) return false;
+  pointer.status = "done";
+  issue.updated = at || issue.updated;
+  return true;
+}
+
+// A PICK-UP ISSUE'S POINTER CLOSES WHEN THE SESSION PRODUCES ROWS, in any issue. The pointer
+// is what opened the issue so carried rows had a home (source `opens_issue`, wf-task-tag:3489-
+// 3497); the day the session writes work of its own, the pointer has done its job. Measured
+// 2026-12-12: `i1` kept "continue from the last handoff" open while the handoff's rows landed
+// in `i5`, so the list showed a pointer to a file that no longer existed.
+export function closePointers(ledger, at, written) {
+  if (written === false) return false;
+  let changed = false;
+  for (const issue of (ledger && ledger.issues) || []) {
+    if (!issue || issue.state !== "open" || !isPickUp(issue.ask || "")) continue;
+    const pointer = (issue.items || []).find((item) =>
+      item && item.fallback === true && !itemDone(item));
+    if (!pointer) continue;
+    pointer.status = "done";
+    issue.updated = at || issue.updated;
+    changed = true;
+  }
+  return changed;
+}
+
 export function landFile(ledger, issueID, file, options) {
   if (!ledger || !file) return false;
   if (!issueID) return lateMarks(ledger, [file], options) > 0;
@@ -521,8 +568,10 @@ export function landFile(ledger, issueID, file, options) {
   if (!issue || issue.state === "closed") return false;
   const written = (issue.items || []).some((item) => item && !item.channel &&
     item.fallback !== true);
-  if (!written) return absorbFile(ledger, issueID, file, options);
-  return lateMarks(ledger, [file], options) > 0;
+  const changed = written ? lateMarks(ledger, [file], options) > 0
+    : absorbFile(ledger, issueID, file, options);
+  closePointer(issue, options && options.at);
+  return changed;
 }
 
 // Source `related_issue`: an open issue in another session of this project whose ask is the
@@ -746,6 +795,7 @@ export function statusOf(item) {
   if (item.channel) return itemDone(item) ? "done" : (statusWord(item) || "open");
   if (item.fallback === true) return itemDone(item) ? (statusWord(item) || "done") : "tracked";
   if (item.status === STANDING) return "standing";
+  if (item.status === BLOCKED) return "blocked";
   return itemDone(item) ? (statusWord(item) || "done") : "open";
 }
 

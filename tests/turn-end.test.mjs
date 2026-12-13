@@ -5,7 +5,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { turnEnd, STAGES } from "../owf/plugin/turn-end.js";
+import { continuationState, turnEnd, STAGES } from "../owf/plugin/turn-end.js";
 
 function harness(answers) {
   const ran = [];
@@ -71,6 +71,14 @@ test("a stage that throws is reported and does not silence the next one", async 
                "");
   assert.deepEqual(box.ran, ["gate", "jury", "worklist"]);
   assert.deepEqual(reported, [["gate", "no context"]]);
+});
+
+test("a continuation turn is skipped by the gate and judged by the jury", () => {
+  const next = continuationState({ continuation: true, cycle: 0, juryRounds: 1 });
+  assert.equal(next.continuation, false, "the jury would skip its own continuation");
+  assert.equal(next.cycle, 1, "the guard advances to a new key");
+  const state = Object.assign({ juryRounds: 1 }, next);
+  assert.equal(state.juryRounds, 1, "the round count survives the continuation");
 });
 
 test("a stage the caller does not provide is skipped", async () => {

@@ -32,7 +32,7 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | Resume trigger | `AGENTS.md` at the repo root names both plan files and the rules that must survive a lost context |
 | State record | The newest handoff under `.opencode/workforce/jobs/` owns the session handoff; where it and Status disagree, the handoff is right. `RESUME.md` was deleted 2026-12-12 as a superseded artifact |
 | Installed payload | `~/.config/opencode/`: 13 skills, 4 subagents, 16 commands (one per skill, plus `/owf`, its upstream alias `/workforce`, and `/wrap`), the dispatcher on PATH, 167 install rows (`owf verify` OK) |
-| Suite | `bash tests/run.sh` -> 45 files (Python + shell); `node --test tests/*.test.mjs` -> 338 JS rules; `bash tests/e2e/run.sh` -> the live tier is the proof, `--fast` -> 121 smoke checks that exit 4 and are never proof; `python3 tools/audit_rules.py` -> 124 mechanism rows, 108 ported / 9 partial / 0 open / 7 not-applicable; `python3 tools/audit_mutations.py` -> 108 PORTED rows, 108 killed, 0 survivors |
+| Suite | `bash tests/run.sh` -> 45 files (Python + shell); `node --test tests/*.test.mjs` -> 344 JS rules; `bash tests/e2e/run.sh` -> the live tier is the proof, `--fast` -> 121 smoke checks that exit 4 and are never proof; `python3 tools/audit_rules.py` -> 124 mechanism rows, 108 ported / 9 partial / 0 open / 7 not-applicable; `python3 tools/audit_mutations.py` -> 108 PORTED rows, 108 killed, 0 survivors |
 | E2E suite | `tests/e2e/` follows e2e-proof-mcp's methodology; `e2e-features.json` maps every working feature to its tests; the live tier (14 probes) is the only proof, the fast tier is a smoke check that exits 4; a skip is never a pass |
 | Model policy | **one model, inherited**, no agent, skill, command, or audit question names a model or an effort level (Q3 resolved 2026-12-11) |
 | Continuation | the 2026-12-11 unattended loop is complete; it closed every stage and left `owf update` as 9.9 |
@@ -1255,6 +1255,9 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
       the checklist written this turn holds rows imported from a handoff or a plan. Test: a
       pick-up prompt whose file gains imported rows ends with no open pointer row, and a
       pick-up prompt whose handoff was already cleared keeps the pointer row.
+      **FIXED 2026-12-13:** `closePointer` (`owf/plugin/asks.js`) closes the fallback row on
+      the landing that brings real rows into the same issue, so the issue opens (the source's
+      rule) and the pointer does not outlive it. Tested in `tests/asks.test.mjs`.
 - [x] 11.5 **The work-list continuation (user direction, 2026-12-12).** The source's rule is
       that "the asks checklist never blocks" (`wf-widen`, ef16aca). The user asked for the
       opposite here: a turn that ends with rows still open is sent one message naming them and
@@ -1304,6 +1307,13 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
       reason named, never silently. Tests: a `no` re-seats; a `yes` lets the work list run; the
       cap stops and reports; the gate never runs on a jury continuation; a timeout does not
       consume a round (it judges nothing).
+      *Landed 2026-12-13: `juryRounds` (`jury.js`, default 3, `OWF_JURY_ROUNDS` or
+      `jury_rounds`) and the `jury-cap` flag with its reason; `continuationState`
+      (`turn-end.js`) clears the continuation flag and advances `cycle`, which fixes the
+      measured dead end where the jury skipped its own continuation and no round followed
+      the first `no`. Tests: `tests/turn-end.test.mjs` (the continuation is gate-skipped and
+      jury-judged; the round count survives) and `tests/jury.test.mjs` (the cap and its two
+      dials). Not yet proven live: the next real `no` is the first round of the loop.*
 - [x] 11.7 **The mutation guard (proposed by the 2026-12-12 review of 4576723).** Ship it as
       `tools/audit_mutations.py`: cut a throwaway worktree at `HEAD`, rename each PORTED row's
       symbol at its definition, run the row's own test file, and exit 1 on a survivor. It is a
@@ -1335,7 +1345,10 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
       both voices end with "On this machine, unused" naming them by name, or keep their own
       sentence when there is nothing to name (`tests/instruments.test.mjs`, 9 rules; the reason
       tests in `gate.test.mjs` and `jury.test.mjs`). Three mechanism rows: `instruments`,
-      `widen_reason`, `stop block order`. What remains is the subagent half, on F37.*
+      `widen_reason`, `stop block order`. What remains is the subagent half, on F37.
+      *Added 2026-12-13: the juror is told that an output of `(none)` is a gap to read, never
+      proof nothing ran (`composePrompt`), because a measured turn failed on exactly that. The
+      turn number stays one user message by design; `state.cycle` counts the rounds.*
 
 ## Blocked on the host
 

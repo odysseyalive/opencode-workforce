@@ -34,7 +34,7 @@ export function openRows(issue) {
   return items.filter((item) => item && !item.channel && item.fallback !== true &&
     typeof item.ask === "string" && item.ask.trim() &&
     !itemDone(item) &&
-    String(item.status || "").trim().toLowerCase() !== "standing");
+    ["standing", "blocked"].indexOf(String(item.status || "").trim().toLowerCase()) === -1);
 }
 
 // A question or an offer is the user's turn, not a stop to continue past.

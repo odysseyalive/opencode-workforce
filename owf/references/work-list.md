@@ -37,7 +37,8 @@ rows in place, and absorbs whatever the session writes back.
 - `title` is a few words, for the list header.
 - Statuses: `open`; a finished row is `done`, or `answered` when the work was answering a
   question; a withdrawn row is `dropped`; an open-ended instruction with no finish condition is
-  `standing`.
+  `standing`; a row whose next step is a fact the project cannot measure is `blocked`, and it
+  keeps its reason in the row so the list shows why it waits.
 
 ## Adding a block of work
 
@@ -98,5 +99,5 @@ never points at a deleted job.
   question that presents the user with a choice; a running child does not stop it (the next
   row is taken, and the dependency named). The continuation cap (25 per user turn) does not
   stop it either: it sends one message that presents the choice to continue or stop.
-- A row that cannot close must be marked `standing` or `dropped`; leaving it `open` is what
+- A row that cannot close must be marked `standing`, `blocked` or `dropped`; leaving it `open` is what
   keeps the turn alive.
