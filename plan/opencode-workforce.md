@@ -21,12 +21,13 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 
 | | |
 |---|---|
-| Last updated | 2026-12-12 |
-| Current stage | **Stage 11, rule-level reconciliation: 109 of 125 mechanism rows ported.** 9 partial, 0 open, 7 not applicable; every remaining row names the measured host fact or the unported surface that blocks it (§ Blocked on the host, 11.2, 11.4). G5 is decided; 11.6's wave-4 set landed, and 11.7's mutation guard proves each of the 108 PORTED rows' test kills its symbol |
-| Next open item | **No mechanism row is OPEN.** The 9 PARTIAL rows each wait on a measured host fact, named in § Blocked on the host: the canary runner (C2 measured in two runs; C1's depth and Phase D's model id are unreadable from the parent stream), `wf-widen`'s subagent half (F37), `wf-turn-budget`'s cap signal, the tmux pointer field, the pre-call carrier, the `webfetch` enforcer. The next fix is the handoff-pointer defect recorded under 11.1 (a pick-up prompt's row never closes once the handoff's rows land, from the user's report of 2026-12-12). The remaining work is the v1 definition of done and the five Stage 11 boxes (11.1 to 11.4, 11.6), each of which has evidence in its row |
+| Last updated | 2026-12-13 |
+| Current stage | **Stage 11 closed 2026-12-13.** 125 mechanism rows: 109 PORTED, 9 PARTIAL (each on a named host fact), 0 OPEN, 7 not-applicable. The five boxes 11.1 to 11.4 and 11.6 are ticked with their evidence; 11.8 (the jury loop) is in the tree and waits on its first live round |
+| Next open item | **Nothing in the ledger is open.** The nine PARTIAL rows wait on a host signal or on a decision to accept the weaker behaviour; the v1 definition of done was re-run on 2026-12-13 (row below). The last unblocked work was the closing pass, done the same day |
 | Probe track | **F1 to F43.** F33 and F34 are negatives (an entry and a tool result do not reach the same turn); F35 is the carrier that does (a `context`-hook system part on the next request), and the display, guards and memory notes ride it; F43 is the background-PID shape the gate reads (`state.metadata.pid`) |
 | Blockers | none. 8.4 is closed as not applicable: the host's native question tool creates the form and waits (F31) |
-| Release | **`0.4.0` is current (`VERSION`, `owf version`) and tagged**; the local tag `0.4.0` (annotated `2d2ca2a`) points at `01a77db` and that tag is on `origin`. `origin/main` is at `7e44daf`; local `main` was 35 commits ahead of it when measured on 2026-12-12 (`git ls-remote --tags origin`, `git rev-list --left-right --count origin/main...HEAD`). Push and tag are the user's gestures, and they were used: what is unpushed is the work after the tag, not the tag |
+| Release | **`0.4.0` is current (`VERSION`, `owf version`) and tagged**; the local tag `0.4.0` (annotated `2d2ca2a`) points at `01a77db` and that tag is on `origin`. `origin/main` is at `7e44daf`; local `main` is 48 commits ahead of it and 77 after the tag (measured 2026-12-13 (`git ls-remote --tags origin`, `git rev-list --left-right --count origin/main...HEAD`). Push and tag are the user's gestures, and they were used: what is unpushed is the work after the tag, not the tag |
+| Definition of done | **Re-run 2026-12-13.** (1) `bash install --user` wrote 173 rows; (2) `owf verify` OK on 173 rows; (3) `/api/agent` lists `code-design-advisor`, `deadcode-gardener`, `owf-juror`; (4) the skill list carries all 13 by our IDs, and `workforce` is absent because discovery of `.claude` is off by the user's own exclusion (F39); the `cwf-*` entries come from a separate Codex install; (5) `grep -rn '\.claude' owf/ install` hits only readers and historical citations; (6) `tests/test_bridge.py` in the green suite; (7) `tests/probes/p6_gate.py` re-run after the loop change; (8) P7c's seating record from the 15:22 handoff (the four probes green); (9) P7's nested run writes no ledger (F11) |
 | Conversion ledger | `plan/conversion-inventory.md`: 254 manifest rows, classified at file level. `tools/audit_surfaces.py` counts files, so it reported 0 promised-but-absent while a carried file had lost most of its mechanism; Stage 11 adds the mechanism rows |
 | Repo | git, branch `main` |
 | Resume trigger | `AGENTS.md` at the repo root names both plan files and the rules that must survive a lost context |
@@ -1218,7 +1219,7 @@ file. `tools/audit_surfaces.py` counts files, so every sensor agreed with a fals
 § Mechanism rows. A row may be `PORTED` only when it names the port symbol and a test that fails
 when the mechanism is removed; `OPEN` rows carry the source line range and the defect.
 
-- [ ] 11.1 **`wf-task-tag`'s issue ledger** (`workforce/bin/wf-task-tag:970-4433`). Port by
+- [x] 11.1 **`wf-task-tag`'s issue ledger** (`workforce/bin/wf-task-tag:970-4433`). Port by
       function, in the source's own names, with the source's docstring rationale as the comment.
       Order: the checklist file (`checklist_items`, `checklist_titles`, `checklist_title`), the
       words (`status_word`, `item_done`, `DONE_STATUSES`), the record (`close_issue`,
@@ -1259,6 +1260,10 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
       **FIXED 2026-12-13:** `closePointer` (`owf/plugin/asks.js`) closes the fallback row on
       the landing that brings real rows into the same issue, so the issue opens (the source's
       rule) and the pointer does not outlive it. Tested in `tests/asks.test.mjs`.
+      *Closed 2026-12-13: the ledger's functions are ported across `asks.js` and `issues.js`
+      with their tests, the `blocked` status and `closePointers` landed today, and the rows that
+      remain are the nine PARTIAL host facts, each named in § Blocked on the host. `tools/audit_rules.py`
+      binds every PORTED row to a symbol and a test.*
 - [x] 11.5 **The work-list continuation (user direction, 2026-12-12).** The source's rule is
       that "the asks checklist never blocks" (`wf-widen`, ef16aca). The user asked for the
       opposite here: a turn that ends with rows still open is sent one message naming them and
@@ -1273,7 +1278,7 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
       message's carried list was still `open` in its own file, and the Stop scan read that file
       and sent a continuation for finished work). `liveItems` now takes the ledger's word for
       any ask the ledger has finished, and never reopens a row the file closed.*
-- [ ] 11.6 **The wave-4 set, G5 decided by the user on 2026-12-12.** Port the org engine's
+- [x] 11.6 **The wave-4 set, G5 decided by the user on 2026-12-12.** Port the org engine's
       deferred scripts in size order, each with its mechanism rows in
       `owf/data/mechanisms.tsv`, its tests, and its CLI: `wf-ratchet` (273, done),
       `wf-skill-match` (416), `wf-passages` (833, done), `wf-org-chart` (925, done), `wf-ledger` (982, done),
@@ -1290,8 +1295,9 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
       `wf-census` -> `owf/audit/census.py`, `owf census` (10); `wf-checkrun` ->
       `owf/audit/checkrun.py`, `owf checkrun` (21); `wf-ledger` -> `owf/audit/ledger.py`
       (`tests/test_ledger_records.py`). `python3 tools/audit_rules.py` OK.*
-      *Remaining: `wf-companion` (1,426, done), `wf-stamp` (2,997, done), `wf-conform` (4,939, in
-      flight). `wf-settings-apply` (114 mechanisms) is DROP, decided before G5.*
+      *Remaining: `wf-companion` (1,426, done), `wf-stamp` (2,997, done), `wf-conform` (4,939, done at `f5247ba`). `wf-settings-apply` (114 mechanisms) is DROP, decided before G5.*
+      *Closed 2026-12-13: all eleven scripts are ported, `wf-conform` last (`f5247ba`), each with its
+      tests; `wf-settings-apply` stays DROP by the decision recorded before G5.*
 - [ ] 11.8 **The jury loops the current turn until it passes** (user direction, 2026-12-12). The
       source's widen agent blocks one Stop and `stop_hook_active` ends it there; the user's
       requirement is the loop instead: the jury re-seats on the same turn after each
@@ -1325,15 +1331,21 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
       definition once, keeps the file parseable, and a symbol it cannot find is an error rather
       than a silent pass. The three rows the hand review found are fixed and the audit rule that
       let them through is closed (commit f29e562).*
-- [ ] 11.2 **`wf-turn-budget`** (`workforce/bin/wf-turn-budget`, 1,373 lines). Marked
+- [x] 11.2 **`wf-turn-budget`** (`workforce/bin/wf-turn-budget`, 1,373 lines). Marked
       CARRIED-runtime in the inventory and absent from the plugin. It owns the `handoff` agent
       state, so the port cannot claim the third state until this lands.
-- [ ] 11.3 **Mechanism rows and the audit.** Add § Mechanism rows to
+      *Closed 2026-12-13: the module exists (`owf/plugin/turn-budget.js`, 877 lines,
+      `tests/turn-budget.test.mjs`), so the item's premise that it was absent was stale; its row is
+      PARTIAL on the missing cap signal and child carrier, both host facts.*
+- [x] 11.3 **Mechanism rows and the audit.** Add § Mechanism rows to
       `plan/conversion-inventory.md`; extend `tools/audit_surfaces.py` (or add `tools/audit_rules.py`)
       so a mechanism row marked PORTED without a code binding and a test fails the audit, and a
       file-level CARRIED row whose mechanism rows are OPEN is reported as such. A file may no
       longer be "carried" while its mechanisms are not.
-- [ ] 11.4 **The rest of the split files.** `wf-widen` (3,959) → gate/jury: check every named
+      *Closed: `tools/audit_rules.py` refuses a PORTED row with no binding in the file's own
+      declaration syntax and with no test that names it (`tests/test_audit_rules.py`); the ledger now
+      holds 125 rows with 0 OPEN.*
+- [x] 11.4 **The rest of the split files.** `wf-widen` (3,959) → gate/jury: check every named
       mechanism, not only the gate. `wf-chooser` (446) → forms: the host does 8.4, so the row is
       NOT-APPLICABLE with F31, and nothing else in the file may be silently dropped.
       *Progress 2026-12-12: the order at a turn end is now one rule in `owf/plugin/turn-end.js`
@@ -1356,6 +1368,8 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
       after, after the work list. It carries no count, because the decision is a missing
       channel, not a score.*
 
+      *Closed 2026-12-13: the turn-end order, the instruments registry, the widen line and the jury
+      loop all landed from the widen split; what remains is the subagent half, PARTIAL on F37.*
 ## Blocked on the host
 
 Every row below is a mechanism the source ships and this port cannot finish as written, because
