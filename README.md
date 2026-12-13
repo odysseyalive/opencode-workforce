@@ -1,19 +1,19 @@
-# Claude Workforce
+# OpenCode Workforce
 
 *A skill tells an AI what to do. An employee knows what to do, refuses to do anything else, and can prove it did the job.*
 
 You use one AI assistant for everything. It writes the copy, debugs the build, reviews the design. It does all of it, and none of it well enough. You've probably noticed already: you switch models in the middle of a session without thinking about it, because the coder can't write and the writer can't debug.
 
-Claude Workforce turns that instinct into a company. One command reads your project, picks the right model for each kind of work, writes a handbook for every role, and gives you a team you talk to instead of a single assistant. Each employee follows a scope it won't leave, runs on the model built for its job, and proves its work with a check that actually passes or fails. Not "looks good." Passes or fails.
+OpenCode Workforce turns that instinct into a company. One command reads your project, writes a handbook for every role, and gives you a team you talk to instead of a single assistant. Each employee stays inside a scope it won't leave and proves its work with a check that actually passes or fails. Not "looks good." Passes or fails.
 
 > **Supersedes** [claude-enforcer](https://github.com/odysseyalive/claude-enforcer). If you run the enforcer today, [here's the migration path](COMMANDS.md).
 
 > **PAIRS WELL WITH:** [e2e-proof-mcp](https://github.com/odysseyalive/e2e-proof-mcp) (formerly playwright-mcp). Web-facing employees are the hardest to hire, because clicking around a page rarely leaves behind a clean pass-or-fail signal the way finished code does. This tool records you logging into a site once, then turns that recording into a repeatable test the employee can run, so the proof is a test that passes, not a model's say-so. It also handles fetching web pages, which these employees otherwise can't do on their own.
 
 > [!TIP]
-> 😎 **If Claude Workforce is part of your workflow, [give it a star](https://github.com/odysseyalive/claude-workforce).** It helps other people find the project.
+> 😎 **If OpenCode Workforce is part of your workflow, [give it a star](https://github.com/odysseyalive/opencode-workforce).** It helps other people find the project.
 > 
-> [![GitHub stars](https://img.shields.io/github/stars/odysseyalive/claude-workforce?style=social)](https://github.com/odysseyalive/claude-workforce)
+> [![GitHub stars](https://img.shields.io/github/stars/odysseyalive/opencode-workforce?style=social)](https://github.com/odysseyalive/opencode-workforce)
 
 ![A conductor standing before a diverse orchestra in a warm-lit hall, hands raised mid-gesture, directing many specialists](assets/images/conductor.png)
 
@@ -103,7 +103,7 @@ The fix is structure, borrowed from how real companies already work.
 
 **Name the owner.** Now someone is responsible. **Name the scope.** Now they won't wander into someone else's job. **Name the check.** Now they have to prove they did the work instead of just claiming it.
 
-A set of instructions with those three things is an employee. A set of employees is a company you can talk to. The audit builds that company for your project: a CEO (your session), leads that coordinate departments, and individual contributors that do the actual work. Each runs on the model built for its job. Each follows a handbook. Each stays inside a lane.
+A set of instructions with those three things is an employee. A set of employees is a company you can talk to. The audit builds that company for your project: a CEO (your session) and one individual contributor per department to do the actual work. Each follows a handbook. Each stays inside a lane.
 
 ### Breaking out of the tunnel vision
 
@@ -129,7 +129,7 @@ No employee is allowed to call the job finished without its check clearing. A ro
 
 Everything behind these ideas is written out in [DOCTRINE.md](DOCTRINE.md): the document hierarchy borrowed from Sam Carpenter's *Work the System*, the minimal instruction shape Boris Cherny argues modern models need, the measurement that set the three-tier ceiling before a line of code was written, the evaluators that grade against a written catalog instead of taste, and the honest parts stated without cushioning.
 
-If you want to understand why handbooks are written for someone who has never seen the job, why the long session is the expensive one, or why your CLAUDE.md gets deleted and where every line goes, that is the document. The theory and the design decisions live there. This README is the front door.
+If you want to understand why handbooks are written for someone who has never seen the job, why the long session is the expensive one, or why your CLAUDE.md is never touched and what the bridge report says about it, that is the document. The theory and the design decisions live there. This README is the front door.
 
 ### Further Reading
 
