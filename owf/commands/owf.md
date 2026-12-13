@@ -19,8 +19,9 @@ If `$ARGUMENTS` starts with `audit`, `org`, `hire`, `roster`, `lint`, `retire`, 
   reports whether it could act; exit 1 means it could not, and the handbook is not accepted.
   `--record` also writes the verdict to `work/<run-id>/probe-verdicts.tsv`, the record the
   org chart reads; without it the probe writes nothing in the project.
-- `roster` → `owf roster`. One line per chart role with its check and spawn bit, then
-  every finding. Exit 1 means a ghost, an orphan, or a check that disagrees with the chart.
+- `roster` → `owf roster`. One line per chart role with its check, spawn bit and last
+  release state, then every finding. Exit 1 means a ghost, an orphan, or a check that
+  disagrees with the chart.
 - `lint` → `owf lint`. Report every finding with its agent file and reason.
   Exit 1 means a generated Verification cannot run, not that the command crashed.
 - `retire <role>` → `owf retire <role>`. Report the agent file and chart row it removed. Exit 1

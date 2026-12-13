@@ -169,6 +169,7 @@ package owf/audit/roster.py
 package owf/audit/lint.py
 package owf/audit/probe.py
 package owf/audit/verdicts.py
+package owf/audit/release.py
 package owf/audit/preflight.py
 package owf/audit/checksums.py
 package owf/audit/hooks.py
@@ -207,6 +208,7 @@ workforce owf/map/cli.py
 workforce owf/audit/lint.py
 workforce owf/audit/probe.py
 workforce owf/audit/verdicts.py
+workforce owf/audit/release.py
 workforce owf/audit/roster.py
 workforce owf/data/org-config.md
 workforce owf/data/task-kinds.json
