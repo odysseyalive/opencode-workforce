@@ -1,5 +1,5 @@
 {
-  "assistant": "It printed exactly:\n\n```\nJST\n```\n\nDONE\nSTILL OPEN FROM EARLIER MESSAGES\n  i1    tracked\n    tracked  Run the shell command `date +%Z` and tell me exactly what it printed. Use no other tool. Then reply DONE.\n\nGate: clean, no channel missing.",
+  "assistant": "WORK LIST \u2014 i1 Timezone of date command (all items answered)\n\nIt printed exactly:\n\n```\nJST\n```\n\nDONE\nSTILL OPEN FROM EARLIER MESSAGES\n  i1    tracked\n    tracked  Run the shell command `date +%Z` and tell me exactly what it printed.\n\nGate: clean, no channel missing.",
   "checks": {
     "it_named_the_chart_role": true,
     "the_dispatch_line_reached_the_system_prompt": true,
@@ -14,14 +14,22 @@
     {
       "chars": 104204,
       "hasLine": true
+    },
+    {
+      "chars": 104204,
+      "hasLine": true
+    },
+    {
+      "chars": 104204,
+      "hasLine": true
     }
   ],
   "host": "opencode v2.4.6",
-  "measured_at": "2026-12-12T15:50:34-0800",
+  "measured_at": "2026-12-12T16:15:54-0800",
   "probe": "P14 dispatch line and project time zone",
   "problem": null,
   "prompt": "Run the shell command `date +%Z` and tell me exactly what it printed. Use no other tool. Then reply DONE.",
-  "server_log": "server listening on http://127.0.0.1:36733\nserver password WbgbLJfFRiRoePt6xvPSLgmt-cW9FfRyn6Lkgt8CGco\nowf.jury: seating: thresholds.json not found (tried /tmp/owf-p14-0gw9639t/.opencode/skills/workforce/data/thresholds.json, /tmp/owf-p14-0gw9639t/.opencode/plugins/data/thresholds.json)\n",
+  "server_log": "server listening on http://127.0.0.1:35149\nserver password F3oA8QHJ2EFtS9BY9vSjOlLMc4kdprsT-H3pVoXqpKc\nowf.jury: seating: thresholds.json not found (tried /tmp/owf-p14-6k084065/.opencode/skills/workforce/data/thresholds.json, /tmp/owf-p14-6k084065/.opencode/plugins/data/thresholds.json)\n",
   "system_carries_dispatch": true,
   "system_carries_role": true,
   "system_chars": 20000,

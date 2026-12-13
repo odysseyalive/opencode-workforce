@@ -1,6 +1,6 @@
 {
   "asks_dir": [
-    "ses_d93544217ffeHU14DURMb97zt9.i2.json"
+    "ses_d933d042bffeSEMox7lR3U6wJ0.i2.json"
   ],
   "asks_file": {
     "carried": [
@@ -14,11 +14,11 @@
     "issue": "i2",
     "items": [],
     "prompt": "Please read the README file and reply with one sentence about what it says.",
-    "title": "read README, one sentence",
+    "title": "Read README summary",
     "titles": {},
     "version": 1
   },
-  "assistant": "WORK LIST  i2  read README, one sentence  \u2014 no open items\nSTILL OPEN FROM EARLIER MESSAGES\n  i1  earlier task\n    open  finish the earlier task\n\nGate: clean, no channel missing.\n\nThe README contains only a single heading, `# P22 lifecycle fixture`, so it identifies the project as a fixture for P22 rather than describing any usage or setup.\nWORK LIST  i2  read README, one sentence  working\n  open  Read the README file and reply with one sentence about what it says.\nSTILL OPEN FROM EARLIER MESSAGES\n  i1  earlier task\n    open  finish the earlier task\n\nGate: clean, no channel missing.",
+  "assistant": "WORK LIST \u2014 i2: Read README summary (answered, row closed)\n\nSTILL OPEN\n- i1 \u00b7 **open** (carried) \u2014 finish the earlier task\n\nThe README is a stub containing only a single heading, \"P22 lifecycle fixture,\" so it just labels the project as a fixture for the P22 lifecycle scenario without documenting anything further.\nWORK LIST \u2014 i2: Read README summary\n\nSTILL OPEN\n- i2 \u00b7 **open** \u2014 Read the README file and reply with one sentence about what it says.\n- i1 \u00b7 **open** (carried) \u2014 finish the earlier task\n\nGate: clean, no channel missing.",
   "checks": {
     "it_named_the_earlier_item": true,
     "the_carried_row_is_in_the_file": true,
@@ -32,44 +32,44 @@
       "chars": 104870,
       "hasEarlier": true,
       "hasHeading": true,
-      "sessionID": "ses_d93544217ffeHU14DURMb97zt9"
+      "sessionID": "ses_d933d042bffeSEMox7lR3U6wJ0"
     },
     {
       "chars": 104870,
       "hasEarlier": true,
       "hasHeading": true,
-      "sessionID": "ses_d93544217ffeHU14DURMb97zt9"
+      "sessionID": "ses_d933d042bffeSEMox7lR3U6wJ0"
     },
     {
       "chars": 104870,
       "hasEarlier": true,
       "hasHeading": true,
-      "sessionID": "ses_d93544217ffeHU14DURMb97zt9"
+      "sessionID": "ses_d933d042bffeSEMox7lR3U6wJ0"
     },
     {
       "chars": 104870,
       "hasEarlier": true,
       "hasHeading": true,
-      "sessionID": "ses_d93544217ffeHU14DURMb97zt9"
+      "sessionID": "ses_d933d042bffeSEMox7lR3U6wJ0"
     },
     {
       "chars": 104870,
       "hasEarlier": true,
       "hasHeading": true,
-      "sessionID": "ses_d93544217ffeHU14DURMb97zt9"
+      "sessionID": "ses_d933d042bffeSEMox7lR3U6wJ0"
     },
     {
       "chars": 104870,
       "hasEarlier": true,
       "hasHeading": true,
-      "sessionID": "ses_d93544217ffeHU14DURMb97zt9"
+      "sessionID": "ses_d933d042bffeSEMox7lR3U6wJ0"
     }
   ],
   "host": "opencode v2.4.6",
   "index": {
     "sessions": {
-      "ses_d93544217ffeHU14DURMb97zt9": {
-        "file": "ses_d93544217ffeHU14DURMb97zt9.json",
+      "ses_d933d042bffeSEMox7lR3U6wJ0": {
+        "file": "ses_d933d042bffeSEMox7lR3U6wJ0.json",
         "open": [
           {
             "agents_running": 0,
@@ -86,10 +86,10 @@
             "title": "earlier task"
           }
         ],
-        "updated": "2026-12-12T23:52:18.938Z"
+        "updated": "2026-12-13T00:17:43.763Z"
       }
     },
-    "updated": "2026-12-12T23:52:18.938Z",
+    "updated": "2026-12-13T00:17:43.763Z",
     "version": 1
   },
   "ledger_file": {
@@ -108,21 +108,21 @@
         "prompt": "an earlier ask",
         "state": "open",
         "title": "earlier task",
-        "updated": "2026-12-12T23:52:18.938Z"
+        "updated": "2026-12-13T00:17:43.763Z"
       },
       {
         "agents": [],
         "ask": "Please read the README file and reply with one sentence about what it says.",
         "chars": 75,
         "closedTurn": 1,
-        "closed_at": "2026-12-12T23:52:18.938Z",
+        "closed_at": "2026-12-13T00:17:43.763Z",
         "done_at": {
-          "2f5c36bbbb81fd9e": "2026-12-12T23:52:17.201Z"
+          "f8237d2cc4c1fd2e": "2026-12-13T00:17:42.211Z"
         },
         "id": "i2",
         "items": [
           {
-            "ask": "Read the README file and reply with one sentence about what it says.",
+            "ask": "Read the README file and reply with one sentence about what it says",
             "status": "answered"
           }
         ],
@@ -131,25 +131,25 @@
         ],
         "lastTurn": 1,
         "openedTurn": 1,
-        "opened_at": "2026-12-12T23:52:05.803Z",
+        "opened_at": "2026-12-13T00:17:29.120Z",
         "senses": [
           "touch"
         ],
         "sha256": "c13d3b2970ebf1113a2be7aa164e38d01c940f2708a7bdbcd3e4958fb937ebe2",
         "state": "closed",
-        "title": "read README, one sentence",
-        "updated": "2026-12-12T23:52:18.938Z"
+        "title": "Read README summary",
+        "updated": "2026-12-13T00:17:43.763Z"
       }
     ],
-    "project": "/tmp/owf-p22-rb_q8x4o",
-    "sessionID": "ses_d93544217ffeHU14DURMb97zt9",
-    "updated": "2026-12-12T23:52:18.938Z",
+    "project": "/tmp/owf-p22-049nlt4h",
+    "sessionID": "ses_d933d042bffeSEMox7lR3U6wJ0",
+    "updated": "2026-12-13T00:17:43.763Z",
     "version": 1
   },
-  "measured_at": "2026-12-12T15:52:20-0800",
+  "measured_at": "2026-12-12T16:17:45-0800",
   "probe": "P22 work list lifecycle",
   "problem": null,
   "prompt": "Please read the README file and reply with one sentence about what it says.",
-  "serve_tail": "server listening on http://127.0.0.1:36113\nserver password dZQXdW53yqZqvNEzgcPY4Z286evX5IIKPOQA9Y4VEMc\nowf.jury: seating: thresholds.json not found (tried /tmp/owf-p22-rb_q8x4o/.opencode/skills/workforce/data/thresholds.json, /tmp/owf-p22-rb_q8x4o/.opencode/plugins/data/thresholds.json)\n",
+  "serve_tail": "server listening on http://127.0.0.1:41417\nserver password 527r0ySDkB08p9oZH_WTDDNQ_HEESqjMtJ1O7IsNsNk\nowf.jury: seating: thresholds.json not found (tried /tmp/owf-p22-049nlt4h/.opencode/skills/workforce/data/thresholds.json, /tmp/owf-p22-049nlt4h/.opencode/plugins/data/thresholds.json)\n",
   "user_text": "Please read the README file and reply with one sentence about what it says."
 }

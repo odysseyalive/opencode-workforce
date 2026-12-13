@@ -12,24 +12,24 @@
   "problem": null,
   "python": "3.14.10",
   "question": "does the shipped plugin record the turn's tool calls",
-  "ran_at": "2026-12-12T15:49:06-0800",
+  "ran_at": "2026-12-12T16:11:41-0800",
   "tools": [
     {
       "agent": "build",
-      "at": "2026-12-12T23:49:04.218Z",
-      "callID": "call_0e5ec0e9aa2f477287b427c7",
+      "at": "2026-12-13T00:11:38.737Z",
+      "callID": "call_88c5a6e5f83d4641bbc1ec66",
       "exit": null,
       "input": {
         "path": "README.md"
       },
       "inputSha256": "7d6441497d2a000b8143602a7817c90abe7db88e139f89c062a1c36cfe0ad9d6",
-      "messageID": "msg_26ca8f7c00014XQ8QISjWgYLjQ",
+      "messageID": "msg_26cbda2a8001k7zIUUwpp4T5tZ",
       "ok": true,
       "record": "tool",
       "senses": [
         "sight"
       ],
-      "sessionID": "ses_d935710eeffe2hHqOx67tGcrV9",
+      "sessionID": "ses_d934264a2ffeyEB8oGV0G0MPMW",
       "status": "completed",
       "target": "README.md",
       "tool": "read",
@@ -39,20 +39,20 @@
     },
     {
       "agent": "build",
-      "at": "2026-12-12T23:49:04.296Z",
-      "callID": "call_ae3178e2269d4c93a2a6e9c4",
+      "at": "2026-12-13T00:11:39.960Z",
+      "callID": "call_53d9f19da5db4931bb9cb3d7",
       "exit": 0,
       "input": {
         "command": "printf LEDGER-OK"
       },
       "inputSha256": "b057f2c90c03ce9d2cb02069d7a2d383338a661d65843a92f40e423f1fc1d193",
-      "messageID": "msg_26ca8f7c00014XQ8QISjWgYLjQ",
+      "messageID": "msg_26cbda983001rcCaRnnAcA0FLc",
       "ok": true,
       "record": "tool",
       "senses": [
         "touch"
       ],
-      "sessionID": "ses_d935710eeffe2hHqOx67tGcrV9",
+      "sessionID": "ses_d934264a2ffeyEB8oGV0G0MPMW",
       "status": "completed",
       "target": "printf LEDGER-OK",
       "tool": "shell",
@@ -85,13 +85,13 @@
           "touch"
         ]
       },
-      "at": "2026-12-12T23:49:02.405Z",
+      "at": "2026-12-13T00:11:36.932Z",
       "prompt": {
         "chars": 151,
         "sha256": "f389e8d26314c327518d38e1f2d439ef872b708e6456563a38e3bfd91d0d6aba"
       },
       "record": "turn",
-      "sessionID": "ses_d935710eeffe2hHqOx67tGcrV9",
+      "sessionID": "ses_d934264a2ffeyEB8oGV0G0MPMW",
       "source": "prompt",
       "turn": 1,
       "v": 1

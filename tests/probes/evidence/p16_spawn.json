@@ -12,26 +12,45 @@
   "child_sessions": [
     {
       "agent": "general",
-      "id": "ses_d93556b3fffec1hJI3PPInwtt7",
-      "parentID": "ses_d93559f8fffeHxb537VsZEpXop"
+      "id": "ses_d933e2212ffe4UU5scLdqIjItc",
+      "parentID": "ses_d933e6c7fffeDyp6Uq7hfNT3fX"
     }
   ],
   "host": "opencode v2.4.6",
   "issue_spawn_rows": [
     {
       "added_turn": 1,
-      "agent_id": "ses_d93556b3fffec1hJI3PPInwtt7",
+      "agent_id": "ses_d933e2212ffe4UU5scLdqIjItc",
       "agent_type": "general",
-      "call_id": "call_e2ef4c79388b464f90e1ecff",
+      "call_id": "call_e5055cd5c34c4defa7f99fa8",
       "chars": 22,
       "job": "c0628e84f9868f54d916abbb548e7c1879aa08263eb46736e39ef3c4be1afdfe",
       "judgment": null,
       "outcome": "completed",
-      "returned_at": "2026-12-12T23:50:48.273Z",
+      "returned_at": "2026-12-13T00:16:14.330Z",
       "state": "returned"
     }
   ],
   "ledger_tools": [
+    {
+      "senses": [
+        "sight"
+      ],
+      "status": "completed",
+      "tool": "read"
+    },
+    {
+      "senses": [
+        "sight"
+      ],
+      "status": "completed",
+      "tool": "read"
+    },
+    {
+      "senses": [],
+      "status": "completed",
+      "tool": "write"
+    },
     {
       "senses": [
         "hearing"
@@ -40,22 +59,22 @@
       "tool": "subagent"
     }
   ],
-  "main_session": "ses_d93559f8fffeHxb537VsZEpXop",
-  "measured_at": "2026-12-12T15:50:50-0800",
+  "main_session": "ses_d933e6c7fffeDyp6Uq7hfNT3fX",
+  "measured_at": "2026-12-12T16:16:16-0800",
   "probe": "P16 spawn shape",
   "problem": null,
   "prompt": "Use the subagent tool exactly once to spawn a subagent with this prompt: 'Read README.md and reply with its first line.' Then reply with exactly SPAWN-DONE, and use no other tool.",
   "spawn_after": [
     {
       "agent": "general",
-      "at": "2026-12-12T23:50:48.272Z",
+      "at": "2026-12-13T00:16:14.330Z",
       "contentTypes": [
         "text"
       ],
       "description": "Read README first line",
       "error": null,
       "ids": {
-        "sessionID": "ses_d93556b3fffec1hJI3PPInwtt7"
+        "sessionID": "ses_d933e2212ffe4UU5scLdqIjItc"
       },
       "kind": "after",
       "metadataKeys": [
@@ -80,7 +99,7 @@
   "spawn_before": [
     {
       "agent": "general",
-      "at": "2026-12-12T23:50:48.254Z",
+      "at": "2026-12-13T00:16:14.316Z",
       "inputKeys": [
         "agent",
         "description",
@@ -91,6 +110,8 @@
     }
   ],
   "tools_seen": [
+    "read",
+    "write",
     "subagent"
   ]
 }
