@@ -31,177 +31,35 @@ Claude Workforce turns that instinct into a company. One command reads your proj
 
 ## Install
 
-One command. Same command to install, and to update later.
+One command, and the same one updates it later.
 
-Linux / macOS:
 ```bash
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/odysseyalive/claude-workforce/main/install)"
+git clone https://github.com/odysseyalive/opencode-workforce
+bash opencode-workforce/install --user
 ```
 
-Windows PowerShell:
-```powershell
-irm https://raw.githubusercontent.com/odysseyalive/claude-workforce/main/install.ps1 | iex
-```
-
-First install asks one question: personal or project scope. Personal puts one copy at `~/.claude/skills/` and serves every project on this machine. That's the right answer for almost everyone. Project puts a copy inside the repo so it travels with a clone.
+`--user` writes `~/.config/opencode/` and serves every project on this machine; `--project`
+writes `./.opencode/` so the payload travels with a clone. `--dry-run` prints every write and
+touches nothing. The install refuses (exit 3) when Claude's workforce sits beside this one and
+nothing excludes it, and prints the one line that settles it:
+`opencode service set env OPENCODE_DISABLE_CLAUDE_CODE 1`.
 
 ### Quick start
 
-Then restart Claude Code. You're already running. The install ships skills you can use right now: a text evaluator, a code evaluator, a security reviewer, an image evaluator, a UI design reviewer, a house style for shared pages, and a plan writer. You can also hire individual agents and build new skills before anything else happens.
+Then restart the OpenCode server, so the plugin it loads is the one just written (F38: a running
+server does not re-import a changed plugin file). `owf doctor` reports the host version, the
+skill and agent roots, and any duplicate skill IDs.
+
+The install ships thirteen skills you can use at once: a text evaluator, a code evaluator, a
+security reviewer, a UI design reviewer, a house style for shared pages, a plan writer, and the
+rest of the catalog. The org engine is in the same payload: `owf audit` proposes roles from the
+project's own evidence, `owf hire` writes one agent per role with its handbook and its Scope as
+permissions, and `owf roster` reconciles chart and files.
 
 ```
-/workforce hire accessibility auditor
+/owf audit
+/owf hire engineering
 ```
-
-```
-/text-eval check the copy on the landing page
-```
-
-The install gives you one thing prompting can't: your AI stops being allowed to make claims it hasn't checked. It says the test passed, but it never ran the test. It says the file isn't there, but it never listed the directory. The hooks catch both, and Claude can't move on until the evidence is actually gathered. A claim has to arrive through the channel that can actually produce it, and the model can't skip the channel and still hand you the conclusion. More on why that matters in [Breaking out of the tunnel vision](#breaking-out-of-the-tunnel-vision).
-
-And now you can ask for a plan without dropping out of auto mode. That's `/blueprint`, and [Blueprints](#blueprints) walks through it.
-
-Update anytime with `/workforce update`. Full command reference in [COMMANDS.md](COMMANDS.md).
-
-## Getting Started
-
-![A young apprentice in a flat cap and canvas apron stands at an open workshop door holding a folded note, looking in at two experienced workers checking a finished wooden box: a grey-bearded man peers at a joint through a loupe while a woman with auburn hair runs a fingertip along its edge, with tools on a pegboard, wood shavings, and a window onto a green garden in morning light](assets/images/getting-started.png)
-*You bring the question. The people who didn't do the work are the ones who check it before it leaves.*
-
-You just installed. Type what you need in plain words.
-
-```
-are there any pages still using the old logo?
-```
-
-The thing is, before Claude even starts answering, the question gets sized up. What kind of proof would actually settle this? That's an "are there any" question, so every page has to be checked. When the answer comes back, it gets a second look to make sure Claude went and did it. And if it didn't, someone new who wasn't part of that answer checks what Claude said against the files. A grounding officer, basically.
-
-```
-should we switch our payments over to Stripe?
-```
-
-Then there's the jury. Say Claude recommends Stripe. A juror who wasn't part of that answer checks whether an outside voice was consulted. If not, Claude has to answer that objection before it can move on. The jurors are the six senses: sight, hearing, touch, taste, smell, intuition. Four of those gather evidence and the other two (smell and intuition) just flag concerns. Not every one sits for every question, either. More on why in [Breaking out of the tunnel vision](#breaking-out-of-the-tunnel-vision).
-
-And when Claude says "I'll update the docs next," that promise gets written down and read back to you at your next session. It stays on the books.
-
-> [!TIP]
-> **Start by just using the tools.** Don't over-direct. Everyone says that about AI and they're right. The second step is having a workflow that keeps the model grounded. That's what you get when you line up your skills and agents with Claude Workforce. Either you have a workflow or you don't. [Advanced Use](#advanced-use) shows how: `org index` to keep what you have, or an audit to convert it.
-
-## Advanced Use
-
-The audit is a big step. It reads your project and builds an org from what it finds. If you have existing skills, it converts them: the judgment part of each skill moves into an employee's handbook, the mechanical part stays behind as a leaner skill, and a skill with nothing mechanical left is deleted. It relocates every instruction in your `CLAUDE.md` into the employees, skills, and hooks that own them, then deletes the file. And it wires hooks into your settings. Before any of that, it asks whether to back up. Say yes. The backup copies `.claude/` and `CLAUDE.md` into a zip, and `/workforce restore` puts everything back exactly as it was. Skip it and the run still works, but your existing skills stay where they are instead of being cleaned up, so a few jobs end up with two copies until you delete the old ones yourself.
-
-> [!TIP]
-> But a full audit isn't necessary. If you don't want your skills, agents, or `CLAUDE.md` touched, run `org index` instead. It charts the agents you already have exactly as they are, without editing a single one, and sets up `/org` so you can hand work to them.
-
-```
-/workforce org index
-```
-
-That's it. It reads your agent files and writes two things: the org chart and the `/org` skill. It doesn't back anything up, because it doesn't change anything that would need a backup. It doesn't convert your skills, research roles, write handbooks, run cold-read tests on each one, or start agents. It just maps what you have and gives you a dispatcher.
-
-### Running the audit
-
-When you're ready to build the full company, run the audit.
-
-```
-/workforce audit
-```
-
-This takes a while. It's building tools, converting skills, and designing roles for your specific project. Preview the plan without writing anything: `audit --review`.
-
-**If your project keeps deliberately broken files** (test fixtures you built so some tool could detect breakage), tell the audit to skip them. Otherwise it reads them as real problems, and may treat text inside them as your own words. Put a `.censusignore` at your project root, one glob per line:
-
-```gitignore
-# deliberately malformed trees; not project content
-fixtures/
-testdata/broken-*
-```
-
-It never guesses: there's no `fixtures/` default and no inference from directory names, so a project that declares nothing gets everything surveyed. And it never hides what it skipped. Every run prints how many files were excluded and by which pattern.
-
-### Using the company
-
-Once you have an org chart, whether from an audit or from `org index`, describe the task in plain language. `/org` reads the chart and hands the work to the lowest desk that can do it. You don't name an employee or pick a tier. You say what you need.
-
-```
-/org fix the pricing copy on the homepage
-```
-
-Straight to the content writer. Comes back with its check run.
-
-```
-/org the onboarding module needs a rewrite across design and content
-```
-
-Goes to a lead, because it crosses two people's work and someone has to coordinate them.
-
-```
-/org ship the pricing page redesign end to end
-```
-
-The whole company on a single job. Design, content, engineering. Each proves its slice before anything ships.
-
-### Hiring
-
-```
-/org we need someone who can audit accessibility
-```
-
-No one owns that job yet, so it becomes a hiring request. HR researches the industry standard for the role before writing the handbook, so the new employee is held to the bar the field actually expects, not a title invented on the spot.
-
-```
-/org the blog posts keep coming out in the wrong voice
-```
-
-That looks like a new hire and usually isn't. The content writer already owns voice, so the fix is to amend its handbook rather than hire a second writer beside it. The company extends before it hires.
-
-### Quick answers and pushback
-
-```
-/org who owns the checkout flow?
-```
-
-Spins up nobody. The answer is already sitting in the org chart, so the company reads it back. No agent started, no cost spent.
-
-```
-/org have the copywriter also fix the failing checkout test
-```
-
-The copywriter won't take this. Patching a test is engineering's work, outside its lane, so it hands an escalation back to its manager. The refusal is the point. An employee that quietly does work it was never scoped for is an employee whose lane means nothing.
-
-More examples and the reasoning behind each rule are in [DOCTRINE.md](DOCTRINE.md).
-
-## Blueprints
-
-![A draftsperson at a slanted table drawing a blueprint by lamplight, beside a wall checklist with samples clipped beside the ticked boxes, while two builders holding a hammer and a saw wait in the hallway outside the open door](assets/images/drafting-before-building.png)
-*The builders wait outside until you call them in.*
-
-Have you ever wanted to plan something in auto mode without sitting through permission prompts? `/blueprint` takes care of that. Plan mode blocks writes, so every file it reads is a prompt you approve. `/blueprint` is instructions, not a permission mode, and it runs in whatever mode you're already in.
-
-```
-/blueprint the migration off the legacy auth service
-```
-
-Plan mode finishes by asking to start building. `/blueprint` doesn't. You get one markdown file and its path. Building happens when you say so in a new message.
-
-The file lands wherever your project already keeps plans. If you don't have a plan directory yet, it creates one.
-
-Every claim in the plan cites what backs it: a file and line, a commit, a command you can run again. Anything the session remembered but couldn't verify on disk gets labeled unverified. An unverified claim can't be the reason for a step.
-
-Before you get the path, a separate agent checks the plan. It re-reads every citation and looks for claims the evidence doesn't support. The session that wrote the plan doesn't grade it.
-
-```
-/blueprint track the billing module rebuild
-```
-
-`track` is for work that runs across sessions. You get a living checklist where nothing gets ticked without proof, and a status block that tells the next session where you left off. Items that no longer apply get struck through with a date and a reason. Nothing ever gets deleted.
-
-```
-/blueprint revise plan/billing-module-rebuild.md
-```
-
-`revise` is the per-session update. It re-checks recent ticks, unticks any that don't hold up, refreshes the status block, and adds what the work turned up. Then it stops.
 
 ## Uninstall
 
