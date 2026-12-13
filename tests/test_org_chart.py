@@ -370,13 +370,32 @@ class HeaderWriteRules(unittest.TestCase):
             self.assertEqual(report["prior"], "1.0.0")
             self.assertEqual(report["ghost"], [])
             self.assertEqual(report["duplicate"], [])
-            self.assertEqual(report["new"], [])
-            self.assertEqual(report["release"], {})
+            self.assertEqual(sorted(report["new"]), ["chief", "engineer", "reviewer"])
+            self.assertEqual(sorted(report["release"]), ["NOT-PROBED"])
+            self.assertIn("## Per-Employee Detail", new)
+            self.assertIn("### @agent-engineer", new)
+            self.assertIn("- Contract stamp:", new)
+            self.assertIn("- Release:", new)
             self.assertEqual(problems, [])
             self.assertNotEqual(new, text)
             again, _report = org_chart.transform(
                 new, root, "2026-12-13", "1.2.3", "9.9.9", [])
             self.assertEqual(again, new)
+        finally:
+            shutil.rmtree(root)
+
+    def test_a_written_pass_lands_in_the_detail_block(self):
+        text = chart_text()
+        root = make_root(text)
+        try:
+            write(root, os.path.join(".opencode", "workforce", "work",
+                                     "probe-20261212T120000Z", "probe-verdicts.tsv"),
+                  "handbook\tverdict\treason\nengineer\tPASS\tcould act\n")
+            new, report = org_chart.transform(
+                text, root, "2026-12-13", "1.2.3", "9.9.9", [])
+            self.assertEqual(["engineer"], report["release"].get("PASS"))
+            self.assertIn("- Release: probe PASS", new)
+            self.assertIn("### @agent-engineer", new)
         finally:
             shutil.rmtree(root)
 
@@ -417,8 +436,9 @@ class HeaderWriteRules(unittest.TestCase):
             code, out, err = quiet(org_chart.main,
                                    ["--root", root, "--execute", "--date",
                                     "2026-12-13"])
-            self.assertEqual(code, 0, err)
+            self.assertEqual(code, 1, err)
             self.assertIn("wrote", out)
+            self.assertIn("ROLE-UNWRITTEN", out)
             with open(os.path.join(root, org_chart.CHART), "r") as handle:
                 back = handle.read()
             self.assertIn("Generated: 2026-12-13", back)

@@ -13,22 +13,25 @@ F4): the index took 36 minutes, 65 turns and a 708K peak context, because a Lead
 already on disk. A model re-typing a fact is also the one place a probe that never ran can
 come out reading PASS. This module is the read side of that script: it parses the chart the
 audit wrote, names every disagreement with a line number, answers department and tier
-queries, and rewrites the header's owned lines from disk.
+queries, and rewrites the owned lines from disk.
 
 WHAT IT OWNS IN THE PORT'S CHART, and nothing else: the `AUTO-GENERATED`, `Generated:` and
-`headcount:` lines, and the honesty paragraph ending in the measured Deny line. Every other
-byte survives verbatim: Chain of Command, Departments, Roles (the mechanical cells belong to
-`owf org --sync`), Mechanicals and Notes.
+`headcount:` lines, the honesty paragraph ending in the measured Deny line, and, under
+`## Per-Employee Detail`, each `### @agent-<name>` block's `- Contract stamp:` and
+`- Release:` lines. Every other byte survives verbatim: Chain of Command, Departments,
+Roles (the mechanical cells belong to `owf org --sync`), Mechanicals, Notes, and every
+block's `- Role:` line.
 
 ADAPTATIONS, each with the source line it replaces:
 
   1. PATHS (source 93-97): `.claude/workforce/org-chart.md` and `.claude/agents/` become
      `.opencode/workforce/org-chart.md` and `.opencode/agents/` (`owf/audit/chart.py:26-28`).
-  2. CHART SHAPE (source 109-119): the port's chart has no `## Per-Employee Detail` and no
-     `### @agent-<name>` blocks. A role's state is its row in `## Roles`, whose mechanical
-     cells `wf-org-sync` owns (source `wf-org-sync:82`, port `owf/audit/org_sync.py:82`).
-     The source's block report keys (`ghost`, `duplicate`, `new`, `quarantined`) are kept
-     and computed over role rows in `detail_report`.
+  2. CHART SHAPE (source 109-119): the port's chart now carries `## Per-Employee Detail`
+     and one `### @agent-<name>` block per readable agent (landed 2026-12-12). A role's
+     mechanical cells still come from its row in `## Roles`, which `wf-org-sync` owns
+     (source `wf-org-sync:82`, port `owf/audit/org_sync.py:82`). The block's `- Role:`
+     line is never written here: a new block states UNWRITTEN and a person fills it,
+     exactly as the source's producer reported ROLE-UNWRITTEN.
   3. HEADER VERSION (source 103, 809-810): the source wrote `workforce-version:`; this port
      writes `owf-version:` (`owf/audit/chart.py:150`).
   4. HEADCOUNT LINE (source 101-102, 815-816): the source added `worst-case <entry>-entry
@@ -65,35 +68,36 @@ ADAPTATIONS, each with the source line it replaces:
 
 GAPS - where the source needs another wave-4 surface or a host fact this port does not have:
 
-  G1. THE RELEASE READER LANDED; THE CHART STILL HAS NO BLOCK TO WRITE IT INTO. The
-      source's `collect_verdicts`, `latest_verdicts`, `release_line` and `release_states`
-      (source 256-582, 776-784) are ported in `owf/audit/release.py`, over the four
-      records: `probe-verdicts.tsv` (written by `owf hire --probe --record`), `.spawn`
-      edges, `wf-stamp --released` ledger events, and EMP Release Records. Two of those
-      four are still written by no ported surface (the `.spawn` edge and the `released`
-      event; `owf stamp --released` refuses without an edge reader, stamp G6). What keeps
-      the line off the chart is G3: this chart has no `### @agent-<name>` detail block,
-      so `owf roster` is the surface that shows the release state today. Port G3 and feed
-      it `release.release_line` to close the source's transform.
+  G1. THE RELEASE LINE IS ON THE CHART NOW; TWO RECORDS ARE STILL UNWRITTEN. The source's
+      `collect_verdicts`, `latest_verdicts`, `release_line` and `release_states` (source
+      256-582, 776-784) are ported in `owf/audit/release.py`, over the four records:
+      `probe-verdicts.tsv` (written by `owf hire --probe --record`), `.spawn` edges,
+      `wf-stamp --released` ledger events, and EMP Release Records. The detail block
+      (G3) writes that line, and `owf roster` shows the same state. Two of the four
+      records are still written by no ported surface (the `.spawn` edge and the
+      `released` event; `owf stamp --released` refuses without an edge reader, stamp G6),
+      so a PASS here comes from the probe table.
   G2. `wf-org-sync.project_agents` (source `wf-org-sync:167-197`) is copied locally rather
       than imported: the ported `owf/audit/org_sync.py:69-79` keeps a flat, stem-named
       reader. The difference is real - this copy is recursive, frontmatter-named and does
       not follow symlinked directories. When org_sync.py grows the full walk, delete the
       copy here.
-  G3. THE DETAIL-BLOCK WRITER IS NOT PORTED. `rebuild_block` (source 683-708), `set_detail`
-      (711-760), `_block_of` (763-771) and DETAIL_RX/H3_RX/BLOCK_RX/STAMP_PREFIX/
-      RELEASE_PREFIX/ROLE_PREFIX/UNWRITTEN/NO_EMPLOYEES (109-119) wrote a section this
-      port's chart does not have, and its rows belong to `wf-org-sync`. Their report keys
-      survive in `detail_report`.
+  G3. THE ROLE LINE IS NOT WRITTEN. `rebuild_block`, `set_detail`, `_block_of` and the
+      block constants (source 683-771, 109-119) landed 2026-12-12, so the detail section
+      and its stamp/release lines are owned here. The `- Role:` line is the source's
+      human-filled line: a new block states UNWRITTEN and the producer reports it until a
+      person writes the description. Nothing invents that text.
   G4. `ENTRY_RX` (source 102) and the `<entry>-entry fan-out` word are not carried: this
       port has no reports-to edge and no entry role in the header (adaptation 4).
   G5. THE DENY LINE HAS TWO WRITERS UNTIL INTEGRATION. `owf/audit/chart.py:156-157` renders
       the static sentence "Deny layer: prose only in this release ...", while `transform`
       here writes the measured one. `owf audit --execute` after `org_chart --execute` would
       flip the line back. The integrating change is for chart.py to call `deny_line`.
-  G6. NOT WIRED INTO THE CLI. `bin/owf` is outside this task's file set, so the commands
-      above are module entry points (`org_chart.main(argv)`) until `owf/audit/cli.py` gains
-      the subcommand.
+  G6. WIRED AS `owf chart`. `bin/owf:1154` calls `org_chart.main`, so the header and the
+      detail blocks are reachable from the shipped dispatcher. One integration remains:
+      `owf audit --execute` writes the chart through `chart.py` and does not chain this
+      producer, so an audited chart gains its detail blocks on the next `owf chart
+      --execute` (the same two-writer seam G5 names).
 
 Exit codes: 0 current and nothing owed; 1 written or reportable with something owed (a role
 row missing Tier or Department, a duplicate row, a quarantined handbook, an unmeasured deny
@@ -111,6 +115,8 @@ import subprocess
 import sys
 
 from owf.audit import chart as chart_module
+from owf.audit import release as release_module
+from owf.audit import stamp as stamp_module
 
 WORKFORCE = os.path.join(".opencode", "workforce")
 CHART = os.path.join(WORKFORCE, "org-chart.md")
@@ -137,6 +143,17 @@ CHAIN_HEADING = "## Chain of Command"
 DEPARTMENTS_HEADING = "## Departments"
 ROLES_HEADING = "## Roles"
 MECHANICALS_HEADING = "## Mechanicals"
+DETAIL_HEADING = "## Per-Employee Detail"
+DETAIL_RX = re.compile(r"^##\s+Per-Employee Detail\s*$")
+H2_RX = re.compile(r"^##\s")
+H3_RX = re.compile(r"^###\s")
+BLOCK_RX = re.compile(r"^###\s+@agent-(\S+)\s*$")
+STAMP_PREFIX = "- Contract stamp:"
+RELEASE_PREFIX = "- Release:"
+ROLE_PREFIX = "- Role"
+UNWRITTEN = ("- Role: UNWRITTEN - org index writes this line: Role · Scope · Exit criteria · "
+             "Verification · Escalates to")
+NO_EMPLOYEES = "No employees yet - no handbook under `.opencode/agents/`."
 ROLE_COLUMNS = 5
 TABLE_HEADERS = frozenset({"role", "department", "kind", "employee", "name"})
 CHAIN_ITEM_RX = re.compile(
@@ -827,40 +844,127 @@ def set_header(lines, gen_line, head_fn, deny):
     return prior
 
 
-def detail_report(rows, emps, report):
-    """Fill the source's report keys from role rows (adaptation 2; GAP 3).
+def stamp_line(emp, root):
+    """`(line, drift)` - the contract-stamp state, as `wf-stamp` computes it (source 564-582)."""
+    if emp["fields"] is None:
+        return STAMP_PREFIX + " - (adopted; no record)", False
+    state, want, recorded = stamp_module.classify(emp["body"], root)
+    wv, hv = stamp_module.read_versions(emp["body"])
+    tail = " · handbook-version %s · workforce-version %s" % (
+        hv if hv is not None else "-", wv or "-")
+    if state in ("OK", "PRE-FOLD"):
+        head = "sha256:%s… (matches; wf-stamp %s)" % ((want or "")[:12], state)
+    elif state == "MISMATCH":
+        head = ("CONTRACT-DRIFT - recorded sha256:%s…, recomputed sha256:%s…; queue a "
+                "`review`" % ((recorded or "sha256:")[7:19], (want or "")[:12]))
+    elif state == "N/A":
+        head = "n/a (delegating tier - no ## Procedure contract to hash)"
+    elif state == "UNSTAMPED":
+        head = ("UNSTAMPED - recomputed sha256:%s…" % (want or "")[:12]
+                if want else "UNSTAMPED")
+    else:
+        head = "%s - ## Procedure or ## Verification absent" % state
+    return "%s %s%s" % (STAMP_PREFIX, head, tail), state == "MISMATCH"
 
-    `ghost` is a role row with no agent file and `duplicate` a second row for one slug,
-    exactly the meanings SOURCE 728-743 gave a detail block. `new` is an agent with no row
-    (the source's block to create); `unwritten` is a row that cannot say what the role is
-    (no Tier or no Department), the job the source's UNWRITTEN Role line did."""
-    on_disk = dict((emp["name"], emp) for emp in emps)
-    seen = set()
-    for row in rows:
-        slug = row["slug"]
-        if not slug:
+
+def rebuild_block(chunk, stamp, release):
+    """A block with its two owned lines replaced, the Role line left as it was (source 683-708)."""
+    out = [chunk[0]]
+    have_stamp = have_rel = skipping = False
+    for line in chunk[1:]:
+        if skipping and line[:1] in (" ", "\t") and line.strip():
             continue
-        if slug in seen:
-            report["duplicate"].append(slug)
+        skipping = False
+        if line.startswith(STAMP_PREFIX) or line.startswith(RELEASE_PREFIX):
+            is_stamp = line.startswith(STAMP_PREFIX)
+            if not (have_stamp if is_stamp else have_rel):
+                out.append(stamp if is_stamp else release)
+            have_stamp = have_stamp or is_stamp
+            have_rel = have_rel or not is_stamp
+            skipping = True
             continue
-        seen.add(slug)
-        if slug not in on_disk:
-            report["ghost"].append(slug)
+        out.append(line)
+    role = next((i for i, line in enumerate(out) if line.startswith(ROLE_PREFIX)), None)
+    if role is None:
+        out.insert(1, UNWRITTEN)
+        role = 1
+    if not have_stamp:
+        out.insert(role + 1, stamp)
+    if not have_rel:
+        at = next(i for i, line in enumerate(out) if line == stamp)
+        out.insert(at + 1, release)
+    return out
+
+
+def _block_of(lines, name):
+    head = "### @agent-%s" % name
+    try:
+        start = lines.index(head)
+    except ValueError:
+        return []
+    end = next((k for k in range(start + 1, len(lines))
+                if H3_RX.match(lines[k]) or H2_RX.match(lines[k])), len(lines))
+    return lines[start:end]
+
+
+def set_detail(lines, rendered, keep, report):
+    """Rewrite `## Per-Employee Detail` in place (source 711-760).
+
+    `rendered` is `{name: (stamp, release)}`; a block named in `keep` (an agent on disk
+    that could not be read) is left byte for byte. The port's chart has no skills heading,
+    so a missing section is appended at the end of the file instead of before one.
+    """
+    start = next((i for i, line in enumerate(lines) if DETAIL_RX.match(line)), None)
+    if start is None:
+        at = len(lines)
+        while at > 0 and not lines[at - 1].strip():
+            at -= 1
+        lines[at:at] = ["", DETAIL_HEADING, ""]
+        start = at + 1
+    end = next((i for i in range(start + 1, len(lines)) if H2_RX.match(lines[i])), len(lines))
+    body = lines[start + 1:end]
+    cuts = [i for i, line in enumerate(body) if H3_RX.match(line)] + [len(body)]
+    pre = [line for line in body[:cuts[0]] if line != NO_EMPLOYEES]
+    chunks, seen = [], set()
+    for first, last in zip(cuts, cuts[1:]):
+        chunk = body[first:last]
+        match = BLOCK_RX.match(chunk[0])
+        name = match.group(1) if match else None
+        if name is None or name in keep:
+            chunks.append(chunk)
             continue
-        if on_disk[slug]["body"] is None:
-            report["quarantined"].append(slug)
-        elif row["malformed"] or not row["tier"] or not row["department"]:
-            report["unwritten"].append(slug)
-        else:
-            report["unchanged"].append(slug)
-    report["new"] = sorted(set(on_disk) - seen)
+        if name not in rendered:
+            report["ghost"].append(name)
+            continue
+        if name in seen:
+            report["duplicate"].append(name)
+            chunks.append(chunk)
+            continue
+        seen.add(name)
+        new = rebuild_block(chunk, *rendered[name])
+        report["updated" if new != chunk else "unchanged"].append(name)
+        chunks.append(new)
+    for name in sorted(set(rendered) - seen):
+        if chunks and chunks[-1] and chunks[-1][-1].strip():
+            chunks[-1] = chunks[-1] + [""]
+        chunks.append(["### @agent-%s" % name, UNWRITTEN, *rendered[name], ""])
+        report["new"].append(name)
+    if not rendered:
+        pre = [line for line in pre if line.strip()] + ["", NO_EMPLOYEES, ""]
+    while pre and not pre[-1].strip():
+        pre.pop()
+    while pre and not pre[0].strip():
+        pre.pop(0)
+    pre = [""] + pre + ([""] if pre else [])
+    flat = pre + [line for chunk in chunks for line in chunk]
+    if end < len(lines) and flat and flat[-1].strip():
+        flat.append("")
+    lines[start + 1:end] = flat
+    report["unwritten"] = sorted(name for name in rendered if UNWRITTEN in _block_of(lines, name))
 
 
 def transform(text, root, today, harness, version, problems):
-    """`(new text, report)`. Pure over its inputs, so a second pass is a no-op.
-
-    The source (787-821) also rewrote every `### @agent-<name>` block. This chart has none
-    (GAP 3), so only the header moves; the report still names the rows that are owed."""
+    """`(new text, report)`. Pure over its inputs, so a second pass is a no-op."""
     nl = "\r\n" if "\r\n" in text else "\n"
     lines = text.split(nl)
     report = dict((key, []) for key in
@@ -874,6 +978,18 @@ def transform(text, root, today, harness, version, problems):
         return text, report
     rows = role_rows(lines)
     emps = employees(root, problems, rows)
+    releases = release_module.release_states(root, problems, emps=emps)
+    rendered = {}
+    for emp in emps:
+        if emp["body"] is None:
+            report["quarantined"].append(emp["name"])
+            continue
+        stamp, drift = stamp_line(emp, root)
+        if drift:
+            report["drift"].append(emp["name"])
+        line, state = releases[emp["name"]]
+        report["release"].setdefault(state, []).append(emp["name"])
+        rendered[emp["name"]] = (stamp, line)
     readable = [emp for emp in emps if emp["body"] is not None]
     heads, depts, fan, orphans = fan_out(readable)
     report.update(headcount=heads, departments=depts, fanout=fan, orphans=orphans)
@@ -885,14 +1001,15 @@ def transform(text, root, today, harness, version, problems):
         lines, gen,
         lambda _entry: "<!-- headcount: %d | departments: %d -->" % (heads, depts),
         deny)
-    detail_report(rows, emps, report)
+    set_detail(lines, rendered, set(report["quarantined"]), report)
     return nl.join(lines), report
 
 
+
 def print_report(rel_chart, version, harness, today, rep, problems):
-    """The source's report (824-856), minus the release counters it cannot source here
-    (GAP 1). ORPHAN is the source's reports-to orphan, which stays empty until a handbook
-    states that field; a chain disagreement is a `findings` kind, not this counter."""
+    """The source's report (824-856). ORPHAN is the source's reports-to orphan, which stays
+    empty unless a handbook states that field; a chain disagreement is a `findings` kind,
+    not this counter."""
     trans = ("indexed by %s, now %s" % (rep["prior"], version)
              if rep["prior"] and rep["prior"] != version
              else "unchanged at %s" % version if rep["prior"] else "no prior stamp")
@@ -902,21 +1019,31 @@ def print_report(rel_chart, version, harness, today, rep, problems):
                               rep["headcount"], rep["departments"]))
     print("  deny        %s" % rep["deny"])
     for name in rep["new"]:
-        print("  + NEW       %s  agent file with no role row" % name)
+        print("  + NEW       %s  agent file with no detail block" % name)
     for name in rep["ghost"]:
-        print("  - GHOST     %s  role row has no agent file on disk" % name)
+        print("  - GHOST     %s  detail block dropped: no agent file on disk" % name)
     for name in rep["updated"]:
         print("  ~ UPDATED   %s" % name)
     print("  = UNCHANGED %d" % len(rep["unchanged"]))
     for name in rep["duplicate"]:
-        print("  ! DUPLICATE %s  a second role row, left as it is" % name)
+        print("  ! DUPLICATE %s  a second `### @agent-%s` block, left as it is"
+              % (name, name))
+    for name in rep["drift"]:
+        print("  ! CONTRACT-DRIFT %s  queue a `review`" % name)
     for name, boss in rep["orphans"]:
         print("  ! ORPHAN    %s  reports-to `%s` names nobody on disk; counted under the "
               "entry" % (name, _clean(boss, 60)))
+    rel = rep["release"]
+    print("  release     " + " · ".join(
+        "%s %d" % (state, len(rel.get(state, [])))
+        for state in ("PASS", "NOT-RELEASED", "UNRELEASED", "NOT-PROBED", "ADOPTED")))
+    for state in ("NOT-RELEASED", "UNRELEASED", "NOT-PROBED"):
+        if rel.get(state):
+            print("      %s: %s" % (state, ", ".join(rel[state])))
     for problem in problems:
         print("  ! %s" % problem)
     if rep["unwritten"]:
-        print("  ROW-UNWRITTEN %d: %s - write each row's Tier and Department; a re-run "
+        print("  ROLE-UNWRITTEN %d: %s - write each block's `- Role:` line; a re-run "
               "keeps what is written there"
               % (len(rep["unwritten"]), ", ".join(rep["unwritten"])))
 
@@ -925,7 +1052,8 @@ def print_report(rel_chart, version, harness, today, rep, problems):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description="Read, validate and re-stamp the org chart's header from disk.")
+        description="Read, validate and rewrite the org chart's header and detail blocks "
+                    "from disk.")
     parser.add_argument("--root",
                         default=os.environ.get("OWF_PROJECT_DIR") or os.getcwd())
     parser.add_argument("--execute", action="store_true",
