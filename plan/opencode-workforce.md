@@ -23,7 +23,7 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 |---|---|
 | Last updated | 2026-12-12 |
 | Current stage | **Stage 11, rule-level reconciliation: 108 of 124 mechanism rows ported.** 9 partial, 0 open, 7 not applicable; every remaining row names the measured host fact or the unported surface that blocks it (§ Blocked on the host, 11.2, 11.4). G5 is decided; 11.6's wave-4 set landed, and 11.7's mutation guard proves each of the 108 PORTED rows' test kills its symbol |
-| Next open item | **No mechanism row is OPEN.** The 9 PARTIAL rows each wait on a measured host fact, named in § Blocked on the host: the canary runner (C2 measured in two runs; C1's depth and Phase D's model id are unreadable from the parent stream), `wf-widen`'s subagent half (F37), `wf-turn-budget`'s cap signal, the tmux pointer field, the pre-call carrier, the `webfetch` enforcer. The remaining work is the v1 definition of done and the five Stage 11 boxes (11.1 to 11.4, 11.6), each of which has evidence in its row |
+| Next open item | **No mechanism row is OPEN.** The 9 PARTIAL rows each wait on a measured host fact, named in § Blocked on the host: the canary runner (C2 measured in two runs; C1's depth and Phase D's model id are unreadable from the parent stream), `wf-widen`'s subagent half (F37), `wf-turn-budget`'s cap signal, the tmux pointer field, the pre-call carrier, the `webfetch` enforcer. The next fix is the handoff-pointer defect recorded under 11.1 (a pick-up prompt's row never closes once the handoff's rows land, from the user's report of 2026-12-12). The remaining work is the v1 definition of done and the five Stage 11 boxes (11.1 to 11.4, 11.6), each of which has evidence in its row |
 | Probe track | **F1 to F43.** F33 and F34 are negatives (an entry and a tool result do not reach the same turn); F35 is the carrier that does (a `context`-hook system part on the next request), and the display, guards and memory notes ride it; F43 is the background-PID shape the gate reads (`state.metadata.pid`) |
 | Blockers | none. 8.4 is closed as not applicable: the host's native question tool creates the form and waits (F31) |
 | Release | **`0.4.0` is current (`VERSION`, `owf version`) and tagged**; the local tag `0.4.0` (annotated `2d2ca2a`) points at `01a77db` and that tag is on `origin`. `origin/main` is at `7e44daf`; local `main` was 35 commits ahead of it when measured on 2026-12-12 (`git ls-remote --tags origin`, `git rev-list --left-right --count origin/main...HEAD`). Push and tag are the user's gestures, and they were used: what is unpushed is the work after the tag, not the tag |
@@ -1242,6 +1242,19 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
       field are ported; `repeat_of` folds on this host's tmux sender and body; `see_label` is
       rendered. What remains is in § Blocked on the host (a measured fact per row) or the
       wave-4 set gated on G5.*
+      **Defect recorded 2026-12-12, user report, not yet fixed:** an instruction that points
+      at a handoff becomes a standing work row of its own. `i1` in
+      `.opencode/workforce/issues/ses_d94569324ffeVXcmc0ETPDlBnh.json` was opened at
+      `2026-12-12T19:09:55Z` with the single item `continue from the last handoff`, and it is
+      still there after the handoff's own entries were written as rows. OPENING THE ISSUE IS
+      THE SOURCE'S BEHAVIOUR, not a port slip: `wf-task-tag:3489-3497` (`opens_issue`) makes a
+      pick-up exempt from the twelve-word rule because the carried rows need a checklist to
+      land in, and `owf/plugin/asks.js:86,111-118` carries that rule. The defect is that the
+      POINTER ROW never closes: it duplicates every row the handoff carries and outlives the
+      file it names. Fix in one sentence: the fallback item is not seeded, or is closed, when
+      the checklist written this turn holds rows imported from a handoff or a plan. Test: a
+      pick-up prompt whose file gains imported rows ends with no open pointer row, and a
+      pick-up prompt whose handoff was already cleared keeps the pointer row.
 - [x] 11.5 **The work-list continuation (user direction, 2026-12-12).** The source's rule is
       that "the asks checklist never blocks" (`wf-widen`, ef16aca). The user asked for the
       opposite here: a turn that ends with rows still open is sent one message naming them and
