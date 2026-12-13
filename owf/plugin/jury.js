@@ -13,9 +13,10 @@
 //        session's own agent id (checked in index.js) is the guard that keeps the plugin
 //        inert for the juror. Never weaken that to the environment alone.
 //
-// This module is the runner only. Seating (which turns are judged, and how often) is 7.3;
-// the verdict record is 7.4; the continuation a `no` may send is 7.5. Nothing calls it from
-// a live turn until seating lands, and the jury stays off by default until G3.
+// This module is the runner and the verdict's shape. Seating (which turns are judged, and
+// how often) is `seating.js`; the call site, the verdict record and the continuation a `no`
+// may send are in `index.js` (`juryTurnEnded`, `actOnVerdict`). A live turn calls it at
+// every seated turn end since G3 turned the jury on.
 
 import { spawn } from "node:child_process";
 
@@ -47,9 +48,9 @@ export const EVIDENCE_LIMIT = 24000;
 export const PROMPT_LIMIT = 60000;
 
 // The seven questions, verbatim from claude-workforce `wf-settings-apply` (the
-// `wf-widen-agent` prompt, 2026-12-12). Each seated sense is its own run: the question below
-// is the whole of what that run is asked, beside the shared ask, reply and evidence. No
-// verdict from another sense is shown to it, so one reading cannot colour another.
+// `wf-widen-agent` prompt, 2026-12-12). One run answers every seated sense: composePrompt
+// carries each seated sense's question beside the shared ask, reply and evidence, and the
+// juror returns one verdict for the turn. A sense the docket did not seat is not asked.
 export const SENSE_QUESTIONS = {
   sight: "does the source say what the conclusion says it says?",
   hearing: "did an outside voice (the record, the web, a spawned reader) actually address " +
