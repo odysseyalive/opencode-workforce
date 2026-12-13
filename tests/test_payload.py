@@ -109,7 +109,8 @@ class Agents(unittest.TestCase):
             self.assertIn('action: "*"', text, name)
             self.assertIn("effect: deny", text, name)
             # Read-only is carried by the deny-all first rule plus an allow list that names
-            # only read/grep/glob/shell. An allow for edit or write would break it.
+            # only read/grep/glob (the juror has no shell). An allow for edit or write
+            # would break it.
             allowed = re.findall(r"action: (\w+)\n\s+resource: \"\*\"\n\s+effect: allow", text)
             self.assertTrue(allowed, "%s allows nothing, so it cannot read" % name)
             for forbidden in ("edit", "write", "subagent"):

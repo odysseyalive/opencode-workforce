@@ -25,8 +25,8 @@ import { ENTRY_KEY, dispatchLine, readChart } from "./dispatch.js";
 import { applyZone, projectZone } from "./tz.js";
 import { classifyPrompt, loadTable } from "./classify.js";
 import { decide, blockingSenses, gateLine, planCheck, waitingOnParts } from "./gate.js";
-import { collectTurn, composePrompt, runJuror, verdictRecord, shouldContinue, continuationReason,
-         juryRounds } from "./jury.js";
+import { collectTurn, composePrompt, incidentJurors, runJuror, verdictRecord, shouldContinue,
+         continuationReason, juryRounds } from "./jury.js";
 import { ENTRY_KEY as WORKLIST_KEY, render as renderWorkList } from "./worklist.js";
 import { absorbFile as absorbAsks, absorbCarried, carry as carryAsks, earlier as earlierAsks,
          foreignCarried, headLine as asksHead, indexRows, openFile as openAsks,
@@ -727,7 +727,7 @@ export default {
         inert.add(sessionID);
         return false;
       }
-      if (info && info.parentID) return false;
+      if (info && info.parentID) return false; // the gate's child turn, not the jury's
 
       let messages = [];
       try {
@@ -746,6 +746,12 @@ export default {
       // question the juror answers, not only the section-count line in the gate.
       const asks = countAsks(state.prompt);
       if (asks.count >= 2 && docket.indexOf("asks") === -1) docket.push("asks");
+      // AN INCIDENT SEATS FOUR MORE JURORS. The source's agent hook adds them when
+      // `ask.kinds` carries `incident`; they are questions, not channels, so they ride the
+      // same one run and never gate (`owf/agents/owf-juror.md`).
+      for (const juror of incidentJurors(state.ask.kinds || [])) {
+        if (docket.indexOf(juror) === -1) docket.push(juror);
+      }
       const issue = currentIssue(loadIssues(sessionID));
       const checklist = issue && Array.isArray(issue.items)
         ? issue.items.map((row) => ({ ask: row.ask, status: row.status || "open" }))
@@ -873,10 +879,12 @@ export default {
 
     // The first two voices at a turn end: the promise the reply made and did not keep, then
     // the sense gate. It answers one question — did this stage send the turn's continuation?
-    // A true also covers the turns that must not be judged at all (a nested run, a juror, a
-    // child session), because none of them should reach the work list either. The turn that
-    // consumes a gate or jury continuation is not one of those: neither voice may judge it
-    // (I5), but the work list must still run at its end, so it answers false.
+    // A true covers the turns that must not be judged at all (a nested run, a juror), because
+    // neither should reach the work list either. A child session IS judged here: the source's
+    // `SubagentStop` runs the same claims, senses and checklist on the child's own ask and
+    // reply (`wf-widen:1329-1340`, 3055-3085), and the child's one continuation returns to it.
+    // The jury and the work list still skip a child: the jury's flag is main-`Stop` only, and
+    // a child is not the user's turn.
     async function gateTurnEnded(sessionID, stage) {
       if (NESTED || !sessionID) return true;
       if (inert.has(sessionID)) return true;
@@ -908,8 +916,6 @@ export default {
           inert.add(sessionID);
           return true;
         }
-        // A child session is a subagent's own end, not the user's turn (6.5).
-        if (info && info.parentID) return true;
       } catch (error) {
         return true; // no session, no docket: silence, not a guess
       }

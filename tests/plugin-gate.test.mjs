@@ -47,7 +47,10 @@ function sleep(ms) {
 // A fake host: the hook points `index.js` registers, an instruction store, a storage map, a
 // record of every synthetic continuation, and an event bus the test pushes
 // `session.execution.succeeded` onto (F9 measured that event name).
-function host() {
+function host(options) {
+  const opts = options || {};
+  const sessionID = opts.session || SESSION;
+  const info = opts.info || { id: sessionID, agent: "build" };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "owf-gate-"));
   fs.mkdirSync(path.join(dir, ".opencode"), { recursive: true });
   const hooks = { prompt: [], tool: [], context: [], perm: [], shell: [] };
@@ -69,7 +72,7 @@ function host() {
     skill: { list: async () => [] },
     session: {
       hook: (name, fn) => hooks[name].push(fn),
-      get: async () => ({ id: SESSION, agent: "build" }),
+      get: async () => info,
       context: async () => [{ role: "assistant", parts: [{ type: "text", text: reply }] }],
       synthetic: async (arg) => { synthetic.push(arg); },
       instructions: {
@@ -95,14 +98,14 @@ function host() {
     },
   };
   return {
-    dir, hooks, entries, storage, synthetic, bus, ctx,
+    dir, hooks, entries, storage, synthetic, bus, ctx, sessionID,
     setReply: (text) => { reply = text; },
     dispose: null,
   };
 }
 
-async function boot() {
-  const h = host();
+async function boot(options) {
+  const h = host(options);
   const mod = await import(ENTRY);
   h.dispose = await mod.default.setup(h.ctx);
   return h;
@@ -110,7 +113,7 @@ async function boot() {
 
 async function prompt(h, text) {
   for (const fn of h.hooks.prompt) {
-    await fn({ sessionID: SESSION, prompt: { text } });
+    await fn({ sessionID: h.sessionID, prompt: { text } });
   }
 }
 
@@ -155,7 +158,7 @@ async function waitFor(read, what) {
 }
 
 async function endTurn(h, count) {
-  h.bus.queue.push({ type: "session.execution.succeeded", data: { sessionID: SESSION } });
+  h.bus.queue.push({ type: "session.execution.succeeded", data: { sessionID: h.sessionID } });
   if (h.bus.wake) { const wake = h.bus.wake; h.bus.wake = null; wake(); }
   await waitFor(() => h.synthetic.length >= count, "synthetic #" + count);
 }
@@ -194,6 +197,28 @@ test("the work list runs after a gate continuation, and the plan turn is judged 
               "the first block used the first cycle");
     assert.ok(h.storage.has("gate.fired." + SESSION + ".1.1"),
               "the plan turn used the next cycle, not the first block's key");
+  } finally {
+    h.dispose();
+  }
+});
+
+// THE SOURCE'S `SubagentStop` RUNS THE GATE ON THE CHILD'S OWN ASK AND REPLY
+// (`wf-widen:1329-1340`, 3055-3085). The port skipped every child at this voice, so a
+// child's unopened channel was never named. The child's one continuation returns to it;
+// the jury and the work list still skip it (the jury's flag is main-`Stop` only).
+test("a child's own turn end runs the gate on the child's ask", async () => {
+  const h = await boot({
+    session: "ses_child0001",
+    info: { id: "ses_child0001", agent: "explore", parentID: "ses_parent0001" },
+  });
+  try {
+    await prompt(h, HISTORY);
+    const file = asksFile(h);
+    assert.ok(file, "the child prompt names its checklist file");
+    writeRow(h, file, "port the passages module");
+    await endTurn(h, 1);
+    assert.equal(h.synthetic[0].description, "owf gate: hearing",
+                 "the child is judged on its own ask");
   } finally {
     h.dispose();
   }

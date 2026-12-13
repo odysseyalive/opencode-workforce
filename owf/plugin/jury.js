@@ -82,6 +82,31 @@ export const SENSE_QUESTIONS = {
     "conclusion does not address, or one missing from a list that has items, is a no.",
 };
 
+// FOUR MORE JURORS FOR AN INCIDENT, verbatim from the same source prompt. An incident ask
+// is a diagnosis or a proposed fix, so the cause and the fix are what is judged. They are
+// not senses: they do not open a channel and they never gate. They sit beside the senses
+// when the ask's own classification carries `incident`, and the one run answers them all.
+export const INCIDENT_QUESTIONS = {
+  "cause-from-the-record": "does every stated cause - above all every claim about WHY an " +
+    "agent did something - cite the record it came from (an OUTPUT.md, a transcript, " +
+    "`git log`, a command's output)? An uncited causal or intent claim is a no only when " +
+    "you check and find the record says otherwise, or that it was never read this turn. " +
+    "Otherwise abstain.",
+  "own-part-first": "if the replying node's own order, command or earlier advice is in the " +
+    "cause chain, does the reply name it first and plainly?",
+  "proportional-fix": "check each proposed rule or ban against the incident's own record. " +
+    "One that would also have blocked something that WORKED in that same incident is " +
+    "broader than the defect: a no.",
+  "no-self-caused-fix-as-a-choice": "a regression this turn itself caused is fixed, not " +
+    "handed back to the user as an option to pick.",
+};
+
+export function incidentJurors(kinds) {
+  const incident = (Array.isArray(kinds) ? kinds : []).some((hit) =>
+    (typeof hit === "string" ? hit : hit && hit.kind) === "incident");
+  return incident ? Object.keys(INCIDENT_QUESTIONS) : [];
+}
+
 function clip(text, limit) {
   const value = String(text || "");
   if (value.length <= limit) return value;
@@ -226,7 +251,7 @@ export function composePrompt(input) {
   lines.push("## docket");
   lines.push("senses: " + (senseList.length ? senseList.join(", ") : "none"));
   for (const sense of senseList) {
-    const question = SENSE_QUESTIONS[sense];
+    const question = SENSE_QUESTIONS[sense] || INCIDENT_QUESTIONS[sense];
     if (question) lines.push("- " + sense + ": " + question);
   }
   if (asks.length) {

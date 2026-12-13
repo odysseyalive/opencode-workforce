@@ -12,6 +12,8 @@ import {
   buildArgs,
   collectTurn,
   DEFAULT_TIMEOUT_MS,
+  incidentJurors,
+  INCIDENT_QUESTIONS,
   jurorTimeout,
   composePrompt,
   continuationReason,
@@ -135,11 +137,30 @@ test("one seated sense carries its question and no other sense's", () => {
   assert.doesNotMatch(prompt, /- taste:/);
 });
 
-test("the shipped juror instructions carry all seven questions", () => {
+test("the shipped juror instructions carry every question", () => {
   const text = readFileSync(new URL("../owf/agents/owf-juror.md", import.meta.url), "utf8");
-  for (const question of Object.values(SENSE_QUESTIONS)) {
+  for (const question of Object.values(SENSE_QUESTIONS).concat(
+    Object.values(INCIDENT_QUESTIONS))) {
     assert.ok(text.indexOf(question) !== -1, "the juror file must carry: " + question);
   }
+});
+
+test("an incident ask seats the four incident jurors", () => {
+  assert.deepEqual(incidentJurors([{ kind: "incident" }]),
+                   Object.keys(INCIDENT_QUESTIONS));
+  assert.deepEqual(incidentJurors(["incident"]), Object.keys(INCIDENT_QUESTIONS));
+  assert.deepEqual(incidentJurors([{ kind: "work" }]), []);
+  assert.deepEqual(incidentJurors([]), []);
+});
+
+test("composePrompt carries an incident juror's question", () => {
+  const prompt = composePrompt({
+    ask: { prompt: "why did it fail?", senses: ["hearing"] },
+    reply: "because the cache expired",
+    evidence: [],
+    docket: { senses: ["hearing", "cause-from-the-record"] },
+  });
+  assert.match(prompt, /- cause-from-the-record: does every stated cause/);
 });
 
 test("composePrompt says when the turn ran nothing", () => {
