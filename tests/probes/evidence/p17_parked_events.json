@@ -7,8 +7,8 @@
     "the_observer_saw_the_tool_list": false,
     "the_parked_turn_never_ended": true
   },
-  "elapsed": 61.8,
-  "event_count": 41,
+  "elapsed": 62.3,
+  "event_count": 30,
   "event_types": {
     "agent.updated": 1,
     "artifact.updated": 1,
@@ -25,7 +25,7 @@
     "session.inbox.delivered": 1,
     "session.inbox.enqueued": 1,
     "session.instructions.updated": 1,
-    "session.reasoning.delta": 12,
+    "session.reasoning.delta": 1,
     "session.reasoning.ended": 1,
     "session.reasoning.started": 1,
     "session.renamed": 1,
@@ -40,7 +40,7 @@
     "websearch.updated": 1
   },
   "host": "opencode v2.4.6",
-  "measured_at": "2026-12-12T16:17:20-0800",
+  "measured_at": "2026-12-12T23:42:39-0800",
   "parked_tool_parts": [],
   "probe": "P17 parked-turn events and the model's tool list",
   "problem": null,
@@ -52,7 +52,7 @@
         "inboxID",
         "item"
       ],
-      "sample": "{\"sessionID\":\"ses_d933e16b8ffeqUkamnqbwbnsq2\",\"inboxID\":\"msg_26cc1ea7c001tTt7rek07IOpwA\",\"item\":{\"type\":\"user\",\"payload\":{\"text\":\"Ask me which deployment target to use, staging or production, and stop without doing anything else.\"},\"deliver",
+      "sample": "{\"sessionID\":\"ses_d91a66668ffepIXzcBlB5BgOEW\",\"inboxID\":\"msg_26e599b81001fg1Dc60AbMxC9d\",\"item\":{\"type\":\"user\",\"payload\":{\"text\":\"Ask me which deployment target to use, staging or production, and stop without doing anything else.\"},\"deliver",
       "type": "session.inbox.enqueued"
     },
     {
@@ -60,7 +60,7 @@
         "sessionID",
         "delta"
       ],
-      "sample": "{\"sessionID\":\"ses_d933e16b8ffeqUkamnqbwbnsq2\",\"delta\":{\"core/codemode\":\"24b43af3d381a6741f9cfc909be50f7d7f255ba62d9a8efed139e80fc0ee7476\",\"core/mcp-guidance\":\"fc0d1b2aaf7cf7c199285ebe6481d8c31f8c907de45ddf9a83a2554127255f03\",\"core/skill-gui",
+      "sample": "{\"sessionID\":\"ses_d91a66668ffepIXzcBlB5BgOEW\",\"delta\":{\"core/codemode\":\"24b43af3d381a6741f9cfc909be50f7d7f255ba62d9a8efed139e80fc0ee7476\",\"core/mcp-guidance\":\"fc0d1b2aaf7cf7c199285ebe6481d8c31f8c907de45ddf9a83a2554127255f03\",\"core/skill-gui",
       "type": "session.instructions.updated"
     },
     {
@@ -70,117 +70,7 @@
         "ordinal",
         "delta"
       ],
-      "sample": "{\"sessionID\":\"ses_d933e16b8ffeqUkamnqbwbnsq2\",\"assistantMessageID\":\"msg_26cc1f01f0014Bae28Qd65TMzQ\",\"ordinal\":0,\"delta\":\"The user wants me to ask which deployment target to use, and stop. I should use the\"}",
-      "type": "session.reasoning.delta"
-    },
-    {
-      "keys": [
-        "sessionID",
-        "assistantMessageID",
-        "ordinal",
-        "delta"
-      ],
-      "sample": "{\"sessionID\":\"ses_d933e16b8ffeqUkamnqbwbnsq2\",\"assistantMessageID\":\"msg_26cc1f01f0014Bae28Qd65TMzQ\",\"ordinal\":0,\"delta\":\" question tool.\\n\\nThe question tool is a normal tool call (not in the Code\"}",
-      "type": "session.reasoning.delta"
-    },
-    {
-      "keys": [
-        "sessionID",
-        "assistantMessageID",
-        "ordinal",
-        "delta"
-      ],
-      "sample": "{\"sessionID\":\"ses_d933e16b8ffeqUkamnqbwbnsq2\",\"assistantMessageID\":\"msg_26cc1f01f0014Bae28Qd65TMzQ\",\"ordinal\":0,\"delta\":\" Mode catalog). Let me call it directly.\\n\\nWait \u2014 instructions say: \\\"The tools listed below,\"}",
-      "type": "session.reasoning.delta"
-    },
-    {
-      "keys": [
-        "sessionID",
-        "assistantMessageID",
-        "ordinal",
-        "delta"
-      ],
-      "sample": "{\"sessionID\":\"ses_d933e16b8ffeqUkamnqbwbnsq2\",\"assistantMessageID\":\"msg_26cc1f01f0014Bae28Qd65TMzQ\",\"ordinal\":0,\"delta\":\" and `search`, cannot be called directly: they only work as JavaScript inside the `execute` tool.\"}",
-      "type": "session.reasoning.delta"
-    },
-    {
-      "keys": [
-        "sessionID",
-        "assistantMessageID",
-        "ordinal",
-        "delta"
-      ],
-      "sample": "{\"sessionID\":\"ses_d933e16b8ffeqUkamnqbwbnsq2\",\"assistantMessageID\":\"msg_26cc1f01f0014Bae28Qd65TMzQ\",\"ordinal\":0,\"delta\":\" Every other tool you have is a normal tool call.\\\" The `question` tool is listed in my\"}",
-      "type": "session.reasoning.delta"
-    },
-    {
-      "keys": [
-        "sessionID",
-        "assistantMessageID",
-        "ordinal",
-        "delta"
-      ],
-      "sample": "{\"sessionID\":\"ses_d933e16b8ffeqUkamnqbwbnsq2\",\"assistantMessageID\":\"msg_26cc1f01f0014Bae28Qd65TMzQ\",\"ordinal\":0,\"delta\":\" tools, and it's not in the Code Mode catalog, so I call it directly.\\n\\nThe options: staging (recommended first?)\"}",
-      "type": "session.reasoning.delta"
-    },
-    {
-      "keys": [
-        "sessionID",
-        "assistantMessageID",
-        "ordinal",
-        "delta"
-      ],
-      "sample": "{\"sessionID\":\"ses_d933e16b8ffeqUkamnqbwbnsq2\",\"assistantMessageID\":\"msg_26cc1f01f0014Bae28Qd65TMzQ\",\"ordinal\":0,\"delta\":\" The user said \\\"ask me which deployment target to use, staging or production\\\". I should present options. Recommended?",
-      "type": "session.reasoning.delta"
-    },
-    {
-      "keys": [
-        "sessionID",
-        "assistantMessageID",
-        "ordinal",
-        "delta"
-      ],
-      "sample": "{\"sessionID\":\"ses_d933e16b8ffeqUkamnqbwbnsq2\",\"assistantMessageID\":\"msg_26cc1f01f0014Bae28Qd65TMzQ\",\"ordinal\":0,\"delta\":\" I shouldn't presume; but maybe put staging first as safer\"}",
-      "type": "session.reasoning.delta"
-    },
-    {
-      "keys": [
-        "sessionID",
-        "assistantMessageID",
-        "ordinal",
-        "delta"
-      ],
-      "sample": "{\"sessionID\":\"ses_d933e16b8ffeqUkamnqbwbnsq2\",\"assistantMessageID\":\"msg_26cc1f01f0014Bae28Qd65TMzQ\",\"ordinal\":0,\"delta\":\" default. I'll list staging first with (Recommended) since it's the safer default \u2014\"}",
-      "type": "session.reasoning.delta"
-    },
-    {
-      "keys": [
-        "sessionID",
-        "assistantMessageID",
-        "ordinal",
-        "delta"
-      ],
-      "sample": "{\"sessionID\":\"ses_d933e16b8ffeqUkamnqbwbnsq2\",\"assistantMessageID\":\"msg_26cc1f01f0014Bae28Qd65TMzQ\",\"ordinal\":0,\"delta\":\" actually, the instruction says if I recommend a specific option, make it first and label it. Recomm\"}",
-      "type": "session.reasoning.delta"
-    },
-    {
-      "keys": [
-        "sessionID",
-        "assistantMessageID",
-        "ordinal",
-        "delta"
-      ],
-      "sample": "{\"sessionID\":\"ses_d933e16b8ffeqUkamnqbwbnsq2\",\"assistantMessageID\":\"msg_26cc1f01f0014Bae28Qd65TMzQ\",\"ordinal\":0,\"delta\":\"ending staging is reasonable and safe. Let's do that.\\n\\nThen stop, no further action\"}",
-      "type": "session.reasoning.delta"
-    },
-    {
-      "keys": [
-        "sessionID",
-        "assistantMessageID",
-        "ordinal",
-        "delta"
-      ],
-      "sample": "{\"sessionID\":\"ses_d933e16b8ffeqUkamnqbwbnsq2\",\"assistantMessageID\":\"msg_26cc1f01f0014Bae28Qd65TMzQ\",\"ordinal\":0,\"delta\":\".\"}",
+      "sample": "{\"sessionID\":\"ses_d91a66668ffepIXzcBlB5BgOEW\",\"assistantMessageID\":\"msg_26e59a299001ZHJ0FAByzo5pVy\",\"ordinal\":0,\"delta\":\"The user wants me to ask which deployment target to use, then stop. Use the question tool.\"}",
       "type": "session.reasoning.delta"
     },
     {
@@ -191,7 +81,7 @@
         "text",
         "native"
       ],
-      "sample": "{\"sessionID\":\"ses_d933e16b8ffeqUkamnqbwbnsq2\",\"assistantMessageID\":\"msg_26cc1f01f0014Bae28Qd65TMzQ\",\"ordinal\":0,\"text\":\"The user wants me to ask which deployment target to use, and stop. I should use the question tool.\\n\\nThe question tool ",
+      "sample": "{\"sessionID\":\"ses_d91a66668ffepIXzcBlB5BgOEW\",\"assistantMessageID\":\"msg_26e59a299001ZHJ0FAByzo5pVy\",\"ordinal\":0,\"text\":\"The user wants me to ask which deployment target to use, then stop. Use the question tool.\",\"native\":{\"itemId\":\"rs_d837a",
       "type": "session.reasoning.ended"
     },
     {
@@ -201,7 +91,7 @@
         "id",
         "text"
       ],
-      "sample": "{\"sessionID\":\"ses_d933e16b8ffeqUkamnqbwbnsq2\",\"assistantMessageID\":\"msg_26cc1f01f0014Bae28Qd65TMzQ\",\"id\":\"call_7bfb5510e71a49c3975c4c96\",\"text\":\"{\\\"questions\\\":[{\\\"question\\\":\\\"Which deployment target should I use?\\\",\\\"header\\\":\\\"Deployment",
+      "sample": "{\"sessionID\":\"ses_d91a66668ffepIXzcBlB5BgOEW\",\"assistantMessageID\":\"msg_26e59a299001ZHJ0FAByzo5pVy\",\"id\":\"call_98a9d9e5da624e9cb8521bfc\",\"text\":\"{\\\"questions\\\":[{\\\"question\\\":\\\"Which deployment target should be used, staging or production?\\",
       "type": "session.tool.input.ended"
     },
     {
@@ -213,14 +103,14 @@
         "executed",
         "native"
       ],
-      "sample": "{\"sessionID\":\"ses_d933e16b8ffeqUkamnqbwbnsq2\",\"assistantMessageID\":\"msg_26cc1f01f0014Bae28Qd65TMzQ\",\"id\":\"call_7bfb5510e71a49c3975c4c96\",\"input\":{\"questions\":[{\"question\":\"Which deployment target should I use?\",\"header\":\"Deployment target\",",
+      "sample": "{\"sessionID\":\"ses_d91a66668ffepIXzcBlB5BgOEW\",\"assistantMessageID\":\"msg_26e59a299001ZHJ0FAByzo5pVy\",\"id\":\"call_98a9d9e5da624e9cb8521bfc\",\"input\":{\"questions\":[{\"question\":\"Which deployment target should be used, staging or production?\",\"hea",
       "type": "session.tool.called"
     },
     {
       "keys": [
         "form"
       ],
-      "sample": "{\"form\":{\"id\":\"frm_26cc1fb67001WbrPzNgXDFiaSc\",\"sessionID\":\"ses_d933e16b8ffeqUkamnqbwbnsq2\",\"title\":\"Questions\",\"metadata\":{\"kind\":\"question\",\"tool\":{\"messageID\":\"msg_26cc1f01f0014Bae28Qd65TMzQ\",\"id\":\"call_7bfb5510e71a49c3975c4c96\"}},\"field",
+      "sample": "{\"form\":{\"id\":\"frm_26e59aba1001pQyP97HtHuZ7oj\",\"sessionID\":\"ses_d91a66668ffepIXzcBlB5BgOEW\",\"title\":\"Questions\",\"metadata\":{\"kind\":\"question\",\"tool\":{\"messageID\":\"msg_26e59a299001ZHJ0FAByzo5pVy\",\"id\":\"call_98a9d9e5da624e9cb8521bfc\"}},\"field",
       "type": "form.created"
     },
     {
@@ -228,7 +118,7 @@
         "sessionID",
         "assistantMessageID"
       ],
-      "sample": "{\"sessionID\":\"ses_d933e16b8ffeqUkamnqbwbnsq2\",\"assistantMessageID\":\"msg_26cc1f01f0014Bae28Qd65TMzQ\"}",
+      "sample": "{\"sessionID\":\"ses_d91a66668ffepIXzcBlB5BgOEW\",\"assistantMessageID\":\"msg_26e59a299001ZHJ0FAByzo5pVy\"}",
       "type": "session.step.streamed"
     }
   ],
@@ -236,7 +126,8 @@
   "turn_end_events": 0,
   "types_asking_about_the_target": [
     "session.inbox.enqueued",
-    "session.reasoning.delta"
+    "session.tool.called",
+    "session.tool.input.ended"
   ],
   "types_carrying_text": [
     "session.inbox.enqueued",

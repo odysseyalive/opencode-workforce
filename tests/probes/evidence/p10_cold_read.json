@@ -8,7 +8,7 @@
       "exit": 0,
       "reason": "",
       "reply": "ORANGE-7413",
-      "seconds": 3.9,
+      "seconds": 4.7,
       "shape": "list",
       "slug": "coldprobe",
       "tokens": {
@@ -36,7 +36,7 @@
       "exit": 1,
       "reason": "opencode exited 1: Agent not found: \"mapform\"",
       "reply": "",
-      "seconds": 3.6,
+      "seconds": 3.4,
       "shape": "map",
       "slug": "mapform",
       "tokens": {},
@@ -48,6 +48,6 @@
     "map_form_was_not_discovered": true
   },
   "host": "opencode v2.4.6",
-  "measured_at": "2026-12-12T16:17:52-0800",
+  "measured_at": "2026-12-12T23:43:23-0800",
   "probe": "P10 cold read: project-scope agent discovery, and the permissions shape the host reads"
 }
