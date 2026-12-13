@@ -494,3 +494,9 @@ test("a row whose issue file changed after the index wrote it is stale", () => {
   assert.equal(staleRow(t0, t0 - 1000, t0), false, "an unchanged file is not stale");
   assert.equal(staleRow(null, t0, t0), true, "a row with no stamp is stale");
 });
+
+test("a row being worked says so, and only a closed row leaves the list", () => {
+  assert.equal(statusOf({ ask: "x", status: "working" }), "working");
+  assert.equal(statusOf({ ask: "x", status: "open" }), "open");
+  assert.equal(statusOf({ ask: "x", status: "done" }), "done");
+});

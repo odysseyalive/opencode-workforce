@@ -33,6 +33,8 @@ Then work the current stage's open items in order, stopping at any human gate be
   defect this rule prevents. A script file is never edited while a run of it is in flight: bash
   re-reads the file as it goes, so the edit changes the running program and the proof dies mid-file.
   Copy it, or wait for the run to finish.
+- **A row being worked is marked `working` and stays on the list.** Only a closed row leaves it
+  (user direction, 2026-12-13). A row that disappears reads as dropped work.
 - **Every reply that shows the work list prints every open row, one row per line.** No
   summarising, no folding, no "and the rest", no semicolon-joined groups. A row left out is
   read as a row dropped, and the list exists to confirm the whole workload was read (user

@@ -806,7 +806,10 @@ export function statusOf(item) {
   if (item.fallback === true) return itemDone(item) ? (statusWord(item) || "done") : "tracked";
   if (item.status === STANDING) return "standing";
   if (item.status === BLOCKED) return "blocked";
-  return itemDone(item) ? (statusWord(item) || "done") : "open";
+  // A row being worked KEEPS ITS WORD (user direction, 2026-12-13): `working` is a status, not
+  // an absence, so the list says "working" instead of folding it back into "open". Only a
+  // closed row leaves the list.
+  return statusWord(item) || (itemDone(item) ? "done" : "open");
 }
 
 // ── the ASKS count ──────────────────────────────────────────────────────────────────────────

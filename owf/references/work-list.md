@@ -96,6 +96,9 @@ never points at a deleted job.
 
 - Work the rows in order. Update the status in the file as each one finishes, so the list the
   user sees is true.
+- **A row being worked says `working` and stays on the list.** Only a closed row (done,
+  answered, dropped) leaves it (user direction, 2026-12-13): a disappearing row reads as
+  dropped work, and the list is the confirmation of what is in hand.
 - **Print every open row, one row per line, every time the list is shown.** No summarising,
   no folding, no "and the rest". This is the default display for every install, not a
   preference: the list is the user's confirmation that the whole workload was read, and a
