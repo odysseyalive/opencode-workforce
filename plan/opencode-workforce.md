@@ -1257,6 +1257,11 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
       the checklist written this turn holds rows imported from a handoff or a plan. Test: a
       pick-up prompt whose file gains imported rows ends with no open pointer row, and a
       pick-up prompt whose handoff was already cleared keeps the pointer row.
+      **Defect measured 2026-12-13 (work-list render):** another session's index rows go stale.
+      `ses_d9407fc6` holds one open item each on `i30`, `i33` and `i37` in its issue ledger, while
+      `issues/index.json` records `items_open: 0` for all three, so the work list rendered none of
+      them. The index is refreshed for the session that writes; nothing re-reads a sleeping session's
+      items. A reader that trusts `items_open` over the issue file inherits the gap.
       **FIXED 2026-12-13:** `closePointer` (`owf/plugin/asks.js`) closes the fallback row on
       the landing that brings real rows into the same issue, so the issue opens (the source's
       rule) and the pointer does not outlive it. Tested in `tests/asks.test.mjs`.
