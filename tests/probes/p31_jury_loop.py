@@ -87,7 +87,10 @@ def main():
         env = dict(os.environ)
         env["PATH"] = shim_dir + os.pathsep + env.get("PATH", "")
         env["OWF_JURY_ROUNDS"] = str(CAP)
-        env.pop("OWF_JURY", None)
+        # THE JURY IS OFF BY DEFAULT in this port (`thresholds.json`), so the probe turns it
+        # on explicitly; without this the run seats nothing and measures nothing, which is
+        # what the first attempt did.
+        env["OWF_JURY"] = "on"
         server, url, password, serve_log = harness.start_server(workdir, env)
         created = harness.api(url, password, "post", "/api/session", {})
         session_id = created["data"]["id"]
@@ -106,6 +109,22 @@ def main():
             time.sleep(2)
         time.sleep(3)
         result["flags"] = read_flags(flag_file)
+        try:
+            with open(serve_log, "r") as handle:
+                text = handle.read()
+            result["serve_tail"] = text[-3000:]
+        except (IOError, OSError):
+            result["serve_tail"] = ""
+        messages = harness.api(url, password, "get", "/api/session/%s/message" % session_id)
+        rows = []
+        for message in (messages or {}).get("data", []):
+            text = message.get("text") or ""
+            for part in message.get("content") or []:
+                if part.get("type") == "text":
+                    text += part.get("text") or ""
+            rows.append({"type": message.get("type"), "text": text[:300]})
+        result["rows"] = rows
+        result["session"] = session_id
         verdicts = []
         if os.path.exists(verdict_file):
             for line in open(verdict_file):

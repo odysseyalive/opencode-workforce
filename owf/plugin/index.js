@@ -25,8 +25,8 @@ import { ENTRY_KEY, dispatchLine, readChart } from "./dispatch.js";
 import { applyZone, projectZone } from "./tz.js";
 import { classifyPrompt, loadTable } from "./classify.js";
 import { decide, blockingSenses, gateLine, planCheck, waitingOnParts } from "./gate.js";
-import { collectTurn, composePrompt, incidentJurors, runJuror, verdictRecord, shouldContinue,
-         continuationReason, juryRounds } from "./jury.js";
+import { attachOutputs, collectTurn, composePrompt, incidentJurors, runJuror, verdictRecord,
+         shouldContinue, continuationReason, juryRounds } from "./jury.js";
 import { ENTRY_KEY as WORKLIST_KEY, render as renderWorkList } from "./worklist.js";
 import { absorbFile as absorbAsks, absorbCarried, carry as carryAsks,
          foreignCarried, headLine as asksHead, indexRows, openFile as openAsks,
