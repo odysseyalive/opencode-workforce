@@ -338,9 +338,14 @@ export function shouldContinue(verdict) {
   return Boolean(verdict && verdict.ok === "no");
 }
 
+// The source's note is "where to look", and senses.md § A verdict is worth less than a note:
+// "you never read the record that removed it" is already the widening, before any widening
+// process runs. So the notes are carried on the continuation, not only into the record.
 export function continuationReason(verdict, missing, unused, counts) {
   const channels = (missing || []).join(", ");
   const said = verdict && verdict.reason ? String(verdict.reason).trim() : "";
+  const notes = verdict && verdict.notes ? String(verdict.notes).trim() : "";
+  const note = notes && notes.toLowerCase() !== "none" ? " Where to look: " + notes : "";
   const punctuation = /[.!?]$/.test(said) ? "" : ".";
   const next = channels
     ? " The ask named " + channels + " and this turn recorded no call that opens it. " +
@@ -348,7 +353,7 @@ export function continuationReason(verdict, missing, unused, counts) {
     : " The evidence does not support the reply's claim. Correct the claim, or state in " +
       "one line why the verdict does not apply.";
   const text = "A jury check, not a new request. An outside reader judged this turn's claims and " +
-    "returned no" + (said ? ": " + said + punctuation : ".") + next +
+    "returned no" + (said ? ": " + said + punctuation : ".") + note + next +
     " This is the only continuation for this turn.";
   return appendUnused(text, unused, counts);
 }

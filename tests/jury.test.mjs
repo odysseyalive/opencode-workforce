@@ -400,6 +400,21 @@ test("a seat-only continuation names the unsupported claim, not a channel", () =
   assert.doesNotMatch(text, /this turn recorded no call/);
 });
 
+test("the juror's note rides the continuation: where to look is the widening", () => {
+  const text = continuationReason(
+    { ok: "no", reason: "the retry was never run", notes: "work/run-3/retry.log: no retry row" },
+    [],
+    { agents: [], skills: [] },
+    { hearing: 1 }
+  );
+  assert.match(text, /Where to look: work\/run-3\/retry\.log: no retry row/);
+});
+
+test("a verdict with no note says nothing about where to look", () => {
+  const text = continuationReason({ ok: "no", reason: "x", notes: "none" }, []);
+  assert.doesNotMatch(text, /Where to look/);
+});
+
 test("a verdict hands the turn the agent and skill it did not use, by name", () => {
   const text = continuationReason(
     { ok: "no", reason: "the retry was never run" },
