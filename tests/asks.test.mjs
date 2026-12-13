@@ -39,6 +39,7 @@ import {
   peerFrom,
   readFile,
   restoreCarried,
+  staleRow,
   statusOf,
   statusWord,
   untitledIssues,
@@ -485,4 +486,11 @@ test("a row the file names takes the file's word", () => {
                           carried: [], titles: {} }, { turn: 3, at: "2026-12-13T00:00:00Z" });
   assert.equal(led.issues[0].items[0].status, "done");
   assert.equal(led.issues[0].items.length, 1);
+});
+
+test("a row whose issue file changed after the index wrote it is stale", () => {
+  const t0 = Date.parse("2026-12-13T10:00:00Z");
+  assert.equal(staleRow("2026-12-13T09:00:00Z", t0 + 1000, "2026-12-13T09:30:00Z"), true);
+  assert.equal(staleRow(t0, t0 - 1000, t0), false, "an unchanged file is not stale");
+  assert.equal(staleRow(null, t0, t0), true, "a row with no stamp is stale");
 });

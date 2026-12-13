@@ -31,6 +31,7 @@ import { ENTRY_KEY as WORKLIST_KEY, render as renderWorkList } from "./worklist.
 import { absorbFile as absorbAsks, absorbCarried, carry as carryAsks,
          foreignCarried, headLine as asksHead, indexRows, openFile as openAsks,
          askWords, carryFile, carryLine, closePointers, landFile as landAsks, opensIssue,
+         staleRow,
          countAsks, sectionCount, asksLine,
          peerFrom, pathFor as asksPath, pruneFile, readFile as readAsksFile,
          relatedIssue, restoreCarried, untitledIssues } from "./asks.js";
@@ -474,6 +475,28 @@ export default {
       index.version = 1;
       index.updated = now();
       index.sessions[safeID(sessionID)] = indexRows(ledger, now(), safeID(sessionID));
+      // A SLEEPING SESSION'S ROW GOES STALE (measured 2026-12-13: i30, i33 and i37 held an
+      // open item in their issue file while index.json said items_open 0). Only the writing
+      // session refreshed its own row, so any later mark left the index behind until that
+      // session prompted again. Recompute every row whose issue file is newer than the index.
+      for (const id of Object.keys(index.sessions)) {
+        if (id === safeID(sessionID)) continue;
+        const entry = index.sessions[id] || {};
+        const path = path.join(issuesRoot(ctx), (entry.file || id + ".json"));
+        let mtime = 0;
+        try {
+          mtime = fs.statSync(path).mtimeMs;
+        } catch (error) {
+          continue;
+        }
+        if (!staleRow(entry.updated, mtime, index.updated)) continue;
+        try {
+          const other = JSON.parse(fs.readFileSync(path, "utf8"));
+          index.sessions[id] = indexRows(other, now(), id);
+        } catch (error) {
+          // An unreadable file keeps its last row; a repair is not a reason to fail a prompt.
+        }
+      }
       saveIndex(index);
       return index;
     }

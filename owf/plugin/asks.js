@@ -581,6 +581,20 @@ export function landFile(ledger, issueID, file, options) {
 // Source `related_issue`: an open issue in another session of this project whose ask is the
 // same, by the note key being equal or one contained in the other, and at least twelve words
 // long so a repeated slash command is not mistaken for the same ask.
+// A row is stale when the issue file changed after the index last wrote it, or after the row
+// itself was written. `updated` may be an ISO string or a number; a row with no stamp is stale.
+export function staleRow(updated, fileMtime, indexUpdated) {
+  const parse = (value) => {
+    if (typeof value === "number") return value;
+    const t = Date.parse(String(value || ""));
+    return Number.isFinite(t) ? t : 0;
+  };
+  const rowAt = parse(updated);
+  if (!rowAt) return true;
+  const seen = Math.max(rowAt, parse(indexUpdated) || 0);
+  return Number(fileMtime) > seen;
+}
+
 export function relatedIssue(index, sessionID, ask) {
   const key = noteKey(ask);
   if (key.split(" ").length < CHECKLIST_MIN_WORDS) return null;
