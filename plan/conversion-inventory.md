@@ -230,6 +230,10 @@ Every CARRIED agent is rewritten: `tools:` frontmatter becomes `permissions` wit
 ### The 13 sibling skills — the rollout the user named as priority
 
 All 13 are **IMPORT** into `owf/skills/` at bare IDs, under `~/.config/opencode/skills/` (Stage 2).
+A fourteenth, `decompile`, was added at source in 1.113.0 and carried on 2026-12-21 (tracker 2.10).
+Its machine ledger is `${XDG_DATA_HOME:-$HOME/.local/share}/opencode-workforce/decompile/ledger.md`,
+not claude-workforce's, so a machine with OpenCode and no Claude Code still grows one (user's
+decision, 2026-12-21). It is never shared with the Claude install's ledger.
 
 | Skill | Lines | References files | Note |
 |---|---|---|---|
@@ -246,6 +250,7 @@ All 13 are **IMPORT** into `owf/skills/` at bare IDs, under `~/.config/opencode/
 | `timezone` | 59 | 2 (+`bin/wf-timezone`) | writes `env.TZ`; here it is a shell hook (8.5) |
 | `ui-design` | 87 | 6 | |
 | `working-files` | 112 | 0 | |
+| `decompile` | 154 | 4 (+`bin/wf-decompile-id`, 2 `scripts/` templates) | added 2026-12-21 from 2670d1d8 (1.113.0); own ledger under `opencode-workforce/` |
 
 The `workforce` skill itself (`workforce/SKILL.md`) is the org engine's front door — DEFER, except
 that the `/workforce` command name and the tracker's `workforce` skill are the routing shell the

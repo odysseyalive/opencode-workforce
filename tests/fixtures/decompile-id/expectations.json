@@ -1,0 +1,228 @@
+{
+  "lattice-plink": {
+    "_why": "THE DECOMPILE SKILL'S IDENTIFY STEP NAMES WHAT BUILT AN EXECUTABLE BEFORE ANYONE PLANS AROUND IT. A synthetic MZ holding two Lattice C stack probes (push bp; sub sp,n then jb +6; cmp sp,[0017]; ja +3; jmp) and three PLINK86-shaped thunks in a row is named as both, each with its byte offset and the bytes seen. The generic prologues are counted as seeds and name no compiler. Built by decompile-id-make.py; no byte comes from a commercial executable.",
+    "args": [
+      "sample.exe"
+    ],
+    "env": {
+      "XDG_DATA_HOME": null
+    },
+    "exit": 0,
+    "want": [
+      "compiler Lattice C (stack probe)  2 hits, first at file 0x0070: 72 06 3B 26 17 00 77 03 E9 F0 FF",
+      "overlay  PLINK86 (thunk table)  at file 0x00C4: 9A 23 01 00 02 01 00 EA",
+      "seed     push bp; sub sp,imm8: 2 hits (seeding only; names no compiler)",
+      "result: named 2 things"
+    ],
+    "not": [
+      "packed",
+      "skipped  ",
+      "Traceback"
+    ]
+  },
+  "thunk-opcode-changed": {
+    "_why": "THE PLANTED DEFECT OF decompile-id-lattice-plink, KEPT AS A ROW. The same file with each thunk's call-far opcode changed from 9A to 9B must lose the PLINK86 match and keep the Lattice one. If this row passes with PLINK86 named, the thunk row matches something other than the thunk shape.",
+    "args": [
+      "sample.exe"
+    ],
+    "env": {
+      "XDG_DATA_HOME": null
+    },
+    "exit": 0,
+    "want": [
+      "compiler Lattice C (stack probe)",
+      "result: named 1 thing"
+    ],
+    "not": [
+      "PLINK86",
+      "Traceback"
+    ]
+  },
+  "bare": {
+    "_why": "NOTHING MATCHED IS NOT AN ANSWER. A plain MZ whose code holds only a generic push bp; mov bp,sp prologue parses, names nothing and exits 3. The seed count is printed, and it must not be read as a compiler: MSC and Turbo C emit that prologue too. The result line says the stock rows are DOS-only, so an empty result is not taken as identification.",
+    "args": [
+      "sample.exe"
+    ],
+    "env": {
+      "XDG_DATA_HOME": null
+    },
+    "exit": 3,
+    "want": [
+      "seed     push bp; mov bp,sp: 1 hit (seeding only; names no compiler)",
+      "result: nothing named",
+      "an empty result is not an answer"
+    ],
+    "not": [
+      "compiler Lattice C (",
+      "packed",
+      "Traceback"
+    ]
+  },
+  "truncated-header": {
+    "_why": "A FILE THAT IS NOT A WHOLE MZ HEADER EXITS 2 WITH THE REASON, never a traceback and never a match. 20 bytes starting MZ is shorter than the 28-byte header.",
+    "args": [
+      "sample.exe"
+    ],
+    "env": {
+      "XDG_DATA_HOME": null
+    },
+    "exit": 2,
+    "want": [
+      "cannot parse: truncated header: 20 bytes, an MZ header needs 28"
+    ],
+    "not": [
+      "fingerprints:",
+      "Traceback"
+    ]
+  },
+  "truncated-image": {
+    "_why": "A HEADER THAT PROMISES MORE IMAGE THAN THE FILE HOLDS EXITS 2. Matching the part that is there would report offsets in an image that does not exist.",
+    "args": [
+      "sample.exe"
+    ],
+    "env": {
+      "XDG_DATA_HOME": null
+    },
+    "exit": 2,
+    "want": [
+      "cannot parse: truncated image: the header says the image ends at 632 bytes, the file has 200"
+    ],
+    "not": [
+      "fingerprints:",
+      "Traceback"
+    ]
+  },
+  "ledger-bad-row": {
+    "_why": "THE MACHINE LEDGER IS READ, AND ONE BAD ROW DOES NOT STOP THE RUN. The ledger under XDG_DATA_HOME holds a good overlay row, a row whose pattern has a token that is not a hex byte, a five-column row, a trap row (prose, never matched) and a table that is not a fingerprint table. The good row names the string in the image with its ledger line; each bad row is reported by line number and skipped.",
+    "args": [
+      "sample.exe"
+    ],
+    "env": {
+      "XDG_DATA_HOME": "${TREE}/xdg"
+    },
+    "exit": 0,
+    "want": [
+      "1 machine-ledger row from",
+      "skipped  ledger.md:12: pattern token 'ZZ' is not a hex byte, '..' or a quoted string",
+      "skipped  ledger.md:13: 5 columns, a row has 6",
+      "overlay  ACME overlay manager  at file 0x0048: \"ACME Overlay Manager 3.0\"  [ledger.md:11]",
+      "result: named 1 thing"
+    ],
+    "not": [
+      "Broken row",
+      "Short row",
+      "Hand-decoding",
+      "ledger.md:7",
+      "Traceback"
+    ]
+  },
+  "packed-unknown": {
+    "_why": "PATRICIAN'S MISTAKE, ENCODED: A PACKED IMAGE IS NEVER READ FOR A COMPILER. Shaped like its PLAYER.EXE (one relocation, CS:IP FFF0:0100, 0F 0D at 0x1C and ASCII text from 0x1E, a compressed-looking body), with a Lattice probe and a PLINK86 thunk pair hidden in the body. No packer row names it, so the script prints packed, packer unknown with the measurements and the header bytes, exits 4, and names neither of the hidden shapes. The text at 0x1E is where PKLite keeps its copyright, so a PKLite-shaped hint is printed; a hint names no packer and leaves the exit at 4. 0F 0D is not printable, so no LZEXE-shaped hint.",
+    "args": [
+      "sample.exe"
+    ],
+    "env": {
+      "XDG_DATA_HOME": null
+    },
+    "exit": 4,
+    "want": [
+      "packed, packer unknown: 1 relocation, entry at image +0x0000",
+      "bytes at 0x1C: 0F 0D then \"Synthetic Packer Test V1.00, (C) 2026 Nobody\"",
+      "  hint: PKLite-shaped header (text at 0x1E)",
+      "A hint is a layout, not a name",
+      "No compiler, runtime or overlay row was read"
+    ],
+    "not": [
+      "Lattice C (",
+      "PLINK86",
+      "LZEXE-shaped",
+      "result: named",
+      "result: packed by",
+      "Traceback"
+    ]
+  },
+  "unverified-row-skipped": {
+    "_why": "AN UNVERIFIED ROW NAMES NOTHING. The stock row for the Patrician packer stub is marked unverified as to which packer, so a packed image whose entry carries that stub's fixed bytes is still packed, packer unknown (exit 4), and the row's name is never printed. The header is zeros from 0x1C, so no hint fires either.",
+    "args": [
+      "sample.exe"
+    ],
+    "env": {
+      "XDG_DATA_HOME": null
+    },
+    "exit": 4,
+    "want": [
+      "1 unverified row skipped",
+      "packed, packer unknown: 0 relocations",
+      "bytes at 0x1C: 00 00 00 00 00 00 00 00"
+    ],
+    "not": [
+      "unidentified stub",
+      "result: packed by",
+      "hint:",
+      "Traceback"
+    ]
+  },
+  "lzexe-named": {
+    "_why": "A PUBLISHED PACKER MARK NAMES THE PACKER. LZ91 at header offset 0x1C is LZEXE 0.91 by the file(1) magic database and ModdingWiki, so the script names it with its offset and bytes and exits 0, as for any named packer. No compiler row is read against the packed body, which hides a Lattice probe and a PLINK86 thunk pair.",
+    "args": [
+      "sample.exe"
+    ],
+    "env": {
+      "XDG_DATA_HOME": null
+    },
+    "exit": 0,
+    "want": [
+      "packer   LZEXE 0.91  at file 0x001C: \"LZ91\"",
+      "result: packed by LZEXE 0.91. Unpack it first"
+    ],
+    "not": [
+      "packer unknown",
+      "hint:",
+      "Lattice C (",
+      "PLINK86",
+      "Traceback"
+    ]
+  },
+  "lzexe-tag-changed": {
+    "_why": "A CHANGED LZEXE TAG IS A HINT, NEVER A NAME. LZ99 at 0x1C is four printable characters where LZEXE keeps its tag, but not LZ09 or LZ91 (ModdingWiki notes the tag is sometimes changed). The script stays at packed, packer unknown and exit 4, prints the LZEXE-shaped hint, and no PKLite-shaped hint, because 0x1E onward is 99 then zeros, not text.",
+    "args": [
+      "sample.exe"
+    ],
+    "env": {
+      "XDG_DATA_HOME": null
+    },
+    "exit": 4,
+    "want": [
+      "packed, packer unknown: 0 relocations",
+      "bytes at 0x1C: 4C 5A 39 39 00 00 00 00",
+      "  hint: LZEXE-shaped tag (4 printable chars at 0x1C)"
+    ],
+    "not": [
+      "PKLite-shaped",
+      "packer   LZEXE",
+      "result: packed by",
+      "Traceback"
+    ]
+  },
+  "pklite-named": {
+    "_why": "PKLITE'S COPYRIGHT AT 0x1E NAMES THE PACKER. A minor and a major version byte at 0x1C, then PKLITE Copr. at 0x1E, where the file(1) magic database puts it (not 0x1C, where LZEXE's tag sits), so the script names PKLITE and exits 0. If the row's offset drifts to 0x1C, this row fails: the version bytes sit there.",
+    "args": [
+      "sample.exe"
+    ],
+    "env": {
+      "XDG_DATA_HOME": null
+    },
+    "exit": 0,
+    "want": [
+      "packer   PKLITE  at file 0x001E: \"PKLITE Copr. Synthetic Test, 2026\"",
+      "result: packed by PKLITE. Unpack it first"
+    ],
+    "not": [
+      "packer unknown",
+      "hint:",
+      "Lattice C (",
+      "PLINK86",
+      "Traceback"
+    ]
+  }
+}

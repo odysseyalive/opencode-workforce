@@ -60,9 +60,10 @@ class EveryFileIsDeclared(unittest.TestCase):
 
 
 class Skills(unittest.TestCase):
-    def test_thirteen_skills(self):
+    def test_fourteen_skills(self):
+        """The 13 of the first port, plus decompile (carried 2026-12-21)."""
         names = sorted(os.listdir(os.path.join(ROOT, "owf", "skills")))
-        self.assertEqual(13, len(names), names)
+        self.assertEqual(14, len(names), names)
 
     def test_each_has_frontmatter_with_description(self):
         for name in os.listdir(os.path.join(ROOT, "owf", "skills")):
@@ -144,7 +145,7 @@ class Commands(unittest.TestCase):
         """Every ported skill has a command entry, so it is invocable and in the menu."""
         names = sorted(os.listdir(os.path.join(ROOT, "owf", "commands")))
         self.assertEqual(["blueprint.md", "build-as-you-go.md", "code-eval.md",
-                          "handoff.md", "notebooklm-prep.md", "owf.md",
+                          "decompile.md", "handoff.md", "notebooklm-prep.md", "owf.md",
                           "reconcile-memory.md", "records-code-map.md",
                           "security-evaluator.md", "shared-artifact.md",
                           "text-eval.md", "timezone.md", "ui-design.md",

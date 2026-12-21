@@ -71,6 +71,14 @@ sibling skills, and Stage 5–8 adds the doctrine the runtime cites.
 | `workforce/skills/ui-design/references/version.md` | `9f97ce96` | `45965d8289d041e2…` | `owf/skills/ui-design/references/version.md` | an interface graded by taste, after it shipped, with no direction set before it was built |
 | `workforce/skills/ui-design/SKILL.md` | `9f97ce96` | `10aa8ba15150e62a…` | `owf/skills/ui-design/SKILL.md` | an interface graded by taste, after it shipped, with no direction set before it was built |
 | `workforce/skills/working-files/SKILL.md` | `9f97ce96` | `77eb53e8253ad3a7…` | `owf/skills/working-files/SKILL.md` | scratch files in the repo root that nobody can tell from the deliverable |
+| `workforce/skills/decompile/SKILL.md` | `2670d1d8` | `2d0200c18e7c5094…` | `owf/skills/decompile/SKILL.md` | a plan that names a packer or compiler nobody checked, and code read before any index exists, so a decompile spends days on the wrong problem |
+| `workforce/skills/decompile/references/method.md` | `2670d1d8` | `5e39238d6fc7ed28…` | `owf/skills/decompile/references/method.md` | a plan that names a packer or compiler nobody checked, and code read before any index exists, so a decompile spends days on the wrong problem |
+| `workforce/skills/decompile/references/traps.md` | `2670d1d8` | `2b1b6690ae299fd5…` | `owf/skills/decompile/references/traps.md` | a plan that names a packer or compiler nobody checked, and code read before any index exists, so a decompile spends days on the wrong problem |
+| `workforce/skills/decompile/references/fingerprints.md` | `2670d1d8` | `775f989d2a425304…` | `owf/skills/decompile/references/fingerprints.md` | a plan that names a packer or compiler nobody checked, and code read before any index exists, so a decompile spends days on the wrong problem |
+| `workforce/skills/decompile/references/project-layout.md` | `2670d1d8` | `80f0a5d2fd0899be…` | `owf/skills/decompile/references/project-layout.md` | a plan that names a packer or compiler nobody checked, and code read before any index exists, so a decompile spends days on the wrong problem |
+| `workforce/skills/decompile/bin/wf-decompile-id` | `2670d1d8` | `c240404dce0f712c…` | `owf/skills/decompile/bin/wf-decompile-id` | a plan that names a packer or compiler nobody checked, and code read before any index exists, so a decompile spends days on the wrong problem |
+| `workforce/skills/decompile/scripts/index_starter.py` | `2670d1d8` | `fa8669c9402d4871…` | `owf/skills/decompile/scripts/index_starter.py` | a plan that names a packer or compiler nobody checked, and code read before any index exists, so a decompile spends days on the wrong problem |
+| `workforce/skills/decompile/scripts/check_anchors_template.py` | `2670d1d8` | `b82e32e30342ecd2…` | `owf/skills/decompile/scripts/check_anchors_template.py` | a plan that names a packer or compiler nobody checked, and code read before any index exists, so a decompile spends days on the wrong problem |
 | `workforce/skills/code-evaluator/agents/code-design-advisor/AGENT.md` | `9f97ce96` | `ac3405fa6f3cb0ea…` | `owf/agents/code-design-advisor.md` (rewritten by `tools/port_agents.py`; registration, not a copy) | an abstraction added before anyone asked whether it already exists or will rot |
 | `workforce/skills/code-evaluator/agents/deadcode-gardener/AGENT.md` | `9f97ce96` | `ac688f4144f642bc…` | `owf/agents/deadcode-gardener.md` (rewritten by `tools/port_agents.py`; registration, not a copy) | dead code kept because deleting it needed a second, unbiased reader |
 | `workforce/bin/wf-code-eval` | `9f97ce96` | `0e0c7afbc465677c…` | `owf/bin/wf-code-eval` | a code review that left no stamp, so a commit gate cannot tell it happened |
@@ -131,6 +139,7 @@ These ship but claim no source hash, because there is no source file to hash.
 | Repository | Commit | Date | Version |
 |---|---|---|---|
 | `claude-workforce` | `9f97ce96` | 2026-12-08 | 1.110.0 |
+| `claude-workforce` (decompile only) | `2670d1d8` | 2026-12-20 | 1.113.0 |
 | `codex-workforce` | `e3f0b52` |, | 0.1.57 (read for the adapter precedent, nothing imported) |
 
 `codex-workforce` is not a source of files. It is cited because it is the measured cost of the

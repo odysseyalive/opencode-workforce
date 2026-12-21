@@ -18,6 +18,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 SOURCE = os.path.expanduser("~/lab/claude-workforce")
 COMMIT = "9f97ce96"
+# A skill imported after the first port is pinned to the commit it was taken from.
+SKILL_COMMITS = {"decompile": "2670d1d8"}
 MARKER = "| source | commit | sha256 | carried as | defect it prevents |"
 
 DEFECTS = {
@@ -34,6 +36,7 @@ DEFECTS = {
     "timezone": "timestamps in the wrong zone on a UTC server, argued about instead of set",
     "ui-design": "an interface graded by taste, after it shipped, with no direction set before it was built",
     "working-files": "scratch files in the repo root that nobody can tell from the deliverable",
+    "decompile": "a plan that names a packer or compiler nobody checked, and code read before any index exists, so a decompile spends days on the wrong problem",
 }
 
 HELPER_DEFECTS = {
@@ -62,10 +65,17 @@ def manifest_rows():
     return rows
 
 
+def commit_for(path):
+    parts = path.split("/")
+    if parts[:2] == ["workforce", "skills"] and len(parts) > 2:
+        return SKILL_COMMITS.get(parts[2], COMMIT)
+    return COMMIT
+
+
 def blob_sha(path):
-    """sha256 of the source bytes at COMMIT, not of the working tree."""
+    """sha256 of the source bytes at the pinned commit, not of the working tree."""
     proc = subprocess.Popen(
-        ["git", "-C", SOURCE, "show", "%s:%s" % (COMMIT, path)],
+        ["git", "-C", SOURCE, "show", "%s:%s" % (commit_for(path), path)],
         stdout=subprocess.PIPE, stderr=subprocess.PIPE,
     )
     out, _ = proc.communicate()
@@ -113,7 +123,7 @@ def main():
             continue
         digest = blob_sha(source)
         if digest is None:
-            rows.append("| `%s` | `%s` | MISSING AT SOURCE | `%s` | — |" % (source, COMMIT, path))
+            rows.append("| `%s` | `%s` | MISSING AT SOURCE | `%s` | — |" % (source, commit_for(source), path))
             missing += 1
             continue
         carried = "`%s`" % path
@@ -123,7 +133,7 @@ def main():
         elif flag == "skill" and "/agents/" in path:
             note = " (bundled definition)"
         rows.append("| `%s` | `%s` | `%s` | %s%s | %s |"
-                    % (source, COMMIT, digest[:16] + "…", carried, note, defect_for(flag, path)))
+                    % (source, commit_for(source), digest[:16] + "…", carried, note, defect_for(flag, path)))
 
     target = os.path.join(ROOT, "owf", "provenance.md")
     with open(target) as handle:

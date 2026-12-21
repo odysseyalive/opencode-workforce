@@ -50,9 +50,9 @@ Then restart the OpenCode server, so the plugin it loads is the one just written
 server does not re-import a changed plugin file). `owf doctor` reports the host version, the
 skill and agent roots, and any duplicate skill IDs.
 
-The install ships thirteen skills you can use at once: a text evaluator, a code evaluator, a
-security reviewer, a UI design reviewer, a house style for shared pages, a plan writer, and the
-rest of the catalog. The org engine is in the same payload: `owf audit` proposes roles from the
+The install ships fourteen skills you can use at once: a text evaluator, a code evaluator, a
+security reviewer, a UI design reviewer, a house style for shared pages, a plan writer, a
+decompiler for old executables, and the rest of the catalog. The org engine is in the same payload: `owf audit` proposes roles from the
 project's own evidence, `owf hire` writes one agent per role with its handbook and its Scope as
 permissions, and `owf roster` reconciles chart and files.
 

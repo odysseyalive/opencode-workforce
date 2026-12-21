@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""port_skill.py — carry the 13 sibling skills and the helpers they call into owf/.
+"""port_skill.py — carry the sibling skills and the helpers they call into owf/.
 
 Mechanical only. It does three things and refuses a fourth:
 
@@ -16,7 +16,8 @@ nobody tested.
 Every substitution is listed with its reason. This is a ONE-SHOT IMPORTER, not a sync: it rebuilds
 the destination from the source, so re-running discards the hand edits made after the first import.
 It refuses to run when `owf/skills/` already exists unless `--rebuild` is passed, and prints that
-warning. The hand edits that a rebuild would lose are recorded in plan/opencode-workforce.md under Stage 2 and in
+warning. `--skill NAME` imports one skill added to the source after the first import (decompile,
+2026-12-21) and touches nothing else, so it needs no `--rebuild`. The hand edits that a rebuild would lose are recorded in plan/opencode-workforce.md under Stage 2 and in
 `owf/provenance.md`; if the port is ever redone, re-apply them and improve this file instead of
 editing the output again.
 
@@ -37,6 +38,7 @@ SKILLS = [
     "blueprint", "build-as-you-go", "code-evaluator", "handoff", "notebooklm-prep",
     "reconcile-memory", "records-code-map", "security-evaluator", "shared-artifact",
     "text-eval", "timezone", "ui-design", "working-files",
+    "decompile",
 ]
 
 # Helpers a shipped skill calls at runtime. Without them the skill is prose that cannot run,
@@ -74,6 +76,11 @@ LITERAL = [
     ("$CLAUDE_PROJECT_DIR", "$OWF_PROJECT_DIR"),
     ('os.environ.get("CLAUDE_PROJECT_DIR")', 'os.environ.get("OWF_PROJECT_DIR")'),
     ("CLAUDE_PROJECT_DIR=root", "OWF_PROJECT_DIR=root"),
+
+    # decompile's machine ledger. Its own directory, not claude-workforce's: a machine with
+    # OpenCode and no Claude Code still grows one (user's decision, 2026-12-21).
+    ("/claude-workforce/decompile/", "/opencode-workforce/decompile/"),
+    ('os.path.join("claude-workforce", "decompile"', 'os.path.join("opencode-workforce", "decompile"'),
 
     # Session identity.
     ("${CLAUDE_SESSION_ID}", "${OPENCODE_SESSION_ID}"),
@@ -167,7 +174,13 @@ def main():
         return 2
 
     skills_dest = os.path.join(DEST, "owf", "skills")
-    if os.path.isdir(skills_dest) and "--rebuild" not in sys.argv:
+    only = None
+    if "--skill" in sys.argv:
+        only = sys.argv[sys.argv.index("--skill") + 1]
+        if only not in SKILLS:
+            sys.stderr.write("unknown skill %r: add it to SKILLS first\n" % only)
+            return 2
+    if os.path.isdir(skills_dest) and only is None and "--rebuild" not in sys.argv:
         sys.stderr.write(
             "refusing to rebuild %s: it already exists.\n"
             "This importer overwrites hand edits made after the first import.\n"
@@ -177,7 +190,7 @@ def main():
     os.makedirs(bin_dest, exist_ok=True)
 
     rows = []
-    for skill in SKILLS:
+    for skill in ([only] if only else SKILLS):
         src = os.path.join(SOURCE, "workforce", "skills", skill)
         dst = os.path.join(skills_dest, skill)
         if not os.path.isdir(src):
@@ -189,7 +202,8 @@ def main():
         dropped = []
         for current, _, files in os.walk(dst):
             for name in files:
-                if name.endswith((".md", ".py", ".sh", ".html")):
+                # A bin/ script has no extension and carries host paths like any other file.
+                if name.endswith((".md", ".py", ".sh", ".html")) or os.path.basename(current) == "bin":
                     is_agent_def = name == "AGENT.md"
                     dropped.extend(port_file(
                         os.path.join(current, name),
@@ -198,7 +212,7 @@ def main():
                     ))
         rows.append((skill, ",".join(sorted(set(dropped))) or "-", leftovers(dst)))
 
-    for helper in HELPERS:
+    for helper in ([] if only else HELPERS):
         src = os.path.join(SOURCE, helper)
         name = os.path.basename(helper)
         dst = os.path.join(bin_dest, name)
@@ -216,7 +230,7 @@ def main():
             print("      %s" % item)
     print("-" * 100)
     print("%d skills, %d helpers, %d leftover host references"
-          % (len(rows), len(HELPERS), total))
+          % (len(rows), 0 if only else len(HELPERS), total))
     return 0
 
 

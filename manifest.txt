@@ -77,6 +77,19 @@ skill owf/skills/code-evaluator/references/mistake-taxonomy.md
 skill owf/skills/code-evaluator/references/native-tool-map.md
 skill owf/skills/code-evaluator/references/version.md
 skill owf/skills/code-evaluator/SKILL.md
+# decompile: carried 2026-12-21 from claude-workforce 2670d1d8 (1.113.0) by
+# `tools/port_skill.py --skill decompile`. Its machine ledger is
+# ${XDG_DATA_HOME:-$HOME/.local/share}/opencode-workforce/decompile/ledger.md, outside every
+# install root, so no row here names it and no installer writes, prunes or verifies it. The two
+# scripts/ files are templates the skill copies into the target project.
+skill owf/skills/decompile/SKILL.md
+skill owf/skills/decompile/bin/wf-decompile-id
+skill owf/skills/decompile/references/fingerprints.md
+skill owf/skills/decompile/references/method.md
+skill owf/skills/decompile/references/project-layout.md
+skill owf/skills/decompile/references/traps.md
+skill owf/skills/decompile/scripts/check_anchors_template.py
+skill owf/skills/decompile/scripts/index_starter.py
 skill owf/skills/handoff/SKILL.md
 skill owf/skills/notebooklm-prep/references/copy-boxes.html
 skill owf/skills/notebooklm-prep/SKILL.md
@@ -115,6 +128,7 @@ agent owf/agents/doctrine-auditor.md
 # ── Commands ─────────────────────────────────────────────────────────────────────────────────
 command owf/commands/blueprint.md
 command owf/commands/code-eval.md
+command owf/commands/decompile.md
 command owf/commands/owf.md
 command owf/commands/workforce.md
 command owf/commands/build-as-you-go.md
