@@ -6,13 +6,11 @@ You use one AI assistant for everything. It writes the copy, debugs the build, r
 
 OpenCode Workforce turns that instinct into a company. One command reads your project, writes a handbook for every role, and gives you a team you talk to instead of a single assistant. Each employee stays inside a scope it won't leave and proves its work with a check that actually passes or fails. Not "looks good." Passes or fails.
 
-> **Supersedes** [claude-enforcer](https://github.com/odysseyalive/claude-enforcer). If you run the enforcer today, [here's the migration path](COMMANDS.md).
-
 > **PAIRS WELL WITH:** [e2e-proof-mcp](https://github.com/odysseyalive/e2e-proof-mcp) (formerly playwright-mcp). Web-facing employees are the hardest to hire, because clicking around a page rarely leaves behind a clean pass-or-fail signal the way finished code does. This tool records you logging into a site once, then turns that recording into a repeatable test the employee can run, so the proof is a test that passes, not a model's say-so. It also handles fetching web pages, which these employees otherwise can't do on their own.
 
 > [!TIP]
 > 😎 **If OpenCode Workforce is part of your workflow, [give it a star](https://github.com/odysseyalive/opencode-workforce).** It helps other people find the project.
-> 
+>
 > [![GitHub stars](https://img.shields.io/github/stars/odysseyalive/opencode-workforce?style=social)](https://github.com/odysseyalive/opencode-workforce)
 
 ![A conductor standing before a diverse orchestra in a warm-lit hall, hands raised mid-gesture, directing many specialists](assets/images/conductor.png)
