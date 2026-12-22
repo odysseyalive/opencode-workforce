@@ -159,7 +159,7 @@ the rules and drops the repetition. The map:
 | 32-77 | Guidelines | `## Rules that keep the count honest`, `owf/plugin/gate.js` `SENSE_HOW` |
 | 78-136 | Tagging the task | `## The ask is tagged before the answer exists`, `owf/plugin/classify.js` |
 | 137-192 | The jury | `## The jury`, `owf/plugin/jury.js` |
-| 193-288 | Widening | `## The gate` and the work list; the subagent half waits on F37 |
+| 193-288 | Widening | `## The gate` and the work list; the subagent half is open to port since F37 changed on v2.6.6 |
 | 289-329 | Quantified and relayed claims | `owf/plugin/seating.js` `claimTrips` |
 | 330-367 | A turn from a worker's report | `owf/plugin/seating.js` `claimTrips` (handback) |
 | 368-403 | An image | `owf/plugin/seating.js` `claimTrips` (image) |

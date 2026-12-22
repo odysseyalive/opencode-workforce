@@ -21,10 +21,10 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 
 | | |
 |---|---|
-| Last updated | 2026-12-21 (item 2.10: the `decompile` skill carried) |
+| Last updated | 2026-12-21 (Stage 12: the plugin outage, the v2.6.6 re-measure, the re-pin) |
 | Current stage | **Stage 11 closed 2026-12-13.** 125 mechanism rows: 109 PORTED, 9 PARTIAL (each on a named host fact), 0 OPEN, 7 not-applicable. The five boxes 11.1 to 11.4 and 11.6 are ticked with their evidence; 11.8 (the jury loop) is in the tree and waits on its first live round |
-| Next open item | **Nothing in the ledger is open.** The nine PARTIAL rows wait on a host signal or on a decision to accept the weaker behaviour; the v1 definition of done was re-run on 2026-12-13 (row below). The last unblocked work was the closing pass, done the same day |
-| Probe track | **F1 to F43.** F33 and F34 are negatives (an entry and a tool result do not reach the same turn); F35 is the carrier that does (a `context`-hook system part on the next request), and the display, guards and memory notes ride it; F43 is the background-PID shape the gate reads (`state.metadata.pid`) |
+| Next open item | **12.6**, the subagent half of the widening, which F37 blocked until v2.6.6. The other PARTIAL rows still wait on a host signal or on a decision to accept the weaker behaviour |
+| Probe track | **F1 to F47, re-measured on v2.6.6 on 2026-12-21** (`tests/probes/run_scripted.py`). F33 and F34 are negatives (an entry and a tool result do not reach the same turn); F35 is the carrier that does (a `context`-hook system part on the next request), and the display, guards and memory notes ride it; F43 is the background-PID shape the gate reads (`state.metadata.pid`) |
 | Blockers | none. 8.4 is closed as not applicable: the host's native question tool creates the form and waits (F31) |
 | Release | **`0.5.0` is current (`VERSION`, `owf version`), cut 2026-12-13 from 105 commits: the jury loop proven live, the job-event and steer findings, the display rules, the evidence fix and the install and README corrections. The push and the tag are the user's gestures** |
 | Definition of done | **Re-run 2026-12-13.** (1) `bash install --user` wrote 173 rows; (2) `owf verify` OK on 173 rows; (3) `/api/agent` lists `code-design-advisor`, `deadcode-gardener`, `owf-juror`; (4) the skill list carries all 13 by our IDs, and `workforce` is absent because discovery of `.claude` is off by the user's own exclusion (F39); the `cwf-*` entries come from a separate Codex install; (5) `grep -rn '\.claude' owf/ install` hits only readers and historical citations; (6) `tests/test_bridge.py` in the green suite; (7) `tests/probes/p6_gate.py` re-run after the loop change; (8) P7c's seating record from the 15:22 handoff (the four probes green); (9) P7's nested run writes no ledger (F11) |
@@ -33,7 +33,7 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | Resume trigger | `AGENTS.md` at the repo root names both plan files and the rules that must survive a lost context |
 | State record | The newest handoff under `.opencode/workforce/jobs/` owns the session handoff; where it and Status disagree, the handoff is right. `RESUME.md` was deleted 2026-12-12 as a superseded artifact |
 | Installed payload | `~/.config/opencode/`: 14 skills (`decompile` added 2026-12-21, item 2.10), 4 subagents, 17 commands (one per skill, plus `/owf`, its upstream alias `/workforce`, and `/wrap`), the dispatcher on PATH, 185 install rows (`owf verify` OK, 2026-12-21) |
-| Suite | `bash tests/run.sh` -> 46 files (Python + shell); `node --test tests/*.test.mjs` -> 353 JS rules; `bash tests/e2e/run.sh` -> the live tier is the proof, `--fast` -> 121 smoke checks that exit 4 and are never proof; `python3 tools/audit_rules.py` -> 125 mechanism rows, 109 ported / 9 partial / 0 open / 7 not-applicable; `python3 tools/audit_mutations.py` -> 108 PORTED rows, 108 killed, 0 survivors |
+| Suite | `bash tests/run.sh` -> 46 files (Python + shell); `node --test tests/*.test.mjs` -> 375 JS rules; `bash tests/e2e/run.sh` -> the live tier is the proof, `--fast` -> 121 smoke checks that exit 4 and are never proof; `python3 tools/audit_rules.py` -> 125 mechanism rows, 109 ported / 9 partial / 0 open / 7 not-applicable; `python3 tools/audit_mutations.py` -> 108 PORTED rows, 108 killed, 0 survivors |
 | E2E suite | `tests/e2e/` follows e2e-proof-mcp's methodology; `e2e-features.json` maps every working feature to its tests; the live tier (15 probes) is the only proof, the fast tier is a smoke check that exits 4; a skip is never a pass |
 | Model policy | **one model, inherited**, no agent, skill, command, or audit question names a model or an effort level (Q3 resolved 2026-12-11) |
 | Continuation | the 2026-12-11 unattended loop is complete; it closed every stage and left `owf update` as 9.9 |
@@ -1406,6 +1406,39 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
 
       *Closed 2026-12-13: the turn-end order, the instruments registry, the widen line and the jury
       loop all landed from the widen split; what remains is the subagent half, PARTIAL on F37.*
+## Stage 12, The outage of 2026-12-13 to 2026-12-21, and OpenCode v2.6.6
+
+**Goal:** the plugin runs in a project with more than one session, on the host that is installed.
+
+- [x] 12.1 The prompt hook threw in every project whose index held a second session, from 8f49326
+      on: `const path = path.join(...)` in `refreshIndex`. No turn was recorded, gated or judged.
+      *Evidence: `issues/index.json` here stopped at 2026-12-13T11:58:57Z; `p44_stub_host.py` fails
+      on ebe161c and passes now.*
+- [x] 12.2 Replies were read in a shape the host never sends (F44), so the promise, ASKS, plan and
+      hand-off checks were silent. The test's fake host had the same wrong shape.
+      *Evidence: `tests/plugin-gate.test.mjs`, "a reply that asks the user a question is not
+      continued".*
+- [x] 12.3 v2.6.6 runs subagents in the background (F46); a row now closes on the child's own end
+      event. Turn ends from other projects are ignored (F47), and mid-turn notes no longer change
+      the system prompt (F45).
+- [x] 12.4 Every probe re-run on v2.6.6 with a scripted model. F28, F36, F37 and F38 corrected.
+      *Evidence: `tests/probes/evidence/scripted_v2.6.6.json`.*
+- [x] 12.5 Ten provenance rows re-pinned to `a46518fc`; the reopen rule carried.
+      *Evidence: `owf checksums` OK; `owf/provenance.md` § The re-pin of 2026-12-21.*
+- [ ] 12.6 The subagent half of the widening. It was PARTIAL because a note could not reach a
+      running child; F37 now says it can.
+- [ ] 12.7 The live tier (`bash tests/e2e/run.sh`) with a real model on v2.6.6. It shares the
+      machine's one local model, so it runs when no session is using it.
+
+**The facts as they stood on v2.4.6**, kept because gates were built on them:
+
+| ID | Then |
+|---|---|
+| F28 | the hand-back arrived in the spawn's own `execute.after` event, so a spawn opened and closed in one turn |
+| F36 | a child ended with no `session.execution.succeeded`; its end was the spawn result |
+| F37 | a marker added to the child's second request was not seen by the child |
+| F38 | an observation, never probed: a running server kept the plugin code it started with |
+
 ## Blocked on the host
 
 Each row is re-checked against the current config schema or docs before it is believed: the

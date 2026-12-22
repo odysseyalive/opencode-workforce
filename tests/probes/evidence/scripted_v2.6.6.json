@@ -1,0 +1,267 @@
+{
+ "host": "opencode v2.6.6",
+ "model": "scripted stub",
+ "ran_at": "2026-12-21T18:07:05-0800",
+ "results": [
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p10_cold_read"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p11_directives"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p13_heal"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p14_dispatch_tz"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p15_chooser"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p16_spawn"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p17_parked_events"
+  },
+  {
+   "as_expected": true,
+   "exit": 1,
+   "failed": [
+    "the_owed_item_appears_in_the_reply",
+    "the_verdict_appears_in_the_reply",
+    "the_work_list_appears_in_the_reply",
+    "the_work_list_comes_first"
+   ],
+   "probe": "p18_worklist_jury"
+  },
+  {
+   "as_expected": true,
+   "exit": 1,
+   "failed": [
+    "the_entry_reached_a_later_request"
+   ],
+   "probe": "p19_midturn_entry"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p1_prompt"
+  },
+  {
+   "as_expected": true,
+   "exit": 1,
+   "failed": [
+    "it_sits_in_a_tool_result",
+    "the_marker_reached_the_transcript"
+   ],
+   "probe": "p20_tool_result"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [
+    "content_string",
+    "output_object",
+    "output_string"
+   ],
+   "probe": "p21_result_shape"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p22_worklist_lifecycle"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [
+    "the_deny_message_reached_the_model",
+    "the_hook_stopped_the_fetch"
+   ],
+   "probe": "p23_guard_hooks"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [
+    "the_fetch_did_not_return_a_page",
+    "the_model_reported_the_refusal"
+   ],
+   "probe": "p24_fetch_deny"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p25_context_hook"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p26_child_events"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p27_child_carrier"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p28_loop_fires"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p29_child_prompt"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p2_tool"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p30_child_prompt_hook"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p31_cadence"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p31_jury_loop"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p3_permission"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p43_background_pid"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p44_stub_host"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p48_hot_reload"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p4_idle"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p5_context"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p5_ledger"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p6_form"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p6_gate"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p6b_subagent"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p6c_background"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p7_nested"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p7b_jury"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p7c_seating"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p8_project_scope"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p9_instructions"
+  }
+ ]
+}

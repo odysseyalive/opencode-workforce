@@ -72,7 +72,6 @@ ROW = "check whether scripts/check.sh exists"
 PLAN_MARK = "PLAN THIS"
 WORK_MARK = "you planned is:"
 
-FIRST_TURN_TIMEOUT = 200
 CADENCE_TIMEOUT = 420
 JUDGES = ("gate", "promise", "asks", "plan", "jury")
 
@@ -282,13 +281,9 @@ def main():
         # continuation and opens the docket's channel for the rest of the user turn, which
         # silences the gate on the plan turn for a reason that is not the guard key.
         seeded_path = wait_for_asks_file(workdir, session_id, 30)
-        try:
-            harness.api(url, password, "post",
-                        "/api/experimental/session/%s/wait" % session_id, {},
-                        timeout=FIRST_TURN_TIMEOUT)
-        except Exception:
-            pass  # a slow first turn still shows its flag to the poll below
-
+        # No `/wait` here: the gate answers at once, so its continuation can start before a wait
+        # returns, and the row would be seeded after the turn it is meant for. The loop below
+        # seeds it as soon as the first flag is written.
         started = time.time()
         deadline = started + CADENCE_TIMEOUT
         flags_path = os.path.join(workdir, ".opencode", "workforce", "flags.jsonl")

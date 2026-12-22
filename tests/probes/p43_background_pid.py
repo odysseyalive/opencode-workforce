@@ -144,7 +144,11 @@ def run_case():
         harness.api(url, password, "post",
                     "/api/experimental/session/%s/wait" % session_id, {},
                     timeout=300)
-        result["events"] = harness.read_json_lines(log_path)
+        # `/wait` can return before the observer has written the turn end it saw.
+        deadline = time.time() + 10
+        while time.time() < deadline and not result["events"]:
+            result["events"] = harness.read_json_lines(log_path)
+            time.sleep(0.2)
         # THE CHECK MUST HAPPEN BEFORE CLEANUP. Deleting the session below stops its
         # shells, so a liveness check in main() reads a process the probe itself killed.
         shell = []

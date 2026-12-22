@@ -3,7 +3,7 @@
 
 The live session has been up since 2026-12-11 00:33 and serves the plugin module it loaded
 then; later installs are invisible to it. This probe runs a FRESH server with this repo's
-plugin, seeds one checklist file with an open row, sends a short message that opens no issue,
+plugin, seeds one open issue with an open row, sends a short message that opens no issue,
 and checks the turn end wrote a work-list continuation (a `source: worklist` flag) and that
 the session got a second turn.
 
@@ -39,10 +39,12 @@ def main():
         env["XDG_CONFIG_HOME"]=os.path.join(logdir,"config")
         server,url,password,serve_log=harness.start_server(workdir,env)
         sid=harness.api(url,password,"post","/api/session",{})["data"]["id"]
-        asks=os.path.join(workdir,".opencode","workforce","asks")
-        write(os.path.join(asks,sid+".i1.json"), json.dumps({
-            "version":1,"issue":"i1","prompt":"a seeded list","title":"seeded",
-            "items":[{"ask":"one open row","status":"open"}],"carried":[]}, indent=2)+"\n")
+        # The row is seeded on the issue record, not only in a checklist file: since 07fed4c the
+        # newest checklist is the current list, and it carries what the record holds open.
+        write(os.path.join(workdir,".opencode","workforce","issues",sid+".json"), json.dumps({
+            "version":1,"sessionID":sid,"issues":[{"id":"i1","state":"open",
+            "ask":"a seeded list","title":"seeded",
+            "items":[{"ask":"one open row","status":"open"}]}]}, indent=2)+"\n")
         harness.api(url,password,"post","/api/session/%s/prompt"%sid,
                     {"text":"Reply DONE."})
         harness.api(url,password,"post",
