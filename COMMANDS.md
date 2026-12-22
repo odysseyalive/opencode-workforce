@@ -46,6 +46,7 @@ keeps working.
 | `/ui-design` | Set a rendered interface's direction, or review what shipped. |
 | `/build-as-you-go` | Build one shareable page piece by piece, republishing on the same link. |
 | `/handoff` | Write a handoff a later session can pick up, or pick one up. |
+| `/decompile` | Work out what an old executable does and rebuild it from the evidence. |
 | `/notebooklm-prep` | Prepare sources, checked links and an Audio Overview prompt for NotebookLM. |
 | `/reconcile-memory` | Find rules kept outside the project and apply them in the project's own files. |
 | `/records-code-map` | Map a file's sections, the files that mention a topic, and what covers a file. |
@@ -60,7 +61,7 @@ safe way to discover it.
 
 ## Skills
 
-`build-as-you-go`, `blueprint`, `code-evaluator`, `handoff`, `notebooklm-prep`,
+`build-as-you-go`, `blueprint`, `code-evaluator`, `decompile`, `handoff`, `notebooklm-prep`,
 `records-code-map`, `reconcile-memory`, `security-evaluator`, `shared-artifact`,
 `text-eval`, `timezone`, `ui-design`, `working-files`.
 

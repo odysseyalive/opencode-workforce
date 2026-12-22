@@ -18,9 +18,6 @@ OpenCode Workforce turns that instinct into a company. One command reads your pr
 ## Contents
 
 - [Install](#install)
-- [Getting Started](#getting-started)
-- [Advanced Use](#advanced-use)
-- [Blueprints](#blueprints)
 - [Uninstall](#uninstall)
 - [Why This Exists](#why-this-exists)
 - [The Full Theory](#the-full-theory)
@@ -44,8 +41,7 @@ nothing excludes it, and prints the one line that settles it:
 
 ### Quick start
 
-Then restart the OpenCode server, so the plugin it loads is the one just written (F38: a running
-server does not re-import a changed plugin file). `owf doctor` reports the host version, the
+A running OpenCode server picks up the new plugin within a few seconds, so there is nothing to restart. `owf doctor` reports the host version, the
 skill and agent roots, and any duplicate skill IDs.
 
 The install ships fourteen skills you can use at once: a text evaluator, a code evaluator, a
@@ -61,13 +57,14 @@ permissions, and `owf roster` reconciles chart and files.
 
 ## Uninstall
 
-```
-/workforce disband
+The install keeps a record of every file it wrote. These two lines remove those files and nothing else:
+
+```bash
+cut -f3 ~/.config/opencode/workforce/installed.tsv | grep '^/' | tr '\n' '\0' | xargs -0 rm -f
+rm -rf ~/.config/opencode/workforce ~/.local/bin/owf
 ```
 
-Reverses the conversion for this project using the journal it kept during the audit. Work you did after the audit stays. Personnel records stay too, so if you change your mind later, the expensive part is already done.
-
-If you want to go further back, `/workforce restore` overwrites everything from the backup the audit took before it started.
+Then restart the OpenCode server. To let one employee go instead, run `owf retire <role>` in the project. Each project's records stay in its own `.opencode/workforce/` until you delete that folder.
 
 ## Why This Exists
 
@@ -125,9 +122,9 @@ No employee is allowed to call the job finished without its check clearing. A ro
 
 ## The Full Theory
 
-Everything behind these ideas is written out in [DOCTRINE.md](DOCTRINE.md): the document hierarchy borrowed from Sam Carpenter's *Work the System*, the minimal instruction shape Boris Cherny argues modern models need, the measurement that set the three-tier ceiling before a line of code was written, the evaluators that grade against a written catalog instead of taste, and the honest parts stated without cushioning.
+Everything behind these ideas is written out in the [Claude Workforce doctrine](https://github.com/odysseyalive/claude-workforce/blob/main/DOCTRINE.md), the project this one was ported from: the document hierarchy borrowed from Sam Carpenter's *Work the System*, the minimal instruction shape Boris Cherny argues modern models need, the measurement that set the three-tier ceiling before a line of code was written, the evaluators that grade against a written catalog instead of taste, and the honest parts stated without cushioning.
 
-If you want to understand why handbooks are written for someone who has never seen the job, why the long session is the expensive one, or why your CLAUDE.md is never touched and what the bridge report says about it, that is the document. The theory and the design decisions live there. This README is the front door.
+It is written for Claude Code, and two things work differently here. Every employee runs on the model your session already uses, so its advice on picking a model for each tier does not apply. And your `CLAUDE.md` is never edited or deleted.
 
 ### Further Reading
 

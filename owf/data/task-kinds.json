@@ -1,8 +1,8 @@
 {
   "version": 1,
   "source": "claude-workforce/workforce/bin/wf-task-tag",
-  "commit": "9f97ce96",
-  "source_sha256": "5850570160824d45a648e76dd6fd894ab861b7ddc1da71f01294a529c17c3fd0",
+  "commit": "a46518fc",
+  "source_sha256": "2a48eaab77308be8a446c48073ca537919dadb9895609b414fccf2d0f47abd31",
   "head": 400,
   "head_only": [
     "incident",
