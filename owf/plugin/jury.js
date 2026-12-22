@@ -127,6 +127,14 @@ function partsOf(message) {
   return Array.isArray(message && message.content) ? message.content : [];
 }
 
+// A completed call's output is in `state.content[].text`; `state.output` is absent on v2.6.6
+// (F44) and was empty for a background shell on v2.4.6 (F43).
+function contentText(content) {
+  return (Array.isArray(content) ? content : [])
+    .map((piece) => (piece && typeof piece.text === "string" ? piece.text : ""))
+    .filter(Boolean).join("\n");
+}
+
 // collectTurn reads the F10 shape: an array of messages, each with a `type` ("user",
 // "assistant", "idle") and a `content` array of parts. The turn opens at the last user
 // message, so an earlier turn carried in the same context is not presented as this turn's
@@ -166,7 +174,7 @@ export function collectTurn(messages) {
         name: String(part.name || "tool"),
         status: String(state.status || ""),
         input: state.input,
-        output: state.output,
+        output: state.output || contentText(state.content),
       });
     }
   }

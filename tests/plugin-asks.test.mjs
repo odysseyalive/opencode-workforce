@@ -254,9 +254,9 @@ test("a question call queues the user's own words for the next request", async (
       await fn({ sessionID: SESSION, tool: "question", status: "completed",
                  input: { question: "Which module?" }, result: "" });
     }
-    const system = [];
-    for (const fn of h.hooks.context) await fn({ sessionID: SESSION, system: system });
-    const text = system.map((part) => part.text || "").join("\n");
+    const request = { sessionID: SESSION, system: [], messages: [] };
+    for (const fn of h.hooks.context) await fn(request);
+    const text = request.messages.map((message) => message.content[0].text).join("\n");
     assert.match(text, /The user's own words for the question call/);
     assert.match(text, /passages module/);
   } finally {

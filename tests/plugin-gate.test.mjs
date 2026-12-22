@@ -73,7 +73,7 @@ function host(options) {
     session: {
       hook: (name, fn) => hooks[name].push(fn),
       get: async () => info,
-      context: async () => [{ role: "assistant", parts: [{ type: "text", text: reply }] }],
+      context: async () => [{ type: "assistant", content: [{ type: "text", text: reply }] }],
       synthetic: async (arg) => { synthetic.push(arg); },
       instructions: {
         entry: {
@@ -398,6 +398,138 @@ test("an older checklist's open row is history, not current work", async () => {
     await sleep(150);
     assert.equal(h.synthetic.length, 0,
                  "the newest checklist is empty, so the older open copy is not work");
+  } finally {
+    h.dispose();
+  }
+});
+
+// Measured 2026-12-21 on v2.6.6: from 8f49326 on, `refreshIndex` threw as soon as the index
+// held a second session, which ended the prompt hook before the turn was recorded. Every case
+// above boots one session, so all of them stayed green while the plugin was dead.
+test("a second session in the index does not stop the prompt from being recorded", async () => {
+  const h = await boot();
+  try {
+    const dir = path.join(h.dir, ".opencode", "workforce", "issues");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, "ses_other.json"),
+      JSON.stringify({ version: 1, issues: [{ id: "i1", state: "open", items: [] }] }));
+    fs.writeFileSync(path.join(dir, "index.json"), JSON.stringify({
+      version: 1, updated: "2020-01-01T00:00:00.000Z",
+      sessions: { ses_other: { updated: "2020-01-01T00:00:00.000Z",
+                               file: "ses_other.json", open: [] } },
+    }));
+    await prompt(h, WORK);
+    const ledger = fs.readFileSync(
+      path.join(h.dir, ".opencode", "workforce", "ledger", SESSION + ".jsonl"), "utf8");
+    assert.match(ledger, /"source":"prompt"/);
+    const index = JSON.parse(fs.readFileSync(path.join(dir, "index.json"), "utf8"));
+    assert.notEqual(index.sessions.ses_other.updated, "2020-01-01T00:00:00.000Z",
+                    "the sleeping session's row is recomputed");
+  } finally {
+    h.dispose();
+  }
+});
+
+async function endQuietly(h) {
+  h.bus.queue.push({ type: "session.execution.succeeded", data: { sessionID: h.sessionID } });
+  if (h.bus.wake) { const wake = h.bus.wake; h.bus.wake = null; wake(); }
+  await sleep(700); // longer than the gate's 500 ms wait for a late reply
+}
+
+test("a reply that asks the user a question is not continued", async () => {
+  const h = await boot();
+  try {
+    await prompt(h, WORK);
+    writeRow(h, asksFile(h), "port the passages module");
+    h.setReply("The source has two versions. Which one do you want?");
+    await endQuietly(h);
+    assert.equal(h.synthetic.length, 0);
+  } finally {
+    h.dispose();
+  }
+});
+
+test("the work list does not continue a child session", async () => {
+  const h = await boot({
+    session: "ses_child0002",
+    info: { id: "ses_child0002", agent: "explore", parentID: "ses_parent0001" },
+  });
+  try {
+    await prompt(h, WORK);
+    writeRow(h, asksFile(h), "port the passages module");
+    await endQuietly(h);
+    assert.equal(h.synthetic.length, 0);
+  } finally {
+    h.dispose();
+  }
+});
+
+test("a turn end from another project's session is ignored", async () => {
+  const h = await boot({
+    session: "ses_foreign01",
+    info: { id: "ses_foreign01", agent: "build", location: { directory: "/somewhere/else" } },
+  });
+  try {
+    await endQuietly(h);
+    assert.equal(fs.existsSync(path.join(h.dir, ".opencode", "workforce", "issues",
+                                         "index.json")), false);
+  } finally {
+    h.dispose();
+  }
+});
+
+test("a finished spawn keeps the child's report, and the note leaves the system prompt alone",
+  async () => {
+  const h = await boot();
+  try {
+    await prompt(h, WORK);
+    h.setReply("The child's report.");
+    for (const [name, fn] of h.hooks.tool) {
+      if (name !== "execute.after") continue;
+      await fn({
+        sessionID: SESSION, tool: "subagent", id: "c1", status: "completed",
+        input: { agent: "explore", description: "look around", prompt: "look" },
+        result: { metadata: { sessionID: "ses_kid", status: "running" } },
+      });
+    }
+    const agent = () => JSON.parse(fs.readFileSync(path.join(h.dir, ".opencode", "workforce",
+      "issues", SESSION + ".json"), "utf8")).issues[0].agents[0];
+    assert.equal(agent().state, "running", "v2.6.6 completes the call at launch");
+    h.ctx.session.get = async ({ sessionID }) => (sessionID === "ses_kid"
+      ? { id: "ses_kid", agent: "explore", parentID: SESSION } : { id: SESSION, agent: "build" });
+    h.bus.queue.push({ type: "session.execution.succeeded", data: { sessionID: "ses_kid" } });
+    if (h.bus.wake) { const wake = h.bus.wake; h.bus.wake = null; wake(); }
+    await waitFor(() => agent().state === "returned", "the child's hand-back");
+    assert.equal(agent().report, "The child's report.");
+    const result = { type: "tool-result", id: "c1", result: { type: "text", value: "launched" } };
+    const request = { sessionID: SESSION, system: [],
+                      messages: [{ role: "tool", content: [result] }] };
+    for (const fn of h.hooks.context) await fn(request);
+    assert.deepEqual(request.system, []);
+    assert.equal(request.messages.length, 1, "the note rides the tool result");
+    assert.match(request.messages[0].content[0].result.value,
+                 /^launched[\s\S]*user's own words for the subagent call/);
+    assert.equal(result.result.value, "launched", "the host's own copy is not edited");
+  } finally {
+    h.dispose();
+  }
+});
+
+test("the answer to a gate block is not checked as the plan", async () => {
+  const h = await boot();
+  try {
+    await prompt(h, HISTORY);
+    writeRow(h, asksFile(h), "port the passages module");
+    await endTurn(h, 1); // the user turn is blocked
+    await endTurn(h, 2); // its continuation reaches the work list, which asks for a plan
+    assert.match(h.synthetic[1].text, /PLAN THIS ASK/);
+    h.setReply("Plan: port the passages module by reading its source.");
+    await endTurn(h, 3);
+    assert.equal(h.synthetic[2].description, "owf gate: hearing", "the plan turn is judged");
+    h.setReply("That channel does not apply here.");
+    await endTurn(h, 4);
+    assert.match(h.synthetic[3].text, /The ask you planned is: port the passages module/,
+                 "the good plan is followed by the work, not by another plan");
   } finally {
     h.dispose();
   }

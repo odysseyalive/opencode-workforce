@@ -202,11 +202,29 @@ export function markStarted(ledger, childID, at) {
       if (!agent || agent.agent_id !== childID) continue;
       if (agent.started_at === at) continue;
       agent.started_at = at || null;
+      agent.state = "running"; // a child that already handed back can be sent more work
       issue.updated = at || issue.updated;
       changed = true;
     }
   }
   return changed;
+}
+
+// The child's own end (F46): the newest row naming it is handed back. Returns the row or null.
+export function markReturned(ledger, childID, outcome, at) {
+  if (!ledger || !childID) return null;
+  let found = null;
+  for (const issue of ledger.issues || []) {
+    for (const agent of issue.agents || []) {
+      if (!agent || agent.agent_id !== childID) continue;
+      agent.state = "returned";
+      agent.outcome = outcome || agent.outcome;
+      agent.returned_at = at || null;
+      issue.updated = at || issue.updated;
+      found = agent;
+    }
+  }
+  return found;
 }
 
 export function recordSpawn(ledger, issueID, spawn) {

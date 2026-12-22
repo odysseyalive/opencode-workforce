@@ -230,6 +230,22 @@ def skill_roots():
     ]
 
 
+def facts_line(host):
+    """How many host facts are measured, and whether on the host that is running."""
+    path = os.path.join(ROOT, "owf", "platform.md")
+    if not os.path.exists(path):
+        return "not shipped with the install; run bin/owf doctor from the checkout"
+    text = read_text(path)
+    count = len(re.findall(r"^\| F\d+ \|.*\| MEASURED \|", text, re.M))
+    found = re.search(r"^MEASURED-ON:.*?(v\d+(?:\.\d+)+)", text, re.M)
+    if not count or not found:
+        return "no measured facts yet"
+    line = "%d measured, baseline %s" % (count, found.group(1))
+    if host and found.group(1) not in host.split():
+        line += "; this host differs, so re-run tests/probes before trusting a gate"
+    return line
+
+
 def cmd_doctor():
     print("owf        %s" % version())
     print("host       %s" % (opencode_version() or "opencode not on PATH"))
@@ -240,12 +256,7 @@ def cmd_doctor():
     rows, problems = parse_manifest()
     print("manifest   %d rows, %d problem(s)" % (len(rows), len(problems)))
 
-    try:
-        text = read_text(os.path.join(ROOT, "owf", "platform.md"))
-        measured = "none yet" not in text.split("MEASURED-ON:")[1].splitlines()[0]
-    except (IOError, IndexError):
-        measured = False
-    print("facts      %s" % ("at least one measured" if measured else "no measured facts yet (Stage 4)"))
+    print("facts      %s" % facts_line(opencode_version()))
 
     owners = {}
     print("\nskill discovery roots")

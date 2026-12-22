@@ -29,7 +29,7 @@ import { attachOutputs, collectTurn, composePrompt, incidentJurors, runJuror, ve
          shouldContinue, continuationReason, juryRounds } from "./jury.js";
 import { ENTRY_KEY as WORKLIST_KEY, render as renderWorkList } from "./worklist.js";
 import { absorbFile as absorbAsks, absorbCarried, carry as carryAsks,
-         foreignCarried, headLine as asksHead, indexRows, openFile as openAsks,
+         ASKS_RULES, foreignCarried, headLine as asksHead, indexRows, openFile as openAsks,
          askWords, carryFile, carryLine, closePointers, landFile as landAsks, opensIssue,
          staleRow,
          countAsks, sectionCount, asksLine,
@@ -51,7 +51,7 @@ import { effectiveIssue, liveItems, openRows, shouldContinue as worklistContinue
 import { memoryFiles, note as memoryNote, readLedger as readMemoryLedger,
          uncarried } from "./memory.js";
 import { absorb, carriedDocket, closeFinished, currentIssue, emptyLedger, healEmpty,
-         judgeIssue, markStarted, openIssue, readLedger, recordSpawn, toJSON, trackMessage,
+         judgeIssue, markReturned, markStarted, openIssue, readLedger, recordSpawn, toJSON, trackMessage,
          SPAWN_TOOLS } from "./issues.js";
 
 const VERSION = 1;
@@ -59,6 +59,7 @@ const VERSION = 1;
 // file to write, the other is the list it shows. Separate keys so replacing the display
 // never drops the sentence that produced it.
 const ASKS_KEY = "owf.asks";
+const ASKS_RULES_KEY = "owf.asks.rules";
 const GATELINE_KEY = "owf.gateline";
 const OFF = process.env.OWF_LEDGER === "off";
 const GATE_OFF = process.env.OWF_GATE === "off";
@@ -344,6 +345,7 @@ export default {
     const jobsShown = new Set();
     const fetchShown = new Set();
     const memoryShown = new Set();
+    const originShown = new Set();
 
     // 8.1: an edit may not rewrite a block the user marked immutable. The evaluation's
     // metadata carries the patch (F23), so the guard judges the change, not the file.
@@ -386,7 +388,27 @@ export default {
         const text = pending.get(event.sessionID);
         if (!text) return;
         pending.delete(event.sessionID);
-        event.system.push({ type: "text", text: text });
+        // The note rides the newest tool result, not `event.system`: the system prompt comes
+        // first in the request, so a part that is there for one request and gone for the next
+        // makes the provider re-read the whole conversation twice (F45). It is not a message
+        // of its own unless there is no tool result, because the note can quote the user and
+        // a user message after a tool call reads as the user asking again.
+        const note = "<system-update>\n" + text + "\n</system-update>";
+        const last = event.messages[event.messages.length - 1];
+        const part = last && last.role === "tool" && Array.isArray(last.content)
+          ? last.content[last.content.length - 1] : null;
+        if (part && part.result && part.result.type === "text") {
+          // A new message object: the host's own copy of the history is not edited.
+          event.messages[event.messages.length - 1] = Object.assign({}, last, {
+            content: last.content.slice(0, -1).concat(Object.assign({}, part, {
+              result: Object.assign({}, part.result, {
+                value: part.result.value + "\n\n" + note,
+              }),
+            })),
+          });
+        } else {
+          event.messages.push({ role: "user", content: [{ type: "text", text: note }] });
+        }
       } catch (error) {
         // A refused part must not wedge the request.
       }
@@ -399,6 +421,13 @@ export default {
         const file = path.join(issuesRoot(ctx), safeID(sessionID) + ".json");
         ledger = readLedger(fs.readFileSync(file, "utf8"), sessionID,
                             ctx.location.directory, now());
+        // First read in this process: a child does not outlive its server, so a row still
+        // `running` on disk lost its end event. A live child's next event corrects it.
+        for (const issue of ledger.issues) {
+          for (const agent of issue.agents || []) {
+            if (agent.state === "running") markReturned(ledger, agent.agent_id, "interrupted", now());
+          }
+        }
       } catch (error) {
         // No file yet, or an unreadable one: start empty rather than fail the turn.
       }
@@ -482,16 +511,16 @@ export default {
       for (const id of Object.keys(index.sessions)) {
         if (id === safeID(sessionID)) continue;
         const entry = index.sessions[id] || {};
-        const path = path.join(issuesRoot(ctx), (entry.file || id + ".json"));
+        const file = path.join(issuesRoot(ctx), (entry.file || id + ".json"));
         let mtime = 0;
         try {
-          mtime = fs.statSync(path).mtimeMs;
+          mtime = fs.statSync(file).mtimeMs;
         } catch (error) {
           continue;
         }
-        if (!staleRow(entry.updated, mtime, index.updated)) continue;
+        if (!staleRow(entry.updated, mtime)) continue; // `index.updated` is already now
         try {
-          const other = JSON.parse(fs.readFileSync(path, "utf8"));
+          const other = JSON.parse(fs.readFileSync(file, "utf8"));
           index.sessions[id] = indexRows(other, now(), id);
         } catch (error) {
           // An unreadable file keeps its last row; a repair is not a reason to fail a prompt.
@@ -902,16 +931,11 @@ export default {
       }
     }
 
+    // `ctx.session.context` messages carry `type` and `content` (F10, F44), never `role` and
+    // `parts`. This read the second shape, so every reply was "" and the promise, ASKS, plan
+    // and hand-off checks were silent. One reader now serves the gate and the jury.
     function replyText(messages) {
-      let text = "";
-      for (const message of messages || []) {
-        if (!message || message.role !== "assistant") continue;
-        const parts = Array.isArray(message.parts) ? message.parts : [];
-        const say = parts.filter((part) => part && part.type === "text")
-          .map((part) => part.text || "").join("");
-        if (say) text = say;
-      }
-      return text;
+      return collectTurn(messages).reply;
     }
 
     // The first two voices at a turn end: the promise the reply made and did not keep, then
@@ -975,6 +999,9 @@ export default {
           // keep the last readable list; the next attempt may succeed
         }
       }
+      // The plan is this turn's reply. If the gate now asks about it, the next turn's reply
+      // answers the gate, and checking that one as the plan re-plans the same row until the cap.
+      if (state.plannedRow && !state.planReply) state.planReply = replyText(messages);
       // THE WIDENING, WRITTEN DOWN FOR THE NEXT TURN TO SHOW (source `wf-widen.describe`,
       // printed on every turn). It is a fact about the docket and the counts, never a score
       // and never a summary of what was found.
@@ -1094,6 +1121,52 @@ export default {
       return false;
     }
 
+    // What a child was asked, by child session: the ledger keeps only a digest of it.
+    const orders = new Map();
+
+    // F36: a child's own transcript is readable through `ctx.session.context`. Count its turns
+    // and keep its last report, which is what the source's turn budget reads.
+    async function readReport(parentID, entry) {
+      try {
+        const child = await ctx.session.context({ sessionID: entry.agent_id });
+        const report = replyText(child);
+        entry.turns = (child || []).filter((message) => message &&
+          message.type === "assistant" && Array.isArray(message.content) &&
+          message.content.some((part) => part && part.type === "tool")).length;
+        entry.report = report.slice(0, 2000);
+        entry.report_sha = digest(report);
+        // Source `order_expectation`: the hand-back against the order that asked for it. A
+        // child that returns without its report is a finding the manager must hear, so it
+        // rides the next request's carrier (F35).
+        const check = orderExpectation(orders.get(entry.agent_id) || "", report);
+        entry.order_report = check.state;
+        if (!check.ok) {
+          queue(parentID, "The " + entry.agent_type + " subagent (" + entry.agent_id +
+            ") handed back " + check.state + ": " + check.note + ". Its order asked for " +
+            (check.requested ? "exit criteria" : "findings") + ".");
+        }
+      } catch (error) {
+        // A child context the plugin cannot read is not a turn failure.
+      }
+    }
+
+    // The child's start and end events move its row on the parent's issue (F46). A failed or
+    // interrupted child is an end too: a row left `running` would hold the gate for good.
+    async function childMoved(parentID, childID, type) {
+      const ledger = loadIssues(parentID);
+      if (type === "session.execution.started") {
+        if (markStarted(ledger, childID, now())) saveIssues(parentID);
+        return;
+      }
+      const outcome = type === "session.execution.succeeded" ? "completed"
+        : type.slice("session.execution.".length);
+      const entry = markReturned(ledger, childID, outcome, now());
+      if (!entry) return;
+      if (outcome === "completed") await readReport(parentID, entry);
+      saveIssues(parentID);
+      refreshIndex(parentID, ledger);
+    }
+
     // What this machine had and this turn did not spend. The skills come from the host's own
     // list (F21) so the reason names what the model was actually shown; the agents come from
     // the two discovery roots, read at this moment rather than from a stored list.
@@ -1142,6 +1215,23 @@ export default {
     // turn. What is not rebuilt is what only the user's words carried: the ask, the prompt
     // and the counts. They stay empty, so the gate's sense half and the jury stay silent for
     // this session rather than judging it from a guess. The work list does not read them.
+    // The event stream is the server's, not this location's: one server with several projects
+    // open runs one copy of this plugin per project, and each copy receives every session's
+    // events (F47). Without this check a turn in one project was written into the others.
+    // Returns the session's record when it is this location's, else null.
+    async function ownSession(sessionID) {
+      if (!sessionID) return null;
+      try {
+        const info = await ctx.session.get({ sessionID: sessionID });
+        const directory = info && info.location && info.location.directory;
+        const ours = !directory ||
+          path.resolve(directory) === path.resolve(ctx.location.directory);
+        return ours ? (info || {}) : null;
+      } catch (error) {
+        return live.has(sessionID) ? {} : null;
+      }
+    }
+
     async function restoreState(sessionID) {
       if (NESTED || !sessionID) return null;
       if ((await sessionVoice(sessionID)) !== "main") return null;
@@ -1171,6 +1261,10 @@ export default {
       let state = live.get(sessionID);
       if (!state) state = await restoreState(sessionID);
       if (!state) return false; // a juror, a child, or a session we cannot read: silence
+      // v2.6.6 sends a child its own `session.execution.succeeded` (F46; v2.4.6 did not, F36),
+      // and the child has live state because its prompt ran the hook (F41). Without this check
+      // the loop continues a subagent after it has already handed back.
+      if ((await sessionVoice(sessionID)) !== "main") return false;
       // This stage runs last, so it is the turn's boundary: the continuation the gate or
       // the jury sent has now been skipped by both of them, and the next turn is judged
       // normally. Clearing here is what makes the flag cover exactly one turn.
@@ -1232,9 +1326,10 @@ export default {
       // `work` ask has no blocking docket; the work list sent the plan, and this checks it
       // before the work turn. A failed plan clears `plannedRow`, so the work list plans again.
       if (state.plannedRow) {
-        const miss = planCheck(replyText(messages), state.plannedRow);
+        const miss = planCheck(state.planReply || replyText(messages), state.plannedRow);
         if (miss) {
           state.plannedRow = "";
+          state.planReply = "";
           await fireContinuation(sessionID, state, key, miss, [], "plan");
           return true;
         }
@@ -1314,6 +1409,7 @@ export default {
       // A row is planned once, then worked. The plan turn is what lets the gate and jury
       // see the intended work at a turn end, before it happens (F42 in the plan).
       state.plannedRow = wl.phase === "plan" ? wl.row : "";
+      state.planReply = "";
       await fireContinuation(sessionID, state, key + ".worklist", wl.reason, [],
                              wl.choice ? "worklist-choice" : "worklist", false);
       return true;
@@ -1490,11 +1586,19 @@ export default {
             ? openAsks(opened.issue.id, text, carried)
             : carryFile(carried));
           try {
+            // The rules never change, so they are their own entry: the host appends every
+            // changed entry to the conversation for good, and the path changes each message.
+            if (opened.issue) {
+              await ctx.session.instructions.entry.put({
+                sessionID: sessionID, key: ASKS_RULES_KEY, value: ASKS_RULES,
+              });
+            }
             await ctx.session.instructions.entry.put({
               sessionID: sessionID, key: ASKS_KEY,
               value: opened.issue
                 ? asksHead(file, {
                   issue: opened.issue.id,
+                  rules: false,
                   carried: carried,
                   untitled: untitledIssues(issues, opened.issue.id),
                 })
@@ -1688,56 +1792,27 @@ export default {
               const output = result.output || {};
               const description = typeof input.description === "string"
                 ? input.description : "";
-              recordSpawn(ledger, current.id, {
+              // F46: on v2.6.6 the call completes when the child is LAUNCHED, and the child's
+              // own end event is the hand-back. v2.4.6 returned both in this event (F28).
+              const launched = metadata.status === "running";
+              const entry = recordSpawn(ledger, current.id, {
                 turn: turn,
                 agent: input.agent || input.subagent_type || "subagent",
                 job: digest(description),
                 chars: description.length,
                 child: metadata.sessionID || output.sessionID || null,
                 callID: event.id || null,
-                status: event.status || null,
+                status: launched ? "running" : (event.status || null),
                 at: now(),
               });
-              saveIssues(sessionID);
-              refreshIndex(sessionID, ledger);
               const shown = renderWorkList(ledger, { turn: turn, current: current.id });
               if (shown) queue(sessionID, shown);
-              // F36: a child's own transcript is readable through `ctx.session.context`, and
-              // its hand-back is the spawn result, not a `session.execution.succeeded` for the
-              // child. Count its turns and keep its last report, which is what the source's
-              // turn budget reads from the child transcript.
-              if (entry && entry.agent_id && spawn.status === "completed") {
-                try {
-                  const child = await ctx.session.context({ sessionID: entry.agent_id });
-                  let turns = 0;
-                  let report = "";
-                  for (const message of child || []) {
-                    const parts = message && Array.isArray(message.parts) ? message.parts : [];
-                    if (message && message.role === "assistant") {
-                      if (parts.some((part) => part && part.type === "tool")) turns += 1;
-                      const text = parts.filter((part) => part && part.type === "text")
-                        .map((part) => part.text || "").join("");
-                      if (text) report = text;
-                    }
-                  }
-                  entry.turns = turns;
-                  entry.report = report.slice(0, 2000);
-                  entry.report_sha = digest(report);
-                  // Source `order_expectation`: the hand-back against the order that asked
-                  // for it. A child that returns without its report is a finding the manager
-                  // must hear, so it rides the next request's carrier (F35).
-                  const check = orderExpectation(description, report);
-                  entry.order_report = check.state;
-                  if (!check.ok) {
-                    queue(sessionID, "The " + entry.agent_type + " subagent (" +
-                      entry.agent_id + ") handed back " + check.state + ": " + check.note +
-                      ". Its order asked for " + (check.requested ? "exit criteria" :
-                      "findings") + ".");
-                  }
-                } catch (error) {
-                  // A child context the plugin cannot read is not a turn failure.
-                }
+              if (entry && metadata.sessionID) {
+                orders.set(metadata.sessionID, description);
+                if (!launched) await readReport(sessionID, entry);
               }
+              saveIssues(sessionID);
+              refreshIndex(sessionID, ledger);
             }
           } catch (error) {
             console.error("owf.issues: spawn row failed: " + error);
@@ -1752,15 +1827,22 @@ export default {
             const full = path.resolve(ctx.location.directory,
                                        String((event.input || {}).path || ""));
             const rel = path.relative(ctx.location.directory, full);
-            let settled = null;
-            try {
-              settled = JSON.parse(fs.readFileSync(
-                path.join(ctx.location.directory, ".claude", "code-origin.json"),
-                "utf8")).unmarked_after_ai;
-            } catch (error) {
-              settled = null;
+            // Once per file per session. The report reads the whole `git log` and a blame
+            // synchronously, which holds up every session on the server, and a second edit of
+            // the same file only repeated what the model had already been told.
+            const seen = sessionID + "\0" + rel;
+            if (!originShown.has(seen)) {
+              originShown.add(seen);
+              let settled = null;
+              try {
+                settled = JSON.parse(fs.readFileSync(
+                  path.join(ctx.location.directory, ".claude", "code-origin.json"),
+                  "utf8")).unmarked_after_ai;
+              } catch (error) {
+                settled = null;
+              }
+              queue(sessionID, codeOrigin(ctx.location.directory, rel, settled));
             }
-            queue(sessionID, codeOrigin(ctx.location.directory, rel, settled));
           } catch (error) {
             // Outside git, or git unavailable: no report.
           }
@@ -1846,25 +1928,25 @@ export default {
     const controller = new AbortController();
     void (async () => {
       try {
-        for await (const event of ctx.event.subscribe({ signal: controller.signal })) {
-          // The child's own start (F36): stamp the spawn row with the event that names it,
-          // rather than leaving the parent's call order as the only record.
-          if (event && event.type === "session.execution.started") {
-            const started = event.data || {};
-            if (started.parentID && started.sessionID) {
-              try {
-                const ledger = loadIssues(started.parentID);
-                if (markStarted(ledger, started.sessionID, event.at || now())) {
-                  saveIssues(started.parentID);
-                }
-              } catch (error) {
-                // A session we cannot read is not a reason to fail the stream.
-              }
-            }
-            continue;
-          }
-          if (!event || event.type !== "session.execution.succeeded") continue;
+        // Named types only: unfiltered, every streamed token delta of every session on the
+        // server is delivered to every copy of this plugin and thrown away here.
+        for await (const event of ctx.event.subscribe({
+          signal: controller.signal,
+          types: ["session.execution.started", "session.execution.succeeded",
+                  "session.execution.failed", "session.execution.interrupted"],
+        })) {
+          if (!event || !String(event.type).startsWith("session.execution.")) continue;
           const sessionID = event.data && event.data.sessionID;
+          const info = await ownSession(sessionID);
+          if (!info) continue;
+          if (info.parentID) {
+            try {
+              await childMoved(info.parentID, sessionID, event.type);
+            } catch (error) {
+              console.error("owf.issues: child event failed: " + error);
+            }
+          }
+          if (event.type !== "session.execution.succeeded") continue;
           // 5.6 is an observer like the ledger: it records every turn end, gate on or off.
           try {
             issuesTurnEnded(sessionID, live.get(sessionID));

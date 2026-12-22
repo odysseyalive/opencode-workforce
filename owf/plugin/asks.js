@@ -284,7 +284,10 @@ export function absorbFile(ledger, issueID, file, options) {
       const key = String(row.ask || "").trim();
       const prior = byAsk.get(key);
       if (prior) {
-        if (prior.status !== row.status) {
+        // On a closed issue an unfinished status for a finished row is older than the mark
+        // that finished it, so it is not taken.
+        const older = issue.state === "closed" && itemDone(prior) && !itemDone(row);
+        if (prior.status !== row.status && !older) {
           prior.status = row.status;
           changed = true;
         }
@@ -302,6 +305,14 @@ export function absorbFile(ledger, issueID, file, options) {
     }
     issue.items = all;
     changed = true;
+    // A CLOSED ISSUE WHOSE LIST GAINS OPEN WORK IS REOPENED (source `absorb_items`, a46518fc).
+    // The display and the loop read open issues only, so work added to a list whose earlier
+    // rows had all finished was recorded and never shown again. A fallback is not new work.
+    if (issue.state === "closed" && all.some((item) => !item.channel &&
+        item.fallback !== true && !itemDone(item))) {
+      issue.state = "open";
+      delete issue.closed_at;
+    }
   }
   if (absorbCarried(ledger, file.carried, opts)) changed = true;
   if (absorbTitles(ledger, file.titles)) changed = true;
@@ -633,25 +644,31 @@ export function askWords(ledger, issueID) {
   return issue ? askCut(issue.ask || issue.prompt || "") : "";
 }
 
+// How the checklist file is filled in and shown. The same words for every message, so the
+// plugin publishes them once under their own key instead of with each message's path.
+export const ASKS_RULES =
+  "Write the asks checklist in a tool call of its own before any other tool call. It holds " +
+  "{\"issue\", \"prompt\", \"title\", \"items\", \"carried\"}, and its \"items\" " +
+  "start empty. Each separate ask is one item, {\"ask\": <the ask>, \"status\": " +
+  "\"open\"}. Give the issue a short \"title\" of a few words. A finished item is " +
+  "\"done\", or \"answered\" when the work was answering it; one the user withdrew " +
+  "or sent by mistake is \"dropped\". An open-ended instruction with no finish " +
+  "condition is \"standing\". Update the statuses as the work goes, and add an ask " +
+  "found along the way. " +
+  "Then show that list to the user as the first text of your reply, before any " +
+  "other tool call: the file is the list, so print its title and the OPEN items " +
+  "with their status, and keep it in view as the rows change. A finished row is " +
+  "dropped from the list once its status is written; do not print it again.";
+
 // The sentence the turn is given. Facts about the file, never an out-of-band command: the
-// display is what asks for the list, and this asks for the file.
+// display is what asks for the list, and this asks for the file. `rules: false` leaves out
+// `ASKS_RULES` for a caller that publishes them separately.
 export function headLine(filePath, options) {
   const opts = options || {};
   const parts = [];
-  parts.push("Asks checklist for this message: " + filePath + ".");
-  parts.push("Write it in a tool call of its own before any other tool call. It holds " +
-             "{\"issue\": \"" + (opts.issue || "i1") + "\", \"prompt\", \"title\", " +
-             "\"items\", \"carried\"}, and its \"items\" " +
-             "start empty. Each separate ask is one item, {\"ask\": <the ask>, \"status\": " +
-             "\"open\"}. Give the issue a short \"title\" of a few words. A finished item is " +
-             "\"done\", or \"answered\" when the work was answering it; one the user withdrew " +
-             "or sent by mistake is \"dropped\". An open-ended instruction with no finish " +
-             "condition is \"standing\". Update the statuses as the work goes, and add an ask " +
-             "found along the way.");
-  parts.push("Then show that list to the user as the first text of your reply, before any " +
-             "other tool call: the file is the list, so print its title and the OPEN items " +
-             "with their status, and keep it in view as the rows change. A finished row is " +
-             "dropped from the list once its status is written; do not print it again.");
+  parts.push("Asks checklist for this message: " + filePath + ". Its issue is \"" +
+             (opts.issue || "i1") + "\"; write it first.");
+  if (opts.rules !== false) parts.push(ASKS_RULES);
   if (opts.carried && opts.carried.length) {
     parts.push("\"carried\" holds " + opts.carried.length + " still-open item(s) from this " +
                "session's earlier issues, each naming its own issue id. Mark one done, " +

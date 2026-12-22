@@ -216,7 +216,7 @@ test("the index row counts open tasks and running agents", () => {
 test("the head line names the file and says each part only when it applies", () => {
   const bare = headLine("/p/asks/ses_1.i2.json", {});
   assert.match(bare, /^Asks checklist for this message: \/p\/asks\/ses_1\.i2\.json\./);
-  assert.match(bare, /Write it in a tool call of its own/);
+  assert.match(bare, /Write the asks checklist in a tool call of its own/);
   assert.doesNotMatch(bare, /"carried" holds/);
   const full = headLine("/p/x.json", {
     carried: [{ ask: "a" }, { ask: "b" }],
@@ -523,4 +523,19 @@ test("the peer header's re: pointer is read, and only when it is there", () => {
   assert.deepEqual(withRe, { from: "bob", re: "deadbeef/i3" });
   assert.deepEqual(peerFrom("[agent-msg from=bob] done"), { from: "bob" });
   assert.equal(peerFrom("hello"), null);
+});
+
+test("a closed issue reopens for new work, and a stale open row does not reopen it", () => {
+  const closed = () => ledger([issue("i1", "closed", [{ ask: "read it", status: "done" }],
+                                     { closed_at: "2026-12-20T00:00:00Z" })]);
+  const file = (items) => ({ issue: "i1", items: items, carried: [], titles: {} });
+  const stale = closed();
+  absorbFile(stale, "i1", file([{ ask: "read it", status: "open" }]), { turn: 2 });
+  assert.equal(stale.issues[0].state, "closed");
+  assert.equal(stale.issues[0].items[0].status, "done");
+  const grown = closed();
+  absorbFile(grown, "i1", file([{ ask: "read it", status: "done" },
+                                { ask: "build it", status: "open" }]), { turn: 2 });
+  assert.equal(grown.issues[0].state, "open");
+  assert.equal(grown.issues[0].closed_at, undefined);
 });
