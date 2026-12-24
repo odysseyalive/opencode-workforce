@@ -20,6 +20,8 @@ import datetime
 import os
 import re
 
+from owf.audit import survey as survey_module
+
 WORKFORCE = os.path.join(".opencode", "workforce")
 CHART = os.path.join(WORKFORCE, "org-chart.md")
 RECORD = os.path.join(WORKFORCE, "audit.json")
@@ -68,14 +70,16 @@ def owned(root, chart_path, text):
 
 def agent_slugs(root):
     base = os.path.join(root, AGENTS)
+    shipped = survey_module.shipped_files(root)
     found = {}
     for current, _dirs, files in os.walk(base):
         for name in files:
             if not name.endswith(".md"):
                 continue
             slug = name[:-3]
-            rel = os.path.relpath(os.path.join(current, name), root)
-            found[slug] = rel.replace(os.sep, "/")
+            rel = os.path.relpath(os.path.join(current, name), root).replace(os.sep, "/")
+            if rel not in shipped:
+                found[slug] = rel
     return found
 
 
@@ -112,6 +116,7 @@ def plan(root):
         return ["%s has no ## Roles table: nothing to sync" % CHART], []
     listed = dict((slug, index) for slug, index, _cells in rows)
     agents = agent_slugs(root)
+    shipped = survey_module.shipped_files(root)
     notes = []
     changes = []
     for slug in sorted(agents):
@@ -120,6 +125,12 @@ def plan(root):
             changes.append(("adopt", slug, None))
     for slug, index, cells in rows:
         if slug in agents:
+            continue
+        # An earlier release adopted the agents a `--project` install ships. Their files are
+        # there, so the row is taken out; calling them ghosts would be false.
+        if ADOPTED in cells[0] and AGENTS.replace(os.sep, "/") + "/" + slug + ".md" in shipped:
+            notes.append("drop %s: the install ships it, nobody hired it" % slug)
+            changes.append(("drop", slug, index))
             continue
         if cells[0].endswith(GHOST):
             continue
@@ -157,6 +168,8 @@ def sync(root, execute=False):
             lines[index] = "|" + "|".join(cells) + "|"
     if adopted:
         lines[insert_at:insert_at] = adopted
+    for index in sorted((i for action, _slug, i in changes if action == "drop"), reverse=True):
+        del lines[index]
     stamp = "<!-- Synced: %s -->" % datetime.date.today().isoformat()
     body = "\n".join(lines)
     if SYNCED_RE.search(body):

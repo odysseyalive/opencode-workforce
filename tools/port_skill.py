@@ -17,7 +17,7 @@ Every substitution is listed with its reason. This is a ONE-SHOT IMPORTER, not a
 the destination from the source, so re-running discards the hand edits made after the first import.
 It refuses to run when `owf/skills/` already exists unless `--rebuild` is passed, and prints that
 warning. `--skill NAME` imports one skill added to the source after the first import (decompile,
-2026-12-21) and touches nothing else, so it needs no `--rebuild`. The hand edits that a rebuild would lose are recorded in plan/opencode-workforce.md under Stage 2 and in
+2026-12-21; app-demo, 2026-12-23) and touches nothing else, so it needs no `--rebuild`. The hand edits that a rebuild would lose are recorded in plan/opencode-workforce.md under Stage 2 and in
 `owf/provenance.md`; if the port is ever redone, re-apply them and improve this file instead of
 editing the output again.
 
@@ -38,7 +38,7 @@ SKILLS = [
     "blueprint", "build-as-you-go", "code-evaluator", "handoff", "notebooklm-prep",
     "reconcile-memory", "records-code-map", "security-evaluator", "shared-artifact",
     "text-eval", "timezone", "ui-design", "working-files",
-    "decompile",
+    "decompile", "app-demo",
 ]
 
 # Helpers a shipped skill calls at runtime. Without them the skill is prose that cannot run,

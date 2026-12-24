@@ -26,6 +26,7 @@ import re
 import sys
 
 from owf.audit import chart as chart_module
+from owf.audit import org as org_module
 from owf.audit import org_chart as org_chart_module
 from owf.audit import probe as probe_module
 from owf.audit import release as release_module
@@ -178,13 +179,7 @@ def build(root):
     rows = chart_rows(root)
     if rows is None:
         return None
-    base = os.path.join(root, AGENTS)
-    slugs = []
-    if os.path.isdir(base):
-        slugs = sorted(name[:-3] for name in os.listdir(base)
-                       if name.endswith(".md") and name != ".md"
-                       and not name.startswith(".")
-                       and os.path.isfile(os.path.join(base, name)))
+    slugs = org_module.agent_slugs(root)
     states = dict((slug, agent_state(root, slug)) for slug in slugs)
     for row in rows:
         if row["slug"] not in states:

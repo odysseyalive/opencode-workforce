@@ -248,6 +248,60 @@ class Conform(unittest.TestCase):
         self.assertEqual([], blocked(rows))
         self.assertTrue(advised(rows))
 
+    def _length_row(self, role_lines, procedure_lines, floor_row=None):
+        """The one length row for a handbook whose Role is fixed and Procedure relocatable."""
+        body = good_body(procedure="".join(
+            "%d. Read file %d.\n" % (n, n) for n in range(1, procedure_lines + 1)))
+        body = body.replace("Own the build. ", "Own the build.\n" * role_lines, 1)
+        handbook(self.root, body=body)
+        if floor_row:
+            write(self.root, ".opencode/workforce/work/split/OUTPUT.md", "measured\n")
+            write(self.root, ".opencode/workforce/length-floors.md", floor_row)
+        code, rows = run(self.root)
+        self.assertEqual(0, code)
+        self.assertEqual([], blocked(rows))
+        found = [row for row in rows if "IC handbook length" in row["check"]
+                 or "-line ceiling" in row["check"]]
+        self.assertEqual(1, len(found), found)
+        return found[0]
+
+    # The length row of `check_handbook`, either side of NEAR_FLOOR_RATIO.
+    def test_an_ic_near_its_reachable_floor_is_only_observed(self):
+        row = self._length_row(role_lines=160, procedure_lines=20)
+        self.assertIn("length OBSERVED", row["check"])
+        self.assertIn("no relocation is ordered", row["detail"])
+
+    def test_an_ic_far_above_its_floor_is_ordered_down_to_the_floor(self):
+        row = self._length_row(role_lines=160, procedure_lines=400)
+        self.assertIn("over its reachable floor", row["check"])
+        floor = re.search(r"residue it would be (\d+) lines", row["detail"]).group(1)
+        self.assertGreater(int(floor), conform_module.DEFAULT_LENGTH_CEILING)
+        self.assertIn("the split is owed", row["detail"])
+        self.assertIn("down to %s lines" % floor, row["detail"])
+
+    def test_the_order_starts_at_the_ratio_and_not_a_line_before(self):
+        # Every added step is one relocatable line, so the floor stays where it is.
+        near = self._length_row(role_lines=160, procedure_lines=20)
+        starts = int(re.search(r"an order starts at (\d+) lines", near["detail"]).group(1))
+        steps = 20 + starts - int(near["detail"].split(" lines")[0])
+        self.assertIn("OBSERVED", self._length_row(160, steps - 1)["check"])
+        self.assertIn("over its reachable floor", self._length_row(160, steps)["check"])
+
+    def test_a_floor_under_the_ceiling_still_orders_the_ceiling(self):
+        row = self._length_row(role_lines=1, procedure_lines=400)
+        self.assertIn("within the 154-line ceiling", row["check"])
+        self.assertNotIn("down to", row["detail"])
+
+    def test_a_recorded_floor_replaces_the_order_while_it_holds(self):
+        line = ("| `builder.md` | %d | 99999 | `.opencode/workforce/work/split/OUTPUT.md` | "
+                "2026-12-22 | authored |\n")
+        row = self._length_row(160, 400, line % 900)
+        self.assertIn("at its MEASURED FLOOR", row["check"])
+        self.assertNotIn("the split is owed", row["detail"])
+        row = self._length_row(160, 400, line % 200)
+        self.assertIn("over its reachable floor", row["check"])
+        self.assertIn("no longer counts", row["detail"])
+
     # -- verification --------------------------------------------------------
     def test_verification_must_name_a_literal_invocation(self):
         body = good_body(verification="The build is reviewed for quality.\n")

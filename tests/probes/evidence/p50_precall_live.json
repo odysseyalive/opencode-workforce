@@ -1,0 +1,66 @@
+{
+ "checks": {
+  "capped_child_warned": true,
+  "child_order_is_gated": true,
+  "cut_child_marked": true,
+  "heavy_jobs_take_turns": true,
+  "light_call_not_held": true,
+  "long_wait_refused": true,
+  "no_plugin_error": true,
+  "resume_gets_allowance": true
+ },
+ "host": "opencode v2.6.6",
+ "measured": {
+  "agents": [
+   [
+    "capped",
+    "handoff"
+   ]
+  ],
+  "child_calls": [
+   6,
+   12
+  ],
+  "child_flags": [
+   {
+    "agent": null,
+    "at": "2026-12-24T04:25:20.629Z",
+    "counts": {
+     "calls": 0,
+     "failures": 0,
+     "hearing": 0,
+     "sight": 0,
+     "targets": [],
+     "taste": 0,
+     "touch": 0,
+     "writes": 0
+    },
+    "kinds": [
+     "existence"
+    ],
+    "missing": [
+     "taste"
+    ],
+    "reason": "A gate check, not a new request. The ask was tagged existence, which is closed by taste (enumerate the set (glob, find, ls, grep -l) before saying what is in it or missing from it). This turn recorded none of that. Before you finish, open the channel, or state in one line why it does not apply. This is the only continuation for this turn.\n\nOn this machine, unused:\n  \u00b7 no web search, no web fetch, no spawned reader\n  \u00b7 1 agent(s) available: capped\n  \u00b7 3 skill(s) installed: opencode, report, browser",
+    "sessionID": "ses_d59b41e68ffeYk1H7dWqweCTu6",
+    "source": "gate",
+    "turn": 1,
+    "v": 1
+   }
+  ],
+  "child_replies": 2,
+  "errors": [],
+  "jobs": [
+   "start a",
+   "end a",
+   "start b",
+   "end b"
+  ],
+  "light_seconds": 0.3,
+  "long_wait": "{\"status\": \"error\", \"input\": {\"command\": \"touch /tmp/owf-p50-9wbv5mi1/ran\", \"timeout\": 300000}, \"error\": {\"type\": \"unknown\", \"message\": \"Denied: this foreground command asks to wait 300 s, and the user's next message would wait behind it. Run it again with `background: true` (you are notified when it ends), or hand the job to a subagent. A command that needs two minutes or less needs no `timeout`.",
+  "warnings_first_run": 1
+ },
+ "probe": "P50",
+ "problem": null,
+ "ran_at": "2026-12-23T20:25:26-0800"
+}

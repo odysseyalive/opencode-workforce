@@ -153,6 +153,7 @@ import zipfile
 
 from owf.audit import chart as chart_module
 from owf.audit import ledger as ledger_module
+from owf.audit import survey as survey_module
 
 # ── paths ────────────────────────────────────────────────────────────────────────
 AGENTS = os.path.join(".opencode", "agents")
@@ -459,8 +460,10 @@ def select_targets(root, names):
     """
     agents = os.path.join(root, AGENTS)
     if not names:
+        shipped = survey_module.shipped_files(root)
         return [(os.path.basename(p)[:-3], p, "registered")
-                for p in sorted(glob.glob(os.path.join(agents, "*.md")))], []
+                for p in sorted(glob.glob(os.path.join(agents, "*.md")))
+                if os.path.relpath(p, root).replace(os.sep, "/") not in shipped], []
     out, unresolved = [], []
     for raw in names:
         name = raw[:-3] if raw.endswith(".md") else raw

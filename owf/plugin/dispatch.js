@@ -20,6 +20,7 @@
 // repeated here because no probe on this host has measured an agent by that name.
 
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 export const CHART = path.join(".opencode", "workforce", "org-chart.md");
@@ -57,13 +58,39 @@ export function roleSlugs(chart) {
   return slugs;
 }
 
-export function dispatchLine(chart) {
+// The generic agents this project ships, which the line names only while the file is there: a
+// user can have deleted any of them (source `agent_installed`).
+export const GENERIC = ["workforce-coder", "workforce-writer", "workforce-designer",
+                        "workforce-worker", "workforce-lead"];
+export const ADVISOR = "workforce-advisor";
+
+export function installedAgents(root) {
+  const config = path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"),
+                           "opencode");
+  return GENERIC.concat(ADVISOR).filter((name) =>
+    [path.join(root, ".opencode"), config].some((dir) =>
+      fs.existsSync(path.join(dir, "agents", name + ".md"))));
+}
+
+function advisorLine(installed) {
+  return installed.indexOf(ADVISOR) === -1 ? "" :
+    " Before a decision that is hard and costly to reverse, or once a problem has beaten two " +
+    "attempts, ask `" + ADVISOR + "` for a second opinion, giving it the question, the paths, " +
+    "the options considered and the evidence.";
+}
+
+export function dispatchLine(chart, installed) {
+  const have = installed || [];
+  const generic = have.filter((name) => name !== ADVISOR);
   if (!chart) {
     return " This project has no workforce org, so no employee's handbook fits a job here. " +
-      "A job that would hold this session long goes to a plain subagent, spawned with the " +
+      "A job that would hold this session long goes to " + (generic.length
+        ? "the generic agent whose description fits it (" + generic.join(", ") +
+          "), or a plain subagent when none does"
+        : "a plain subagent") + ", spawned with the " +
       "`subagent` tool so the user's next message is not left waiting; the spawn is linked " +
       "to the issue it works and the work list tracks it until it hands back. " +
-      "`owf audit --execute` proposes an org.";
+      "`owf audit --execute` proposes an org." + advisorLine(have);
   }
   const roles = roleSlugs(chart);
   if (!roles.length) return "";
@@ -71,5 +98,5 @@ export function dispatchLine(chart) {
     " role(s), `.opencode/workforce/org-chart.md`). A job in this message that an " +
     "employee's description fits goes to that employee, spawned as a subagent with the " +
     "`subagent` tool; each spawn is that employee's work, not this session's. `owf hire " +
-    "<role>` writes one if its file is missing.";
+    "<role>` writes one if its file is missing." + advisorLine(have);
 }

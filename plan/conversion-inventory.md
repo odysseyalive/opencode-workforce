@@ -234,6 +234,7 @@ A fourteenth, `decompile`, was added at source in 1.113.0 and carried on 2026-12
 Its machine ledger is `${XDG_DATA_HOME:-$HOME/.local/share}/opencode-workforce/decompile/ledger.md`,
 not claude-workforce's, so a machine with OpenCode and no Claude Code still grows one (user's
 decision, 2026-12-21). It is never shared with the Claude install's ledger.
+A fifteenth, `app-demo`, was added at source in 1.111.0 and carried on 2026-12-23 (tracker 13.4).
 
 | Skill | Lines | References files | Note |
 |---|---|---|---|

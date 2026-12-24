@@ -31,7 +31,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 DEFAULT_SOURCE = os.path.normpath(os.path.join(
     ROOT, os.pardir, "claude-workforce", "workforce", "bin", "wf-task-tag"))
 DEFAULT_OUT = os.path.join(ROOT, "owf", "data", "task-kinds.json")
-DEFAULT_COMMIT = "a46518fc"
+DEFAULT_COMMIT = "4af850a5"
 
 
 def load_source(path):

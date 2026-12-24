@@ -21,7 +21,7 @@ import os from "node:os";
 import { SENSES, addToCounts, classify, emptyCounts, summariseInput } from "./ledger.js";
 import { decide as decideDirectives, readFile as readDirectiveFile } from "./directives.js";
 import { REMINDER, REMINDER_KEY, ensureDirs, jobNote, jobRows } from "./heal.js";
-import { ENTRY_KEY, dispatchLine, readChart } from "./dispatch.js";
+import { ENTRY_KEY, dispatchLine, installedAgents, readChart, roleSlugs } from "./dispatch.js";
 import { applyZone, projectZone } from "./tz.js";
 import { classifyPrompt, loadTable } from "./classify.js";
 import { decide, blockingSenses, gateLine, planCheck, waitingOnParts } from "./gate.js";
@@ -43,6 +43,8 @@ import { report as codeOrigin } from "./code-origin.js";
 import { stdinWarning } from "./warnings.js";
 import { unfinished } from "./stop.js";
 import { orderExpectation } from "./subagent.js";
+import { askHeavy, heavyHint, heavyScript, refuse } from "./precall.js";
+import { cutNote, markCut, refuseSpawn, stepNotice, usableCap } from "./turn-budget.js";
 import { continuationState, turnEnd } from "./turn-end.js";
 import { listInstruments, unusedInstruments, usedNames } from "./instruments.js";
 import { stateLine as staleLine, gitHead } from "./stale.js";
@@ -70,6 +72,8 @@ const HEAL_OFF = process.env.OWF_HEAL === "off";
 const DISPATCH_OFF = process.env.OWF_DISPATCH === "off";
 const TZ_OFF = process.env.OWF_TZ === "off";
 const WORKLIST_OFF = process.env.OWF_WORKLIST === "off";
+const PRECALL_OFF = process.env.OWF_PRECALL === "off";
+const HEAVY_OFF = process.env.OWF_HEAVY === "off";
 const NESTED = process.env.OWF_NESTED === "1";
 
 function stateRoot(ctx) {
@@ -296,6 +300,16 @@ export default {
       return null;
     }
 
+    // Heavy commands let through the queue whose shell has not started: command -> call id. The
+    // holder finds the shell by this mark, because the shell event names no call.
+    const cleared = new Map();
+    await ctx.shell.hook("create.before", (event) => {
+      const call = cleared.get(event.command);
+      if (!call) return;
+      cleared.delete(event.command);
+      event.env.OWF_HEAVY_CALL = call;
+    });
+
     // 8.5: the project's zone on every shell it runs, unless the command sets its own.
     if (!TZ_OFF) {
       await ctx.shell.hook("create.before", (event) => {
@@ -383,8 +397,9 @@ export default {
       const prior = pending.get(sessionID);
       pending.set(sessionID, prior ? prior + "\n\n" + text : text);
     }
-    await ctx.session.hook("context", (event) => {
+    await ctx.session.hook("context", async (event) => {
       try {
+        await countStep(event);
         const text = pending.get(event.sessionID);
         if (!text) return;
         pending.delete(event.sessionID);
@@ -413,6 +428,33 @@ export default {
         // A refused part must not wedge the request.
       }
     });
+
+    // The steps each child has spent in the run it is on, which is what the host's `steps` cap
+    // counts: one model request each (F49). A run ends with the child's own end event.
+    const runs = new Map();
+
+    async function stepCap(agent) {
+      try {
+        const listed = await ctx.agent.list();
+        const found = ((listed && listed.data) || listed || []).find((row) => row && row.id === agent);
+        return usableCap(found && found.steps);
+      } catch (error) {
+        return 0; // a host that cannot say has no cap to warn of
+      }
+    }
+
+    // Called before each request. A main session's run is the user's and is never counted.
+    async function countStep(event) {
+      let run = runs.get(event.sessionID);
+      if (!run) {
+        const child = (await sessionVoice(event.sessionID)) === "child";
+        run = { steps: 0, cap: child ? await stepCap(event.agent) : 0 };
+        runs.set(event.sessionID, run);
+      }
+      if (!run.cap) return;
+      queue(event.sessionID, stepNotice(run, run.cap));
+      run.steps += 1;
+    }
 
     function loadIssues(sessionID) {
       if (issueLedgers.has(sessionID)) return issueLedgers.get(sessionID);
@@ -1161,8 +1203,13 @@ export default {
       const outcome = type === "session.execution.succeeded" ? "completed"
         : type.slice("session.execution.".length);
       const entry = markReturned(ledger, childID, outcome, now());
+      const run = runs.get(childID);
+      runs.delete(childID);
       if (!entry) return;
-      if (outcome === "completed") await readReport(parentID, entry);
+      if (outcome === "completed") {
+        await readReport(parentID, entry);
+        if (run && markCut(entry, run, run.cap, now())) queue(parentID, cutNote(entry, run.cap));
+      }
       saveIssues(parentID);
       refreshIndex(parentID, ledger);
     }
@@ -1437,7 +1484,8 @@ export default {
         // is the defect reported on 2026-12-11. F24 measured an entry reaching the system
         // prompt; F29 measures this line doing it and the user text staying clean.
         if (!DISPATCH_OFF && !configOff(ctx.location.directory, "dispatch")) {
-          const line = dispatchLine(readChart(ctx.location.directory));
+          const line = dispatchLine(readChart(ctx.location.directory),
+                                    installedAgents(ctx.location.directory));
           if (line) {
             try {
               await ctx.session.instructions.entry.put({
@@ -1705,9 +1753,92 @@ export default {
       }
     });
 
+    // The calls refused, or made to wait, before they run (F48). Throwing is the refusal: its
+    // text is what the model reads, so nothing else in here may throw.
+    const handed = new Map(); // session -> {turn, spawned, told}
+    const gates = new Map(); // session -> the heavy-job waits it has open
+    const queued = new Set(); // sessions that have run a heavy job, whose notices are collected
+    const heavyBin = HEAVY_OFF ? null : heavyScript();
+    const heavyWords = heavyBin ? heavyHint(heavyBin) : null;
+
+    function heavyCall(event, info) {
+      const input = event.input || {};
+      const parent = info && info.parentID;
+      return {
+        session_id: parent || event.sessionID, agent_id: parent ? event.sessionID : "",
+        agent_type: parent ? String(event.agent || "") : "", tool_use_id: event.id,
+        cwd: path.resolve(ctx.location.directory, input.workdir || "."),
+        tool_input: { command: input.command },
+      };
+    }
+
+    async function beforeCall(event) {
+      const tool = String(event.tool || "").toLowerCase();
+      const input = event.input || {};
+      let info = null;
+      try {
+        info = await ctx.session.get({ sessionID: event.sessionID });
+      } catch (error) {
+        return ""; // whose call this is cannot be read, so nothing is judged
+      }
+      if (info && isJuror(info.agent)) return "";
+      if (!(info && info.parentID) && !PRECALL_OFF &&
+          !configOff(ctx.location.directory, "precall")) {
+        const turn = lastTurn(event.sessionID);
+        let state = handed.get(event.sessionID);
+        if (!state || state.turn !== turn) {
+          state = { turn: turn, spawned: false, told: false };
+          handed.set(event.sessionID, state);
+        }
+        if (SPAWN_TOOLS.indexOf(tool) !== -1) {
+          const held = refuseSpawn(input, currentIssue(loadIssues(event.sessionID)), now());
+          if (held) return held;
+          state.spawned = true;
+        }
+        const reason = refuse(tool, input, {
+          project: ctx.location.directory, turn: state,
+          roles: roleSlugs(readChart(ctx.location.directory)),
+        });
+        if (reason) return reason;
+      }
+      // Last, so a refusal above is never delayed.
+      if (tool !== "shell" || !heavyWords || !heavyWords.test(String(input.command || "")) ||
+          configOff(ctx.location.directory, "heavy")) return "";
+      queued.add(event.sessionID);
+      const open = gates.get(event.sessionID) || new Set();
+      gates.set(event.sessionID, open);
+      let waiting = null;
+      const answer = await askHeavy(heavyBin, "--gate", heavyCall(event, info), (child) => {
+        waiting = child;
+        open.add(child);
+      });
+      open.delete(waiting);
+      if (typeof answer.deny === "string") return answer.deny;
+      cleared.set(input.command, String(event.id || ""));
+      return "";
+    }
+
+    await ctx.tool.hook("execute.before", async (event) => {
+      let reason = "";
+      try {
+        reason = await beforeCall(event);
+      } catch (error) {
+        console.error("owf.precall: cannot judge the call: " + error);
+      }
+      if (reason) throw new Error(reason);
+    });
+
     await ctx.tool.hook("execute.after", async (event) => {
       try {
         const sessionID = event.sessionID;
+        if (queued.has(sessionID) && String(event.tool || "").toLowerCase() === "shell") {
+          const info = await ctx.session.get({ sessionID: sessionID });
+          const metadata = (event.result && event.result.metadata) || {};
+          cleared.delete((event.input || {}).command);
+          const answer = await askHeavy(heavyBin, "--release", Object.assign(
+            heavyCall(event, info), { background: metadata.status === "running" }));
+          queue(sessionID, answer.note);
+        }
         if (inert.has(sessionID)) return;
         let turn = lastTurn(sessionID);
         if (turn === 0) {
@@ -1729,8 +1860,8 @@ export default {
         }
         const verdict = classify(event.tool, event.input, event.status, event.result);
         // THE ACTS THAT SPEAK FOR THE USER (`wf-task-tag.ask_words`): the source hands the
-        // call the open issue's words before it runs. This host has no pre-call carrier (P3,
-        // P23), so the words ride F35 to the next request, where the model can correct the
+        // call the open issue's words before it runs. Nothing can be told to the model before a
+        // call except a refusal (F48), so the words ride F35 to the next request, where the model can correct the
         // choice it just made. The note is the user's own text, never a paraphrase.
         const act = String(event.tool || "").toLowerCase();
         if (act === "question" || act === "subagent" || act === "askuserquestion") {
@@ -1939,6 +2070,11 @@ export default {
           const sessionID = event.data && event.data.sessionID;
           const info = await ownSession(sessionID);
           if (!info) continue;
+          // An interrupted turn stops waiting in the heavy-job queue, or its ticket would hold
+          // up every session behind it for a command nobody will run.
+          if (event.type !== "session.execution.started") {
+            for (const child of gates.get(sessionID) || []) child.kill();
+          }
           if (info.parentID) {
             try {
               await childMoved(info.parentID, sessionID, event.type);

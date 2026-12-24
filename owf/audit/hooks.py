@@ -7,7 +7,11 @@ file that registers it, which is how a plugin that failed to load passes for a g
 
 Reads the plugin files on this host (or in this checkout) and prints, per file, the hook points
 it registers. A plugin file that registers none is named too: it is loaded and does nothing,
-which is a finding worth seeing rather than a silence.
+which is a finding worth seeing rather than a silence. The files beside an `index.js` are its
+modules only when its imports reach them, so the import graph is walked and a module nothing
+imports is named as an orphan: it ships, it is counted, and it never runs. That holds for a
+directory with a `package.json`, which loads through its entry. In a plain directory a file the
+entry does not import is reported as a plugin of its own.
 
 Exit 0 on a report, 2 when there is no plugin directory to read.
 
@@ -20,6 +24,9 @@ import sys
 
 HOOK = re.compile(r"\.hook\(\s*[\"']([A-Za-z0-9_.-]+)[\"']")
 AREA = re.compile(r"ctx\.([A-Za-z0-9_]+)\.hook\(")
+# Comments go first, strings kept, so an import that was commented out does not count as one.
+COMMENT = re.compile(r"""("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|//[^\n]*|/\*.*?\*/""", re.S)
+IMPORT = re.compile(r"\b(?:from|import)\s*\(?\s*[\"'](\.{1,2}/[^\"'\n]+)[\"']")
 
 
 def read_text(path):
@@ -39,6 +46,21 @@ def plugin_dirs(root):
         if os.path.isdir(path) and path not in found:
             found.append(path)
     return found
+
+
+def reachable(entry):
+    """Every file the entry's relative imports lead to, the entry included."""
+    seen = set()
+    queue = [os.path.normpath(entry)]
+    while queue:
+        path = queue.pop()
+        if path in seen or not os.path.isfile(path):
+            continue
+        seen.add(path)
+        code = COMMENT.sub(lambda match: match.group(1) or " ", read_text(path))
+        for target in IMPORT.findall(code):
+            queue.append(os.path.normpath(os.path.join(os.path.dirname(path), target)))
+    return seen
 
 
 def scan(path):
@@ -85,16 +107,23 @@ def run(argv):
         if entry:
             item = scan(os.path.join(directory, entry))
             item["role"] = "plugin"
-            item["modules"] = [name for name in names if name != entry]
+            graph = reachable(os.path.join(directory, entry))
+            others = [name for name in names if name != entry]
+            item["modules"] = [name for name in others
+                               if os.path.normpath(os.path.join(directory, name)) in graph]
+            rest = [name for name in others if name not in item["modules"]]
+            packaged = os.path.isfile(os.path.join(directory, "package.json"))
+            item["orphans"] = rest if packaged else []
             item["directory"] = directory
             report.append(item)
-        else:
-            for name in names:
-                item = scan(os.path.join(directory, name))
-                item["role"] = "plugin"
-                item["modules"] = []
-                item["directory"] = directory
-                report.append(item)
+            names = [] if packaged else rest
+        for name in names:
+            item = scan(os.path.join(directory, name))
+            item["role"] = "plugin"
+            item["modules"] = []
+            item["orphans"] = []
+            item["directory"] = directory
+            report.append(item)
 
     if not report:
         sys.stderr.write("owf hooks: no plugin files under %s\n" % root)
@@ -123,6 +152,9 @@ def run(argv):
         if item.get("modules"):
             print("  modules                  %s (imported by %s)"
                   % (", ".join(item["modules"]), os.path.basename(item["file"])))
+        for name in item["orphans"]:
+            print("  ORPHAN                   %s (nothing %s imports reaches it; it never runs)"
+                  % (os.path.join(item["directory"], name), os.path.basename(item["file"])))
     for path in silent:
         print("  no hook registered       %s" % path)
     return 0

@@ -19,7 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 SOURCE = os.path.expanduser("~/lab/claude-workforce")
 COMMIT = "9f97ce96"
 # A skill imported after the first port is pinned to the commit it was taken from.
-SKILL_COMMITS = {"decompile": "2670d1d8"}
+SKILL_COMMITS = {"decompile": "2670d1d8", "app-demo": "4af850a5"}
 MARKER = "| source | commit | sha256 | carried as | defect it prevents |"
 
 DEFECTS = {
@@ -37,6 +37,7 @@ DEFECTS = {
     "ui-design": "an interface graded by taste, after it shipped, with no direction set before it was built",
     "working-files": "scratch files in the repo root that nobody can tell from the deliverable",
     "decompile": "a plan that names a packer or compiler nobody checked, and code read before any index exists, so a decompile spends days on the wrong problem",
+    "app-demo": "a request for a clickable mock-up answered with a page people read about it",
 }
 
 HELPER_DEFECTS = {

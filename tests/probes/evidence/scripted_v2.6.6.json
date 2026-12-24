@@ -1,7 +1,7 @@
 {
  "host": "opencode v2.6.6",
  "model": "scripted stub",
- "ran_at": "2026-12-21T18:07:05-0800",
+ "ran_at": "2026-12-23T20:38:47-0800",
  "results": [
   {
    "as_expected": true,
@@ -195,7 +195,19 @@
    "as_expected": true,
    "exit": 0,
    "failed": [],
+   "probe": "p49_precall"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
    "probe": "p4_idle"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p50_precall_live"
   },
   {
    "as_expected": true,

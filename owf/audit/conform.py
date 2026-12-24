@@ -143,6 +143,7 @@ import fnmatch
 import glob
 import hashlib
 import json
+import math
 import os
 import re
 import sys
@@ -163,7 +164,7 @@ WORKFORCE = os.path.join(".opencode", "workforce")
 INSTALL_SKILLS = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "skills")
 
-# Section order is fixed and asserted (`owf/references/handbook.md:198-201`). This port's
+# Section order is fixed and asserted (`owf/references/handbook.md:214-217`). This port's
 # template ships every row to every tier; the source's tier exemptions are kept because
 # they can only loosen, and a hand-written Lead must not be failed for omitting a section
 # the source's own contract exempts.
@@ -187,10 +188,11 @@ TIER_RX = re.compile(r"tier:\s*(\d)")
 # `permissions` entry is not mistaken for a top-level key.
 FM_RX = org_chart_module.FM_RX
 # The FRONTMATTER KEYS THE OPENCODE AGENT LOADER READS, from `owf/audit/hire.py:197-208`
-# and `owf/platform.md` F12: `description`, `mode`, `permissions` and optional `name`.
+# and `owf/platform.md` F12: `description`, `mode`, `permissions`, and optional
+# `name` and `steps` (F49).
 # Any other key written here is a Claude key the loader ignores - a ceiling that reads as
 # present and grants nothing, which is exactly the source's `allowed-tools:` defect.
-LOADED_KEYS = frozenset(("name", "description", "mode", "permissions"))
+LOADED_KEYS = frozenset(("name", "description", "mode", "permissions", "steps"))
 # One pass key per line. Both `- action: "x"` and `action: x` are accepted, because a
 # hand-edited block may drop the list marker and the loader still reads it.
 PERM_ACTION_RX = re.compile(r"^\s*-\s*action:\s*[\"']?([^\"'\n]+?)[\"']?\s*$", re.M)
@@ -203,6 +205,13 @@ PERM_EFFECT_RX = re.compile(r"^\s*effect:\s*[\"']?([^\"'\n]+?)[\"']?\s*$", re.M)
 DEFAULT_LENGTH_CEILING = 154
 # The byte budget is the measured ceiling at the measured density (source 364-384).
 MEASURED_BYTES_PER_LINE = 113
+# HOW FAR ABOVE ITS REACHABLE FLOOR AN IC MAY SIT BEFORE THE SPLIT IS ORDERED DOWN TO THAT
+# FLOOR (source 387-397). `_ic_floor` is a lower bound, and a real relocation pass keeps some
+# binding prose. Measured upstream on 2026-12-21, not here: ICs already relocated to a
+# recorded floor sat 1.12 to 1.70 times their computed one, so under this ratio a handbook
+# may already be at its real floor. Also stated in `owf/references/handbook.md` section Caps
+# defaults; nothing keeps the two in agreement.
+NEAR_FLOOR_RATIO = 1.75
 
 # A MEASURED FLOOR, RECORDED ONCE, READ ON EVERY RUN (source 386-450). The port ships no
 # writer for it (G8), but the reader is host-neutral and a project may record one by hand
@@ -679,7 +688,7 @@ def check_handbook(path, body, res, ceiling, floors=None, tiers=None):
             "no `tier: N` in the handbook and no row in the chart's `## Roles` table; "
             "the tier drives every tier-conditional rule here (owf/audit/chart.py:57)")
 
-    # Section presence and order (`owf/references/handbook.md:198-201`), with the
+    # Section presence and order (`owf/references/handbook.md:214-217`), with the
     # source's two tier-conditional exemptions (940-974).
     expected = [
         item for item in SECTIONS
@@ -740,6 +749,7 @@ def check_handbook(path, body, res, ceiling, floors=None, tiers=None):
                    "(owf/references/handbook.md:184-196)"
                    % (measure["clause_lines"], "{:,}".format(measure["clause_bytes"])))
     density += clause_note
+    floor, mandated, breakdown = _ic_floor(counted)
     if tier == 2:
         res.advise(
             "%s: Lead handbook length OBSERVED, not judged" % name,
@@ -750,8 +760,7 @@ def check_handbook(path, body, res, ceiling, floors=None, tiers=None):
             % (body_lines, density, ceiling))
     elif body_lines <= ceiling and not over_bytes:
         res.add(True, "%s: within the %d-line ceiling" % (name, ceiling))
-    elif body_lines > ceiling and _ic_floor(counted)[0] > ceiling:
-        floor, mandated, breakdown = _ic_floor(counted)
+    elif body_lines > ceiling and floor > ceiling and body_lines < NEAR_FLOOR_RATIO * floor:
         res.advise(
             "%s: IC handbook length OBSERVED - the required content alone exceeds the "
             "ceiling" % name,
@@ -759,12 +768,23 @@ def check_handbook(path, body, res, ceiling, floors=None, tiers=None):
             "citing a section; the generated frontmatter sits outside this measure), "
             "and %d are authored. With the relocatable sections reduced to the heading, "
             "a pointer and Verification's Check/Regression/Negative lines it would be "
-            "%d, over %d, so no relocation is ordered: it cannot reach the target. By "
-            "section: %s. ADVISORY: this row blocks nothing"
+            "%d, over %d, so no relocation is ordered: it cannot reach the ceiling, and "
+            "under %g times that floor (an order starts at %d lines) it may already be at "
+            "its real one. By section: %s. ADVISORY: this row blocks nothing"
             % (body_lines, density, mandated, body_lines - mandated, floor, ceiling,
-               breakdown))
+               NEAR_FLOOR_RATIO, math.ceil(NEAR_FLOOR_RATIO * floor), breakdown))
     else:
-        if body_lines > ceiling and over_bytes:
+        # Far above a floor that is itself over the ceiling, the target is that floor: no
+        # relocation reaches the ceiling, so the row never names it as one.
+        to_floor = body_lines > ceiling and floor > ceiling
+        if to_floor:
+            why = ("%d lines, %s. The ceiling is out of reach: with the relocatable "
+                   "sections at their irreducible residue it would be %d lines, its "
+                   "reachable floor, and %d is at least %g times that, so the floor is the "
+                   "target (%d lines required by this check, %d authored. By section: %s)"
+                   % (body_lines, density, floor, body_lines, NEAR_FLOOR_RATIO, mandated,
+                      body_lines - mandated, breakdown))
+        elif body_lines > ceiling and over_bytes:
             why = ("%d lines AND %s, against %d lines / %s B"
                    % (body_lines, density, ceiling, "{:,}".format(byte_budget)))
         elif body_lines > ceiling:
@@ -779,8 +799,7 @@ def check_handbook(path, body, res, ceiling, floors=None, tiers=None):
                    "at the density it was measured at (%d B/line); %s"
                    % (density, ceiling, "{:,}".format(byte_budget),
                       MEASURED_BYTES_PER_LINE, shape))
-        if body_lines > ceiling:
-            floor, mandated, breakdown = _ic_floor(counted)
+        if body_lines > ceiling and not to_floor:
             why += (" (%d of them required by this check, %d authored; %d with the "
                     "relocatable sections at their irreducible residue. By section: %s)"
                     % (mandated, body_lines - mandated, floor, breakdown))
@@ -816,12 +835,14 @@ def check_handbook(path, body, res, ceiling, floors=None, tiers=None):
                                  now_lines - recorded["lines"],
                                  now_bytes - recorded["bytes"]))
             res.advise(
-                "%s: within the %d-line ceiling" % (name, ceiling),
+                "%s: IC handbook length over its reachable floor" % name if to_floor
+                else "%s: within the %d-line ceiling" % (name, ceiling),
                 "%s - %sthe split is owed, and `owf audit` performs it: relocate the "
-                "heavy material (worked examples, mapping tables, reference data) into a "
-                "data skill, leaving a lean core that reads it on demand. Never trimmed, "
-                "never handed back as a question. ADVISORY: this row blocks nothing"
-                % (why, floor_note))
+                "heavy material (worked examples, mapping tables, reference data) "
+                "verbatim into a data skill%s, leaving a lean core that reads it on "
+                "demand. Never trimmed, never condensed, never handed back as a question. "
+                "ADVISORY: this row blocks nothing"
+                % (why, floor_note, ", down to %d lines" % floor if to_floor else ""))
 
     # THE VERIFICATION ROWS (source 1319-1389; `owf/references/verification.md:50-116`).
     verification = section(body, "## Verification")
@@ -847,14 +868,14 @@ def check_handbook(path, body, res, ceiling, floors=None, tiers=None):
                 "line naming a command expected to exit non-zero "
                 "(owf/references/verification.md:283-316).")
 
-    # THE MECHANICAL HALF OF THE AUTHORING CHECKLIST (owf/references/handbook.md:207):
+    # THE MECHANICAL HALF OF THE AUTHORING CHECKLIST (owf/references/handbook.md:222):
     # "no restated cap, and no model or effort field anywhere". A model key is already
     # reported by the dead-key row above; this names the rule it breaks.
     if any(key.lower() in ("model", "effort") for key in fields):
         res.add(False, "%s: names no model or effort field" % name,
                 "this port inherits one model from the session (plan Q3); a handbook "
                 "that pins one is a second source of truth "
-                "(owf/references/handbook.md:207)")
+                "(owf/references/handbook.md:222)")
 
 
 # A code role is one wired to the code catalog, read from the handbook's own text.
@@ -2016,12 +2037,7 @@ def run(argv):
         return 1 if bad else 0
 
     res = Result()
-    agents_dir = os.path.join(root, AGENTS)
-    handbooks = []
-    if os.path.isdir(agents_dir):
-        for dirpath, _dirnames, filenames in os.walk(agents_dir):
-            handbooks += [os.path.join(dirpath, filename) for filename in filenames
-                          if filename.endswith(".md")]
+    handbooks = checkrun_module.agent_paths(root)
 
     owned = checkrun_module.owned_handbooks(root)
     tiers = chart_tiers(root)

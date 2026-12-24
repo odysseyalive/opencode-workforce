@@ -60,10 +60,10 @@ class EveryFileIsDeclared(unittest.TestCase):
 
 
 class Skills(unittest.TestCase):
-    def test_fourteen_skills(self):
-        """The 13 of the first port, plus decompile (carried 2026-12-21)."""
+    def test_fifteen_skills(self):
+        """The 13 of the first port, plus decompile (2026-12-21) and app-demo (2026-12-23)."""
         names = sorted(os.listdir(os.path.join(ROOT, "owf", "skills")))
-        self.assertEqual(14, len(names), names)
+        self.assertEqual(15, len(names), names)
 
     def test_each_has_frontmatter_with_description(self):
         for name in os.listdir(os.path.join(ROOT, "owf", "skills")):
@@ -100,11 +100,36 @@ class Agents(unittest.TestCase):
     def test_the_shipped_subagents(self):
         names = sorted(f for f in os.listdir(os.path.join(ROOT, "owf", "agents"))
                        if f.endswith(".md"))
-        self.assertEqual(["code-design-advisor.md", "deadcode-gardener.md",
-                          "doctrine-auditor.md", "owf-juror.md"], names)
+        self.assertEqual(sorted(self.READ_ONLY + self.WORKING), names)
 
-    def test_each_is_a_read_only_subagent(self):
-        for name in os.listdir(os.path.join(ROOT, "owf", "agents")):
+    # `workforce-advisor` reviews; the other five generic agents do the work they are named for.
+    READ_ONLY = ["code-design-advisor.md", "deadcode-gardener.md", "doctrine-auditor.md",
+                 "owf-juror.md", "workforce-advisor.md"]
+    WORKING = ["workforce-coder.md", "workforce-designer.md", "workforce-lead.md",
+               "workforce-worker.md", "workforce-writer.md"]
+
+    def test_the_frontmatter_is_what_the_host_loads(self):
+        """A map form (F13) or an unquoted `: ` in a description makes the agent vanish."""
+        for name in self.READ_ONLY + self.WORKING:
+            head = read("owf", "agents", name).split("\n---\n")[0]
+            self.assertIn("\nmode: subagent\npermissions:\n  - action: ", head, name)
+            description = re.search(r"^description: (.*)$", head, re.M).group(1)
+            if not description.startswith('"'):
+                self.assertNotIn(": ", description, name)
+
+    def test_only_the_lead_may_spawn(self):
+        """One rule each, so the host's and the user's own answers stand for everything else."""
+        for name in self.WORKING:
+            rules = re.findall(r"- action: (\S+)\n\s+resource: \"\*\"\n\s+effect: (\w+)",
+                               read("owf", "agents", name))
+            wanted = "allow" if name == "workforce-lead.md" else "deny"
+            self.assertEqual([("subagent", wanted)], rules, name)
+
+    def test_the_advisor_has_no_shell(self):
+        self.assertNotIn("action: shell", read("owf", "agents", "workforce-advisor.md"))
+
+    def test_each_reviewer_is_a_read_only_subagent(self):
+        for name in self.READ_ONLY:
             text = read("owf", "agents", name)
             self.assertIn("mode: subagent", text, name)
             self.assertIn('action: "*"', text, name)
@@ -144,7 +169,7 @@ class Commands(unittest.TestCase):
     def test_every_command_with_description(self):
         """Every ported skill has a command entry, so it is invocable and in the menu."""
         names = sorted(os.listdir(os.path.join(ROOT, "owf", "commands")))
-        self.assertEqual(["blueprint.md", "build-as-you-go.md", "code-eval.md",
+        self.assertEqual(["app-demo.md", "blueprint.md", "build-as-you-go.md", "code-eval.md",
                           "decompile.md", "handoff.md", "notebooklm-prep.md", "owf.md",
                           "reconcile-memory.md", "records-code-map.md",
                           "security-evaluator.md", "shared-artifact.md",

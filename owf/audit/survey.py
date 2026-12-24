@@ -579,13 +579,36 @@ def git_info(root):
     return info
 
 
+def shipped_files(root):
+    """The project-relative paths a `--project` install wrote, from its own record.
+
+    `install --project` puts the shipped subagents and skills in `.opencode/`, beside the
+    employees `owf hire` writes. A reader that takes every file there for the project's own
+    charts `owf-juror` as an employee. The record holds absolute paths from the machine that
+    installed, so only the part after `.opencode/` is read: the tree may be a clone.
+    """
+    try:
+        with open(os.path.join(root, ".opencode", "workforce", "installed.tsv"), "r",
+                  encoding="utf-8", errors="replace") as handle:
+            rows = [line.rstrip("\n").split("\t") for line in handle]
+    except IOError:
+        return frozenset()
+    return frozenset(".opencode/" + row[2].rpartition("/.opencode/")[2]
+                     for row in rows if len(row) == 4)
+
+
 def survey(root):
     """Measure one project. Returns a dict; writes nothing and executes no project code."""
     root = os.path.abspath(root)
     ignore = Ignore(load_ignore(root))
     walked = walk_project(root, ignore)
-    skills, skill_roots = discover_roots(root, SKILL_ROOTS, "SKILL.md", False, ignore)
-    agents, agent_roots = discover_roots(root, AGENT_ROOTS, None, True, ignore)
+    shipped = shipped_files(root)
+
+    def not_theirs(rel):
+        return rel in shipped or ignore(rel)
+
+    skills, skill_roots = discover_roots(root, SKILL_ROOTS, "SKILL.md", False, not_theirs)
+    agents, agent_roots = discover_roots(root, AGENT_ROOTS, None, True, not_theirs)
     commands = []
     manifest_commands(root, walked["manifests"], commands)
     for rel in walked["runners"]:

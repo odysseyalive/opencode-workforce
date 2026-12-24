@@ -4,14 +4,9 @@
 // `workforce/bin/wf-dispatch-guard`. Both deny a call before it runs, through the permission
 // hook, which F15/F23 measured for edit/write and P23 measured for `shell` and `webfetch`.
 //
-// WHAT IS NOT PORTED, and why it is not invented here: `wf-dispatch-guard`'s first half
-// denies a foreground shell whose `timeout` exceeds the host default, but the permission
-// event carries `action` and `resources` and not the tool input (P3 logged the keys; P23
-// logged the same), so the timeout cannot be read at the only event that can refuse. That
-// half waits on a measured input carrier. `wf-bash-stdin`, `wf-code-origin` and
-// `wf-memory` only ADD context before or after a call; F33 and F34 measured that neither an
-// instruction entry nor a tool-result mutation reaches the same turn, so their carrier is
-// open as well.
+// `wf-dispatch-guard` is `precall.js`. This file only advises, although F48 has since measured
+// that an error thrown in `execute.before` does stop a fetch: refusing it would leave a session
+// that cannot reach the MCP tool with no way to read a page, and that has not been measured.
 
 export const FETCH_SERVER = "e2e-proof-mcp";
 

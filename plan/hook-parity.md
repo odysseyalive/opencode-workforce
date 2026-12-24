@@ -22,7 +22,7 @@ Source pin: `~/lab/claude-workforce` at `9f97ce96`. OpenCode target: v2.4.6.
 | 10 | `wf-bash-stdin` | `PreToolUse` (`Bash`) | warns once about a heredoc/redirect that leaves stdin on an open socket | `ctx.shell.hook("create.before")` can add env; stdin is the host's | OPEN (11.2) |
 | 11 | `wf-bash-stdin@background` | `PostToolUse` (`Bash`) | names a backgrounded shell with an open stdin; starts `wf-bg-watch` | `tool.execute.after` sees the result; background id is in the result | OPEN (11.2) |
 | 12 | `wf-webfetch-guard` | `PreToolUse` (`WebFetch`) | denies WebFetch where `e2e-proof-mcp` is configured, naming `web_fetch` | permission hook on the fetch tool; the equivalent is `e2e-proof-mcp`'s `web_fetch` | OPEN (11.2) |
-| 13 | `wf-dispatch-guard` | `PreToolUse` (`Bash\|Edit\|Write\|…`) | refuses the two calls that hold the main session: a long foreground Bash and a project edit before any dispatch | permission hook (`evaluate`) for edits; Bash timeout is input-readable | OPEN (11.2) |
+| 13 | `wf-dispatch-guard` | `PreToolUse` (`Bash\|Edit\|Write\|…`) | refuses the two calls that hold the main session: a long foreground Bash and a project edit before any dispatch | `tool.execute.before`, which carries the session and the whole input and refuses by throwing (F48) | PORTED (13.2): `owf/plugin/precall.js` |
 | 14 | `wf-memory` | `PostToolUse` (`Edit\|Write\|…`) | a rule saved to memory is applied in the project | `tool.execute.after` on writes under the config root | OPEN (11.2; inventory named a carrier that does not exist) |
 | 15 | `wf-memory` | `SessionStart` | names every uncarried memory rule for this project | plugin load / first prompt; the config root is readable | OPEN (11.2) |
 | 16 | `wf-artifact-style` | `PreToolUse` (`Artifact\|mcp__.+[Dd]ocs__batch`) | the house style before a shareable page; denies a Docs birth | no Artifact tool on this host; the equivalent is the shared-artifact skill, advisory | OPEN (11.2) |
@@ -41,10 +41,9 @@ Source pin: `~/lab/claude-workforce` at `9f97ce96`. OpenCode target: v2.4.6.
    `context` hook on a later request IS seen by the model. The display and the advisory
    guards ride that carrier; the entry still serves the next prompt. Rows 7, 9, 10, 11, 14
    and 20 depend on this.
-2. **A denying `PreToolUse` has no direct hook.** `tool.execute.before` can inspect and
-   rewrite but not refuse; refusal is the permission hook (F15-F17 measured it for
-   edit/write). Rows 9, 10, 12, 13, 16 and 21 are guards, so each needs its own measured
-   permission-hook fact before it ships. Until then they are OPEN, not "ported by analogy".
+2. **A denying `PreToolUse` is an error thrown in `tool.execute.before`** (F48, 2026-12-23). It
+   was believed impossible until then, so rows 9, 10, 12, 16 and 21 were built on the
+   permission hook or as advice after the call. Row 13 is the first built on the throw.
 3. **`Stop` is `session.execution.succeeded`.** The chooser (row 6) is not portable for the
    reason F27 measured, and that is recorded as NOT-APPLICABLE rather than dropped quietly.
 4. **`SubagentStart`/`SubagentStop` are not registered hooks in this port.** The child session

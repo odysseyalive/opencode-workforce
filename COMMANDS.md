@@ -30,8 +30,8 @@ keeps working.
 | `owf lint` | Check every generated agent's Verification command. |
 | `owf retire <role>` | Remove a role's agent file and its chart row, only while the ownership record still matches. `--dry-run` prints the plan. |
 | `owf preflight` | Refuse the config that fails silently before a run: invalid JSON, a map-form `permissions` block the host drops (F13), a skill directory with no `SKILL.md`, a chart with no audit marker. |
-| `owf checksums` | Re-hash every provenance row against the pinned source and check each carried file exists. `--upstream DIR`, `--json`. |
-| `owf hooks` | Every plugin file and the hook points it registers, including the files that register none. |
+| `owf checksums` | Re-hash every provenance row against the pinned source and check each carried file exists. Then name every upstream file added or changed since the last review that nobody has decided on (`UNREVIEWED`, exit 1). `--upstream DIR`, `--json`. |
+| `owf hooks` | Every plugin file and the hook points it registers, including the files that register none, and any module nothing imports (`ORPHAN`). |
 | `owf release --bump <level>` | Cut a version: `VERSION` and the note from the commit subjects. `--review` prints the census and writes nothing. |
 
 ## Commands
@@ -51,6 +51,7 @@ keeps working.
 | `/reconcile-memory` | Find rules kept outside the project and apply them in the project's own files. |
 | `/records-code-map` | Map a file's sections, the files that mention a topic, and what covers a file. |
 | `/security-evaluator` | Security-review a change: injection, XSS, SSRF, authz, deserialization. |
+| `/app-demo` | Build a clickable demo or prototype of an app as one local HTML file. |
 | `/shared-artifact` | The house style for a shareable page, report or brief. |
 | `/timezone` | Set the time zone commands and turn times are shown in. |
 | `/working-files` | Decide where a working file goes, and clean up when the job ends. |
@@ -61,7 +62,7 @@ safe way to discover it.
 
 ## Skills
 
-`build-as-you-go`, `blueprint`, `code-evaluator`, `decompile`, `handoff`, `notebooklm-prep`,
+`app-demo`, `build-as-you-go`, `blueprint`, `code-evaluator`, `decompile`, `handoff`, `notebooklm-prep`,
 `records-code-map`, `reconcile-memory`, `security-evaluator`, `shared-artifact`,
 `text-eval`, `timezone`, `ui-design`, `working-files`.
 
@@ -69,6 +70,10 @@ safe way to discover it.
 
 | Agent | What it does |
 |---|---|
+| `workforce-coder`, `workforce-designer`, `workforce-writer`, `workforce-worker` | The generic agent for code, visual design, prose, and everything else, in a project with no employee that fits. A project's own employee comes first. They cannot spawn agents. |
+| `workforce-lead` | Splits a job that spans several kinds of work, hands the parts out and checks them. The only one of these that may spawn. |
+| `workforce-advisor` | A second opinion in a fresh context, before a decision that is hard to undo. Read-only, no shell. |
+| `doctrine-auditor` | Reads a project's rules and names the ones nothing enforces. |
 | `code-design-advisor` | Reviews a planned approach before code is written. Read-only. |
 | `deadcode-gardener` | Reviews a diff for dead code, duplication and complexity, with confidence tiers. |
 | `owf-juror` | Judges a claim against the evidence the turn produced, under the jury's prompt. Read-only, seated by the plugin. |

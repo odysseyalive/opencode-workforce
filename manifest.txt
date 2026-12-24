@@ -17,7 +17,8 @@
 #              plugin directory with a package.json loads as a package; the ledger's files
 #              ship together for that reason.
 #   agent      fetch into <config-root>/agents/<name>.md — the registration the host reads.
-#              The definition is authored in owf/agents/ and ships as its own row.
+#              The definition is authored in owf/agents/ and ships as its own row. A file already
+#              there that is not what the last install recorded writing is the user's, and is kept.
 #   command    fetch into <config-root>/commands/<name>.md — a slash command.
 #   skill      fetch into <skills-root>/<name>/ — a whole skill, discoverable only at
 #              <skills-root>/<name>/SKILL.md. Files under a skill's `bin/` are chmod +x.
@@ -64,6 +65,12 @@
 # command files; Stage 5+ adds the plugin.
 
 # ── Skills ───────────────────────────────────────────────────────────────────────────────────
+# app-demo: carried 2026-12-23 from claude-workforce 4af850a5 (1.118.0) by
+# `tools/port_skill.py --skill app-demo`, then edited: this host has no Artifact tool, so the
+# deliverable is a local HTML file and the template is a whole document.
+skill owf/skills/app-demo/SKILL.md
+skill owf/skills/app-demo/references/demo-style.md
+skill owf/skills/app-demo/references/template.html
 skill owf/skills/blueprint/SKILL.md
 skill owf/skills/build-as-you-go/scripts/check.py
 skill owf/skills/build-as-you-go/SKILL.md
@@ -124,8 +131,17 @@ agent owf/agents/code-design-advisor.md
 agent owf/agents/deadcode-gardener.md
 agent owf/agents/owf-juror.md
 agent owf/agents/doctrine-auditor.md
+# The generic agents: one per kind of work, for a project that hired nobody for it. Written by
+# `tools/port_agents.py`. An agent row never replaces a file the user wrote or edited.
+agent owf/agents/workforce-advisor.md
+agent owf/agents/workforce-coder.md
+agent owf/agents/workforce-designer.md
+agent owf/agents/workforce-lead.md
+agent owf/agents/workforce-worker.md
+agent owf/agents/workforce-writer.md
 
 # ── Commands ─────────────────────────────────────────────────────────────────────────────────
+command owf/commands/app-demo.md
 command owf/commands/blueprint.md
 command owf/commands/code-eval.md
 command owf/commands/decompile.md
@@ -146,6 +162,7 @@ command owf/commands/wrap.md
 
 # ── Helpers ──────────────────────────────────────────────────────────────────────────────────
 exec owf/bin/wf-code-eval
+exec owf/bin/wf-heavy
 exec owf/bin/wf-map
 exec owf/bin/wf-memory
 
@@ -265,4 +282,5 @@ hook owf/plugin/worklist-continue.js
 hook owf/plugin/worklist.js
 hook owf/plugin/juryline.js
 hook owf/plugin/widenline.js
+hook owf/plugin/precall.js
 hook owf/plugin/package.json

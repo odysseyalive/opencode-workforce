@@ -19,6 +19,7 @@ import os
 import sys
 
 from owf.audit import chart as chart_module
+from owf.audit import survey as survey_module
 
 AGENTS = ".opencode/agents"
 
@@ -27,9 +28,11 @@ def agent_slugs(root):
     base = os.path.join(root, AGENTS)
     if not os.path.isdir(base):
         return []
+    shipped = survey_module.shipped_files(root)
     return sorted(name[:-3] for name in os.listdir(base)
                   if name.endswith(".md") and name != ".md"
                   and not name.startswith(".")
+                  and AGENTS + "/" + name not in shipped
                   and os.path.isfile(os.path.join(base, name)))
 
 

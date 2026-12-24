@@ -116,6 +116,7 @@ import sys
 from owf.audit import chart as chart_module
 from owf.audit import release as release_module
 from owf.audit import stamp as stamp_module
+from owf.audit import survey as survey_module
 
 WORKFORCE = os.path.join(".opencode", "workforce")
 CHART = os.path.join(WORKFORCE, "org-chart.md")
@@ -235,20 +236,22 @@ def project_agents(root):
     that `NAME_RX` refuses is reported, never charted."""
     out, unchartable = {}, []
     base = os.path.join(root, AGENTS_REL)
+    shipped = survey_module.shipped_files(root)
     for dirpath, dirnames, filenames in os.walk(base, followlinks=False):
         dirnames.sort()
         for name in sorted(filenames):
             if not name.endswith(".md"):
                 continue
             path = os.path.join(dirpath, name)
-            if not os.path.isfile(path):
+            rel = os.path.relpath(path, root).replace(os.sep, "/")
+            if not os.path.isfile(path) or rel in shipped:
                 continue
             fields = record_fields(_text(path, 4096))
             slug = ((fields or {}).get("name") or os.path.splitext(name)[0]).strip()
             if not NAME_RX.match(slug):
-                unchartable.append(os.path.relpath(path, root).replace(os.sep, "/"))
+                unchartable.append(rel)
                 continue
-            out.setdefault(slug, os.path.relpath(path, root).replace(os.sep, "/"))
+            out.setdefault(slug, rel)
     return out, sorted(set(unchartable))
 
 

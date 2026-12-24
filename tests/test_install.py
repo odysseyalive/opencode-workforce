@@ -9,6 +9,7 @@ not, and `owf verify` on the installed copy reads the install record rather than
 does not have.
 """
 
+import hashlib
 import os
 import shutil
 import subprocess
@@ -104,6 +105,95 @@ class Installed(unittest.TestCase):
                               "version"], env=self.env, cwd=self.tmp)
         self.assertEqual(0, code, err)
         self.assertIn("owf ", out)
+
+    def agent(self, name):
+        return os.path.join(self.root, "agents", name)
+
+    def write_agent(self, name, text):
+        if not os.path.isdir(os.path.join(self.root, "agents")):
+            os.makedirs(os.path.join(self.root, "agents"))
+        with open(self.agent(name), "w") as handle:
+            handle.write(text)
+
+    def read_agent(self, name):
+        with open(self.agent(name)) as handle:
+            return handle.read()
+
+    def record(self):
+        with open(os.path.join(self.root, "workforce", "installed.tsv")) as handle:
+            return handle.read()
+
+    def test_a_users_own_agent_of_a_shipped_name_is_kept(self):
+        self.write_agent("workforce-coder.md", "mine\n")
+        # Twice: the first run must not record the file, or the second would take it over.
+        for _ in range(2):
+            code, out, err = self.install("--quiet")
+            self.assertEqual(0, code, err)
+            self.assertEqual("mine\n", self.read_agent("workforce-coder.md"))
+            self.assertIn("kept", out)
+            self.assertIn("workforce-coder.md", out)
+        self.assertNotIn("workforce-coder", self.record())
+        self.assertIn("workforce-writer", self.record())
+        code, out, err = self.verify()
+        self.assertEqual(0, code, out + err)
+        code, out, err = self.install("--dry-run")
+        self.assertNotIn("would write", out)
+
+    def test_an_agent_this_install_wrote_is_updated(self):
+        self.install()
+        # What an older release leaves: other bytes, and a record that says so.
+        shipped = self.read_agent("workforce-coder.md")
+        old = "an older release\n"
+        self.write_agent("workforce-coder.md", old)
+        record = self.record().replace(hashlib.sha256(shipped.encode("utf-8")).hexdigest(),
+                                       hashlib.sha256(old.encode("utf-8")).hexdigest())
+        with open(os.path.join(self.root, "workforce", "installed.tsv"), "w") as handle:
+            handle.write(record)
+        code, out, err = self.install()
+        self.assertEqual(0, code, err)
+        self.assertEqual(shipped, self.read_agent("workforce-coder.md"))
+        self.assertNotIn("kept ", out)
+
+    def test_a_shipped_agent_the_user_edited_is_kept(self):
+        self.install()
+        self.write_agent("workforce-coder.md", "my edits\n")
+        code, out, err = self.install("--quiet")
+        self.assertEqual(0, code, err)
+        self.assertEqual("my edits\n", self.read_agent("workforce-coder.md"))
+        self.assertIn("kept", out)
+
+    def test_a_project_install_is_not_read_as_the_projects_employees(self):
+        project = os.path.join(self.tmp, "project")
+        agents = os.path.join(project, ".opencode", "agents")
+        os.makedirs(agents)
+        with open(os.path.join(project, "pyproject.toml"), "w") as handle:
+            handle.write("[project]\nname = 'x'\n")
+        with open(os.path.join(agents, "workforce-writer.md"), "w") as handle:
+            handle.write("---\ndescription: mine\nmode: subagent\n---\n")
+        code, out, err = run(["bash", INSTALL, "--project", "--quiet"], env=self.env,
+                             cwd=project)
+        self.assertEqual(0, code, err)
+
+        def owf(*args):
+            return run([sys.executable, os.path.join(ROOT, "bin", "owf")] + list(args),
+                       env=self.env, cwd=project)
+
+        code, out, err = owf("audit", "--root", project, "--execute")
+        self.assertEqual(0, code, out + err)
+        for command in ("org", "org --sync", "roster", "lint", "conform", "checkrun"):
+            _code, out, err = owf(*(command.split() + ["--root", project]))
+            for name in ("workforce-coder", "workforce-lead", "owf-juror",
+                         "code-design-advisor"):
+                self.assertNotIn(name, out + err, command)
+        # Nor by the files the audit wrote: a shipped agent or skill is not project payload.
+        workforce = os.path.join(project, ".opencode", "workforce")
+        for name in ("org-chart.md", "org-config.md"):
+            with open(os.path.join(workforce, name)) as handle:
+                text = handle.read()
+            for shipped in ("owf-juror", "workforce-coder", "text-eval/SKILL.md"):
+                self.assertNotIn(shipped, text, name)
+        # The one the user wrote is still theirs to chart.
+        self.assertIn("workforce-writer", owf("org", "--root", project)[1])
 
     def claude_workforce(self):
         path = os.path.join(self.home, ".claude", "skills", "workforce")

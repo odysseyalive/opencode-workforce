@@ -1066,6 +1066,51 @@
               "file": "tests/test_worklist_skills.py"
             }
           ]
+        },
+        {
+          "id": "senses.precall",
+          "title": "A long foreground wait, and a first edit nobody was handed, are refused",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "python3",
+              "file": "tests/probes/p50_precall_live.py"
+            },
+            {
+              "runner": "node",
+              "file": "tests/precall.test.mjs"
+            }
+          ]
+        },
+        {
+          "id": "senses.heavy",
+          "title": "Heavy shell jobs take turns across the computer",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "python3",
+              "file": "tests/probes/p50_precall_live.py"
+            },
+            {
+              "runner": "python3",
+              "file": "tests/test_heavy.py"
+            }
+          ]
+        },
+        {
+          "id": "senses.steps",
+          "title": "A capped subagent is warned, marked and resumed",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "python3",
+              "file": "tests/probes/p50_precall_live.py"
+            },
+            {
+              "runner": "node",
+              "file": "tests/turn-budget.test.mjs"
+            }
+          ]
         }
       ]
     },

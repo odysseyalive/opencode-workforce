@@ -11,10 +11,16 @@ This command re-reads the table and re-hashes:
 
   * the carried path must exist for every row that names one;
   * when the upstream checkout is present, the source bytes must hash to the recorded prefix;
-  * a row that names a tracker item instead of a path is counted apart, not called missing.
+  * a row that names a tracker item instead of a path is counted apart, not called missing;
+  * an upstream file added or changed since the `UPSTREAM-REVIEWED:` commit must have a row, or
+    a disposition under `## Reviewed and not carried` that says why it is not here. The rows
+    alone could not show this: they name only what was carried, so eight upstream releases
+    added files and every row still read as current.
 
-Exit 0 when every checkable row agrees, 1 on a mismatch or a missing carried file, 2 when there
-is no provenance table under the root. `--json` prints the same result as a table of records.
+Exit 0 when every checkable row agrees, 1 on a mismatch, a missing carried file, an unreviewed
+upstream file or a disposition with no reason, 2 when there is no provenance table under the
+root. Without the upstream checkout nothing is compared, and the last line says UNCHECKED, not
+OK. `--json` prints the same result as a table of records.
 
 Python 3.6 floor (owf/platform.md): no f-strings, no capture_output=, no text=.
 """
@@ -23,10 +29,17 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 
 PROVENANCE = os.path.join("owf", "provenance.md")
 DEFAULT_UPSTREAM = os.path.expanduser("~/lab/claude-workforce")
+REVIEWED = re.compile(r"^UPSTREAM-REVIEWED:\s*`?([0-9a-f]{7,40})\b", re.M)
+DISPOSITIONS = "## Reviewed and not carried"
+DECISIONS = ("not carried", "deferred")
+# What upstream ships that a port could be missing. Its fixtures, changelog and installers are not.
+WATCHED = tuple("workforce/" + name
+                for name in ("bin", "agents", "skills", "references", "commands"))
 TICKET = re.compile(r"\b(?:Stage|tracker|item|wave)\b", re.I)
 
 
@@ -63,6 +76,43 @@ def rows(root):
             "defect": cells[4],
         })
     return found
+
+
+def dispositions(text):
+    """({source path}, [problem]) from the `## Reviewed and not carried` table.
+
+    A row may name several paths, so one reason covers a family, but every path is written out:
+    a wildcard would cover the next file upstream adds to that family, unread.
+    """
+    covered = set()
+    problems = []
+    for line in text.partition("\n" + DISPOSITIONS + "\n")[2].partition("\n## ")[0].splitlines():
+        if not line.startswith("|"):
+            continue
+        cells = [cell.strip() for cell in re.split(r"(?<!\\)\|", line)[1:-1]]
+        paths = re.findall(r"`([^`]+)`", cells[0]) if cells else []
+        if not paths:
+            continue
+        if len(cells) != 3 or cells[1] not in DECISIONS or not cells[2]:
+            problems.append("%s: needs %s and a reason" % (paths[0], " or ".join(DECISIONS)))
+            continue
+        covered.update(paths)
+    return covered, problems
+
+
+def changed_since(upstream, commit):
+    """(paths added or changed between `commit` and HEAD, None), or (None, why not)."""
+    try:
+        proc = subprocess.Popen(
+            ["git", "-C", upstream, "diff", "--name-only", "--no-renames", "--diff-filter=d",
+             commit, "HEAD", "--"] + list(WATCHED),
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
+        out, err = proc.communicate()
+    except OSError as exc:
+        return None, "git did not run (%s)" % exc
+    if proc.returncode != 0:
+        return None, (err.strip().splitlines() or ["git diff failed"])[0]
+    return [line for line in out.splitlines() if line], None
 
 
 def carried_path(cell):
@@ -103,7 +153,8 @@ def run(argv):
         elif arg in ("-h", "--help"):
             print("usage: owf checksums [--root DIR] [--upstream DIR] [--json]\n\n"
                   "Re-hashes every provenance row against the pinned source and checks that\n"
-                  "each carried file exists. Exit 1 on a mismatch or a missing file.\n")
+                  "each carried file exists. Names each upstream file added or changed since\n"
+                  "the last review that no row or disposition covers. Exit 1 on any of them.\n")
             return 0
         else:
             sys.stderr.write("owf checksums: unknown argument %r\n" % arg)
@@ -154,6 +205,20 @@ def run(argv):
             "state": state,
         }
 
+    text = read_text(os.path.join(root, PROVENANCE))
+    covered, problems = dispositions(text)
+    covered.update(row["source"] for row in table)
+    base = REVIEWED.search(text)
+    unreviewed = []
+    uncompared = None
+    if not have_upstream:
+        uncompared = "no upstream at %s" % upstream
+    elif base is None:
+        uncompared = "no UPSTREAM-REVIEWED line in %s" % PROVENANCE
+    else:
+        changed, uncompared = changed_since(upstream, base.group(1))
+        unreviewed = [path for path in changed or [] if path not in covered]
+
     if as_json:
         print(json.dumps({
             "root": os.path.abspath(root),
@@ -164,6 +229,10 @@ def run(argv):
             "missing_carried": missing,
             "unchecked": unchecked,
             "ticket_rows": ticket_rows,
+            "reviewed": base.group(1) if base else None,
+            "unreviewed": unreviewed,
+            "uncompared": uncompared,
+            "disposition_problems": problems,
             "records": [row["record"] for row in table],
         }, indent=2, sort_keys=True))
     else:
@@ -178,13 +247,23 @@ def run(argv):
             print("  MISSING  carried file %s" % path)
         for source in unchecked:
             print("  UNCHECKED %s" % source)
+        for path in unreviewed:
+            print("  UNREVIEWED %s: changed upstream since %s, with no row and no disposition"
+                  % (path, base.group(1)))
+        for problem in problems:
+            print("  PROBLEM  disposition for %s" % problem)
+        if uncompared:
+            print("  UNCHECKED new upstream files: %s" % uncompared)
         print("  ticket rows (no carried path): %d" % ticket_rows)
 
-    if mismatched or missing:
+    if mismatched or missing or unreviewed or problems:
         if not as_json:
-            print("checksums: FAILED (%d stale, %d missing)"
-                  % (len(mismatched), len(missing)))
+            print("checksums: FAILED (%d stale, %d missing, %d unreviewed, %d problem(s))"
+                  % (len(mismatched), len(missing), len(unreviewed), len(problems)))
         return 1
     if not as_json:
-        print("checksums: OK")
+        # A carried source that upstream deleted was not compared either.
+        gone = [row for row in table if row["record"]["state"] == "source-absent"
+                and row["record"]["carried"]]
+        print("checksums: %s" % ("UNCHECKED, not a pass" if uncompared or gone else "OK"))
     return 0

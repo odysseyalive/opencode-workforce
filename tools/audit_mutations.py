@@ -83,7 +83,7 @@ def mutate_javascript(text, symbol):
 
 def mutate(path, symbol):
     text = audit_rules.read(path)
-    if path.endswith(".py"):
+    if path.endswith(".py") or text.startswith("#!/usr/bin/env python3"):
         return mutate_python(text, symbol)
     return mutate_javascript(text, symbol)
 

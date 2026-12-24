@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- app-demo-template-version: 3 -->
+<!-- The starter for an interactive product demo. Two parts and nothing else: a PRESENTATION
+     header across the top, holding only the app's identity and the "Demo" control (Full width
+     or Phone, colour scheme, sample / empty / loading / error data, reset), and the app below
+     it. Every control that works the app is inside the app, in the app's own header: a
+     hamburger that opens a grouped tray (the menu, with a "Coming soon" group for screens not
+     built yet), or a back arrow in its place on a child screen, then the screen's title and the
+     screen's actions. Every screen, Home included, is built from the one design language in
+     § THE APP'S DESIGN LANGUAGE below, and that header is part of it.
+
+     Copy it, replace every CAPITALISED placeholder and the records in APP, STATUSES, SAMPLE,
+     TEAM and MENU, rename the screens to the program's own, and restyle the design-language
+     rules to the program's look. Keep the token block, the two dark-mode blocks, the body
+     background and the wf-playbook meta exactly as they are unless the project has brand
+     tokens of its own. The tokens are shared-artifact's: one palette for every page.
+
+     It is a WHOLE DOCUMENT, opened from disk: nothing supplies a wrapper around it here, so it
+     carries its own doctype, charset and viewport meta. Publishing it through a tool that adds
+     a wrapper? Then drop the lines above this comment and </head>, <body> and the closing tags.
+
+     Every value a viewer can type goes through esc() before it reaches innerHTML. Keep it
+     that way when adding screens. -->
+<title>APP NAME demo</title>
+<meta name="wf-playbook" content="app-demo">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=Public+Sans:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Tokens: shared-artifact's, unchanged. */
+:root {
+  --bg: #f6f7f9;
+  --paper: #ffffff;
+  --ink: #16202b;
+  --muted: #566372;
+  --rule: #dfe3e8;
+  --tint: #eef2f6;
+  --accent: #0d5f73;
+  --accent-soft: #e2f0f3;
+  --crit: #b4262c;   --crit-soft: #fbe9ea;
+  --warn: #9a5b00;   --warn-soft: #fbf0dc;
+  --ok: #2d6a3e;     --ok-soft: #e5f2e8;
+  --info: #3b4f8f;   --info-soft: #e8ecf8;
+  --code-bg: #eef1f4;
+  --shade: rgba(10, 14, 18, .94);  --shade-ink: #eef2f6;   /* the dialog backdrop and its ink */
+  --f-display: "Archivo", "Arial Narrow", Arial, sans-serif;
+  --f-body: "Public Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --bar-h: 56px;
+  --tray-w: 288px;
+}
+/* The system preference, GUARDED, so a viewer who forces light gets light. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f151b; --paper: #151d25; --ink: #e5eaf0; --muted: #9aa7b5; --rule: #2a3541; --tint: #1b2530;
+    --accent: #5cc0d4; --accent-soft: #15323a;
+    --crit: #f07a7f; --crit-soft: #3a1c1f; --warn: #e6b45c; --warn-soft: #3a2c14;
+    --ok: #7ccf91; --ok-soft: #17301e; --info: #9fb2f0; --info-soft: #1d2540; --code-bg: #1d2731;
+    --shade: rgba(4, 6, 8, .96); --shade-ink: #e5eaf0;
+    color-scheme: dark;
+  }
+}
+/* Dark chosen explicitly, outside the system preference. Same values. */
+:root[data-theme="dark"] {
+  --bg: #0f151b; --paper: #151d25; --ink: #e5eaf0; --muted: #9aa7b5; --rule: #2a3541; --tint: #1b2530;
+  --accent: #5cc0d4; --accent-soft: #15323a;
+  --crit: #f07a7f; --crit-soft: #3a1c1f; --warn: #e6b45c; --warn-soft: #3a2c14;
+  --ok: #7ccf91; --ok-soft: #17301e; --info: #9fb2f0; --info-soft: #1d2540; --code-bg: #1d2731;
+  --shade: rgba(4, 6, 8, .96); --shade-ink: #e5eaf0;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+/* An explicit body background, or the page inherits the host's. */
+body { background: var(--bg); color: var(--ink); font: 400 15px/1.5 var(--f-body); margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* The stage is the whole page: the presentation header across the top, the app below it.
+   Full width: the app fills the rest of the page. Phone: the app sits in a phone-sized frame
+   under the presentation header, and the app's own layout answers to the frame's width (the
+   container queries below), so the phone view is the real phone layout. The frame is a
+   390 x 844 screen inside a 10px bezel. */
+.stage { height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+/* isolation: the app is its own stacking context, so nothing it opens (tray, dialog, toasts)
+   can paint over the presentation header or the Demo menu that drops down from it. */
+.app { position: relative; isolation: isolate; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); overflow: hidden; background: var(--bg); container: app / inline-size; }
+body[data-frame="phone"] .stage { background: var(--tint); }
+body[data-frame="phone"] .app { place-self: center; width: 410px; height: min(864px, calc(100% - 48px)); border: 10px solid var(--shade); border-radius: 44px; box-shadow: 0 0 0 1px var(--rule), 0 24px 60px rgba(0, 0, 0, .25); grid-template-rows: auto auto minmax(0, 1fr); }
+/* The phone's status bar: part of the device, drawn only in the frame, over the app's colour. */
+.statusbar { display: none; }
+body[data-frame="phone"] .statusbar { display: flex; align-items: center; justify-content: space-between; height: 30px; padding: 0 24px; background: var(--app-bar); color: var(--app-bar-ink); font: 600 13px/1 var(--f-body); font-variant-numeric: tabular-nums; }
+.statusbar svg { width: 44px; height: 12px; }
+
+/* The PRESENTATION header: the app's identity and the Demo control, and nothing else. It is
+   page chrome, not the app: in every view it stays at the top of the page, in the same place
+   with the same look, and in Phone it is never inside the phone frame. No control that works
+   the app (menu, back, a screen title, an action, a filter, the account) ever goes here.
+   Those are in the app's own header, .bar below. */
+.appbar { position: relative; z-index: 50; display: flex; align-items: center; gap: 8px; min-height: calc(var(--bar-h) + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 16px 0; background: var(--paper); border-bottom: 1px solid var(--rule); }
+.appbar .spacer { flex: 1; }
+.brand { display: flex; align-items: center; gap: 10px; font: 800 18px/1 var(--f-display); font-stretch: 88%; white-space: nowrap; }
+.brand .mark { width: 30px; height: 30px; border-radius: 8px; background: var(--accent); color: var(--paper); display: grid; place-items: center; font-size: 15px; }
+.icon-btn { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border: 0; border-radius: 10px; background: none; color: var(--ink); cursor: pointer; }
+.icon-btn:hover { background: var(--tint); }
+.icon-btn svg { width: 22px; height: 22px; }
+
+/* The Demo control: at the end of the presentation header. Data states, colour scheme, Full
+   width or Phone, Reset, in one place, marked in the warn colour so nobody takes it for a
+   feature of the app. */
+.demo { position: relative; flex: none; }
+.demo summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font: 500 11px/1 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--warn); background: var(--warn-soft); padding: 8px 10px; border-radius: 999px; white-space: nowrap; }
+.demo summary::-webkit-details-marker { display: none; }
+.demo[open] summary { outline: 1px solid var(--warn); }
+.demo .menu { position: absolute; right: 0; top: calc(100% + 8px); width: 244px; background: var(--paper); border: 1px solid var(--rule); border-radius: 12px; padding: 8px; box-shadow: 0 10px 30px rgba(0, 0, 0, .18); display: grid; gap: 2px; z-index: 50; }
+.demo .menu h3 { margin: 6px 8px 4px; font: 500 11px/1 var(--f-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.demo .menu p { margin: 2px 8px 6px; font-size: 13px; color: var(--muted); }
+.demo .menu button { text-align: left; padding: 8px 10px; border: 0; background: none; border-radius: 6px; cursor: pointer; }
+.demo .menu button:hover, .demo .menu button[aria-pressed="true"] { background: var(--accent-soft); }
+.demo .menu .states { display: grid; gap: 2px; }
+.demo .menu .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+.demo .menu .seg button { text-align: center; border: 1px solid var(--rule); }
+.demo .menu hr { border: 0; border-top: 1px solid var(--rule); margin: 4px 0; width: 100%; }
+
+/* The tray: the app's menu, opened from the hamburger in its header, grouped by subject.
+   It, its scrim, the confirm dialog and the toasts are all positioned INSIDE .app (absolute,
+   never fixed, never the page's top layer), so they open from the app's own edge, in the phone
+   frame they stay on the phone's screen, and they never cover the presentation header. */
+.scrim { position: absolute; inset: 0; z-index: 30; background: var(--shade); opacity: .45; }
+.tray { position: absolute; top: 0; bottom: 0; left: 0; z-index: 40; width: min(var(--tray-w), 86%); overflow-y: auto; background: var(--paper); border-right: 1px solid var(--rule); padding: 8px 10px 24px; transform: translateX(-100%); visibility: hidden; }
+.app.tray-open .tray { transform: none; visibility: visible; }
+@media (prefers-reduced-motion: no-preference) {
+  .tray { transition: transform .2s ease, visibility 0s linear .2s; }
+  .app.tray-open .tray { transition: transform .2s ease; }
+}
+.tray-head { display: flex; align-items: center; gap: 8px; min-height: var(--bar-h); margin: -8px -10px 4px; padding: 0 12px; border-bottom: 1px solid var(--rule); }
+.tray-head .spacer { flex: 1; }
+.tray h2 { margin: 16px 12px 6px; font: 500 11px/1 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.tray a, .tray .soon { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 0; border-radius: 8px; background: none; color: var(--ink); text-decoration: none; text-align: left; font-weight: 600; cursor: pointer; }
+.tray a:hover, .tray .soon:hover { background: var(--tint); }
+.tray a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
+.tray .soon { color: var(--muted); font-weight: 400; }
+.tray .tag { margin-left: auto; font: 500 10px/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; padding: 4px 6px; border-radius: 999px; background: var(--tint); }
+.tray svg { width: 20px; height: 20px; flex: none; }
+
+main#view { min-width: 0; overflow-y: auto; padding: 24px clamp(16px, 3vw, 40px) calc(48px + env(safe-area-inset-bottom, 0px)); outline: none; }
+
+/* ── THE APP'S DESIGN LANGUAGE. Every screen, Home included, is built from these parts and
+   nothing else: the app's header, the sheet, rows, chips, pills. Restyle THESE rules to the
+   program's own look (a legal pad, a ledger, a map) and every screen follows. A screen that
+   seems to need a look of its own is a sign the look belongs here instead. ── */
+/* The app's own colours, beyond the shared tokens. Light values on .app, the SAME names
+   restated for dark in the two blocks after it (the guarded one and the forced one, mirroring
+   the token blocks above), so the app itself turns dark in its own design language rather
+   than the page going dark around a bright app. A legal pad puts its yellow, its blue rules
+   and its red margin line here, and a dark pad's values in the two dark blocks. */
+.app { --app-bar: var(--accent); --app-bar-ink: var(--paper); --app-btn: var(--paper); --app-btn-ink: var(--accent); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .app { --app-bar: var(--accent-soft); --app-bar-ink: var(--ink); --app-btn: var(--accent); --app-btn-ink: var(--paper); }
+}
+:root[data-theme="dark"] .app { --app-bar: var(--accent-soft); --app-bar-ink: var(--ink); --app-btn: var(--accent); --app-btn-ink: var(--paper); }
+/* The app's own header, the one per screen: the menu or back arrow, the screen's title and
+   one line under it, the screen's actions. For a legal-pad app it is the pad's top strip. */
+.bar { display: flex; align-items: center; gap: 8px 12px; min-height: var(--bar-h); padding: 8px clamp(8px, 2vw, 24px); background: var(--app-bar); color: var(--app-bar-ink); }
+.bar .icon-btn { color: inherit; }
+.bar .icon-btn:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
+.bar :focus-visible { outline-color: var(--app-bar-ink); }
+.bar .title { min-width: 0; }
+.bar h1 { margin: 0; font: 800 22px/1.15 var(--f-display); font-stretch: 88%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar .title p { margin: 2px 0 0; font-size: 13px; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar .spacer { flex: 1; }
+.bar-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.bar .btn, .bar .btn.primary { background: var(--app-btn); border-color: var(--app-btn); color: var(--app-btn-ink); }
+.bar .btn svg { width: 18px; height: 18px; }
+.sheet { background: var(--paper); border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; min-width: 0; }
+.sheet + .sheet { margin-top: 16px; }
+.sheet-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 16px; background: var(--tint); border-bottom: 1px solid var(--rule); }
+.sheet-head h2 { margin: 0; font: 700 12px/1.3 var(--f-body); letter-spacing: .09em; text-transform: uppercase; color: var(--accent); }
+.sheet-head a { font-size: 13px; font-weight: 600; text-decoration: none; }
+.sheet-body { padding: 16px; }
+.sheet-body + .sheet-head { border-top: 1px solid var(--rule); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--rule); background: var(--paper); font-weight: 600; cursor: pointer; text-decoration: none; color: var(--ink); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+.btn.danger { color: var(--crit); border-color: var(--crit); }
+.btn[disabled] { opacity: .6; cursor: progress; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font: 600 12px/1 var(--f-body); padding: 5px 9px; border-radius: 999px; white-space: nowrap; }
+.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.p-crit { color: var(--crit); background: var(--crit-soft); }
+.p-warn { color: var(--warn); background: var(--warn-soft); }
+.p-info { color: var(--info); background: var(--info-soft); }
+.p-ok   { color: var(--ok);   background: var(--ok-soft); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); cursor: pointer; font-size: 13px; font-weight: 600; text-decoration: none; }
+.chip b { font-variant-numeric: tabular-nums; }
+.chip:hover { border-color: var(--accent); }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.toolbar input[type="search"] { flex: 1 1 220px; min-height: 40px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); }
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li + li { border-top: 1px solid var(--rule); }
+.row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 16px; color: var(--ink); text-decoration: none; }
+a.row:hover { background: var(--tint); }
+.avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font: 700 14px/1 var(--f-body); }
+.row .t { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .d { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .r { display: grid; justify-items: end; gap: 4px; font-size: 12px; color: var(--muted); }
+
+/* States: empty, loading, error. They sit inside a sheet like the rows they stand for. */
+.state { text-align: center; padding: 40px 16px; display: grid; justify-items: center; gap: 10px; }
+.state h2 { margin: 0; font: 700 18px/1.3 var(--f-body); }
+.state p { margin: 0; color: var(--muted); max-width: 44ch; }
+.state.err h2 { color: var(--crit); }
+.skel { height: 64px; border-top: 1px solid var(--rule); background: linear-gradient(90deg, var(--tint) 0%, var(--paper) 50%, var(--tint) 100%); background-size: 200% 100%; }
+.skel:first-child { border-top: 0; }
+@media (prefers-reduced-motion: no-preference) { .skel { animation: shimmer 1.2s linear infinite; } }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* Detail */
+.detail { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.detail > .sheet { margin-top: 0; }
+dl.fields { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px 20px; }
+dl.fields dt { font: 500 11px/1 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+dl.fields dd { margin: 0; overflow-wrap: anywhere; }
+.actions { display: grid; gap: 8px; }
+.actions label { font-size: 13px; color: var(--muted); }
+.actions select { min-height: 40px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); padding: 0 10px; }
+.timeline { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.timeline li { padding-left: 14px; border-left: 2px solid var(--rule); font-size: 14px; }
+.timeline time { display: block; font: 400 12px/1.4 var(--f-mono); color: var(--muted); }
+
+/* Form and settings */
+form.sheet { max-width: 640px; }
+.form-grid { display: grid; gap: 14px; }
+.field { display: grid; gap: 6px; }
+.field label { font-weight: 600; font-size: 14px; }
+.field input, .field select, .field textarea { min-height: 42px; padding: 8px 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); }
+.field textarea { min-height: 96px; resize: vertical; }
+.field .err { display: none; font-size: 13px; color: var(--crit); }
+.field.invalid input, .field.invalid select { border-color: var(--crit); }
+.field.invalid .err { display: block; }
+.form-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.choice { display: flex; align-items: center; gap: 10px; padding: 8px 0; cursor: pointer; }
+.choice input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+/* Toasts sit inside the app, so in the phone frame they sit inside the phone. */
+.toasts { position: absolute; z-index: 60; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 8px; width: min(360px, calc(100% - 32px)); }
+.toast { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; background: var(--ink); color: var(--paper); box-shadow: 0 10px 30px rgba(0, 0, 0, .25); font-size: 14px; }
+.toast.ok { border-left: 4px solid var(--ok); }
+.toast.crit { border-left: 4px solid var(--crit); }
+.toast button { margin-left: auto; border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+
+/* Dialog */
+/* The confirm dialog: the app's own, inside .app like the tray. Its backdrop covers the app
+   and nothing else; focus stays in it, Esc closes it, and the app behind it is inert. */
+.modal { position: absolute; inset: 0; z-index: 70; display: grid; place-items: center; padding: 16px; background: color-mix(in srgb, var(--shade) 55%, transparent); }
+.dialog { width: min(380px, 100%); border: 1px solid var(--rule); border-radius: 14px; padding: 20px; background: var(--paper); color: var(--ink); box-shadow: 0 24px 60px rgba(0, 0, 0, .3); }
+.dialog h2 { margin: 0 0 8px; font: 700 18px/1.3 var(--f-body); }
+.dialog p { margin: 0 0 16px; color: var(--muted); }
+
+/* The app at phone width, whether the viewport or the phone frame makes it narrow. */
+@container app (max-width: 760px) {
+  main#view { padding: 16px 16px calc(32px + env(safe-area-inset-bottom, 0px)); }
+  .bar h1 { font-size: 19px; }
+  .bar .btn .lbl { display: none; }        /* the action keeps its icon and its aria-label */
+  .bar .btn { padding: 0 10px; }
+  .detail { grid-template-columns: minmax(0, 1fr); }
+  .toasts { left: 12px; right: 12px; width: auto; }
+}
+/* A real phone already shows the phone layout, so it gets no frame and no frame choice. The
+   presentation header stays, as a slim strip with the short Demo label. The app fills the
+   page's width: without the width and the stretch, the frame's centring leaves it 0px wide. */
+@media (max-width: 760px) {
+  .demo .long { display: none; }
+  /* A slim bar, a different surface from the app's header under it: page chrome, not app. */
+  .appbar { min-height: calc(40px + env(safe-area-inset-top, 0px)); padding-left: 12px; padding-right: 12px; background: var(--bg); }
+  .appbar .brand { font-size: 15px; gap: 8px; }
+  .appbar .brand .mark { width: 24px; height: 24px; font-size: 12px; border-radius: 6px; }
+  .demo summary { padding: 6px 9px; }
+  body[data-frame="phone"] .statusbar { display: none; }
+  body[data-frame="phone"] .stage { background: none; }
+  body[data-frame="phone"] .app { place-self: stretch; width: 100%; height: auto; border: 0; border-radius: 0; box-shadow: none; grid-template-rows: auto minmax(0, 1fr); }
+  .demo .present { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="stage">
+<header class="appbar" id="appbar">
+  <div class="brand"><span class="mark" aria-hidden="true">A</span><span>APP NAME</span></div>
+  <span class="spacer"></span>
+  <details class="demo" id="demo">
+    <summary>Demo<span class="long"> · sample data</span></summary>
+    <div class="menu">
+      <p>A demo with sample data. Nothing you do here is saved.</p>
+      <div class="present">
+        <h3>Show as</h3>
+        <div class="seg" role="group" aria-label="Show as">
+          <button type="button" data-present="full" aria-pressed="true">Full width</button>
+          <button type="button" data-present="phone" aria-pressed="false">Phone</button>
+        </div>
+      </div>
+      <h3>Colour scheme</h3>
+      <div class="seg" role="group" aria-label="Colour scheme">
+        <button type="button" data-scheme="system" aria-pressed="true">Device</button>
+        <button type="button" data-scheme="light" aria-pressed="false">Light</button>
+        <button type="button" data-scheme="dark" aria-pressed="false">Dark</button>
+      </div>
+      <h3>Data</h3>
+      <div class="states" role="group" aria-label="Demo data">
+        <button type="button" data-state="normal" aria-pressed="true">Sample data</button>
+        <button type="button" data-state="empty" aria-pressed="false">Empty</button>
+        <button type="button" data-state="loading" aria-pressed="false">Loading</button>
+        <button type="button" data-state="error" aria-pressed="false">Error</button>
+      </div>
+      <hr>
+      <button type="button" data-reset>Reset sample data</button>
+    </div>
+  </details>
+</header>
+
+<div class="app" id="app">
+  <div class="statusbar" aria-hidden="true"><span>9:41</span><svg viewBox="0 0 44 12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="24" y="1" width="18" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="26.5" y="3.5" width="11" height="5" rx="1"/></svg></div>
+  <!-- The app's own header, one per screen, filled by render(): the menu or back arrow, the
+       screen's title, its actions. Every control that works the app lives in the app. -->
+  <header class="bar" id="bar">
+    <button type="button" class="icon-btn" id="nav-btn" aria-label="Menu" aria-controls="tray" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <a class="icon-btn" id="up" href="#/home" data-go="/home" aria-label="Back" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></a>
+    <div class="title"><h1 id="screen-title"></h1><p id="screen-sub"></p></div>
+    <span class="spacer"></span>
+    <div class="bar-actions" id="bar-actions"></div>
+  </header>
+
+  <main id="view" tabindex="-1"></main>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <nav class="tray" id="tray" aria-label="Menu">
+    <div class="tray-head">
+      <div class="brand"><span class="mark" aria-hidden="true">A</span><span>APP NAME</span></div>
+      <span class="spacer"></span>
+      <button type="button" class="icon-btn" id="tray-close" aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div id="tray-groups"></div>
+  </nav>
+
+  <div class="modal" id="confirm" hidden>
+    <div class="dialog" role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body">
+      <h2 id="confirm-title">Delete this RECORD?</h2>
+      <p id="confirm-body">It disappears from the list. This is a demo, so nothing is really deleted.</p>
+      <div class="form-actions">
+        <button type="button" class="btn" data-close>Cancel</button>
+        <button type="button" class="btn danger" data-confirm>Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+</div>
+</div>
+
+
+<script>
+(() => {
+  // ── What the demo is about. Replace these with the program's own words and records. ──
+  const APP = { name: "APP NAME", item: "RECORD", items: "RECORDS" };
+  const STATUSES = [            // value, label, pill colour (crit | warn | info | ok)
+    ["new", "New", "info"],
+    ["active", "In progress", "warn"],
+    ["done", "Done", "ok"],
+    ["hold", "On hold", "crit"],
+  ];
+  const SAMPLE = [              // fictional people and places only: this page is a shared link
+    { id: "r1", name: "Avery Lane", sub: "SUBTITLE ONE", status: "new", owner: "Sam", value: 1200, updated: "2026-12-14", notes: "NOTE ABOUT THIS RECORD." },
+    { id: "r2", name: "Jordan Pike", sub: "SUBTITLE TWO", status: "active", owner: "Sam", value: 4800, updated: "2026-12-12", notes: "" },
+    { id: "r3", name: "Riley Moss", sub: "SUBTITLE THREE", status: "done", owner: "Kim", value: 950, updated: "2026-12-09", notes: "" },
+    { id: "r4", name: "Casey North", sub: "SUBTITLE FOUR", status: "hold", owner: "Kim", value: 2300, updated: "2026-12-03", notes: "" },
+    { id: "r5", name: "Morgan Hale", sub: "SUBTITLE FIVE", status: "new", owner: "You", value: 640, updated: "2026-12-11", notes: "NOTE ABOUT THIS RECORD." },
+    { id: "r6", name: "Taylor Reed", sub: "SUBTITLE SIX", status: "active", owner: "Kim", value: 3100, updated: "2026-12-07", notes: "" },
+  ];
+  const TEAM = [ { name: "Sam", role: "Admin" }, { name: "Kim", role: "Member" }, { name: "You", role: "Member" } ];
+  // The tray, grouped by subject in the program's own words. A row with a null route is a
+  // screen not built yet: it sits in "Coming soon" and says so when tapped.
+  const MENU = [
+    [null, [["/home", "Home", "home"]]],
+    [APP.items, [["/items", "All " + APP.items.toLowerCase(), "list"], ["/new", "New " + APP.item.toLowerCase(), "plus"]]],
+    ["Admin", [["/team", "Team", "team"]]],
+    ["Settings", [["/settings", "Preferences", "gear"]]],
+    ["Coming soon", [[null, "Reports", "chart"], [null, "Integrations", "plug"]]],
+  ];
+  const ICON = {
+    home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    team: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+    gear: '<path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+    chart: '<path d="M3 3v18h18M8 17V11M13 17V7M18 17v-4"/>',
+    plug: '<path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/>',
+  };
+  const svg = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${ICON[name] || ""}</svg>`;
+  // An action in the app's header: its icon always, its label hidden at phone width.
+  const action = (path, label, icon) => `<a class="btn primary" href="#${esc(path)}" data-go="${esc(path)}" aria-label="${esc(label)}">${svg(icon)}<span class="lbl">${esc(label)}</span></a>`;
+
+  // ── State, kept in memory only. A reload is a reset. ──
+  const fresh = () => SAMPLE.map(r => ({ ...r, log: [{ at: r.updated, what: "Created" }] }));
+  let data = fresh();
+  let mode = "normal";          // normal | empty | loading | error
+  let filter = "all";
+  let query = "";
+  let route = "/home";
+  const prefs = { digest: true, assigned: true };
+  const SCHEMES = [["system", "Match this device"], ["light", "Light"], ["dark", "Dark"]];
+  let scheme = "system";        // the app's Appearance setting: system | light | dark
+  const hostTheme = document.documentElement.dataset.theme;   // what the host set, if anything
+
+  const app = document.getElementById("app");
+  const bar = document.getElementById("bar");
+  const view = document.getElementById("view");
+  const tray = document.getElementById("tray");
+  const scrim = document.getElementById("scrim");
+  const navBtn = document.getElementById("nav-btn");
+  const upBtn = document.getElementById("up");
+  const demo = document.getElementById("demo");
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const status = v => STATUSES.find(s => s[0] === v) || STATUSES[0];
+  const pill = v => `<span class="pill p-${status(v)[2]}">${esc(status(v)[1])}</span>`;
+  const money = n => "$" + Number(n || 0).toLocaleString();
+  const initials = n => esc(String(n).split(/\s+/).map(w => w[0] || "").join("").slice(0, 2).toUpperCase());
+  const today = () => new Date().toISOString().slice(0, 10);
+  const visible = () => mode === "empty" ? [] : data;
+  const lower = s => s.toLowerCase();
+
+  // ── Router: in-memory, mirrored to the URL hash when the host allows it. ──
+  function go(path, push = true) {
+    route = path;
+    if (push) { try { history.pushState(null, "", "#" + path); } catch (e) { /* sandboxed host */ } }
+    render();
+  }
+  addEventListener("popstate", () => go(location.hash.slice(1) || "/home", false));
+  document.addEventListener("click", e => {
+    if (demo.open && !demo.contains(e.target)) demo.open = false;
+    const a = e.target.closest("[data-go]");
+    if (!a) return;
+    e.preventDefault();
+    if (a.dataset.filter) filter = a.dataset.filter;
+    demo.open = false;
+    closeTray(false);
+    go(a.dataset.go);
+  });
+
+  // Route, screen, the tray row it lights, and the UP target [route, label] for a child
+  // screen: a child screen shows a back arrow in the app's header in place of the menu.
+  const SCREENS = [
+    [/^\/home$/, home, "/home"],
+    [/^\/items$/, list, "/items"],
+    [/^\/items\/([\w-]+)$/, detail, "/items", ["/items", APP.items]],
+    [/^\/new$/, form, "/new", ["/items", APP.items]],
+    [/^\/team$/, team, "/team"],
+    [/^\/settings$/, settings, "/settings"],
+  ];
+  // A screen returns its own header and body: { title, sub, actions, body }. The header is the
+  // app's (#bar), so the title, the line under it and the actions all sit inside the app.
+  // A redraw closes the confirm dialog (the screen it was asking about is gone), and a new
+  // screen closes the tray; whatever held focus then is gone too, so the screen takes it.
+  let shown = null;             // the route on screen now
+  function render(focus = true) {
+    if (!dlg.hidden) { closeDialog(false); focus = true; }
+    if (route !== shown && app.classList.contains("tray-open")) { closeTray(false); focus = true; }
+    shown = route;
+    const hit = SCREENS.find(s => s[0].test(route)) || SCREENS[0];
+    const m = route.match(hit[0]) || [];
+    const scr = hit[1](m[1]);
+    view.innerHTML = scr.body;
+    const up = hit[3];
+    navBtn.hidden = !!up;
+    upBtn.hidden = !up;
+    if (up) { upBtn.setAttribute("href", "#" + up[0]); upBtn.dataset.go = up[0]; upBtn.setAttribute("aria-label", "Back to " + up[1]); }
+    document.getElementById("screen-title").textContent = scr.title;
+    const sub = document.getElementById("screen-sub");
+    sub.textContent = scr.sub || ""; sub.hidden = !scr.sub;
+    document.getElementById("bar-actions").innerHTML = scr.actions || "";
+    tray.querySelectorAll("a[data-go]").forEach(a => { if (a.dataset.go === hit[2]) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    if (focus) view.focus({ preventScroll: true });   // never on load: a host may forbid it
+    view.scrollTop = 0;
+    (hit[1].after || (() => {}))(m[1]);
+  }
+  // Redraw in place after a change made on this screen, and give focus back to the control
+  // that made it (found again by a stable selector, since the redraw replaced it).
+  function redraw(sel) {
+    render(false);
+    const el = sel && view.querySelector(sel);
+    if (el) el.focus(); else view.focus({ preventScroll: true });
+  }
+
+  // ── The tray ──
+  document.getElementById("tray-groups").innerHTML = MENU.map(([label, rows]) => `
+    ${label ? `<h2>${esc(label)}</h2>` : ""}
+    ${rows.map(([path, name, icon]) => path
+      ? `<a href="#${esc(path)}" data-go="${esc(path)}">${svg(icon)}<span>${esc(name)}</span></a>`
+      : `<button type="button" class="soon" data-soon="${esc(name)}">${svg(icon)}<span>${esc(name)}</span><span class="tag">Soon</span></button>`).join("")}`).join("");
+  function openTray() {
+    app.classList.add("tray-open"); scrim.hidden = false;
+    navBtn.setAttribute("aria-expanded", "true");
+    bar.inert = view.inert = true;
+    document.getElementById("tray-close").focus();
+  }
+  function closeTray(refocus = true) {
+    if (!app.classList.contains("tray-open")) return;
+    app.classList.remove("tray-open"); scrim.hidden = true;
+    navBtn.setAttribute("aria-expanded", "false");
+    bar.inert = view.inert = false;
+    if (refocus && !navBtn.hidden) navBtn.focus();
+  }
+  navBtn.addEventListener("click", openTray);
+  document.getElementById("tray-close").addEventListener("click", () => closeTray());
+  scrim.addEventListener("click", () => closeTray());
+  tray.addEventListener("click", e => {
+    const b = e.target.closest("[data-soon]");
+    if (b) toast(b.dataset.soon + " is not built in this demo yet");
+  });
+  // Tab stays inside whatever the app has open (the dialog, else the tray), wrapping at either
+  // end. The presentation header stays clickable; once focus is in the Demo control, Tab is its.
+  const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  function keepTab(box, e) {
+    const f = [...box.querySelectorAll(FOCUSABLE)].filter(el => el.getClientRects().length);
+    if (!f.length) return;
+    const i = f.indexOf(document.activeElement);
+    e.preventDefault();
+    f[e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : (i + 1) % f.length].focus();
+  }
+  document.addEventListener("keydown", e => {
+    if (e.key === "Tab" && !demo.contains(document.activeElement)) {
+      if (!dlg.hidden) keepTab(dlg, e);
+      else if (app.classList.contains("tray-open")) keepTab(tray, e);
+      return;
+    }
+    if (e.key !== "Escape") return;
+    if (!dlg.hidden) closeDialog();
+    else if (app.classList.contains("tray-open")) closeTray();
+    else if (demo.open) { demo.open = false; demo.querySelector("summary").focus(); }
+  });
+
+  // ── Screens. Each returns markup built from the design-language parts; every
+  //    interpolated value goes through esc(). ──
+  function home() {
+    const rows = visible();
+    const count = v => mode === "loading" || mode === "error" ? "–" : rows.filter(r => r.status === v).length;
+    return { title: "Good morning", sub: today() + " · ONE LINE ON WHAT THIS APP IS FOR",
+      actions: action("/new", "New " + lower(APP.item), "plus"), body: `
+      <section class="sheet"><div class="sheet-head"><h2>At a glance</h2></div>
+        <div class="sheet-body chips">${STATUSES.map(s => `<a class="chip" href="#/items" data-go="/items" data-filter="${esc(s[0])}"><span>${esc(s[1])}</span><b>${esc(count(s[0]))}</b></a>`).join("")}</div></section>
+      <section class="sheet"><div class="sheet-head"><h2>Recent</h2><a href="#/items" data-go="/items" data-filter="all">See all</a></div>
+        ${listBody(rows.slice(0, 3))}</section>` };
+  }
+
+  // Loading and error look the same on every data screen; null when the data is there.
+  function gate(what) {
+    if (mode === "loading") return `<ul class="rows" aria-busy="true">${"<li class='skel'></li>".repeat(4)}</ul>`;
+    if (mode === "error") return `<div class="state err"><h2>Couldn't load ${esc(what)}</h2><p>The connection dropped. This is the demo's error state.</p><button class="btn" type="button" data-retry>Try again</button></div>`;
+    return null;
+  }
+  function listBody(rows) {
+    const g = gate(lower(APP.items));
+    if (g) return g;
+    if (!rows.length) return `<div class="state"><h2>No ${esc(lower(APP.items))} yet</h2><p>New ones show up here as soon as they are added.</p><a class="btn primary" href="#/new" data-go="/new">Add the first one</a></div>`;
+    return `<ul class="rows">${rows.map(r => `<li><a class="row" href="#/items/${esc(r.id)}" data-go="/items/${esc(r.id)}">
+      <span class="avatar" aria-hidden="true">${initials(r.name)}</span>
+      <span><div class="t">${esc(r.name)}</div><div class="d">${esc(r.sub)}</div></span>
+      <span class="r">${pill(r.status)}<span>${esc(r.updated)}</span></span></a></li>`).join("")}</ul>`;
+  }
+
+  function filtered() {
+    const q = query.toLowerCase();
+    return visible().filter(r => (filter === "all" || r.status === filter)
+      && (!q || (r.name + " " + r.sub).toLowerCase().includes(q)));
+  }
+  const listSub = rows => mode === "loading" ? "Loading…" : mode === "error" ? "Not loaded" : rows.length + " shown";
+  function list() {
+    const rows = filtered();
+    return { title: APP.items, sub: listSub(rows),
+      actions: action("/new", "New " + lower(APP.item), "plus"), body: `
+      <section class="sheet">
+        <div class="sheet-head toolbar">
+          <input type="search" id="q" placeholder="Search ${esc(lower(APP.items))}" value="${esc(query)}" aria-label="Search">
+          <div class="chips">${[["all", "All"], ...STATUSES].map(s => `<button type="button" class="chip" data-chip="${esc(s[0])}" aria-pressed="${filter === s[0]}">${esc(s[1])}</button>`).join("")}</div>
+        </div>
+        <div id="list-body">${listBody(rows)}</div>
+      </section>` };
+  }
+  list.after = () => {
+    const q = document.getElementById("q");
+    q.addEventListener("input", () => {     // redraw the rows only, so the field keeps focus
+      query = q.value;
+      const rows = filtered();
+      document.getElementById("list-body").innerHTML = listBody(rows);
+      document.getElementById("screen-sub").textContent = listSub(rows);
+    });
+    view.querySelectorAll("[data-chip]").forEach(b => b.addEventListener("click", () => {
+      filter = b.dataset.chip; redraw(`[data-chip="${CSS.escape(filter)}"]`);
+    }));
+  };
+
+  function detail(id) {
+    const g = gate("this " + lower(APP.item));
+    if (g) return { title: mode === "loading" ? "Loading…" : "Not loaded", body: `<section class="sheet">${g}</section>` };
+    const r = data.find(x => x.id === id);
+    if (!r || mode === "empty") return { title: "Not found", body: `<section class="sheet"><div class="state"><h2>Not found</h2><p>This ${esc(lower(APP.item))} was deleted or never existed.</p></div></section>` };
+    return { title: r.name, sub: r.sub, actions: pill(r.status), body: `
+      <div class="detail">
+        <section class="sheet">
+          <div class="sheet-head"><h2>Details</h2></div>
+          <div class="sheet-body"><dl class="fields">
+            <div><dt>Owner</dt><dd>${esc(r.owner)}</dd></div>
+            <div><dt>Value</dt><dd>${esc(money(r.value))}</dd></div>
+            <div><dt>Updated</dt><dd>${esc(r.updated)}</dd></div>
+            <div><dt>Notes</dt><dd>${esc(r.notes || "None yet")}</dd></div>
+          </dl></div>
+          <div class="sheet-head"><h2>History</h2></div>
+          <div class="sheet-body"><ul class="timeline">${r.log.slice().reverse().map(l => `<li><time>${esc(l.at)}</time>${esc(l.what)}</li>`).join("")}</ul></div>
+        </section>
+        <section class="sheet">
+          <div class="sheet-head"><h2>Actions</h2></div>
+          <div class="sheet-body actions">
+            <label for="st">Status</label>
+            <select id="st">${STATUSES.map(s => `<option value="${esc(s[0])}"${s[0] === r.status ? " selected" : ""}>${esc(s[1])}</option>`).join("")}</select>
+            <button type="button" class="btn danger" data-delete>Delete</button>
+          </div>
+        </section>
+      </div>` };
+  }
+  detail.after = id => {
+    const r = data.find(x => x.id === id);
+    if (!r || mode !== "normal") return;    // loading, error and not-found have no controls
+    document.getElementById("st").addEventListener("change", e => {
+      r.status = e.target.value; r.updated = today(); r.log.push({ at: today(), what: "Status set to " + status(r.status)[1] });
+      redraw("#st"); toast("Status updated", "ok");
+    });
+    view.querySelector("[data-delete]").addEventListener("click", () => confirmDelete(r.id));
+  };
+
+  function form() {
+    return { title: "New " + lower(APP.item), sub: "Fields marked * are required.", body: `
+      <form class="sheet" id="f" novalidate>
+        <div class="sheet-head"><h2>Details</h2></div>
+        <div class="sheet-body form-grid">
+          <div class="field"><label for="f-name">Name *</label><input id="f-name" name="name" autocomplete="off"><span class="err">Enter a name.</span></div>
+          <div class="field"><label for="f-sub">SUBTITLE FIELD</label><input id="f-sub" name="sub" autocomplete="off"></div>
+          <div class="field"><label for="f-value">Value *</label><input id="f-value" name="value" inputmode="numeric"><span class="err">Enter a number.</span></div>
+          <div class="field"><label for="f-status">Status</label><select id="f-status" name="status">${STATUSES.map(s => `<option value="${esc(s[0])}">${esc(s[1])}</option>`).join("")}</select></div>
+          <div class="field"><label for="f-notes">Notes</label><textarea id="f-notes" name="notes"></textarea></div>
+          <div class="form-actions"><a class="btn" href="#/items" data-go="/items">Cancel</a><button class="btn primary" type="submit">Save</button></div>
+        </div>
+      </form>` };
+  }
+  form.after = () => {
+    const f = document.getElementById("f");
+    f.addEventListener("submit", e => {
+      e.preventDefault();
+      const v = Object.fromEntries(new FormData(f));
+      const bad = { name: !v.name.trim(), value: !/^\d+(\.\d+)?$/.test(v.value.trim()) };
+      Object.entries(bad).forEach(([k, b]) => f.elements[k].closest(".field").classList.toggle("invalid", b));
+      if (bad.name || bad.value) { toast("Fix the highlighted fields", "crit"); return; }
+      const btn = f.querySelector("[type=submit]");
+      btn.disabled = true; btn.textContent = "Saving…";
+      setTimeout(() => {      // a short pause so the save feels like a real round trip
+        const r = { id: "r" + Date.now().toString(36), name: v.name.trim(), sub: v.sub.trim(), status: v.status, owner: "You", value: Number(v.value), updated: today(), notes: v.notes.trim(), log: [{ at: today(), what: "Created" }] };
+        data.unshift(r);
+        if (mode === "empty") setMode("normal");
+        toast(APP.item.charAt(0) + lower(APP.item.slice(1)) + " saved", "ok");
+        go("/items/" + r.id);
+      }, 600);
+    });
+  };
+
+  function team() {
+    const open = n => visible().filter(r => r.owner === n && r.status !== "done").length;
+    return { title: "Team", sub: "Who works the " + lower(APP.items) + ", and how many each has open.", body: `
+      <section class="sheet"><div class="sheet-head"><h2>People</h2></div>
+        ${gate("the team") || `<ul class="rows">${TEAM.map(p => `<li><div class="row">
+          <span class="avatar" aria-hidden="true">${initials(p.name)}</span>
+          <span><div class="t">${esc(p.name)}</div><div class="d">${esc(p.role)}</div></span>
+          <span class="r">${esc(open(p.name))} open</span></div></li>`).join("")}</ul>`}</section>` };
+  }
+
+  // Appearance is the app's own setting. The Demo control's Colour scheme is a shortcut to
+  // the same setting: one state (scheme), two entry points, each showing the other's choice.
+  function settings() {
+    const box = (id, label) => `<label class="choice"><input type="checkbox" data-pref="${esc(id)}"${prefs[id] ? " checked" : ""}><span>${esc(label)}</span></label>`;
+    return { title: "Preferences", sub: "How " + APP.name + " looks and what it sends you.", body: `
+      <section class="sheet"><div class="sheet-head"><h2>Appearance</h2></div>
+        <div class="sheet-body" role="radiogroup" aria-label="Appearance">${SCHEMES.map(([v, l]) =>
+          `<label class="choice"><input type="radio" name="theme" value="${esc(v)}"${scheme === v ? " checked" : ""}><span>${esc(l)}</span></label>`).join("")}</div></section>
+      <section class="sheet"><div class="sheet-head"><h2>Notifications</h2></div>
+        <div class="sheet-body">${box("digest", "Email me a daily summary")}${box("assigned", "Tell me when a " + lower(APP.item) + " is assigned to me")}</div></section>` };
+  }
+  settings.after = () => {
+    view.querySelectorAll("input[name=theme]").forEach(i => i.addEventListener("change", () => { setScheme(i.value); toast("Appearance saved", "ok"); }));
+    view.querySelectorAll("[data-pref]").forEach(i => i.addEventListener("change", () => {
+      prefs[i.dataset.pref] = i.checked; toast("Preference saved", "ok");
+    }));
+  };
+
+  // ── Toasts and the confirm dialog ──
+  function toast(msg, kind, undo) {
+    const t = document.createElement("div");
+    t.className = "toast " + (kind || "");
+    t.setAttribute("role", kind === "crit" ? "alert" : "status");
+    const span = document.createElement("span");
+    span.textContent = msg;
+    t.append(span);
+    if (undo) { const b = document.createElement("button"); b.type = "button"; b.textContent = "Undo"; b.onclick = () => { undo(); t.remove(); }; t.append(b); }
+    document.getElementById("toasts").append(t);
+    setTimeout(() => t.remove(), 4000);
+  }
+  // The dialog is the app's own, inside .app: never showModal(), whose top layer would cover
+  // the whole page, presentation header included. The app behind it is inert while it is open.
+  const dlg = document.getElementById("confirm");
+  const behind = () => [bar, view, tray, document.getElementById("toasts")];
+  // The panel itself takes focus when a click lands on its text (tabindex="-1"), so focus never
+  // drops to the page behind it.
+  let dlgReturn = null;
+  const dlgConfirm = dlg.querySelector("[data-confirm]");
+  function openDialog() {
+    dlgReturn = document.activeElement;
+    dlg.hidden = false;
+    behind().forEach(el => { el.inert = true; });
+    dlg.querySelector("[data-close]").focus();
+  }
+  // Focus goes back to the control that opened the dialog, or to the screen when a redraw has
+  // replaced that control. refocus false: the caller places focus itself.
+  function closeDialog(refocus = true) {
+    if (dlg.hidden) return;
+    dlg.hidden = true;
+    dlgConfirm.onclick = null;
+    behind().forEach(el => { el.inert = false; });
+    const back = dlgReturn;
+    dlgReturn = null;
+    if (!refocus) return;
+    if (back && back.isConnected && back.getClientRects().length) back.focus();
+    else view.focus({ preventScroll: true });
+  }
+  dlg.querySelector("[data-close]").addEventListener("click", () => closeDialog());
+  dlg.addEventListener("click", e => { if (e.target === dlg) closeDialog(); });   // a tap on the backdrop
+  // A record is found by its id when the delete is confirmed, never held from when it was
+  // asked: a Reset in between replaces every record. Undo puts back only a record whose id is
+  // not there again, at its old place or the end.
+  function confirmDelete(id) {
+    dlgConfirm.onclick = () => {
+      closeDialog(false);
+      const i = data.findIndex(x => x.id === id);
+      if (i < 0) { render(); return; }
+      const [r] = data.splice(i, 1);
+      go("/items");
+      toast("Deleted " + r.name, "", () => {
+        if (data.some(x => x.id === r.id)) return;
+        data.splice(Math.min(i, data.length), 0, r);
+        render();
+      });
+    };
+    openDialog();
+  }
+
+  // ── The Demo control: how the app is shown, and which data it shows ──
+  function setMode(m) {
+    mode = m;
+    demo.querySelectorAll("[data-state]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.state === m)));
+  }
+  function setScheme(v) {
+    if (!SCHEMES.some(s => s[0] === v)) v = "system";    // a host value we don't know ("auto"): the device's
+    scheme = v;
+    const root = document.documentElement;
+    if (v !== "system") root.dataset.theme = v;
+    else if (hostTheme) root.dataset.theme = hostTheme;
+    else delete root.dataset.theme;
+    demo.querySelectorAll("[data-scheme]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.scheme === v)));
+    view.querySelectorAll("input[name=theme]").forEach(i => { i.checked = i.value === v; });
+  }
+  function setFrame(f) {
+    document.body.dataset.frame = f;
+    demo.querySelectorAll("[data-present]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.present === f)));
+  }
+  demo.addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    demo.open = false;
+    closeDialog(false); closeTray(false);   // the presenter is changing the app under them
+    if (b.dataset.present) { setFrame(b.dataset.present); return; }
+    if (b.dataset.scheme) { setScheme(b.dataset.scheme); return; }
+    if (b.hasAttribute("data-reset")) { data = fresh(); setMode("normal"); toast("Sample data restored", "ok"); }
+    else setMode(b.dataset.state);
+    render();
+  });
+  view.addEventListener("click", e => {
+    if (!e.target.closest("[data-retry]")) return;
+    setMode("loading"); render();
+    setTimeout(() => { setMode("normal"); render(); }, 900);
+  });
+
+  setFrame("full");
+  setScheme(hostTheme || "system");
+  route = location.hash.slice(1) || "/home";
+  render(false);
+})();
+</script>
+</body>
+</html>

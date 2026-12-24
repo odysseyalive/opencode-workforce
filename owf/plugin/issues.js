@@ -20,9 +20,8 @@
 //           is the user's, so it is cut to 200 characters and never copied into a log.
 // STATES. The upstream's three agent states are `running` (a spawn that has not handed
 //           back), `returned` (it handed back and was judged) and `handoff` (it stopped at
-//           its turn cap). The first two are written here by `recordSpawn`; `handoff` has
-//           no writer until the turn budget is ported (`wf-turn-budget`), and a state
-//           nothing can write is not claimed.
+//           its step cap). The first two are written here; `handoff` is written by
+//           `turn-budget.js` when a child's run has spent every step it was allowed (F49).
 //
 // PRIVACY. The ledger record keeps the digest and the length; the issue record keeps the
 // ask text because that is what the list shows. Both live under `.opencode/workforce/`,
@@ -187,8 +186,8 @@ export function absorb(ledger, issueID, { turn, opened, missing, at }) {
 // reads the two separately. `job` is the description's digest so a retried spawn updates the
 // same entry; `call_id` links it to the call. A completed hand-back is `returned` at once
 // (P16 measured it inside the same event); an error is also `returned`, with its outcome
-// kept, so a failed spawn cannot hold an issue open forever. `handoff` is written by the
-// turn budget when that module lands.
+// kept, so a failed spawn cannot hold an issue open forever. `handoff` is written by
+// the turn budget (`markCut`).
 // THE CHILD'S OWN START (2026-12-13). The port recorded the parent's call time because the
 // row said the child had no start event; F36's own evidence says it does: the child emits
 // `session.created` and `session.execution.started` with the parent id. This stamps the row

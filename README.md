@@ -44,9 +44,11 @@ nothing excludes it, and prints the one line that settles it:
 A running OpenCode server picks up the new plugin within a few seconds, so there is nothing to restart. `owf doctor` reports the host version, the
 skill and agent roots, and any duplicate skill IDs.
 
-The install ships fourteen skills you can use at once: a text evaluator, a code evaluator, a
-security reviewer, a UI design reviewer, a house style for shared pages, a plan writer, a
-decompiler for old executables, and the rest of the catalog. The org engine is in the same payload: `owf audit` proposes roles from the
+The install ships fifteen skills you can use at once: a text evaluator, a code evaluator, a
+security reviewer, a UI design reviewer, a house style for shared pages, a clickable app demo, a
+plan writer, a decompiler for old executables, and the rest of the catalog. It also adds six
+general-purpose agents (coder, designer, writer, worker, coordinator and advisor) for a project
+that has not hired anyone yet. If you already have an agent with one of those names, or you edit one of these, yours is kept. The org engine is in the same payload: `owf audit` proposes roles from the
 project's own evidence, `owf hire` writes one agent per role with its handbook and its Scope as
 permissions, and `owf roster` reconciles chart and files.
 

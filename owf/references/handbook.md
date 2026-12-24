@@ -25,6 +25,8 @@ them:
 - **Claude frontmatter**: `model`, `effort`, `tools`, `disallowedTools`, `skills`,
   `maxTurns`, `background`, `memory`. OpenCode agents declare `description`,
   `mode: subagent` and `permissions`; `owf hire` writes those from the role's scope.
+  A `steps: <n>` line added by hand caps one run (F49), and the plugin warns the employee before
+  it is reached; no handbook has one by default.
   One model is inherited from the session, so no handbook names a model or an effort
   level (plan Q3).
 - **The ORG-RECORD block**: this port's chart and config carry the org metadata, and
@@ -194,6 +196,22 @@ The length ceiling is an IC ceiling. It was measured on an IC, not a Lead; do no
 apply it to a Lead without re-running that measurement. It counts the authored body,
 not the generated frontmatter; a handbook whose body exceeds 154 lines is a split,
 not a longer file.
+
+Some handbooks cannot reach 154 lines. The **reachable floor** is what is left when
+Scope, Procedure and Verification are cut to their heading, a pointer line and the
+`Check:`, `Regression:` and `Negative:` lines. When that floor is itself over the
+ceiling, `owf conform` does one of two things:
+
+- **Under 1.75 times the floor, it observes** and orders nothing. The handbook may
+  already be as short as it can get.
+- **At 1.75 times the floor or more, it orders the split down to the floor** and names
+  that line count as the target. The ceiling is not named, because no split reaches it.
+
+A floor recorded in `.opencode/workforce/length-floors.md` replaces the order while it
+holds. The 1.75 is inherited: upstream measured handbooks already split to a recorded
+floor at 1.12 to 1.70 times their computed one, across five hosts on 2026-12-21. No
+handbook on this host has been measured against it. `owf/audit/conform.py` carries the
+number as `NEAR_FLOOR_RATIO`, and nothing keeps the two in agreement.
 
 ## Authoring checklist
 

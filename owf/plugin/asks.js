@@ -680,7 +680,8 @@ export function headLine(filePath, options) {
     parts.push("With this many items open they are partitioned rather than worked one after " +
                "another: grouped by the files or areas they touch, the groups that share no " +
                "file go to parallel subagents now, each told which files it owns; only groups " +
-               "that overlap wait.");
+               "that overlap wait. Heavy shell jobs (full test suites, builds, browser or 3D " +
+               "runs) take turns through one queue for the whole computer by themselves.");
   }
   if (opts.untitled && opts.untitled.length) {
     parts.push("No title yet on " + opts.untitled.join(", ") + ": give each a few words in " +

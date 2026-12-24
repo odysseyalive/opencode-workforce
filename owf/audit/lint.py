@@ -23,6 +23,8 @@ import shlex
 import shutil
 import sys
 
+from owf.audit import survey as survey_module
+
 AGENTS = ".opencode/agents"
 CHECK_RE = re.compile(r"^(?:[-*+]|\d+[.)])\s+Check:\s*`([^`]+)`", re.M)
 REGRESSION_RE = re.compile(r"^(?:[-*+]|\d+[.)])\s+Regression:\s*`([^`]+)`", re.M)
@@ -149,9 +151,11 @@ def agent_files(root):
     base = os.path.join(root, AGENTS)
     if not os.path.isdir(base):
         return []
+    shipped = survey_module.shipped_files(root)
     return sorted(os.path.join(AGENTS, name) for name in os.listdir(base)
                   if name.endswith(".md") and name != ".md"
                   and not name.startswith(".")
+                  and AGENTS + "/" + name not in shipped
                   and os.path.isfile(os.path.join(base, name)))
 
 

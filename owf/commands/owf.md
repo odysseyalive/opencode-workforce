@@ -28,9 +28,10 @@ If `$ARGUMENTS` starts with `audit`, `org`, `hire`, `roster`, `lint`, `retire`, 
   means the file was edited or is not owned; nothing was deleted.
 - `preflight` → `owf preflight`. Report each finding. Exit 1 means the host would drop or ignore
   something silently, which is exactly what this checks for.
-- `checksums` → `owf checksums`. Report stale and missing rows; `UNCHECKED` means no upstream
-  checkout was available, not that the row passed.
-- `hooks` → `owf hooks`. Report the hook points and any plugin file that registers none.
+- `checksums` → `owf checksums`. Report stale and missing rows, and every `UNREVIEWED` upstream
+  file by name; `UNCHECKED` means no upstream checkout was available, not that the row passed.
+- `hooks` → `owf hooks`. Report the hook points and any plugin file that registers none. An
+  `ORPHAN` module ships and never runs.
 - `update` → `owf update`. Run it only when the user asked to update. `owf update --check`
   writes nothing and says whether the install matches the tree; the default pulls the source
   tree and reinstalls, and stops before the install when the tree is dirty or the pull cannot
@@ -61,6 +62,7 @@ skill that owns it and follow that skill:
 - handing work to a later session → `handoff`
 - a page built with the user, piece by piece → `build-as-you-go`
 - a shareable artifact's house style → `shared-artifact`
+- a clickable demo or prototype of an app → `app-demo`
 - material for NotebookLM → `notebooklm-prep`
 - a code map before searching → `records-code-map`
 - rules kept outside the project → `reconcile-memory`

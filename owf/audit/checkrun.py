@@ -86,6 +86,7 @@ import sys
 
 from owf.audit import chart as chart_module
 from owf.audit import lint as lint_module
+from owf.audit import survey as survey_module
 
 AGENTS = lint_module.AGENTS
 
@@ -1150,9 +1151,12 @@ def agent_paths(root):
     deliberately NOT read - these are the PROJECT's employees.
     """
     base = os.path.join(root, AGENTS)
+    shipped = survey_module.shipped_files(root)
     return sorted(
         os.path.join(dp, f)
-        for dp, _dn, fns in os.walk(base) for f in fns if f.endswith(".md")
+        for dp, _dn, fns in os.walk(base) for f in fns
+        if f.endswith(".md")
+        and os.path.relpath(os.path.join(dp, f), root).replace(os.sep, "/") not in shipped
     )
 
 

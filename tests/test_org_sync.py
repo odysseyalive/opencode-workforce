@@ -91,6 +91,22 @@ class Sync(unittest.TestCase):
         self.assertIn("writer (GHOST)", text)
         self.assertIn("<!-- Synced:", text)
 
+    def test_a_shipped_agent_an_older_release_adopted_loses_its_row(self):
+        for name in ("owf-juror.md", "editor.md"):
+            write(os.path.join(self.root, ".opencode", "agents", name), "# x\n")
+        org_sync.sync(self.root, execute=True)
+        self.assertIn("owf-juror (ADOPTED)", org_sync.read(self.chart))
+        # A clone: the record names the path on the machine that installed.
+        write(os.path.join(self.root, ".opencode", "workforce", "installed.tsv"),
+              "agent\towf/agents/owf-juror.md\t/elsewhere/.opencode/agents/owf-juror.md\tx\n")
+        notes, changes = org_sync.plan(self.root)
+        self.assertEqual([("drop", "owf-juror")], [c[:2] for c in changes])
+        org_sync.sync(self.root, execute=True)
+        text = org_sync.read(self.chart)
+        self.assertNotIn("owf-juror", text)
+        self.assertIn("editor (ADOPTED)", text)
+        self.assertEqual("clean", org_sync.sync(self.root, execute=True)[0])
+
     def test_a_second_run_is_clean(self):
         write(os.path.join(self.root, ".opencode", "agents", "editor.md"), "# editor\n")
         org_sync.sync(self.root, execute=True)

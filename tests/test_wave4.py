@@ -4,8 +4,9 @@
 Each one closes a named upstream procedure with the defect it prevents:
 
   preflight  the config the host drops without a word (F13: a map-form permissions block)
-  checksums  a provenance row nobody re-read: the pin drifted, or the carried file is gone
-  hooks      "the guard is on" with no file that registers it
+  checksums  a provenance row nobody re-read: the pin drifted, or the carried file is gone; and
+             an upstream file added after the review, which no row can name
+  hooks      "the guard is on" with no file that registers it, or a module nothing imports
   retire     a role removed from one of the two places and left in the other, or a delete of
              a file this project does not own (I4)
 
@@ -23,6 +24,10 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 OWF = os.path.join(ROOT, "bin", "owf")
+sys.path.insert(0, ROOT)
+
+from owf.audit import checksums as checksums_module  # noqa: E402
+from owf.audit import hooks as hooks_module  # noqa: E402
 
 
 def run(args, cwd=None):
@@ -133,13 +138,35 @@ class Checksums(Base):
         source = "workforce/skills/x/SKILL.md"
         self.source_text = "source text\n"
         write(os.path.join(self.upstream, source), self.source_text)
+        self.git("init", "-q")
+        self.base = self.commit()
         self.root = os.path.join(self.tmp, "project")
         write(os.path.join(self.root, "owf", "skills", "x", "SKILL.md"), "ported text\n")
         self.write_table(sha(self.source_text)[:16])
 
+    def git(self, *args):
+        env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+        out = subprocess.check_output(
+            ["git", "-C", self.upstream, "-c", "user.name=owf test",
+             "-c", "user.email=owf@example.invalid"] + list(args), env=env)
+        return out.decode("utf-8").strip()
+
+    def commit(self):
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "x")
+        return self.git("rev-parse", "HEAD")
+
+    def checksums(self, *args):
+        return run(["checksums", "--root", self.root, "--upstream", self.upstream] + list(args))
+
+    def dispose(self, *rows):
+        path = os.path.join(self.root, "owf", "provenance.md")
+        write(path, read(path) + "\n## Reviewed and not carried\n\n"
+              "| source | decision | reason |\n|---|---|---|\n" + "".join(rows))
+
     def write_table(self, digest):
         write(os.path.join(self.root, "owf", "provenance.md"),
-              "# Provenance\n\n| source | commit | sha256 | carried as | defect |\n"
+              "# Provenance\n\nUPSTREAM-REVIEWED: " + self.base + "\n\n| source | commit | sha256 | carried as | defect |\n"
               "|---|---|---|---|---|\n"
               "| `workforce/skills/x/SKILL.md` | `9f97ce96` | `%s…` | "
               "`owf/skills/x/SKILL.md` | a file imported and never re-read |\n"
@@ -170,6 +197,66 @@ class Checksums(Base):
         self.assertEqual(0, code)
         self.assertIn("UNCHECKED", out)
         self.assertIn("no upstream", out)
+        self.assertNotIn("checksums: OK", out)
+
+    def test_a_new_upstream_file_is_named_until_someone_decides(self):
+        write(os.path.join(self.upstream, "workforce/bin/wf-new"), "new\n")
+        write(os.path.join(self.upstream, "workforce/changes/9.9.9.md"), "not watched\n")
+        self.commit()
+        code, out, _ = self.checksums()
+        self.assertEqual(1, code)
+        self.assertIn("UNREVIEWED workforce/bin/wf-new", out)
+        self.assertNotIn("9.9.9", out)
+        self.assertEqual(["workforce/bin/wf-new"],
+                         json.loads(self.checksums("--json")[1])["unreviewed"])
+        self.dispose("| `workforce/bin/wf-new` | not carried | this host has no such thing |\n")
+        code, out, _ = self.checksums()
+        self.assertEqual(0, code, out)
+        self.assertIn("checksums: OK", out)
+
+    def test_a_changed_upstream_file_no_row_names_is_unreviewed(self):
+        write(os.path.join(self.upstream, "workforce/references/old.md"), "one\n")
+        self.base = self.commit()
+        self.write_table(sha(self.source_text)[:16])
+        self.assertEqual(0, self.checksums()[0])
+        write(os.path.join(self.upstream, "workforce/references/old.md"), "two\n")
+        self.commit()
+        code, out, _ = self.checksums()
+        self.assertEqual(1, code)
+        self.assertIn("UNREVIEWED workforce/references/old.md", out)
+
+    def test_a_carried_source_upstream_deleted_is_not_a_pass(self):
+        os.remove(os.path.join(self.upstream, "workforce/skills/x/SKILL.md"))
+        self.commit()
+        out = self.checksums()[1]
+        self.assertIn("UNCHECKED workforce/skills/x/SKILL.md", out)
+        self.assertNotIn("checksums: OK", out)
+
+    def test_a_disposition_without_a_reason_is_a_problem(self):
+        for row in ("| `workforce/bin/wf-new` | not carried | |\n",
+                    "| `workforce/bin/wf-new` | whatever | because |\n"):
+            self.write_table(sha(self.source_text)[:16])
+            self.dispose(row)
+            code, out, _ = self.checksums()
+            self.assertEqual(1, code)
+            self.assertIn("PROBLEM", out)
+
+    def test_a_review_commit_upstream_does_not_have_is_unchecked(self):
+        self.base = "0123456789abcdef"
+        self.write_table(sha(self.source_text)[:16])
+        code, out, _ = self.checksums()
+        self.assertEqual(0, code)
+        self.assertIn("UNCHECKED new upstream files", out)
+        self.assertNotIn("checksums: OK", out)
+
+    def test_this_repositorys_own_dispositions_parse(self):
+        text = read(os.path.join(ROOT, "owf", "provenance.md"))
+        covered, problems = checksums_module.dispositions(text)
+        self.assertTrue(covered)
+        self.assertEqual([], problems)
+        self.assertTrue(checksums_module.REVIEWED.search(text))
+        both = set(covered) & set(row["source"] for row in checksums_module.rows(ROOT))
+        self.assertEqual(set(), both, "carried and not carried at once")
 
     def test_no_provenance_exits_2(self):
         empty = os.path.join(self.tmp, "empty")
@@ -182,6 +269,7 @@ class Checksums(Base):
 class Hooks(Base):
     def test_each_plugin_file_and_its_hook_points(self):
         write(os.path.join(self.tmp, "plugins", "owf", "index.js"),
+              'import { x } from "./silent.js";\n'
               'await ctx.session.hook("prompt", x);\nawait ctx.tool.hook("execute.after", y);\n')
         write(os.path.join(self.tmp, "plugins", "owf", "silent.js"), "export const x = 1;\n")
         code, out, _ = run(["hooks", "--root", self.tmp])
@@ -192,6 +280,42 @@ class Hooks(Base):
         self.assertIn("module(s)", out)
         self.assertIn("silent.js", out)
         self.assertIn("imported by index.js", out)
+        self.assertNotIn("ORPHAN", out)
+
+    def test_a_module_nothing_imports_is_an_orphan(self):
+        base = os.path.join(self.tmp, "plugins", "owf")
+        write(os.path.join(base, "index.js"),
+              'import {\n  a, // don\'t drop\n} from "./direct.js";\n'
+              '// import { d } from "./dropped.js";\n/*\nimport "./dropped.js";\n*/\n'
+              'const u = "http://x"; // import("./dropped.js")\n'
+              'await ctx.session.hook("prompt", a);\n')
+        write(os.path.join(base, "direct.js"),
+              'export { b as a } from "./chained.js";\nconst c = await import(\n  "./lazy.js");\n')
+        for name in ("chained.js", "lazy.js", "dropped.js"):
+            write(os.path.join(base, name), "export const b = 1;\n")
+        write(os.path.join(base, "package.json"), "{}\n")
+        code, out, _ = run(["hooks", "--root", self.tmp])
+        self.assertEqual(0, code)
+        self.assertIn("ORPHAN", out)
+        self.assertIn("dropped.js (nothing index.js imports reaches it", out)
+        data = json.loads(run(["hooks", "--root", self.tmp, "--json"])[1])
+        self.assertEqual(["chained.js", "direct.js", "lazy.js"], data[0]["modules"])
+        self.assertEqual(["dropped.js"], data[0]["orphans"])
+
+    def test_a_plain_directory_holds_separate_plugins_not_orphans(self):
+        base = os.path.join(self.tmp, ".opencode", "plugins")
+        write(os.path.join(base, "index.js"), 'await ctx.session.hook("prompt", x);\n')
+        write(os.path.join(base, "guard.js"), 'await ctx.tool.hook("execute.after", y);\n')
+        code, out, _ = run(["hooks", "--root", self.tmp])
+        self.assertEqual(0, code)
+        self.assertNotIn("ORPHAN", out)
+        self.assertIn("execute.after            guard.js", out)
+
+    def test_the_shipped_plugin_has_no_orphan(self):
+        plugin = os.path.join(ROOT, "owf", "plugin")
+        graph = hooks_module.reachable(os.path.join(plugin, "index.js"))
+        names = set(name for name in os.listdir(plugin) if name.endswith(".js"))
+        self.assertEqual(set(), names - set(os.path.basename(path) for path in graph))
 
     def test_a_directory_with_no_entry_names_the_file_that_registers_nothing(self):
         write(os.path.join(self.tmp, "plugins", "owf", "lonely.js"), "export const x = 1;\n")

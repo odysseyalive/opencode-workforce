@@ -1,0 +1,112 @@
+{
+ "checks": {
+  "DENY_evaluate_stops_the_call": true,
+  "THROW_before_stops_the_call": true,
+  "THROW_create_stops_the_call": true,
+  "THROW_evaluate_stops_the_call": true,
+  "a_hold_in_before_delays_the_call": true,
+  "a_hold_in_create_delays_the_call": true,
+  "a_hold_in_evaluate_delays_the_call": true,
+  "before_carries_the_timeout": true,
+  "evaluate_names_the_call": true,
+  "evaluate_names_the_session": true,
+  "other_sessions_are_not_held": true
+ },
+ "hold_seconds": 25,
+ "host": "opencode v2.6.6",
+ "measured": {
+  "DENY-evaluate": {
+   "ran": false,
+   "state": "{\"status\": \"error\", \"input\": {\"command\": \"touch /tmp/owf-p49-y6gepcsr/DENY-evaluate; : DENY-evaluate\"}, \"error\": {\"type\": \"permission.rejected\", \"message\": \"P49-DENIED\"}}"
+  },
+  "THROW-before": {
+   "ran": false,
+   "state": "{\"status\": \"error\", \"input\": {\"command\": \"touch /tmp/owf-p49-y6gepcsr/THROW-before; : THROW-before\"}, \"error\": {\"type\": \"unknown\", \"message\": \"P49-THROWN by before\"}}"
+  },
+  "THROW-create": {
+   "ran": false,
+   "state": "{\"status\": \"error\", \"input\": {\"command\": \"touch /tmp/owf-p49-y6gepcsr/THROW-create; : THROW-create\"}, \"error\": {\"type\": \"unknown\", \"message\": \"P49-THROWN by create\"}}"
+  },
+  "THROW-evaluate": {
+   "ran": false,
+   "state": "{\"status\": \"error\", \"input\": {\"command\": \"touch /tmp/owf-p49-y6gepcsr/THROW-evaluate; : THROW-evaluate\"}, \"error\": {\"type\": \"unknown\", \"message\": \"P49-THROWN by evaluate\"}}"
+  },
+  "before_keys": [
+   "agent",
+   "codemode",
+   "id",
+   "info",
+   "input",
+   "messageID",
+   "sessionID",
+   "tool"
+  ],
+  "before_shell_input": {
+   "command": "echo P49-PLAIN",
+   "timeout": 300000
+  },
+  "create_event": {
+   "command": "echo P49-PLAIN",
+   "cwd": "/tmp/owf-p49-y6gepcsr/project",
+   "shell": "/usr/bin/zsh",
+   "timeout": 300000
+  },
+  "create_keys": [
+   "command",
+   "cwd",
+   "env",
+   "shell",
+   "timeout"
+  ],
+  "create_session_in_env": false,
+  "evaluate_keys": [
+   "action",
+   "agent",
+   "effect",
+   "metadata",
+   "resources",
+   "sessionID",
+   "source"
+  ],
+  "evaluate_shell": {
+   "action": "shell",
+   "agent": "build",
+   "effect": "allow",
+   "metadata": "[undefined]",
+   "resources": [
+    "echo P49-PLAIN"
+   ],
+   "sessionID": "ses_d59c0e96affeIJcRnV04z2DLfM",
+   "source": {
+    "id": "call_2_0",
+    "messageID": "msg_2a63f2334001BygGVuyi9jrX9F",
+    "type": "tool"
+   }
+  },
+  "held_by_before": {
+   "output": "1798085511.421479896\n",
+   "seconds": 25.0,
+   "status": "completed"
+  },
+  "held_by_create": {
+   "output": "1798085512.121883805\n",
+   "seconds": 25.0,
+   "status": "completed"
+  },
+  "held_by_evaluate": {
+   "output": "1798085511.731530671\n",
+   "seconds": 25.0,
+   "status": "completed"
+  },
+  "order": [
+   "before",
+   "create",
+   "evaluate",
+   "after"
+  ],
+  "quick_seconds_while_three_held": 0.58
+ },
+ "probe": "P49",
+ "problem": null,
+ "ran_at": "2026-12-23T20:11:54-0800"
+}

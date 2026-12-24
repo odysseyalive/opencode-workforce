@@ -43,6 +43,8 @@ Then work the current stage's open items in order, stopping at any human gate be
   on and where the direction changed; a reply without it hides the loop.
 - **The unit of conversion is the rule, not the file.** Every carried script gets a provenance row
   naming the defect it exists to prevent. A rule that cannot name its defect does not cross.
+  A new or changed upstream file needs a row or a recorded decision in `owf/provenance.md`;
+  `owf checksums` names the ones that have neither.
 - **A handoff or a plan becomes one row per entry.** Picking one up puts every `## Open items`,
   every `## Waiting on the user` entry and every open step on the work list as its own row
   (`owf/references/work-list.md`). One generic row such as `continue the handoff` hides what is
@@ -63,6 +65,8 @@ Then work the current stage's open items in order, stopping at any human gate be
   new writer. The source's T2 says the same at the task level: never two agents on one tree.
   Writer from 2026-12-13: `ses_d94569324ffeVXcmc0ETPDlBnh` (user's choice, after
   `ses_d9342bcf` and this session both committed here within the same hour).
+  Writer from 2026-12-23: Claude Code session `c59cfe81` (the user's go-ahead on Stage 13), until
+  Stage 13 closes or the user names another.
 - **Tick an item only with evidence**, and rewrite **§ Status** when a stage closes. An unticked
   item with a note beats a ticked item with no proof.
 - **Run text-eval on every README and docs change before committing.** The character scan is a

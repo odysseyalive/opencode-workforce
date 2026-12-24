@@ -21,10 +21,10 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 
 | | |
 |---|---|
-| Last updated | 2026-12-21 (Stage 12: the plugin outage, the v2.6.6 re-measure, the re-pin) |
-| Current stage | **Stage 11 closed 2026-12-13.** 125 mechanism rows: 109 PORTED, 9 PARTIAL (each on a named host fact), 0 OPEN, 7 not-applicable. The five boxes 11.1 to 11.4 and 11.6 are ticked with their evidence; 11.8 (the jury loop) is in the tree and waits on its first live round |
-| Next open item | **12.6**, the subagent half of the widening, which F37 blocked until v2.6.6. The other PARTIAL rows still wait on a host signal or on a decision to accept the weaker behaviour |
-| Probe track | **F1 to F47, re-measured on v2.6.6 on 2026-12-21** (`tests/probes/run_scripted.py`). F33 and F34 are negatives (an entry and a tool result do not reach the same turn); F35 is the carrier that does (a `context`-hook system part on the next request), and the display, guards and memory notes ride it; F43 is the background-PID shape the gate reads (`state.metadata.pid`) |
+| Last updated | 2026-12-23 (Stage 13: caught up with claude-workforce 1.118.0) |
+| Current stage | **Stage 13 open: 13.1 to 13.5 are done, 13.6 and 13.7 are not started.** Stage 11 closed 2026-12-13: 125 mechanism rows: 109 PORTED, 9 PARTIAL (each on a named host fact), 0 OPEN, 7 not-applicable. The five boxes 11.1 to 11.4 and 11.6 are ticked with their evidence; 11.8 (the jury loop) is in the tree and waits on its first live round |
+| Next open item | **12.7**, the live tier with a real model on v2.6.6. Then 13.6 and 13.7, and the PARTIAL rows |
+| Probe track | **F1 to F51; F1 to F47 re-measured on v2.6.6 on 2026-12-21, F48 to F51 measured on 2026-12-23** (`tests/probes/run_scripted.py`). F33 and F34 are negatives (an entry and a tool result do not reach the same turn); F35 is the carrier that does (a `context`-hook system part on the next request), and the display, guards and memory notes ride it; F43 is the background-PID shape the gate reads (`state.metadata.pid`) |
 | Blockers | none. 8.4 is closed as not applicable: the host's native question tool creates the form and waits (F31) |
 | Release | **`0.5.0` is current (`VERSION`, `owf version`), cut 2026-12-13 from 105 commits: the jury loop proven live, the job-event and steer findings, the display rules, the evidence fix and the install and README corrections. The push and the tag are the user's gestures** |
 | Definition of done | **Re-run 2026-12-13.** (1) `bash install --user` wrote 173 rows; (2) `owf verify` OK on 173 rows; (3) `/api/agent` lists `code-design-advisor`, `deadcode-gardener`, `owf-juror`; (4) the skill list carries all 13 by our IDs, and `workforce` is absent because discovery of `.claude` is off by the user's own exclusion (F39); the `cwf-*` entries come from a separate Codex install; (5) `grep -rn '\.claude' owf/ install` hits only readers and historical citations; (6) `tests/test_bridge.py` in the green suite; (7) `tests/probes/p6_gate.py` re-run after the loop change; (8) P7c's seating record from the 15:22 handoff (the four probes green); (9) P7's nested run writes no ledger (F11) |
@@ -32,8 +32,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | Repo | git, branch `main` |
 | Resume trigger | `AGENTS.md` at the repo root names both plan files and the rules that must survive a lost context |
 | State record | The newest handoff under `.opencode/workforce/jobs/` owns the session handoff; where it and Status disagree, the handoff is right. `RESUME.md` was deleted 2026-12-12 as a superseded artifact |
-| Installed payload | `~/.config/opencode/`: 14 skills (`decompile` added 2026-12-21, item 2.10), 4 subagents, 17 commands (one per skill, plus `/owf`, its upstream alias `/workforce`, and `/wrap`), the dispatcher on PATH, 185 install rows (`owf verify` OK, 2026-12-21) |
-| Suite | `bash tests/run.sh` -> 46 files (Python + shell); `node --test tests/*.test.mjs` -> 375 JS rules; `bash tests/e2e/run.sh` -> the live tier is the proof, `--fast` -> 121 smoke checks that exit 4 and are never proof; `python3 tools/audit_rules.py` -> 125 mechanism rows, 109 ported / 9 partial / 0 open / 7 not-applicable; `python3 tools/audit_mutations.py` -> 108 PORTED rows, 108 killed, 0 survivors |
+| Installed payload | The tree ships 15 skills, 10 subagents, 18 commands and 197 install rows. **`~/.config/opencode/` still holds the 2026-12-21 install**: Stage 13 is not installed |
+| Suite | `bash tests/run.sh` -> 47 files (Python + shell); `node --test tests/*.test.mjs` -> 365 JS rules; `bash tests/e2e/run.sh` -> the live tier is the proof, `--fast` -> 121 smoke checks that exit 4 and are never proof; `python3 tools/audit_rules.py` -> 127 mechanism rows, 116 ported / 6 partial / 0 open / 5 not-applicable; `python3 tools/audit_mutations.py` -> 116 PORTED rows, 116 killed, 0 survivors |
 | E2E suite | `tests/e2e/` follows e2e-proof-mcp's methodology; `e2e-features.json` maps every working feature to its tests; the live tier (15 probes) is the only proof, the fast tier is a smoke check that exits 4; a skip is never a pass |
 | Model policy | **one model, inherited**, no agent, skill, command, or audit question names a model or an effort level (Q3 resolved 2026-12-11) |
 | Continuation | the 2026-12-11 unattended loop is complete; it closed every stage and left `owf update` as 9.9 |
@@ -1425,8 +1425,10 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
       *Evidence: `tests/probes/evidence/scripted_v2.6.6.json`.*
 - [x] 12.5 Ten provenance rows re-pinned to `a46518fc`; the reopen rule carried.
       *Evidence: `owf checksums` OK; `owf/provenance.md` § The re-pin of 2026-12-21.*
-- [ ] 12.6 The subagent half of the widening. It was PARTIAL because a note could not reach a
-      running child; F37 now says it can.
+- [x] 12.6 The subagent half of the widening. Nothing was missing from the code: since v2.6.6 a
+      child sends its own end event (F46), so the gate already ran for it, and nobody had checked.
+      *Evidence: P50 `child_order_is_gated`: a child that answered a "how many" order with no
+      evidence was continued once.*
 - [ ] 12.7 The live tier (`bash tests/e2e/run.sh`) with a real model on v2.6.6. It shares the
       machine's one local model, so it runs when no session is using it.
 
@@ -1439,6 +1441,34 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
 | F37 | a marker added to the child's second request was not seen by the child |
 | F38 | an observation, never probed: a running server kept the plugin code it started with |
 
+## Stage 13, Catching up with claude-workforce 1.118.0
+
+**Goal:** the eight upstream releases after 1.110.0 are each carried, or recorded as not carried
+with a reason. Opened 2026-12-23 on the user's go-ahead, after a dry evaluation.
+
+- [x] 13.1 The pre-call facts, measured with every field logged (F48). The old reading, that the
+      permission event carries `action` and `resources` only, came from probes that logged only
+      those. *Evidence: P49, 11 of 11.*
+- [x] 13.2 `wf-dispatch-guard` and `wf-heavy`: `owf/plugin/precall.js` and `owf/bin/wf-heavy`. The
+      queue uses the source's own lane, so OpenCode and Claude Code jobs wait for each other. A
+      project turns either off with `"precall": false` or `"heavy": false`.
+      *Evidence: P50, `tests/precall.test.mjs`, `tests/test_heavy.py`.*
+- [x] 13.3 `turn-budget.js` is wired. It had been 877 lines nothing imported; what the host now
+      counts itself is gone from it. *Evidence: P50, a child with `steps: 6` warned, marked
+      `handoff` and resumed.*
+- [x] 13.4 Six generic agents (no model or effort field), the `app-demo` skill, whose page is a
+      local file because this host publishes nothing, and the handbook length target. The install
+      no longer overwrites an agent file the user wrote or edited.
+      *Evidence: `tests/test_install.py`, `tests/test_payload.py`, `tests/test_conform.py`; F51.*
+- [x] 13.5 `owf checksums` names every upstream file that changed and has neither a provenance row
+      nor a recorded decision, and `owf hooks` names a plugin module nothing imports. Both were the
+      reason this stage was needed. *Evidence: `tests/test_wave4.py`; `owf checksums` OK.*
+- [ ] 13.6 Three PARTIAL rows can go further on F48 and were left as they are: `wf-webfetch-guard`
+      could refuse, `wf-bash-stdin` and `wf-code-origin` could say their piece in a refusal. Each
+      changes what a session may do, so each is a decision and not a port.
+- [ ] 13.7 `wf-cpu-share`. It pins each session's own process tree, and here one server runs every
+      session, so it needs another design.
+
 ## Blocked on the host
 
 Each row is re-checked against the current config schema or docs before it is believed: the
@@ -1450,15 +1480,11 @@ silently open: each names the fact and the trigger that would unblock it.
 
 | Mechanism | State | The measured host fact | What unblocks it |
 |---|---|---|---|
-| `wf-dispatch-guard` | NOT-APPLICABLE | the permission event carries `action` and `resources` only, not the tool input, and no session or turn id (P3, P23), so the timeout cannot be read at the one event that can refuse; F35's carrier is after the call | a measured pre-call carrier with the tool input and a turn id |
 | `continued_issue` | NOT-APPLICABLE | this host's tmux peer transport carries the sender (`from=`) and no pointer or original-message id | a measured pointer field in the peer envelope |
 | `wf-code-origin` | PARTIAL | the report is delivered on the next request (F35), after the edit, not before it | a measured pre-call context carrier | **Cited 2026-12-13:** the server plugin docs' `execute.before` is *"Inspect or replace tool input before execution"* (`https://opencode.ai/docs/build/plugins/server`, offset 68024), input only, with a deny as the sole pre-call lever; no context reaches the model before the call. |
 | `wf-bash-stdin` | PARTIAL | the warning is delivered after the call (F35), not before it | the same pre-call carrier | **Cited 2026-12-13:** the server plugin docs' `execute.before` is *"Inspect or replace tool input before execution"* (`https://opencode.ai/docs/build/plugins/server`, offset 68024), input only, with a deny as the sole pre-call lever; no context reaches the model before the call. |
 | `wf-webfetch-guard` | PARTIAL | **Cited 2026-12-13:** the permissions doc lists `webfetch` with the requested URL as the resource and says a deny blocks the action (`https://opencode.ai/docs/permissions/`, offsets 1010 and 3286); P23 and P24 measured the opposite on this host. | a measured enforcing layer for `webfetch` |
 | `repeat_of` | PARTIAL | **Researched 2026-12-13 (P31 report):** `session.prompt` takes a client `id` and is idempotent ("Sending the same ID again returns the original item"), the prompt hook receives `messageID`, and `session.inbox.enqueued/delivered` name an `inboxID`. | the peer posts with its own id and folds on `messageID` |
-| `wf-turn-budget` | PARTIAL | **Researched 2026-12-13 (P31 report):** the cap EXISTS as `agents[].steps` ("Maximum number of agentic iterations before forcing text-only response"; `maxSteps` is deprecated in its favour), per-step events are `session.step.started/ended`, and the notice carrier EXISTS as `delivery:"steer"` ("delivers before the agent's next model call, even mid-work"). | the port: set `steps`, send the notice as a steer item |
-| agent state `handoff` | NOT-APPLICABLE | there is no cap signal to write it | the same cap measurement |
-| `wf-widen` (subagent half) | PARTIAL | **Researched 2026-12-13 (P31 report):** a child's stop EXISTS as `experimental.job.updated` with `Job.Subagent{childSessionID, status, time{started,completed}, agent, description}`, and `steer` is the carrier into a running child. | the port reads the job event's status |
 | `wf-heal` (audit-due line) | NOT-APPLICABLE | `wf-due` is DROP in the inventory: there is no convert-then-audit cadence here | none: the mechanism is not needed |
 | `wf-artifact-style` | NOT-APPLICABLE | this host has no Artifact tool and no Docs connector (F31 tool catalog) | an Artifact or Docs tool on the host |
 | `wf-chooser` | NOT-APPLICABLE | a parking turn does not end, so `Stop` never fires (F27); the host's question tool creates the wait (F31) | none: the mechanism is needless here |

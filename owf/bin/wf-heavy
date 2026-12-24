@@ -1,0 +1,1426 @@
+#!/usr/bin/env python3
+"""wf-heavy: one heavy shell job at a time on this computer; the rest wait their turn.
+
+Ported from claude-workforce `workforce/bin/wf-heavy` (4af850a5). The defect it prevents: one
+session's test suites and browser runs drove a 32-thread machine to a load of 68, because every
+command was polite on its own and nothing limited all of them together. The user, 2026-12-22:
+"on graphically or cpu intense jobs in shell, there really should only be one going at a time",
+"the rest need queued". Agents are never capped and light commands are never delayed.
+
+ONE QUEUE FOR BOTH HOSTS. The lane directory, the ticket names, the slot files and the locks are
+the source's own, so an OpenCode job and a Claude Code job on the same computer wait for each
+other. Change none of them here alone.
+
+HOW A COMMAND WAITS. The plugin's `execute.before` hook runs `--gate` with the call on stdin and
+awaits it. A command `detect` calls heavy takes a ticket, and this process does not exit until
+the ticket is first in line and a slot is free. `{}` lets the call run, `{"deny": "..."}` refuses
+it. A held call holds no other session (F48).
+
+WHO WAITS HOW LONG. A subagent's call is held up to AGENT_HOLD, then refused with its place kept
+for KEEP seconds, so the retry does not go to the back. The main session is held MAIN_HOLD only,
+because a held call keeps the user's next message waiting. Every hold is bounded, so no two calls
+can wait on each other for good.
+
+THE LEASE OUTLIVES THE GATE. The slot is an `flock` handed to a detached holder (`--hold`), and
+the kernel releases it when the holder ends, however it ends. The holder finds the call's shell
+and keeps the slot while that shell, or any process of its group, still works.
+
+WHAT DIFFERS FROM THE SOURCE, each a measured host fact (F50, `tests/probes/p49_precall.py`):
+  * the owner is the OpenCode server, this gate's parent. One server runs every session.
+  * a shell is a child of the server's `opencode-pty` daemon, run as `<shell> -c <command>` with
+    no `eval` wrapper, so one simple command replaces it. The plugin marks it (`MARK`).
+  * every shell shares the daemon's session id and leads a process GROUP of its own, so a job is
+    its group. Counting by session id would have merged every command on the server into one job.
+  * the notices arrive on the session's next request (F35), handed over by `--release`.
+
+A STUCK JOB gives up its turn after IDLE seconds with under 0.5% of one CPU and no graphics use of
+its own; its processes are not touched. GRAPHICS LOAD over GPU_PERCENT for GPU_SECONDS, and
+browsers still running after their job ended, are told once to the agent that started the job.
+Nothing is ever killed.
+
+THE SETTING. `WORKFORCE_HEAVY_JOBS` in the server's environment: unset = 1 for the whole computer,
+`N` = N at once, `off` or `0` = no gate, `N/session` = N per server. Linux only: without `/proc`
+the holder cannot find the shell, so the gate stays off. Any error lets the command run.
+
+Usage
+    wf-heavy --detect '<command>' [--cwd DIR]   print HEAVY <kind>: <why>, or LIGHT
+    wf-heavy --status                           who holds the slots and who waits
+    wf-heavy --gate                             the call as JSON on stdin; may wait
+    wf-heavy --release                          the finished call as JSON on stdin
+    wf-heavy --hold                             the detached holder (started by `--gate`)
+    wf-heavy --sample <state> [--ended]         one holder sample against a saved state
+
+Python 3.6 floor (owf/platform.md): no f-strings, no time_ns.
+"""
+import fcntl
+import hashlib
+import json
+import os
+import re
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+
+SETTING = "WORKFORCE_HEAVY_JOBS"
+# Set on the call's shell by the plugin's `create.before` hook (`owf/plugin/index.js`).
+MARK = "OWF_HEAVY_CALL"
+
+
+def _env_float(name, default):
+    try:
+        return max(0.0, float(os.environ.get(name, default)))
+    except ValueError:
+        return default
+
+
+MAIN_HOLD = _env_float("WF_HEAVY_MAIN_HOLD", 20)
+AGENT_HOLD = _env_float("WF_HEAVY_AGENT_HOLD", 480)
+KEEP = 300
+GRACE = _env_float("WF_HEAVY_GRACE", 120)
+POLL = 0.5
+MAX_LIFE = 86400
+# A job whose whole process tree has used under IDLE_FRACTION of one CPU for IDLE seconds gives
+# up its turn (its processes keep running). Low, because a browser rendering on the GPU still
+# spends a little CPU; a hung test, or a shell that only waits, spends none.
+IDLE = _env_float("WF_HEAVY_IDLE_SECONDS", 300)
+IDLE_FRACTION = 0.005
+SAMPLE = _env_float("WF_HEAVY_SAMPLE_SECONDS", 10)
+# A call whose permission prompt outlived GRACE gave its slot back; when it is approved later
+# its holder takes the next free slot, so it cannot run long beside another heavy job.
+LATE = 3600
+# Graphics load: a job whose readings stay over GPU_PERCENT for GPU_SECONDS (two readings at
+# least, so one spike never counts) is reported once to the agent that started it. Browsers
+# are looked for every BROWSER_EVERY seconds, so one that leaves the job between two CPU
+# samples is still remembered.
+GPU_PERCENT = _env_float("WF_HEAVY_GPU_PERCENT", 80)
+GPU_SECONDS = _env_float("WF_HEAVY_GPU_SECONDS", 10)
+BROWSER_EVERY = min(SAMPLE, 2.0)
+# The /proc and DRM sysfs trees the holder reads, named elsewhere only by fixtures.
+PROC = os.environ.get("WF_PROC_ROOT") or "/proc"
+DRM = os.environ.get("WF_DRM_ROOT") or "/sys/class/drm"
+try:
+    TICK = float(os.sysconf("SC_CLK_TCK"))
+except (AttributeError, ValueError, OSError):
+    TICK = 100.0
+NOFOLLOW = getattr(os, "O_NOFOLLOW", 0)
+_UNSAFE = re.compile(r"[^A-Za-z0-9_.-]")
+
+# -- the detector
+# Whole test suites, multi-threaded builds and browser launches are heavy; a typecheck, a lint,
+# one named test file, `--help`, a dev server and a watcher are light. A `node`/`python`/`bun`
+# script is heavy when its text, its direct relative imports, or a heredoc in the same command
+# launch a browser or load a 3D engine.
+TEST_RUNNERS = {"vitest", "jest", "mocha", "pytest", "py.test", "ava", "karma", "cypress",
+                "phpunit", "rspec", "tox", "nox", "ctest", "jasmine", "wdio"}
+BUILDERS = {"webpack", "rollup", "parcel", "gradle", "gradlew", "mvn", "ninja", "bazel"}
+BROWSERS = re.compile(r"\A(?:chrom(?:e|ium)(?:-browser)?|google-chrome\S*|headless_shell|"
+                      r"firefox|lighthouse|puppeteer|electron)\Z")
+PKG = {"npm", "pnpm", "yarn", "bun"}
+SCRIPT_RUNNERS = re.compile(r"\A(?:node|nodejs|bun|deno|tsx|ts-node|vite-node|"
+                            r"python[0-9.]*)\Z")
+WRAPPERS = {"timeout", "nice", "ionice", "taskset", "env", "time", "command", "exec", "nohup",
+            "stdbuf", "xvfb-run", "sudo", "chrt", "builtin", "unbuffer"}
+KEYWORDS = {"do", "then", "else", "elif", "if", "while", "until", "!", "{", "}", "time"}
+# `-v` and `-w` are left out: `pytest -v` is verbose and `jest -w 4` is a worker count.
+LIGHT_FLAGS = {"--help", "-h", "--version", "-V", "--watch", "--listTests", "--list",
+               "--collect-only", "--co"}
+# A first word that makes the program a server or a watcher, never a run.
+LIGHT_VERBS = {"watch", "dev", "serve", "preview"}
+TEST_SCRIPT = re.compile(r"\A(?:test|tests|e2e|spec|bench|ci)(?:[:_-]|\Z)|(?:[:_-])(?:test|e2e)")
+BUILD_SCRIPT = re.compile(r"\A(?:build)(?:[:_-]|\Z)")
+LIGHT_SCRIPT = re.compile(r"\A(?:dev|start|serve|preview|watch|lint|format|fmt|typecheck|tsc)")
+BROWSER_TEXT = re.compile(
+    r"""(?:from|require\(|import\()\s*['"](?:@?playwright[^'"]*|puppeteer[^'"]*|"""
+    r"""selenium-webdriver|webdriverio|chrome-launcher)['"]|"""
+    r"""\b(?:chromium|firefox|webkit)\.launch\w*\(|puppeteer\.launch\(|remote-debugging-port|"""
+    r"""\bfrom\s+(?:playwright|pyppeteer|selenium)\b|\bimport\s+(?:playwright|pyppeteer|selenium)\b|"""
+    r"""--headless\b""")
+# The file a heredoc is written to: `cat > path <<E`, `tee path <<E`.
+WRITES_TO = re.compile(r"(?:>>?|\btee(?:\s+-a)?)\s*['\"]?([^\s;&|<>'\"]+)['\"]?\s*\Z")
+# A relative or absolute module path; `$W/x.mjs` is how an unquoted heredoc names one.
+REL_IMPORT = re.compile(r"""(?:from|require\(|import\()\s*['"]((?:\.{1,2}/|/|\$)[^'"\n]+)['"]""")
+HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1[^\n]*\n(.*?)^[ \t]*\2[ \t]*$",
+                     re.S | re.M)
+QUOTED = re.compile(r"'[^']*'|\"(?:\\.|[^\"\\])*\"")
+SEP = re.compile(r"\|\||&&|[;|&\n()`]")
+ASSIGN = re.compile(r"\A([A-Za-z_][A-Za-z0-9_]*)=(\S*)\Z")
+VAR = re.compile(r"\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))")
+REDIR = re.compile(r"\A\d*(?:[<>]|&>)")
+# Cheap first look: a command naming none of these words is light without any parsing.
+PREFILTER = re.compile(r"vitest|jest|mocha|pytest|playwright|puppeteer|chrom|firefox|lighthouse|"
+                       r"electron|cypress|webpack|rollup|parcel|gradle|mvn|ninja|bazel|karma|"
+                       r"wdio|jasmine|headless|rspec|\btox\b|\bnox\b|"
+                       r"\b(?:npm|pnpm|yarn|bun|cargo|go|deno|make|gmake|ctest|phpunit)\s|"
+                       r"\b(?:node|nodejs|python[0-9.]*|tsx|ts-node|vite-node)\s+(?:-\S+\s+)*[^-\s<]|"
+                       r"\b(?:build|test)\b(?![/.])", re.I)
+READ_CAP = 512 * 1024
+# One named test file is light, unless the command gives it longer than this (seconds) through
+# `timeout N` or a test timeout: a balance run of one file under `timeout 500` is a long job.
+LONG_SINGLE = 120
+
+
+def _read_text(path, cap=READ_CAP):
+    try:
+        fd = os.open(path, os.O_RDONLY | NOFOLLOW | getattr(os, "O_NONBLOCK", 0))
+    except OSError:
+        return ""
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            return ""
+        return os.read(fd, cap).decode("utf-8", "replace")
+    except OSError:
+        return ""
+    finally:
+        os.close(fd)
+
+
+def _expand(word, env):
+    return VAR.sub(lambda m: env.get(m.group(1) or m.group(2), m.group(0)), word)
+
+
+def _resolve(word, cwd, env):
+    p = _expand(word.strip("'\""), env)
+    if "$" in p or "`" in p or not p:
+        return None
+    p = os.path.expanduser(p)
+    return os.path.normpath(os.path.join(cwd or "/", p))
+
+
+def script_launches_browser(path, depth=1):
+    """True when this script, or a relative module it imports directly, launches a browser
+    or loads a 3D engine."""
+    # THIS FILE names every browser it looks for, so `wf-heavy --status` read as a launch.
+    if os.path.basename(path) == "wf-heavy":
+        return False
+    text = _read_text(path)
+    if BROWSER_TEXT.search(text):
+        return True
+    if depth <= 0:
+        return False
+    base = os.path.dirname(path)
+    for spec in REL_IMPORT.findall(text)[:40]:
+        if "$" in spec:
+            continue
+        cand = os.path.normpath(os.path.join(base, spec))
+        for c in (cand, cand + ".js", cand + ".mjs", cand + ".ts", cand + "/index.js"):
+            if os.path.isfile(c):
+                if script_launches_browser(c, depth - 1):
+                    return True
+                break
+    return False
+
+
+def _words(segment, quotes):
+    out = []
+    for w in segment.split():
+        out.append(re.sub(r"\x00(\d+)\x00", lambda m: quotes[int(m.group(1))], w))
+    return out
+
+
+def _strip_prefix(words, env):
+    """Drop assignments, redirections, shell keywords and wrappers in front of the program."""
+    i = 0
+    while i < len(words):
+        w = words[i]
+        m = ASSIGN.match(w)
+        if m:
+            env[m.group(1)] = _expand(m.group(2).strip("'\""), env)
+            i += 1
+        elif REDIR.match(w):
+            i += 2 if re.fullmatch(r"\d*(?:[<>]{1,2}|&>)", w) else 1
+        elif w in KEYWORDS or w == "export":
+            i += 1
+        elif os.path.basename(w) in WRAPPERS:
+            name = os.path.basename(w)
+            i += 1
+            while i < len(words) and words[i].startswith("-"):
+                flag = words[i]
+                i += 1
+                if (name in ("nice", "ionice", "taskset", "chrt", "timeout", "xvfb-run")
+                        and flag in ("-n", "-c", "-p", "-s", "-k", "--signal", "--kill-after",
+                                     "-a", "--server-args")
+                        and i < len(words)):
+                    i += 1
+            if name in ("timeout",) and i < len(words) and re.match(r"\A[\d.]+[smhd]?\Z", words[i]):
+                n = float(words[i].rstrip("smhd"))
+                env["_timeout"] = n * {"m": 60, "h": 3600, "d": 86400}.get(words[i][-1], 1)
+                i += 1
+            if name == "taskset" and i < len(words) and re.match(r"\A(?:0x)?[0-9a-fA-F,-]+\Z",
+                                                                 words[i]):
+                i += 1
+            if name in ("nice", "chrt") and i < len(words) and re.match(r"\A-?\d+\Z", words[i]):
+                i += 1
+        else:
+            break
+    return words[i:]
+
+
+def _package_script(cwd, name):
+    try:
+        data = json.loads(_read_text(os.path.join(cwd or ".", "package.json")) or "{}")
+        s = data.get("scripts", {}).get(name)
+        return s if isinstance(s, str) else None
+    except (ValueError, AttributeError):
+        return None
+
+
+def _positional(args):
+    """Non-option words, without redirections and the file a bare `>` or `<` names."""
+    out, skip = [], False
+    for a in args:
+        if skip:
+            skip = False
+        elif REDIR.match(a):
+            skip = bool(re.fullmatch(r"\d*(?:[<>]{1,2}|&>)", a))
+        elif not a.startswith("-"):
+            out.append(a)
+    return out
+
+
+def _segment(words, cwd, env, bodies, depth):
+    """(kind, why) for one simple command, or None when it is light."""
+    words = _strip_prefix(words, env)
+    if not words:
+        return None
+    prog, args = os.path.basename(words[0].strip("'\"")), words[1:]
+    if any(a in LIGHT_FLAGS for a in args[:3]) or "--watch" in args or args[:1] and \
+            args[0] in LIGHT_VERBS:
+        return None
+    if prog in ("npx", "bunx", "pnpx") or (prog in ("pnpm", "yarn", "npm") and args[:1] in
+                                            (["exec"], ["dlx"])):
+        rest = args[1:] if prog in ("pnpm", "yarn", "npm") else args
+        while rest and rest[0].startswith("-"):
+            rest = rest[2:] if rest[0] in ("-p", "--package") else rest[1:]
+        return _segment(rest, cwd, env, bodies, depth) if rest else None
+    if prog in ("bash", "sh", "zsh") and "-c" in args:
+        i = args.index("-c")
+        if i + 1 < len(args):
+            return detect(args[i + 1].strip("'\""), cwd, depth + 1, env)
+        return None
+    pos = _positional(args)
+    if prog in TEST_RUNNERS or (prog == "playwright" and pos[:1] == ["test"]):
+        files = [p for p in pos if p not in ("run", "test") and ("/" in p or "." in p)]
+        if prog in ("playwright", "cypress", "karma", "wdio") or len(files) != 1:
+            return ("test", "a `%s` test suite" % prog)
+        if env.get("_timeout", 0) > LONG_SINGLE or any(
+                int(t) > LONG_SINGLE * 1000 for t in re.findall(
+                    r"--(?:test|hook)Timeout[= ](\d+)", " ".join(args))):
+            return ("test", "one test file given more than %d s" % LONG_SINGLE)
+        return None
+    if prog == "playwright":
+        if pos[:1] in (["install"], ["show-report"], ["--version"]) or not pos:
+            return None
+        return ("browser", "`playwright %s` drives a browser" % pos[0])
+    if BROWSERS.match(prog) or any(a.startswith("--remote-debugging-port") for a in args):
+        return ("browser", "`%s` launches a browser" % prog)
+    if prog == "cargo" and pos[:1] in (["test"], ["build"], ["bench"], ["nextest"]):
+        return ("test" if pos[0] != "build" else "build", "`cargo %s`" % pos[0])
+    if prog == "go" and pos[:1] in (["test"], ["build"]) and any("..." in p for p in pos):
+        return ("test" if pos[0] == "test" else "build", "`go %s ./...`" % pos[0])
+    if prog in ("make", "gmake") and any(re.match(r"\A-j\d*\Z", a) or a.startswith("--jobs")
+                                         for a in args):
+        return ("build", "a parallel `make`")
+    if prog in BUILDERS:
+        return ("build", "a `%s` build" % prog)
+    if prog in ("vite", "next", "nuxt", "astro", "svelte-kit", "remix", "turbo", "nx") \
+            and "build" in pos[:2]:
+        return ("build", "`%s build`" % prog)
+    if prog in PKG:
+        if prog == "bun" and pos and pos[0] not in ("run", "test", "x") and \
+                re.search(r"\.(?:m?[jt]sx?|cjs)\Z", pos[0]):
+            return _script(prog, pos[0], cwd, env, bodies)
+        if prog == "bun" and pos[:1] == ["test"]:
+            return ("test", "`bun test`")
+        name = pos[1] if pos[:1] in (["run"], ["run-script"]) and len(pos) > 1 else \
+            (pos[0] if pos and pos[0] not in ("install", "i", "ci", "add", "remove", "run",
+                                             "exec", "ls", "outdated", "audit", "view", "info",
+                                             "init", "create", "publish", "pack", "link",
+                                             "config", "cache", "why", "update", "up")
+             else None)
+        if name in ("t", "tst"):
+            name = "test"
+        if not name:
+            return None
+        body = _package_script(cwd, name)
+        if body is not None and depth < 3:
+            hit = detect(body, cwd, depth + 1, {})
+            return (hit[0], "`%s run %s` runs %s" % (prog, name, hit[1])) if hit else None
+        if LIGHT_SCRIPT.match(name):
+            return None
+        if TEST_SCRIPT.search(name):
+            return ("test", "`%s %s`" % (prog, name))
+        if BUILD_SCRIPT.match(name):
+            return ("build", "`%s run %s`" % (prog, name))
+        return None
+    if SCRIPT_RUNNERS.match(prog):
+        if prog.startswith("python") and args[:2] in (["-m", "pytest"], ["-m", "unittest"]):
+            return ("test", "`%s -m %s`" % (prog, args[1]))
+        if prog in ("node", "nodejs", "deno", "bun") and "--test" in args:
+            return ("test", "`%s --test`" % prog)
+        if prog == "deno" and pos[:1] == ["test"]:
+            return ("test", "`deno test`")
+        code = [a for i, a in enumerate(args) if i and args[i - 1] in ("-e", "-c", "--eval")]
+        if any(BROWSER_TEXT.search(c) for c in code):
+            return ("browser", "inline `%s` code launches a browser or a 3D engine" % prog)
+        target = next((p for p in pos if p not in ("run", "-")), None)
+        if target is None or target == "-":
+            if any(BROWSER_TEXT.search(b) for dest, b in bodies if dest is None):
+                return ("browser", "a heredoc fed to `%s` launches a browser" % prog)
+            return None
+        return _script(prog, target, cwd, env, bodies)
+    return None
+
+
+def _script(prog, target, cwd, env, bodies):
+    path = _resolve(target, cwd, env)
+    if path and os.path.isfile(path) and script_launches_browser(path):
+        return ("browser", "`%s %s` launches a browser"
+                % (prog, os.path.basename(path)))
+    for dest, b in bodies:
+        if not dest or os.path.basename(_expand(dest, env)) != os.path.basename(target):
+            continue
+        if BROWSER_TEXT.search(b):
+            return ("browser", "`%s` runs a script this command writes, which launches a "
+                               "browser" % prog)
+        here = os.path.dirname(_resolve(dest, cwd, env) or path or "/")
+        for spec in REL_IMPORT.findall(b)[:20]:
+            dep = _resolve(spec, here, env)
+            if dep and os.path.isfile(dep) and script_launches_browser(dep, 0):
+                return ("browser", "`%s` runs a script that imports %s, which launches a "
+                                   "browser" % (prog, os.path.basename(dep)))
+    return None
+
+
+def detect(command, cwd=None, depth=0, env=None):
+    """(kind, why) when this shell command is a heavy job, else None. kind is one of
+    `test`, `build`, `browser`."""
+    if not isinstance(command, str) or depth > 3 or not PREFILTER.search(command):
+        return None
+    env = dict(env or {})
+    env.setdefault("HOME", os.path.expanduser("~"))
+    bodies = []
+    for m in HEREDOC.finditer(command):
+        head = command[command.rfind("\n", 0, m.start()) + 1:m.start()]
+        w = WRITES_TO.search(head)
+        bodies.append((w.group(1) if w else None, m.group(3)))
+    code = HEREDOC.sub("\n", command)
+    quotes = []
+
+    def _hold(m):
+        quotes.append(m.group(0))
+        return "\x00%d\x00" % (len(quotes) - 1)
+    code = QUOTED.sub(_hold, code)
+    for seg in SEP.split(code):
+        words = _words(seg, quotes)
+        if not words:
+            continue
+        head = _strip_prefix(list(words), env)
+        if head[:1] == ["cd"]:
+            target = _resolve(head[1], cwd, env) if len(head) > 1 else env["HOME"]
+            if target:
+                cwd = target
+                env["PWD"] = target
+            continue
+        hit = _segment(words, cwd, env, bodies, depth)
+        if hit:
+            return hit
+    return None
+
+
+# -- the lane
+def setting():
+    """(slots, per_session), or None when the gate is off."""
+    raw = (os.environ.get(SETTING) or "").strip().lower()
+    if raw in ("off", "0", "false", "no", "none"):
+        return None
+    num, _, scope = raw.partition("/")
+    try:
+        n = int(num) if num else 1
+    except ValueError:
+        n = 1
+    return (max(1, min(n, 64)), scope.startswith("session")) if n > 0 else None
+
+
+def _safe_dir(path, create):
+    """True when `path` is a real 0700 directory this user owns, making it if asked."""
+    if create:
+        try:
+            os.mkdir(path, 0o700)
+        except FileExistsError:
+            pass
+        except OSError:
+            return False
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return False
+    return (stat.S_ISDIR(st.st_mode) and st.st_uid == os.getuid()
+            and not st.st_mode & 0o077)
+
+
+def lane_base(create=True):
+    base = os.environ.get("WF_HEAVY_DIR")
+    if not base:
+        run = os.environ.get("XDG_RUNTIME_DIR")
+        base = (os.path.join(run, "wf-heavy") if run and os.path.isdir(run)
+                else os.path.join(tempfile.gettempdir(), "wf-heavy-%d" % os.getuid()))
+    return base if _safe_dir(base, create) else None
+
+
+def _prune_sessions(base):
+    """Remove the per-session lanes of server processes that have ended."""
+    import shutil
+    for name in os.listdir(base):
+        m = re.match(r"\As-(\d+)-(\d+)\Z", name)
+        if m and not _alive(int(m.group(1)), int(m.group(2))):
+            shutil.rmtree(os.path.join(base, name), ignore_errors=True)
+
+
+def lane_dir(per_session=None, create=True):
+    """The lane: the machine-wide one, or this session's under it. None when unsafe."""
+    base = lane_base(create)
+    if not base:
+        return None
+    if per_session:
+        _prune_sessions(base)
+        base = os.path.join(base, "s-%d-%d" % per_session)
+        if not _safe_dir(base, create):
+            return None
+    q = os.path.join(base, "q")
+    return base if _safe_dir(q, create) else None
+
+
+def _open(path, flags=os.O_RDWR | os.O_CREAT):
+    return os.open(path, flags | NOFOLLOW | getattr(os, "O_CLOEXEC", 0), 0o600)
+
+
+def _try_lock(fd):
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return True
+    except OSError:
+        return False
+
+
+def _json(path):
+    try:
+        fd = _open(path, os.O_RDONLY)
+    except OSError:
+        return {}
+    try:
+        data = json.loads(os.read(fd, 65536).decode("utf-8", "replace") or "{}")
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+    finally:
+        os.close(fd)
+
+
+def _write_json(path, obj):
+    tmp = "%s.%d.tmp" % (path, os.getpid())
+    fd = _open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC)
+    try:
+        os.write(fd, json.dumps(obj).encode())
+    finally:
+        os.close(fd)
+    os.replace(tmp, path)
+
+
+# -- processes (Linux /proc)
+def _stat(pid):
+    try:
+        with open(os.path.join(PROC, str(pid), "stat"), "rb") as f:
+            raw = f.read().decode("utf-8", "replace")
+    except (OSError, ValueError):
+        return None
+    f = raw[raw.rfind(")") + 2:].split()
+    try:
+        return {"pid": pid, "comm": raw[raw.find("(") + 1:raw.rfind(")")], "state": f[0],
+                "ppid": int(f[1]), "pgrp": int(f[2]), "sid": int(f[3]), "start": int(f[19]),
+                "cpu": sum(int(x) for x in f[11:15]) / TICK}
+    except (IndexError, ValueError):
+        return None
+
+
+def _alive(pid, start):
+    s = _stat(pid) if pid else None
+    return bool(s and s["start"] == start and s["state"] not in ("Z", "X"))
+
+
+def _last_word(pid):
+    """The last argument of a process: the command, for a `<shell> -c <command>`."""
+    try:
+        with open("/proc/%d/cmdline" % pid, "rb") as f:
+            words = f.read().split(b"\0")
+    except OSError:
+        return ""
+    return words[-2].decode("utf-8", "replace") if len(words) > 2 else ""
+
+
+def _carries(pid, call):
+    """True when the plugin marked this process as the shell of `call`. A shell given one simple
+    command REPLACES itself with it, so `npm test` is never seen as `-c "npm test"`; the mark is
+    in the environment, which that leaves alone."""
+    try:
+        with open("/proc/%d/environ" % pid, "rb") as f:
+            return ("%s=%s" % (MARK, call)).encode() in f.read().split(b"\0")
+    except OSError:
+        return False
+
+
+def ancestry(pid=None):
+    """Stat rows from `pid` (default: this process's parent) up to init."""
+    out, pid, seen = [], pid or os.getppid(), set()
+    while pid > 1 and pid not in seen and len(out) < 64:
+        seen.add(pid)
+        s = _stat(pid)
+        if not s:
+            break
+        out.append(s)
+        pid = s["ppid"]
+    return out
+
+
+def owner(rows):
+    """The OpenCode server that runs this gate: its parent, always, because the plugin spawns
+    it with no shell between."""
+    return rows[0] if rows else None
+
+
+def children(pid):
+    try:
+        with open("/proc/%d/task/%d/children" % (pid, pid)) as f:
+            return [int(x) for x in f.read().split()]
+    except (OSError, ValueError):
+        return []
+
+
+def shells(owner_pid):
+    """The shells the server has running: the children of its terminal daemon."""
+    out = []
+    for c in children(owner_pid):
+        s = _stat(c)
+        if s and s["comm"].startswith("opencode-pty"):
+            out += children(c)
+    return out
+
+
+def _excused(pid, listening):
+    s = _stat(pid)
+    if not s or s["comm"] == "sleep":
+        return True
+    d = "/proc/%d/fd" % pid
+    try:
+        names = os.listdir(d)
+    except OSError:
+        return False
+    for n in names:
+        try:
+            link = os.readlink(os.path.join(d, n))
+        except OSError:
+            continue
+        if link == "anon_inode:inotify" or (link.startswith("socket:[")
+                                            and link[8:-1] in listening):
+            return True
+    return False
+
+
+def _listening():
+    out = set()
+    for kind, want in (("tcp", "0A"), ("tcp6", "0A")):
+        try:
+            with open("/proc/net/" + kind) as f:
+                for line in f.read().splitlines()[1:]:
+                    p = line.split()
+                    if len(p) > 9 and p[3] == want:
+                        out.add(p[9])
+        except OSError:
+            pass
+    return out
+
+
+def orphaned_group(call):
+    """The group a call's shell left behind when it exited before it was seen: `(job &)`
+    returns at once and its job keeps the shell's group and the plugin's mark. None when no
+    process of this call still runs."""
+    for n in os.listdir("/proc"):
+        s = _stat(int(n)) if n.isdigit() else None
+        if s and s["state"] not in ("Z", "X") and _carries(s["pid"], call):
+            return {"pid": s["pgrp"], "start": s["start"], "sid": s["sid"], "pgrp": s["pgrp"]}
+    return None
+
+
+def group_members(group, start):
+    """Live processes of this process group started no earlier than its leader was, that hold
+    a turn: not a server, not a watcher, not a bare `sleep`."""
+    mine, members = os.getuid(), []
+    for n in os.listdir("/proc"):
+        if not n.isdigit():
+            continue
+        s = _stat(int(n))
+        if (s and s["pgrp"] == group and s["start"] >= start and s["state"] not in ("Z", "X")
+                and s["pid"] != os.getpid()):
+            try:
+                if os.stat("/proc/" + n).st_uid == mine:
+                    members.append(s["pid"])
+            except OSError:
+                pass
+    if not members:
+        return []
+    listening = _listening()
+    return [p for p in members if not _excused(p, listening)]
+
+
+# -- the gate (`--gate`, from the plugin's `execute.before`)
+def _span(seconds):
+    seconds = int(max(0, seconds))
+    return "%dm%02ds" % (seconds // 60, seconds % 60) if seconds >= 60 else "%ds" % seconds
+
+
+def _flat(text, n=160):
+    text = " ".join(str(text or "").split())
+    return text if len(text) <= n else text[:n - 3] + "..."
+
+
+def _who(info, payload):
+    same_session = info.get("session") == str(payload.get("session_id") or "")
+    if info.get("agent_id"):
+        who = "a `%s` subagent" % (info.get("agent_type") or "general")
+    else:
+        who = "the main thread"
+    if same_session and info.get("agent_id") == str(payload.get("agent_id") or ""):
+        return who + " (this same agent)"
+    return who + (" of this session" if same_session else " of another session")
+
+
+def _what(info, payload):
+    """The holder's job as this caller may read it. ANOTHER SESSION'S COMMAND IS NEVER QUOTED:
+    it can carry a password or a token, so only its kind and its project's folder are named."""
+    if info.get("session") == str(payload.get("session_id") or ""):
+        return "`%s`" % _flat(info.get("command"), 120)
+    kind = {"test": "a test suite", "build": "a build", "browser": "a browser or 3D run"}.get(
+        info.get("kind"), "a heavy job")
+    project = os.path.basename(str(info.get("cwd") or "").rstrip("/"))
+    return kind + (" in `%s`" % _flat(project, 60) if project else "")
+
+
+def holders(lane):
+    out = []
+    for name in sorted(os.listdir(lane)):
+        if name.startswith("slot-") and name.endswith(".json"):
+            info = _json(os.path.join(lane, name))
+            if info:
+                out.append(info)
+    return out
+
+
+def _tickets(lane, mine_name, now):
+    """The live tickets in arrival order; prunes the dead ones. Called under lane.lock."""
+    q = os.path.join(lane, "q")
+    live = []
+    for name in sorted(os.listdir(q)):
+        if not name.startswith("t-"):
+            continue
+        if name == mine_name:
+            live.append(name)
+            continue
+        path = os.path.join(q, name)
+        try:
+            fd = _open(path, os.O_RDWR)
+        except OSError:
+            continue
+        try:
+            if not _try_lock(fd):
+                live.append(name)
+            else:
+                kept = _json(path).get("kept_until", 0)
+                if kept < now:
+                    os.unlink(path)
+        finally:
+            os.close(fd)
+    return live
+
+
+def _ticket(lane, key):
+    """(fd, name) of this caller's ticket: a kept one with the same key, or a new one."""
+    q = os.path.join(lane, "q")
+    for name in sorted(os.listdir(q)):
+        if name.startswith("t-") and name.endswith("-" + key):
+            try:
+                fd = _open(os.path.join(q, name), os.O_RDWR)
+            except OSError:
+                continue
+            if _try_lock(fd):
+                return fd, name
+            os.close(fd)
+    name = "t-%019d-%s" % (int(time.time() * 1e9), key)
+    fd = _open(os.path.join(q, name), os.O_RDWR | os.O_CREAT | os.O_EXCL)
+    fcntl.flock(fd, fcntl.LOCK_EX)
+    return fd, name
+
+
+def _deny(reason):
+    return {"deny": reason}
+
+
+MAIN_REASON = (
+    "Held for the heavy-job queue, then denied so this main session stays free: this computer "
+    "runs one heavy shell job at a time (test suites, builds, browser or 3D runs; this command "
+    "is one because %s). The slot is held by %s, started by %s, running for %s; %d waiting "
+    "ahead of this command. Hand this command to a background subagent, whose call waits its "
+    "turn by itself and starts when the slot frees, or re-issue it later: its place in the "
+    "queue is kept for %d minutes. Light commands are never held.")
+AGENT_REASON = (
+    "Still queued after %s: this computer runs one heavy shell job at a time (test suites, "
+    "builds, browser or 3D runs; this command is one because %s). The slot is busy and %d "
+    "other queued commands are ahead of this one. The slot is held by %s, started by %s, running for %s.%s Run the same command "
+    "again to keep waiting; its place in the queue is kept for %d minutes. Light commands "
+    "are never held.")
+SELF_NOTE = (" That job is this agent's own: if it is waiting on this command, stop it first "
+             "(kill its process), or it holds the slot until it ends or sits idle for "
+             "%s." % _span(IDLE))
+
+
+def gate(payload):
+    """None to let the call run (after holding it for its turn), or a deny."""
+    conf = setting()
+    if conf is None or not os.path.isdir("/proc/self"):
+        return None
+    ti = payload.get("tool_input") or {}
+    command = ti.get("command") if isinstance(ti, dict) else None
+    hit = detect(command, payload.get("cwd") or os.getcwd())
+    if not hit:
+        return None
+    rows = ancestry()
+    me = owner(rows)
+    if not me:
+        return None
+    slots, per_session = conf
+    lane = lane_dir((me["pid"], me["start"]) if per_session else None)
+    if not lane:
+        return None
+    sids, groups = {s["sid"] for s in rows}, {s["pgrp"] for s in rows}
+    for info in holders(lane):
+        # `shell_group` is this port's; a Claude Code job is known by its session id.
+        if (info["shell_group"] in groups if "shell_group" in info
+                else info.get("shell_sid") in sids):
+            return None      # inside a job that holds a slot: never queue behind itself
+    main = not payload.get("agent_id")
+    hold = MAIN_HOLD if main else AGENT_HOLD
+    key = hashlib.sha256(json.dumps([payload.get("session_id"), payload.get("agent_id"),
+                                     command]).encode()).hexdigest()[:16]
+    tfd, tname = _ticket(lane, key)
+    started = time.time()
+    try:
+        while True:
+            now = time.time()
+            lfd = _open(os.path.join(lane, "lane.lock"))
+            try:
+                fcntl.flock(lfd, fcntl.LOCK_EX)
+                live = _tickets(lane, tname, now)
+                ahead = live.index(tname) if tname in live else 0
+                free = []
+                for k in range(slots):
+                    sfd = _open(os.path.join(lane, "slot-%d" % k))
+                    if _try_lock(sfd):
+                        free.append((k, sfd))
+                    else:
+                        os.close(sfd)
+                if ahead < len(free):
+                    k, sfd = free.pop(0)
+                    for _k, other in free:
+                        os.close(other)
+                    _take(lane, k, sfd, payload, command, me, hit, slots)
+                    os.unlink(os.path.join(lane, "q", tname))
+                    return None
+                for _k, other in free:
+                    os.close(other)
+            finally:
+                os.close(lfd)
+            if now - started >= hold:
+                return _queued(lane, tfd, payload, hit, ahead, main, now - started)
+            time.sleep(POLL)
+    finally:
+        os.close(tfd)
+
+
+def _queued(lane, tfd, payload, hit, ahead, main, waited):
+    _write_json_fd(tfd, {"kept_until": time.time() + KEEP})
+    infos = holders(lane)
+    info = min(infos, key=lambda i: i.get("go", 0)) if infos else {}
+    cmd, who = _what(info, payload), _who(info, payload) if info else "another job"
+    running = _span(time.time() - info.get("go", time.time()))
+    idle = time.time() - info.get("busy", time.time())
+    if idle >= 2 * SAMPLE:
+        running += ", idle (no CPU) for the last %s; a job idle %s gives up its turn" % (
+            _span(idle), _span(IDLE))
+    if main:
+        return _deny(MAIN_REASON % (hit[1], cmd, who, running, ahead, KEEP // 60))
+    note = SELF_NOTE if "this same agent" in who else ""
+    return _deny(AGENT_REASON % (_span(waited), hit[1], ahead, cmd, who, running,
+                                 note, KEEP // 60))
+
+
+def _write_json_fd(fd, obj):
+    os.lseek(fd, 0, 0)
+    os.ftruncate(fd, 0)
+    os.write(fd, json.dumps(obj).encode())
+
+
+def _take(lane, k, sfd, payload, command, me, hit, slots):
+    """Hand slot k's lock to a detached holder, which keeps it while the job runs."""
+    info = {"slot": k, "command": _flat(command, 300), "full": command,
+            "kind": hit[0], "cwd": str(payload.get("cwd") or ""), "tool_use_id": str(payload.get("tool_use_id") or ""),
+            "session": str(payload.get("session_id") or ""),
+            "agent_id": str(payload.get("agent_id") or ""),
+            "agent_type": str(payload.get("agent_type") or ""),
+            "owner": me["pid"], "owner_start": me["start"], "go": time.time(),
+            "seen": shells(me["pid"]), "slots": slots}
+    path = os.path.join(lane, "slot-%d.json" % k)
+    _write_json(path, info)
+    env = dict(os.environ, WF_HEAVY_SLOT_FD=str(sfd), WF_HEAVY_SLOT=path)
+    try:
+        subprocess.Popen([sys.executable, os.path.abspath(__file__), "--hold"],
+                         pass_fds=(sfd,), env=env, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True, cwd="/")
+    finally:
+        os.close(sfd)
+
+
+# -- the holder
+def job_tree(group, start, browsers):
+    """A job's processes: every live process of its group started with it, every browser
+    it was seen to start that still runs (`browsers`, pid -> start time: one whose parent died
+    is reparented out of the job's tree), and every descendant of those, which keeps a
+    browser that left the group in the count. Returns (rows by pid, job pids)."""
+    procs = {}
+    for n in os.listdir(PROC):
+        if n.isdigit():
+            st = _stat(int(n))
+            if st:
+                procs[st["pid"]] = st
+    found = {p for p, st in procs.items() if st["pgrp"] == group and st["start"] >= start}
+    found |= {p for p, s in browsers.items() if p in procs and procs[p]["start"] == s}
+    grew = True
+    while grew:
+        more = {p for p, st in procs.items() if st["ppid"] in found and p not in found}
+        found |= more
+        grew = bool(more)
+    return procs, found
+
+
+# -- graphics load and browsers left behind (read by the holder)
+# The processes a browser is made of, by the name the kernel keeps (15 characters at most).
+# `chrome_crashpad_handler` is not one: it detaches by design and ends on its own.
+BROWSER_COMM = re.compile(r"\A(?:chrome|chromium|chromium-browse|headless_shell|msedge|"
+                          r"firefox|firefox-bin|MiniBrowser)\Z")
+# A graphics device whose use the kernel does not count per process in fdinfo.
+UNCOUNTED_GPU = ("/dev/nvidia", "/dev/kgsl", "/dev/mali")
+FD_CAP = 20000
+NOTE_LIFE = 86400
+
+
+def _fdinfo(pid, fd):
+    out = {}
+    for line in _read_text(os.path.join(PROC, str(pid), "fdinfo", fd), 16384).splitlines():
+        k, sep, v = line.partition(":")
+        if sep:
+            out[k.strip()] = v.strip()
+    return out
+
+
+def gpu_clients(pids):
+    """The graphics clients these processes hold, each counted once by its DRM client id:
+    ({device/client id: {engine: ns busy so far}}, whether every graphics handle of theirs
+    could be read). Reads `/proc/<pid>/fdinfo` only; never starts a vendor tool."""
+    clients, whole, budget = {}, True, FD_CAP
+    for pid in pids:
+        d = os.path.join(PROC, str(pid), "fd")
+        try:
+            names = os.listdir(d)
+        except FileNotFoundError:
+            continue        # it ended between the walk and now
+        except OSError:
+            whole = False   # not ours to read (a privileged or non-dumpable process)
+            continue
+        for n in names:
+            budget -= 1
+            if budget < 0:
+                return clients, False
+            try:
+                link = os.readlink(os.path.join(d, n))
+            except OSError:
+                continue
+            if link.startswith(UNCOUNTED_GPU):
+                whole = False
+            if not link.startswith("/dev/dri/"):
+                continue
+            info = _fdinfo(pid, n)
+            cid = info.get("drm-client-id")
+            if not cid or "drm-driver" not in info:
+                whole = False       # a driver that keeps no per-client counters
+                continue
+            engines = clients.setdefault(info.get("drm-pdev", "") + "/" + cid, {})
+            for k, v in info.items():
+                num = v.split()
+                if (k.startswith("drm-engine-") and not k.startswith("drm-engine-capacity-")
+                        and len(num) == 2 and num[1] == "ns" and num[0].isdigit()):
+                    engines[k[11:]] = max(engines.get(k[11:], 0), int(num[0]))
+    return clients, whole
+
+
+def chip_busy():
+    """(percent, card) for the busiest graphics chip that reports its load, or None. A chip
+    the kernel has powered down is idle and is not read, since reading it would wake it."""
+    best = None
+    try:
+        names = sorted(os.listdir(DRM))
+    except OSError:
+        return None
+    for n in names:
+        if not re.match(r"\Acard\d+\Z", n):
+            continue
+        dev = os.path.join(DRM, n, "device")
+        if _read_text(os.path.join(dev, "power", "runtime_status"), 64).strip() == "suspended":
+            continue
+        raw = _read_text(os.path.join(dev, "gpu_busy_percent"), 64).strip()
+        if raw.isdigit() and (best is None or int(raw) > best[0]):
+            best = (min(100, int(raw)), n)
+    return best
+
+
+def gpu_reading(g, pids, now):
+    """One graphics reading for a job, or None: {"pct", "how": "job"} from its own processes'
+    GPU time since the last reading, else {"pct", "how": "chip", "card"} from the whole chip
+    when the job's own could not all be read. `g` keeps the counters between readings."""
+    clients, whole = gpu_clients(pids)
+    prev, t0 = g.get("clients"), g.get("t") or 0
+    g["clients"], g["t"] = clients, now
+    if prev is None or now <= t0:
+        return None         # the first reading is the baseline
+    used = {}
+    for key, engines in clients.items():
+        before = prev.get(key) or {}
+        for e, ns in engines.items():
+            used[e] = used.get(e, 0) + max(0, ns - before.get(e, 0))
+    pct = min(100.0, max(used.values(), default=0) * 100 / ((now - t0) * 1e9))
+    if whole or pct > GPU_PERCENT:
+        return {"pct": round(pct, 1), "how": "job"}
+    chip = chip_busy()
+    return {"pct": chip[0], "how": "chip", "card": chip[1]} if chip else None
+
+
+def gpu_hot(g, reading, now):
+    """What to report, once per job, when readings over GPU_PERCENT have run unbroken for
+    GPU_SECONDS, which takes two readings at least; else None."""
+    if not reading or reading["pct"] <= GPU_PERCENT:
+        g.pop("run", None)
+        return None
+    run = g.setdefault("run", {"since": now, "peak": 0, "how": "job"})
+    run["peak"] = max(run["peak"], reading["pct"])
+    if reading["how"] == "chip":
+        run.update(how="chip", card=reading.get("card"))
+    if g.get("told") or now - run["since"] < GPU_SECONDS:
+        return None
+    g["told"] = now
+    return dict(run, secs=now - run["since"])
+
+
+def job_sample(job, now, gpu=True):
+    """One look at a job: remember its browsers, and with `gpu` read its CPU time so far and
+    its graphics load. A reading that fails is no reading; it never ends the hold."""
+    procs, found = job_tree(job["group"], job["start"], job["browsers"])
+    for p in found:
+        if BROWSER_COMM.match(procs[p]["comm"]) and len(job["browsers"]) < 256:
+            job["browsers"][p] = procs[p]["start"]
+    out = {"cpu": sum(procs[p]["cpu"] for p in found), "reading": None, "hot": None}
+    if gpu:
+        try:
+            out["reading"] = gpu_reading(job["gpu"], sorted(found), now)
+            out["hot"] = gpu_hot(job["gpu"], out["reading"], now)
+        except Exception:
+            pass
+    return out
+
+
+def gpu_busy(reading):
+    """True when the job's OWN graphics time keeps it from being idle. The whole chip's load
+    never does: a desktop or a game would then keep a hung job's turn forever."""
+    return bool(reading and reading["how"] == "job" and reading["pct"] >= 100 * IDLE_FRACTION)
+
+
+def leftover_browsers(browsers):
+    """The browsers a job started that still run, as [(pid, name, more)]: each one whose parent
+    is not one of them, with how many of the rest are below it, so closing it closes those."""
+    alive = {}
+    for p, s in browsers.items():
+        st = _stat(p)
+        if st and st["start"] == s and st["state"] not in ("Z", "X"):
+            alive[p] = st
+    roots = {p: 0 for p, st in alive.items() if st["ppid"] not in alive}
+    for p in alive:
+        top, hops = p, 0
+        while top not in roots and top in alive and hops < 64:
+            top, hops = alive[top]["ppid"], hops + 1
+        if top in roots and top != p:
+            roots[top] += 1
+    return [(p, alive[p]["comm"], roots[p]) for p in sorted(roots)]
+
+
+GPU_JOB = ("Graphics load, advice only (nothing was stopped): this agent's heavy job %s kept "
+           "the graphics chip over %d%% busy for at least %s with its own drawing (peak %d%%, "
+           "read from its processes' GPU time).")
+GPU_CHIP = ("Graphics load, advice only (nothing was stopped): the graphics chip (%s) was over "
+            "%d%% busy for at least %s while this agent's heavy job %s ran (peak %d%%). That "
+            "does not prove the job caused it: its processes' own GPU time could not be read "
+            "here, so this is the whole chip's load, and another program may have been drawing.")
+GPU_ADVICE = (" A headless page has no screen to wait for, so it draws as fast as the chip "
+              "allows, and when the same chip draws the desktop the screen stalls. Run one "
+              "browser at a time in this session, and keep pictures small (a small viewport, "
+              "no screenshots) while only numbers are measured. Two more things to try, not yet "
+              "measured to help: cap the frame rate or hold the page's clock (for example "
+              "Playwright's `page.clock`), and draw in software where the pixels do not matter "
+              "(Chromium's `--disable-gpu`).")
+LEFT_NOTE = ("Browsers left running: this agent's heavy job %s %s, and browser processes it "
+             "started still run: %s. They are this agent's own; close the ones it no longer "
+             "needs (`kill %s`). Nothing was stopped.")
+
+
+def _job_name(info):
+    return "`%s`" % _flat(info.get("command"), 120)
+
+
+def gpu_notice(info, hot):
+    span = _span(hot["secs"])
+    if hot["how"] == "chip":
+        head = GPU_CHIP % (hot.get("card") or "card", GPU_PERCENT, span, _job_name(info),
+                           round(hot["peak"]))
+    else:
+        head = GPU_JOB % (_job_name(info), GPU_PERCENT, span, round(hot["peak"]))
+    return head + GPU_ADVICE
+
+
+def leftover_notice(info, left, idle):
+    how = ("gave up its turn after %s with no CPU or graphics use" % _span(idle) if idle
+           else "has ended")
+    each = ", ".join("pid %d (%s%s)" % (p, name, ", with %d more process%s" % (
+        more, "" if more == 1 else "es") if more else "") for p, name, more in left)
+    return LEFT_NOTE % (_job_name(info), how, each, " ".join(str(p) for p, _n, _m in left))
+
+
+def note_key(session, agent):
+    return hashlib.sha256(json.dumps([str(session or ""), str(agent or "")]).encode()
+                          ).hexdigest()[:16]
+
+
+def leave_note(lane, info, kind, text):
+    """Keep a notice for the agent that started the job; `--release` hands it over on that
+    agent's next shell call, the job's own call included when it is still returning. Notices
+    of a server process that has ended, or a day old, are pruned here."""
+    now = time.time()
+    for name in os.listdir(lane):
+        if name.startswith("note-") and name.endswith(".json"):
+            old = _json(os.path.join(lane, name))
+            if (now - float(old.get("at") or 0) > NOTE_LIFE
+                    or not _alive(old.get("owner"), old.get("owner_start"))):
+                _unlink(os.path.join(lane, name))
+    name = "note-%s-%s-%s.json" % (note_key(info.get("session"), info.get("agent_id")),
+                                   _UNSAFE.sub("_", info.get("tool_use_id") or "")[:80], kind)
+    _write_json(os.path.join(lane, name), {
+        "session": info.get("session") or "", "agent_id": info.get("agent_id") or "",
+        "agent_type": info.get("agent_type") or "", "kind": kind, "text": text, "at": now,
+        "owner": info.get("owner"), "owner_start": info.get("owner_start")})
+
+
+def take_notes(payload, lanes):
+    """This agent's notices, joined, removed as they are handed over; "" when there are none."""
+    session, agent = str(payload.get("session_id") or ""), str(payload.get("agent_id") or "")
+    prefix = "note-%s-" % note_key(session, agent)
+    out = []
+    for lane in lanes:
+        for name in sorted(os.listdir(lane)):
+            if name.startswith(prefix) and name.endswith(".json"):
+                note = _json(os.path.join(lane, name))
+                if note.get("session") == session and note.get("agent_id") == agent:
+                    _unlink(os.path.join(lane, name))
+                    out.append(str(note.get("text") or ""))
+    return "\n\n".join(t for t in out if t)
+
+
+def _find_shell(owner_pid, seen, want):
+    """The shell of the call `want` names, `(call id, command)`, or None."""
+    for c in shells(owner_pid):
+        if c not in seen and (_carries(c, want[0]) or _last_word(c) == want[1]):
+            return _stat(c)
+    return None
+
+
+def _late(info, lane, seen, want):
+    """After GRACE with no shell: the slot is already given back. Keep watching for the
+    call's shell (a permission prompt approved late); when it appears, take the next free
+    slot, so whatever runs beside it now is the only overlap. Returns (shell, fd) or None."""
+    owner_pid, owner_start = info.get("owner"), info.get("owner_start")
+    t0, shell = time.time(), None
+    while shell is None:
+        if time.time() - t0 > LATE or not _alive(owner_pid, owner_start):
+            return None
+        shell = _find_shell(owner_pid, seen, want)
+        if shell is None:
+            time.sleep(0.2)
+    # It is already running, so it goes to the head of the queue: a ticket that sorts first.
+    tname = "t-%019d-late%d" % (0, os.getpid())
+    tfd = _open(os.path.join(lane, "q", tname), os.O_RDWR | os.O_CREAT | os.O_EXCL)
+    fcntl.flock(tfd, fcntl.LOCK_EX)
+    try:
+        while _alive(shell["pid"], shell["start"]) or group_members(shell["pgrp"], shell["start"]):
+            lfd = _open(os.path.join(lane, "lane.lock"))
+            try:
+                fcntl.flock(lfd, fcntl.LOCK_EX)
+                for k in range(int(info.get("slots") or 1)):
+                    fd = _open(os.path.join(lane, "slot-%d" % k))
+                    if _try_lock(fd):
+                        info.update(slot=k, go=time.time(), late=True)
+                        return shell, fd, os.path.join(lane, "slot-%d.json" % k)
+                    os.close(fd)
+            finally:
+                os.close(lfd)
+            time.sleep(POLL)
+        return None
+    finally:
+        _unlink(os.path.join(lane, "q", tname))
+        os.close(tfd)
+
+
+def hold():
+    """Keep the inherited slot lock while the call's job runs and works. Exits when the job
+    is over, has been idle for IDLE seconds, or never started."""
+    path = os.environ.get("WF_HEAVY_SLOT") or ""
+    info = _json(path)
+    try:
+        fd = int(os.environ.get("WF_HEAVY_SLOT_FD", ""))
+    except ValueError:
+        fd = None
+    if not info or fd is None:
+        return 0
+    lane = os.path.dirname(path)
+    done = os.path.join(lane, "done-" + _UNSAFE.sub("_", info.get("tool_use_id") or "")[:80])
+    owner_pid, owner_start = info.get("owner"), info.get("owner_start")
+    seen, want, t0 = set(info.get("seen") or []), (info.get("tool_use_id"), info.get("full") or "\0"), time.time()
+    own_start = (_stat(os.getpid()) or {}).get("start", 0)
+    shell = job = None
+    idle = 0
+    try:
+        while shell is None:
+            if os.path.exists(done):
+                shell = orphaned_group(want[0])
+                if shell is None:
+                    return 0
+                break
+            if not _alive(owner_pid, owner_start):
+                return 0
+            if time.time() - t0 > GRACE:
+                os.close(fd)
+                fd = None
+                for p in (path, done):
+                    _unlink(p)
+                late = _late(info, lane, seen, want)
+                if late is None:
+                    return 0
+                shell, fd, path = late
+                break
+            shell = _find_shell(owner_pid, seen, want)
+            if shell is None:
+                time.sleep(0.02)
+        info.update(shell_pid=shell["pid"], shell_start=shell["start"], shell_sid=shell["sid"],
+                    shell_group=shell["pgrp"],
+                    busy=time.time(), holder=os.getpid(), holder_start=own_start)
+        _write_json(path, info)
+        job = {"group": shell["pgrp"], "start": shell["start"], "browsers": {}, "gpu": {}}
+        last_t = last_look = time.time()
+        last_cpu = job_sample(job, last_t)["cpu"]
+        while time.time() - t0 < MAX_LIFE:
+            if not _alive(shell["pid"], shell["start"]) and \
+                    not group_members(shell["pgrp"], shell["start"]):
+                return 0
+            time.sleep(POLL if _alive(shell["pid"], shell["start"]) else 2)
+            now = time.time()
+            if now - last_t >= SAMPLE:
+                tick = job_sample(job, now)
+                info["gpu"] = tick["reading"]
+                if tick["hot"]:
+                    info["gpu_hot"] = tick["hot"]
+                    leave_note(lane, info, "gpu", gpu_notice(info, tick["hot"]))
+                busy = (tick["cpu"] - last_cpu >= IDLE_FRACTION * (now - last_t)
+                        or gpu_busy(tick["reading"]))
+                if busy:
+                    info["busy"] = now
+                _write_json(path, info)
+                if not busy and now - info["busy"] >= IDLE:
+                    idle = now - info["busy"]
+                    return 0        # idle this long: the turn ends, the job keeps running
+                last_cpu, last_t, last_look = tick["cpu"], now, now
+            elif now - last_look >= BROWSER_EVERY:
+                job_sample(job, now, gpu=False)
+                last_look = now
+        return 0
+    finally:
+        for p in (path, done):
+            _unlink(p)
+        if fd is not None:
+            os.close(fd)    # the slot is free before anything below is read
+        if (job and not _alive(shell["pid"], shell["start"])
+                and _alive(owner_pid, owner_start)):
+            left = leftover_browsers(job["browsers"])
+            if left:
+                leave_note(lane, info, "left", leftover_notice(info, left, idle))
+
+
+def _unlink(path):
+    try:
+        os.unlink(path)
+    except OSError:
+        pass
+
+
+# -- release (`--release`, from the plugin's `execute.after`)
+RELEASE_WAIT = 1.0
+
+
+def release(payload):
+    """Tell the holder of this call's slot that the call returned, so a holder that never saw
+    the shell (a fast command) lets go at once, and hand this agent the notices its jobs left
+    (graphics load, browsers left running), as context text; "" when there are none. Costs
+    one directory listing when idle. Only for the call that holds a slot does it wait, up to
+    RELEASE_WAIT, for that holder to finish, so a job that just ended is reported on its own
+    return."""
+    tuid = str(payload.get("tool_use_id") or "")
+    background = bool(payload.get("background"))
+    conf = setting()
+    if conf is None or not os.path.isdir("/proc/self"):
+        return ""
+    base = lane_base(create=False)
+    if not base:
+        return ""
+    lanes = [base] + ([os.path.join(base, n) for n in os.listdir(base) if n.startswith("s-")]
+                      if conf[1] else [])
+    mine = None
+    for lane in lanes:
+        for info in holders(lane):
+            # a background shell holds its slot until its processes end
+            if tuid and info.get("tool_use_id") == tuid and not background:
+                fd = _open(os.path.join(lane, "done-" + _UNSAFE.sub("_", tuid)[:80]),
+                           os.O_WRONLY | os.O_CREAT)
+                os.close(fd)
+                mine = info
+    if mine and mine.get("holder"):
+        until = time.time() + RELEASE_WAIT
+        while time.time() < until and _alive(mine["holder"], mine.get("holder_start")):
+            time.sleep(0.05)
+    return take_notes(payload, lanes)
+
+
+def status():
+    conf = setting()
+    if conf is None:
+        print("%s=off: no gate" % SETTING)
+        return 0
+    lane = lane_base(create=False)
+    if not lane:
+        print("no lane yet")
+        return 0
+    lanes = [lane] + [os.path.join(lane, n) for n in sorted(os.listdir(lane))
+                      if n.startswith("s-")]
+    for ln in lanes:
+        for info in holders(ln):
+            print("HOLDS slot-%s %s for %s, busy %s ago: %s" % (
+                info.get("slot"), info.get("session", "")[:8],
+                _span(time.time() - info.get("go", 0)),
+                _span(time.time() - info.get("busy", time.time())), _flat(info.get("command"), 100)))
+            g, hot = info.get("gpu") or {}, info.get("gpu_hot")
+            if g:
+                print("  graphics %s%% (%s)" % (g.get("pct"), "its own processes"
+                                               if g.get("how") == "job"
+                                               else "whole chip %s" % g.get("card")))
+            if hot:
+                print("  GRAPHICS LOAD over %d%% for %s, peak %s%% (%s); its agent is told" % (
+                    GPU_PERCENT, _span(hot.get("secs", 0)), hot.get("peak"),
+                    "its own processes" if hot.get("how") == "job" else "whole chip"))
+        q = os.path.join(ln, "q")
+        for name in sorted(os.listdir(q)) if os.path.isdir(q) else []:
+            print("QUEUED %s" % name)
+        for name in sorted(os.listdir(ln)):
+            if name.startswith("note-") and name.endswith(".json"):
+                note = _json(os.path.join(ln, name))
+                print("NOTICE %s for %s %s, not yet handed over" % (
+                    {"gpu": "graphics load", "left": "browsers left running"}.get(
+                        note.get("kind"), "notice"),
+                    str(note.get("session") or "")[:8],
+                    "a `%s` subagent" % (note.get("agent_type") or "general")
+                    if note.get("agent_id") else "main thread"))
+    return 0
+
+
+def sample(state_path, ended=False):
+    """One holder sample against a saved state, the fixture seam (`--sample <state>`). The
+    state names the job (`group`, `start`), what the holder kept between samples (`browsers`,
+    `gpu`) and the call (`info`). With `clock` the sample is taken SAMPLE seconds after it,
+    so a sequence of samples is evenly spaced. With `--ended` the job is over and only the
+    browsers left running are reported. Prints what the holder would record and tell."""
+    state = _json(state_path)
+    if not state:
+        return 0
+    now = float(state["clock"]) + SAMPLE if "clock" in state else time.time()
+    job = {"group": int(state.get("group") or 0), "start": int(state.get("start") or 0),
+           "browsers": {int(k): int(v) for k, v in (state.get("browsers") or {}).items()},
+           "gpu": state.get("gpu") or {}}
+    info = state.get("info") or {}
+    if ended:
+        left = leftover_browsers(job["browsers"])
+        print("NOTICE " + leftover_notice(info, left, 0) if left else "no browsers left")
+        return 0
+    tick = job_sample(job, now)
+    r = tick["reading"]
+    print("graphics: %s" % ("%s%% %s" % (r["pct"], r["how"]) if r else "none"))
+    print("graphics keeps the job busy: %s" % ("yes" if gpu_busy(r) else "no"))
+    print("browsers: %s" % (" ".join(str(p) for p in sorted(job["browsers"])) or "none"))
+    if tick["hot"]:
+        print("NOTICE " + gpu_notice(info, tick["hot"]))
+    state.update(clock=now, browsers=job["browsers"], gpu=job["gpu"])
+    _write_json(state_path, state)
+    return 0
+
+
+def main(argv):
+    if argv[:1] == ["--root"]:      # the fixture harness's leading `--root <tree>`, unused
+        argv = argv[2:]
+    if "--detect" in argv:
+        i = argv.index("--detect")
+        cwd = argv[argv.index("--cwd") + 1] if "--cwd" in argv else os.getcwd()
+        hit = detect(argv[i + 1] if i + 1 < len(argv) else "", cwd)
+        print("HEAVY %s: %s" % hit if hit else "LIGHT")
+        return 0
+    if "--status" in argv:
+        return status()
+    if argv[:1] == ["--sample"] and len(argv) in (2, 3):
+        return sample(argv[1], argv[2:] == ["--ended"])
+    if "--hold" in argv:
+        try:
+            return hold()
+        except Exception:
+            return 0
+    try:
+        payload = json.load(sys.stdin)
+        if argv[:1] == ["--gate"]:
+            print(json.dumps(gate(payload) or {}))
+        elif argv[:1] == ["--release"]:
+            print(json.dumps({"note": release(payload)}))
+    except Exception:
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

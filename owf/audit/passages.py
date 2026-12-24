@@ -93,6 +93,8 @@ import os
 import re
 import sys
 
+from owf.audit import survey as survey_module
+
 _SKILL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEMPLATES_REL = "references/handbook.md"
 ORG_REL = "references/procedures/org.md"
@@ -559,7 +561,10 @@ def governed(root):
     directory = os.path.join(root, AGENTS_REL)
     out, bad = [], []
     try:
-        names = sorted(name for name in os.listdir(directory) if name.endswith(".md"))
+        shipped = survey_module.shipped_files(root)
+        names = sorted(name for name in os.listdir(directory)
+                       if name.endswith(".md")
+                       and AGENTS_REL.replace(os.sep, "/") + "/" + name not in shipped)
     except OSError:
         return out, bad
     for name in names:
