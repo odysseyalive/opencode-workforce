@@ -67,7 +67,7 @@ test("a shell edit that names another place is not read as a project edit", () =
 test("the heavy words come from the script itself", () => {
   const hint = heavyHint(path.join(HERE, "..", "owf", "bin", "wf-heavy"));
   assert.ok(hint, "PREFILTER was not readable");
-  for (const command of ["npm test", "npx playwright test", "cargo build"]) {
+  for (const command of ["npm test", "npx playwright test", "cargo build", "bash run.sh"]) {
     assert.ok(hint.test(command), command);
   }
   for (const command of ["ls -la", "git log -1", "cat notes.md"]) {

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """wf-heavy: one heavy shell job at a time on this computer; the rest wait their turn.
 
-Ported from claude-workforce `workforce/bin/wf-heavy` (10ef607a). The defect it prevents: one
+Ported from claude-workforce `workforce/bin/wf-heavy` (ae14f626). The defect it prevents: one
 session's test suites and browser runs drove a 32-thread machine to a load of 68, because every
 command was polite on its own and nothing limited all of them together. The user, 2026-12-22:
 "on graphically or cpu intense jobs in shell, there really should only be one going at a time",
@@ -163,12 +163,27 @@ BROWSER_TEXT = re.compile(
 WRITES_TO = re.compile(r"(?:>>?|\btee(?:\s+-a)?)\s*['\"]?([^\s;&|<>'\"]+)['\"]?\s*\Z")
 # A relative or absolute module path; `$W/x.mjs` is how an unquoted heredoc names one.
 REL_IMPORT = re.compile(r"""(?:from|require\(|import\(|\bimport)\s*['"]((?:\.{1,2}/|/|\$)[^'"\n]+)['"]""")
-# A string constant in the same file (`const T = '/abs/dir', S = './lib'`) and an import path
-# built from one: `import(T + '/x.mjs')` or a template literal `import(`${T}/x.mjs`)`.
+# A string constant in the same file (`const T = '/abs/dir', S = './lib'`, or an environment
+# default `process.env.T ?? '/abs/dir'`, `|| '/abs/dir'`) and an import path built from one:
+# `import(T + '/x.mjs')`, a template literal `import(`${T}/x.mjs`)`, or the bare name when the
+# constant names a script file, `import(T)` (relayed by a peer session, 2026-12-24).
 STR_CONST = re.compile(r"""(?:\b(?:const|let|var)\s+|,\s*)([A-Za-z_$][\w$]*)\s*=\s*"""
+                       r"""(?:process\.env\.[A-Za-z_$][\w$]*\s*(?:\?\?|\|\|)\s*)?"""
                        r"""(['"`])([^'"`$\n]*)\2""")
 BUILT_IMPORT = re.compile(r"""\b(?:import|require)\(\s*(?:([A-Za-z_$][\w$]*)\s*\+\s*"""
                           r"""(['"`])([^'"`$\n]*)\2|`\$\{([A-Za-z_$][\w$]*)\}([^`$\n]*)`)\s*\)""")
+# Any other computed path: `import(HERE + 'tools/x.mjs')` over `new URL('../', import.meta.url)`,
+# `require(path.join(__dirname, 'lib', 'x.cjs'))`, `import(new URL('./x.mjs', import.meta.url))`.
+# The literals at the end of the call (joined with `/` across commas, as path.join and
+# path.resolve do) must name a script file; that tail is looked for under the script's folder,
+# up to IMPORT_UP parents, then the command's working directory, and the nearest one is followed.
+# A whole-literal argument is REL_IMPORT's alone, so page code's `import('/src/x.js')` is still
+# followed only when that absolute path exists (relayed by a peer session, 2026-12-24).
+CALL = re.compile(r"""\b(?:import|require)\(""")
+PIECE = re.compile(r"""'([^'\n]*)'|"([^"\n]*)"|`([^`]*)`""")
+SCRIPT_TAIL = re.compile(r"""(?:\A|/)[\w-][\w.-]*\.(?:[cm]?js|m?ts|tsx)\Z""")
+IMPORT_UP = 4
+IMPORT_CALLS = 100   # import/require calls looked at per file, so a bundle costs a bounded scan
 # Imports are followed IMPORT_DEPTH deep, never into `node_modules`, and at most IMPORT_FILES
 # files and IMPORT_BYTES bytes in all, so a script over a large module tree costs a bounded
 # read. A launch two imports away was missed at one level (relayed by a peer session,
@@ -179,6 +194,11 @@ IMPORT_BYTES = 2 * 1024 * 1024
 HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1[^\n]*\n(.*?)^[ \t]*\2[ \t]*$",
                      re.S | re.M)
 QUOTED = re.compile(r"'[^']*'|\"(?:\\.|[^\"\\])*\"")
+# A shell comment, removed before quotes are held: an apostrophe in `# is A's own` otherwise
+# opened a quote that swallowed every command after it (relayed by a peer session, 2026-12-24).
+# One left-to-right pass in which a quoted string or a backslash escape wins; `#` starts a
+# comment only at the start or after whitespace or `; & | (`, so `$#`, `${x#y}` and `a#b` stay.
+COMMENT = re.compile(r"""('[^']*'|"(?:\\.|[^"\\])*"|\\.)|(?:(?<=[\s;&|(])|\A)#[^\n]*""", re.S)
 SEP = re.compile(r"\|\||&&|[;|&\n()`]")
 ASSIGN = re.compile(r"\A([A-Za-z_][A-Za-z0-9_]*)=(\S*)\Z")
 VAR = re.compile(r"\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))")
@@ -189,8 +209,19 @@ PREFILTER = re.compile(r"vitest|jest|mocha|pytest|playwright|puppeteer|chrom|fir
                        r"wdio|jasmine|headless|rspec|\btox\b|\bnox\b|"
                        r"\b(?:npm|pnpm|yarn|bun|cargo|go|deno|make|gmake|ctest|phpunit)\s|"
                        r"\b(?:node|nodejs|python[0-9.]*|tsx|ts-node|vite-node)\s+(?:-\S+\s+)*[^-\s<]|"
-                       r"\b(?:build|test)\b(?![/.])", re.I)
+                       r"\b(?:build|test)\b(?![/.])|"
+                       r"\b(?:ba|z|da)?sh\s+(?:-[A-Za-z]+\s+)*[\w./$~{}-]|\.sh\b", re.I)
 READ_CAP = 512 * 1024
+# A shell script a segment runs (`bash run.sh`, `nohup sh run.sh &`, `./run.sh`) is read from
+# this command's own heredoc, else from disk, and its text detected with the command's working
+# directory (relayed by a peer session, 2026-12-24: a heredoc wrote run.sh, whose `node shots.mjs`
+# launched the browser, and `bash run.sh` read light). Writing one without running it stays
+# light. Each script is read once per detection, at most SH_FILES of them and SH_CAP bytes each,
+# so one that starts itself, or two that start each other, end. `./x` needs an .sh name or a
+# shell shebang.
+SH_CAP = 64 * 1024
+SH_FILES = 8
+SH_BANG = re.compile(r"\A#![^\n]*\b(?:ba|z|da|k)?sh\b")
 # One named test file is light, unless the command gives it longer than this (seconds) through
 # `timeout N` or a test timeout: a balance run of one file under `timeout 500` is a long job.
 LONG_SINGLE = 120
@@ -223,19 +254,91 @@ def _resolve(word, cwd, env):
     return os.path.normpath(os.path.join(cwd or "/", p))
 
 
-def _imports(text, base):
-    """The files a script's text imports by a relative or absolute literal, or by a path built
-    from a string constant in the same file, resolved against `base`; none in node_modules."""
-    specs = [s for s in REL_IMPORT.findall(text) if "$" not in s]
+def _call_arg(text, i):
+    """The argument text of the call whose `(` ends just before `i`, within 300 characters."""
+    if text.find(")", i, i + 300) < 0:
+        return None
+    depth, quote = 0, None
+    for j in range(i, min(len(text), i + 300)):
+        c = text[j]
+        if quote:
+            quote = None if c == quote else quote
+        elif c in "'\"`":
+            quote = c
+        elif c == "(":
+            depth += 1
+        elif c == ")":
+            if not depth:
+                return text[i:j].strip()
+            depth -= 1
+    return None
+
+
+def _computed_tail(arg):
+    """The script path the literals ending a computed import argument name, else None."""
+    whole = PIECE.fullmatch(arg)
+    if whole and (whole.group(3) is None or "${" not in whole.group(3)):
+        return None          # a whole literal: REL_IMPORT's, or not followed, as before
+    pieces, end = [], 0      # (separator before it, text); separator None breaks the run
+    for m in PIECE.finditer(arg):
+        gap = arg[end:m.start()].strip()
+        sep = "/" if gap == "," else "" if gap == "+" else None
+        if m.group(3) is not None:
+            parts = re.split(r"\$\{[^}]*\}", m.group(3))
+            pieces.append((sep, parts[0]))
+            pieces.extend((None, p) for p in parts[1:])
+        else:
+            pieces.append((sep, m.group(1) if m.group(1) is not None else m.group(2)))
+        end = m.end()
+    if not pieces or not SCRIPT_TAIL.search(pieces[-1][1]) or \
+            arg[end:].lstrip().startswith("+"):
+        return None
+    sep, tail = pieces[-1]
+    for prev_sep, prev in reversed(pieces[:-1]):
+        if sep is None:
+            break
+        tail, sep = prev + sep + tail, prev_sep
+    return os.path.normpath(tail.lstrip("/")) if tail.strip("/") else None
+
+
+def _imports(text, base, cwd=None):
+    """The files a script's text imports by a relative or absolute literal, by a path built
+    from a string constant in the same file, resolved against `base`, or by any other computed
+    path, looked for under `base`, its parents and `cwd`; none in node_modules."""
+    specs = [(s, False) for s in REL_IMPORT.findall(text) if "$" not in s]
     consts = {}
     for name, _q, value in STR_CONST.findall(text):
         consts.setdefault(name, value)
-    for m in BUILT_IMPORT.finditer(text):
-        name, tail = (m.group(1), m.group(3)) if m.group(1) else (m.group(4), m.group(5))
-        if name in consts:
-            specs.append(consts[name] + tail)
+    for k, m in enumerate(CALL.finditer(text)):
+        if len(specs) >= 40 or k >= IMPORT_CALLS:
+            break
+        b = BUILT_IMPORT.match(text, m.start())
+        if b:
+            name, tail = (b.group(1), b.group(3)) if b.group(1) else (b.group(4), b.group(5))
+            if name in consts:
+                specs.append((consts[name] + tail, False))
+                continue
+        arg = _call_arg(text, m.end())
+        if arg in consts and SCRIPT_TAIL.search(consts[arg]):
+            specs.append((consts[arg], False))
+            continue
+        tail = _computed_tail(arg) if arg else None
+        if tail:
+            specs.append((tail, True))
+    roots, d = [], base
+    for _ in range(IMPORT_UP + 1):
+        roots.append(d)
+        d = os.path.dirname(d)
+    roots += [cwd] if cwd else []
     out = []
-    for spec in specs[:40]:
+    for spec, computed in specs[:40]:
+        if computed:
+            cands = (os.path.normpath(os.path.join(r, spec)) for r in roots)
+            hit = next((c for c in cands if "node_modules" not in c.split(os.sep)
+                        and os.path.isfile(c)), None)
+            if hit:
+                out.append(hit)
+            continue
         if not spec.startswith(("/", "./", "../")):
             continue
         cand = os.path.normpath(os.path.join(base, spec))
@@ -248,7 +351,7 @@ def _imports(text, base):
     return out
 
 
-def script_launches_browser(path, depth=IMPORT_DEPTH):
+def script_launches_browser(path, depth=IMPORT_DEPTH, cwd=None):
     """True when this script, or a module it imports up to `depth` levels down, launches a
     browser or loads a 3D engine. Breadth first, each file once, within IMPORT_FILES and
     IMPORT_BYTES; a tree too large to read in that budget is read as far as it goes."""
@@ -265,7 +368,7 @@ def script_launches_browser(path, depth=IMPORT_DEPTH):
         if BROWSER_TEXT.search(text):
             return True
         if level < depth:
-            todo.extend((c, level + 1) for c in _imports(text, os.path.dirname(p)))
+            todo.extend((c, level + 1) for c in _imports(text, os.path.dirname(p), cwd))
     return False
 
 
@@ -351,12 +454,16 @@ def _segment(words, cwd, env, bodies, depth):
         while rest and rest[0].startswith("-"):
             rest = rest[2:] if rest[0] in ("-p", "--package") else rest[1:]
         return _segment(rest, cwd, env, bodies, depth) if rest else None
-    if prog in ("bash", "sh", "zsh") and "-c" in args:
+    if prog in ("bash", "sh", "zsh", "dash") and "-c" in args:
         i = args.index("-c")
         if i + 1 < len(args):
             return detect(args[i + 1].strip("'\""), cwd, depth + 1, env)
         return None
     pos = _positional(args)
+    if prog in ("bash", "sh", "zsh", "dash"):
+        if not pos or "-n" in args[:args.index(pos[0])]:
+            return None      # `bash -n x.sh` only parses the script, like `node --check`
+        return _shell(prog, pos[0], False, cwd, env, bodies, depth)
     if prog in TEST_RUNNERS or (prog == "playwright" and pos[:1] == ["test"]):
         files = [p for p in pos if p not in ("run", "test") and ("/" in p or "." in p)]
         if prog in ("playwright", "cypress", "karma", "wdio") or len(files) != 1:
@@ -432,12 +539,39 @@ def _segment(words, cwd, env, bodies, depth):
                 return ("browser", "a heredoc fed to `%s` launches a browser" % prog)
             return None
         return _script(prog, target, cwd, env, bodies)
+    if "/" in words[0]:
+        return _shell(words[0], words[0], True, cwd, env, bodies, depth)
     return None
+
+
+def _shell(prog, target, by_path, cwd, env, bodies, depth):
+    """(kind, why) when the shell script this segment runs is a heavy job, else None."""
+    state = env.setdefault("-sh", {"seen": set()})
+    name = os.path.basename(_expand(target.strip("'\""), env))
+    text = key = None
+    for dest, b in bodies:
+        if dest and os.path.basename(_expand(dest, env)) == name:
+            text, key = b, "heredoc:" + name
+    path = None if text is not None else _resolve(target, cwd, env)
+    if text is None and not path:
+        return None
+    key = key or os.path.realpath(path)
+    if key in state["seen"] or len(state["seen"]) >= SH_FILES:
+        return None
+    if text is None:
+        text = _read_text(path, SH_CAP + 1)
+    if not text or len(text) > SH_CAP or \
+            by_path and not (name.endswith(".sh") or SH_BANG.match(text)):
+        return None
+    state["seen"].add(key)
+    hit = detect(text, cwd, depth + 1, {"-sh": state})
+    return (hit[0], "`%s` runs %s" % (os.path.basename(prog) if by_path else
+                                      "%s %s" % (prog, name), hit[1])) if hit else None
 
 
 def _script(prog, target, cwd, env, bodies):
     path = _resolve(target, cwd, env)
-    if path and os.path.isfile(path) and script_launches_browser(path):
+    if path and os.path.isfile(path) and script_launches_browser(path, cwd=cwd):
         return ("browser", "`%s %s` launches a browser"
                 % (prog, os.path.basename(path)))
     for dest, b in bodies:
@@ -468,6 +602,7 @@ def detect(command, cwd=None, depth=0, env=None):
         w = WRITES_TO.search(head)
         bodies.append((w.group(1) if w else None, m.group(3)))
     code = HEREDOC.sub("\n", command)
+    code = COMMENT.sub(lambda m: m.group(1) or "", code)
     quotes = []
 
     def _hold(m):

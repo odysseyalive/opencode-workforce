@@ -21,9 +21,9 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 
 | | |
 |---|---|
-| Last updated | 2026-12-23 (Stage 13: caught up with claude-workforce 1.120.0) |
-| Current stage | **Stage 13 open: 13.1 to 13.5 and 13.8 are done; 13.6, 13.7 and 13.9 are not started.** Stage 11 closed 2026-12-13: 125 mechanism rows: 109 PORTED, 9 PARTIAL (each on a named host fact), 0 OPEN, 7 not-applicable. The five boxes 11.1 to 11.4 and 11.6 are ticked with their evidence; 11.8 (the jury loop) is in the tree and waits on its first live round |
-| Next open item | **12.7**, the live tier with a real model on v2.6.6. Then 13.10 when it is released, 13.6, 13.7 and 13.9 |
+| Last updated | 2026-12-23 (Stage 13: caught up with claude-workforce 1.120.1) |
+| Current stage | **Stage 13 open: 13.1 to 13.5, 13.8 and 13.10 are done; 13.6, 13.7 and 13.9 are not started.** Stage 11 closed 2026-12-13: 125 mechanism rows: 109 PORTED, 9 PARTIAL (each on a named host fact), 0 OPEN, 7 not-applicable. The five boxes 11.1 to 11.4 and 11.6 are ticked with their evidence; 11.8 (the jury loop) is in the tree and waits on its first live round |
+| Next open item | **12.7**, the live tier with a real model on v2.6.6. Then 13.6, 13.7 and 13.9 |
 | Probe track | **F1 to F51; F1 to F47 re-measured on v2.6.6 on 2026-12-21, F48 to F52 measured on 2026-12-23** (`tests/probes/run_scripted.py`). F33 and F34 are negatives (an entry and a tool result do not reach the same turn); F35 is the carrier that does (a `context`-hook system part on the next request), and the display, guards and memory notes ride it; F43 is the background-PID shape the gate reads (`state.metadata.pid`) |
 | Blockers | none. 8.4 is closed as not applicable: the host's native question tool creates the form and waits (F31) |
 | Release | **`0.5.0` is current (`VERSION`, `owf version`), cut 2026-12-13 from 105 commits: the jury loop proven live, the job-event and steer findings, the display rules, the evidence fix and the install and README corrections. The push and the tag are the user's gestures** |
@@ -1475,9 +1475,10 @@ with a reason. Opened 2026-12-23 on the user's go-ahead, after a dry evaluation.
       made, so a loaded chip has not been seen here or at source.*
 - [ ] 13.9 A generic agent the user deleted comes back at the next install. The source leaves it
       deleted.
-- [ ] 13.10 The detector from claude-workforce 1.120.1, not released yet. 1.120.0 misses a script
-      that works out its own folder (`new URL('../../../', import.meta.url)`) and builds an import
-      path from it. Take `script_launches_browser` and `_imports`; the rest of 1.120.0 stands.
+- [x] 13.10 The detector from claude-workforce 1.120.1: a folder the script works out for itself, a
+      constant holding the whole path, shell scripts the command runs, and a comment whose
+      apostrophe hid the commands after it. *Evidence: `tests/test_heavy.py`; the port and the
+      source gave the same answer on all 33 of the source's detector cases.*
 
 ## Blocked on the host
 

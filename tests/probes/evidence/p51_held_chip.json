@@ -13,13 +13,13 @@
   "errors": [],
   "seconds_before_the_job_ended": {
    "held": 10.9,
-   "kid": 6.9,
-   "light": 10.7
+   "kid": 7.4,
+   "light": 6.1
   },
   "texts": {
-   "held": "Graphics load held, advice only (nothing was stopped): the heavy job `TOKEN=s3cret-token python3 -m unittest held`, started by this session's main thread, has kept the graphics chip over -1% busy with its own drawing for 3s and is still running (now 0%, peak 0%, read from its processes' GPU time). When the same chip draws the desktop, that much load can freeze the screen. The person at the screen was sent a desktop notification. It is this session's own job: check what it is doing and whether it should still be running. It can be stopped with `kill -TERM -- -1983593` (the job's shell and its process group; a browser that left the group keeps running).",
-   "kid": "Graphics load held, advice only (nothing was stopped): the heavy job `python3 -m unittest kid`, started by a `general` subagent of this session (sessionID ses_d59699437ffe6wS601MZ5Df9gX), has kept the graphics chip over -1% busy with its own drawing for 3s and is still running (now 0%, peak 0%, read from its processes' GPU time). When the same chip draws the desktop, that much load can freeze the screen. The person at the screen was sent a desktop notification. Ask that agent what the job is doing and whether it should still be running: call `subagent` with its sessionID. It can be stopped with `kill -TERM -- -1983815` (the job's shell and its process group; a browser that left the group kee",
-   "light": "Graphics load held, advice only (nothing was stopped): the heavy job `python3 light.py --token=s3cret-token`, started by this session's main thread, has kept the graphics chip over -1% busy with its own drawing for 3s and is still running (now 0%, peak 0%, read from its processes' GPU time). When the same chip draws the desktop, that much load can freeze the screen. The person at the screen was sent a desktop notification. It is this session's own job: check what it is doing and whether it should still be running. It can be stopped with `kill -TERM -- -1983629` (the job's shell and its process group; a browser that left the group keeps running)."
+   "held": "Graphics load held, advice only (nothing was stopped): the heavy job `TOKEN=s3cret-token python3 -m unittest held`, started by this session's main thread, has kept the graphics chip over -1% busy with its own drawing for 3s and is still running (now 0%, peak 0%, read from its processes' GPU time). When the same chip draws the desktop, that much load can freeze the screen. The person at the screen was sent a desktop notification. It is this session's own job: check what it is doing and whether it should still be running. It can be stopped with `kill -TERM -- -2582959` (the job's shell and its process group; a browser that left the group keeps running).",
+   "kid": "Graphics load held, advice only (nothing was stopped): the heavy job `python3 -m unittest kid`, started by a `general` subagent of this session (sessionID ses_d5944d1d7ffewzSuOB2zv3v9hD), has kept the graphics chip over -1% busy with its own drawing for 3s and is still running (now 0%, peak 0%, read from its processes' GPU time). When the same chip draws the desktop, that much load can freeze the screen. The person at the screen was sent a desktop notification. Ask that agent what the job is doing and whether it should still be running: call `subagent` with its sessionID. It can be stopped with `kill -TERM -- -2583367` (the job's shell and its process group; a browser that left the group kee",
+   "light": "Graphics load held, advice only (nothing was stopped): the heavy job `python3 light.py --token=s3cret-token`, started by this session's main thread, has kept the graphics chip over -1% busy with its own drawing for 3s and is still running (now 0%, peak 0%, read from its processes' GPU time). When the same chip draws the desktop, that much load can freeze the screen. The person at the screen was sent a desktop notification. It is this session's own job: check what it is doing and whether it should still be running. It can be stopped with `kill -TERM -- -2583152` (the job's shell and its process group; a browser that left the group keeps running)."
   },
   "times_told": {
    "held": 1,
@@ -29,5 +29,5 @@
  },
  "probe": "P51",
  "problem": null,
- "ran_at": "2026-12-23T21:47:02-0800"
+ "ran_at": "2026-12-23T22:27:12-0800"
 }

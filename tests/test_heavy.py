@@ -188,6 +188,23 @@ class Detect(unittest.TestCase):
         self.assertEqual("HEAVY", self.detect("node plus.mjs"))
         self.assertEqual("HEAVY", self.detect("node tick.mjs"))
 
+    def test_a_path_the_script_computes_is_followed(self):
+        for script in ("jobs/deep/root.mjs", "joined.cjs", "named.mjs"):
+            self.assertEqual("HEAVY", self.detect("node " + script), script)
+
+    def test_a_shell_script_is_read_and_a_comment_hides_nothing(self):
+        # The apostrophe in the script's first line once opened a quote over the rest of it.
+        self.assertEqual("HEAVY", self.detect("bash run.sh"))
+        self.assertEqual("HEAVY", self.detect("nohup sh ./run.sh > log 2>&1 &"))
+        self.assertEqual("HEAVY", self.detect("# it's next\nnode deep.mjs"))
+        self.assertEqual("LIGHT", self.detect("echo ok # node deep.mjs"))
+
+    def test_a_shell_script_that_is_light_parsed_or_only_written_is_light(self):
+        self.assertEqual("LIGHT", self.detect("bash -n run.sh"))
+        self.assertEqual("LIGHT", self.detect("bash loop.sh"))
+        self.assertEqual("LIGHT", self.detect("cat > new.sh <<'E'\nnode deep.mjs\nE"))
+        self.assertEqual("HEAVY", self.detect("cat > new.sh <<'E'\nnode deep.mjs\nE\nbash new.sh"))
+
     def test_only_parsing_a_script_is_light(self):
         self.assertEqual("LIGHT", self.detect("node --check lib/launch.mjs"))
         self.assertEqual("HEAVY", self.detect("node lib/launch.mjs --check"))
