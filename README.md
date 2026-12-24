@@ -66,7 +66,7 @@ cut -f3 ~/.config/opencode/workforce/installed.tsv | grep '^/' | tr '\n' '\0' | 
 rm -rf ~/.config/opencode/workforce ~/.local/bin/owf
 ```
 
-Then restart the OpenCode server. To let one employee go instead, run `owf retire <role>` in the project. Each project's records stay in its own `.opencode/workforce/` until you delete that folder.
+Then restart the OpenCode server. To drop one of the generic agents (`workforce-coder` and the other five), delete its file from `~/.config/opencode/agents/`. Later installs leave it out, and `bash install --user --restore-agents` brings back any you deleted. To let one employee go instead, run `owf retire <role>` in the project. Each project's records stay in its own `.opencode/workforce/` until you delete that folder.
 
 ## Why This Exists
 

@@ -162,6 +162,38 @@ class Installed(unittest.TestCase):
         self.assertEqual("my edits\n", self.read_agent("workforce-coder.md"))
         self.assertIn("kept", out)
 
+    def test_a_generic_agent_the_user_deleted_stays_deleted(self):
+        self.install()
+        os.remove(self.agent("workforce-coder.md"))
+        code, out, err = self.verify()
+        self.assertEqual(0, code, out + err)
+        self.assertIn("LEFT OUT agents/workforce-coder.md", out)
+        # Three times: the choice has to outlive the record it was first read from.
+        for _ in range(3):
+            code, out, err = self.install()
+            self.assertEqual(0, code, err)
+            self.assertIn("left out", out)
+            self.assertFalse(os.path.exists(self.agent("workforce-coder.md")))
+        self.assertTrue(os.path.exists(self.agent("workforce-writer.md")))
+        code, out, err = self.verify()
+        self.assertEqual(0, code, out + err)
+        self.assertIn("LEFT OUT agents/workforce-coder.md", out)
+        # Uninstalling by the record must not reach a file the user puts there later.
+        for row in self.record().splitlines():
+            self.assertFalse("workforce-coder" in row and "\t/" in row, row)
+        self.install("--restore-agents")
+        self.assertTrue(os.path.exists(self.agent("workforce-coder.md")))
+        self.assertNotIn("declined", self.record())
+
+    def test_an_agent_the_jury_needs_and_a_cleared_folder_come_back(self):
+        self.install()
+        os.remove(self.agent("owf-juror.md"))
+        self.install()
+        self.assertTrue(os.path.exists(self.agent("owf-juror.md")))
+        shutil.rmtree(os.path.join(self.root, "agents"))
+        self.install()
+        self.assertTrue(os.path.exists(self.agent("workforce-coder.md")))
+
     def test_a_project_install_is_not_read_as_the_projects_employees(self):
         project = os.path.join(self.tmp, "project")
         agents = os.path.join(project, ".opencode", "agents")

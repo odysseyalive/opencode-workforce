@@ -101,7 +101,10 @@ def parse_record():
         if len(parts) != 4:
             problems.append("installed.tsv:%d unreadable row" % lineno)
             continue
-        flag, _source, dest, _digest = parts
+        flag, source, dest, _digest = parts
+        if flag == "declined":
+            rows.append((flag, os.path.join("agents", os.path.basename(source))))
+            continue
         rel = os.path.relpath(dest, ROOT)
         if rel.startswith(".."):
             problems.append("installed.tsv:%d destination outside the root" % lineno)
@@ -145,14 +148,20 @@ def needs_exec(flag, path):
 def cmd_verify():
     rows, problems = parse_manifest()
     missing = []
+    declined = []
     repaired = []
     for flag, path in rows:
         if flag == "retired":
             # A retired row names a path on OLD hosts. Its absence here is correct.
             continue
+        if flag == "declined":
+            declined.append(path)
+            continue
         full = os.path.join(ROOT, path)
         if not os.path.exists(full):
-            missing.append(path)
+            # A generic agent the user deleted is a choice, and the next install keeps to it.
+            (declined if flag == "agent" and os.path.basename(path).startswith("workforce-")
+             and not os.path.exists(os.path.join(ROOT, "manifest.txt")) else missing).append(path)
             continue
         if needs_exec(flag, path) and not os.access(full, os.X_OK):
             os.chmod(full, os.stat(full).st_mode | 0o111)
@@ -164,6 +173,8 @@ def cmd_verify():
         print("  PROBLEM  %s" % item)
     for item in missing:
         print("  MISSING  %s" % item)
+    for item in declined:
+        print("  LEFT OUT %s (you deleted it; `install --restore-agents` brings it back)" % item)
     for item in repaired:
         print("  FIXED    %s (executable bit restored)" % item)
     if not rows:

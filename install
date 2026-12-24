@@ -18,7 +18,10 @@
 # enforces nothing and looks like it does. A Windows installer appears when there is a Windows host
 # to run it on.
 #
-# Usage: install [--user|--project] [--dry-run] [--prefix <p>] [--quiet]
+# A generic agent (`workforce-*`) you delete stays deleted: a later install leaves it out and says
+# so. `--restore-agents` brings back every one you deleted.
+#
+# Usage: install [--user|--project] [--dry-run] [--prefix <p>] [--restore-agents] [--quiet]
 
 set -u
 
@@ -28,6 +31,7 @@ SCOPE=""
 DRY=0
 PREFIX=""
 QUIET=0
+RESTORE=0
 
 while [ $# -gt 0 ]; do
     case "$1" in
@@ -36,8 +40,9 @@ while [ $# -gt 0 ]; do
         --dry-run) DRY=1 ;;
         --prefix) shift; PREFIX="${1:-}" ;;
         --quiet) QUIET=1 ;;
+        --restore-agents) RESTORE=1 ;;
         -h|--help)
-            sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
+            sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'
             exit 0 ;;
         *)
             echo "install: unknown argument '$1'" >&2
@@ -179,6 +184,7 @@ unchanged=0
 skipped=0
 bad=0
 kept=0
+left_out=0
 RECORD="$ROOT/workforce/installed.tsv"
 [ "$DRY" -eq 0 ] && mkdir -p "$(dirname "$RECORD")"
 # The record lists what this host HAS, so each run rebuilds it from the manifest. An append
@@ -206,6 +212,18 @@ users_own_agent() {
     sum="$(sha256sum "$2" 2>/dev/null | cut -d' ' -f1)"
     cut -f2,4 "$RECORD" | grep -Fxq "$1$(printf '\t')$sum" && return 1
     return 0
+}
+
+# A generic agent the user deleted, or deleted before the last install. Only these six: they are
+# extra hands, and nothing else here calls one by name, while the jury needs its juror. A record
+# with no agents folder beside it is a fresh clone or a cleared install, not six deletions.
+# Looked at once, before the first agent written makes the folder again.
+HAD_AGENTS=0; [ -d "$ROOT/agents" ] && HAD_AGENTS=1
+user_deleted_agent() {
+    case "$1" in owf/agents/workforce-*) ;; *) return 1 ;; esac
+    [ "$RESTORE" -eq 0 ] && [ -f "$RECORD" ] && [ "$HAD_AGENTS" -eq 1 ] || return 1
+    [ -e "$2" ] || [ -L "$2" ] && return 1
+    cut -f1,2 "$RECORD" | grep -Fxq -e "agent$(printf '\t')$1" -e "declined$(printf '\t')$1"
 }
 
 while IFS= read -r line; do
@@ -280,6 +298,15 @@ while IFS= read -r line; do
         continue
     fi
 
+    if [ "$flag" = "agent" ] && user_deleted_agent "$path" "$dest"; then
+        # The row remembers the deletion. It names no destination, so uninstalling by the record
+        # can never remove a file the user puts there later.
+        say "left out     $dest (you deleted it; --restore-agents brings it back)"
+        record_line "declined" "$path" "-" "-"
+        left_out=$((left_out + 1))
+        continue
+    fi
+
     if [ "$DRY" -eq 1 ]; then
         say "would write  $dest"
         written=$((written + 1))
@@ -311,6 +338,7 @@ say "scope      $SCOPE ($ROOT)"
 say "written    $written"
 say "unchanged  $unchanged"
 say "skipped    $skipped"
+[ "$left_out" -eq 0 ] || say "left out   $left_out (agents you deleted; --restore-agents brings them back)"
 [ "$kept" -eq 0 ] || say "kept       $kept (your own agents, left as they are)"
 if [ "$bad" -ne 0 ]; then
     say "problems   $bad"
