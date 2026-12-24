@@ -61,7 +61,7 @@ class Structure(unittest.TestCase):
             re.compile(block["pattern"], re.I | (re.S if "s" in block["flags"] else 0))
 
     def test_source_pin(self):
-        self.assertEqual("10ef607a", self.table["commit"])
+        self.assertEqual("16849be7", self.table["commit"])
         self.assertRegex(self.table["source_sha256"], r"^[0-9a-f]{64}$")
 
 

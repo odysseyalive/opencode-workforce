@@ -130,9 +130,38 @@ class Handoff(unittest.TestCase):
         with open(os.path.join(self.folder, "JOB.md")) as handle:
             self.assertEqual(text, handle.read(), "a second render changed the file")
 
-    def test_a_circle_of_waits_still_loads_everything(self):
-        items = [{"id": "a", "after": ["b"]}, {"id": "b", "after": ["a"]}]
-        self.assertEqual(["a", "b"], [i["id"] for i in handoff.in_order(items)])
+    def test_a_circle_of_waits_and_a_repeated_title_are_refused(self):
+        self.edit(lambda d: d["items"][5].update(after=["join-refunds"]))
+        self.assertIn("round in a circle", self.load()[2])
+        self.edit(lambda d: d["items"][5].update(after=[], title="join the  ORDERS table"))
+        self.assertIn("title is used twice", self.load()[2])
+
+    def test_a_resume_that_needs_the_old_session_is_refused(self):
+        for bad in ("TaskStop then rerun", "send it to ses_d59b9b0daffed", "cat /tmp/claude-1000/x",
+                    "sh ~/.config/opencode/x.sh", "sh /home/me/.claude/x.sh"):
+            self.assertTrue(handoff.RESUME_BANNED.search(bad), bad)
+        for good in ("bash render.sh --from 412", "python3 tools/index.py --skip 3"):
+            self.assertFalse(handoff.RESUME_BANNED.search(good), good)
+
+    def test_render_names_every_open_row_no_entry_replaces(self):
+        rows = [{"ask": "forgotten", "status": "open"}, {"ask": "covered", "status": "blocked"},
+                {"ask": "finished", "status": "done"}, {"ask": "rule", "status": "standing"},
+                {"ask": "the message", "status": "open", "fallback": True}]
+        self.put(os.path.join(self.tmp, "issues", "ses_fixture.json"),
+                 {"issues": [{"id": "i2", "state": "open", "items": rows}]})
+        self.edit(lambda d: d["items"][3].update(
+            replaces=[{"session": "ses_fixture", "issue": "i2", "ask": "covered"}]))
+        out = self.owf("render", self.folder)[1]
+        self.assertIn("  i2  forgotten\n", out)
+        for word in ("covered\n", "finished", "rule", "the message"):
+            self.assertNotIn(word, out)
+
+    def test_a_replaced_row_of_another_session_is_sent_back_to_it(self):
+        self.edit(lambda d: d["items"][3].update(
+            replaces=[{"session": "ses_old", "issue": "i4", "ask": "their row"}]))
+        self.load()
+        self.assertIn({"session": "ses_old", "issue": "i4", "ask": "their row",
+                       "status": "superseded"}, self.get(self.asks)["carried"])
 
 
 if __name__ == "__main__":

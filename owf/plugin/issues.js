@@ -254,8 +254,9 @@ export function recordSpawn(ledger, issueID, spawn) {
   entry.call_id = spawn.callID || entry.call_id;
   entry.agent_id = spawn.child || entry.agent_id;
   entry.outcome = spawn.status || entry.outcome;
-  // The rows its order named. Without them one agent on one row marked every row as its work.
-  if (spawn.items && spawn.items.length) entry.items = spawn.items;
+  // The rows its order named. Without them one agent on one row marked every row as its work. An
+  // empty list is an order whose numbers matched nothing, and it holds none.
+  if (spawn.items) entry.items = spawn.items;
   if (spawn.status === "completed" || spawn.status === "error" ||
       spawn.status === "failed") {
     entry.state = "returned";

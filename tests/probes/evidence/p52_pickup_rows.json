@@ -5,7 +5,8 @@
   "a_second_load_adds_nothing": true,
   "an_agent_marks_its_rows": true,
   "no_plugin_error": true,
-  "one_row_per_thing": true
+  "one_row_per_thing": true,
+  "the_old_row_is_closed": true
  },
  "host": "opencode v2.6.6",
  "measured": {
@@ -15,7 +16,7 @@
    "  working (general)  row two",
    "  working (general)  row three",
    "  open  row four",
-   "  running  general ses_d56b78f81ffe6J5Oj0DmA9oA2H"
+   "  running  general ses_d569a2bc9ffewaWr3YGhTtCPna"
   ],
   "errors": [],
   "failed_shell": [
@@ -25,6 +26,7 @@
    "  open  row three",
    "  open  row four"
   ],
+  "old_row": "superseded",
   "peer_row": "From cw-dev: Please rename the helper in load.py.CALLS []",
   "pick_up": [
    "WORK LIST  i1  Pick up handoff-20261224-090000  working",
@@ -40,5 +42,5 @@
  "model": "scripted stub",
  "probe": "P52",
  "problem": null,
- "ran_at": "2026-12-24T10:20:35-0800"
+ "ran_at": "2026-12-24T10:52:41-0800"
 }

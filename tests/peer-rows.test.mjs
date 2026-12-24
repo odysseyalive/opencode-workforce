@@ -16,6 +16,8 @@ test("a peer's words lose the header and the reply command, however that is word
     assert.equal(peerWords(HEAD + "Rename the helper. " + lead + REPLY),
                  "From cw-dev: Rename the helper.");
   }
+  assert.equal(peerWords(HEAD + "Rename it. Then: /opt/bin/agent-say cw-dev \"<text>\""),
+               "From cw-dev: Rename it.");
 });
 
 test("a long message is shown as the pointer it is", () => {
@@ -45,8 +47,19 @@ test("an order's numbers count the rows as shown, and only those read as its wor
     ["running", "general ses_k"]]);
 });
 
+test("an order whose numbers match no row marks none; one that names none holds them all", () => {
+  for (const [prompt, words] of [["Issue: i1 items 9", ["open", "open", "open"]],
+                                 ["Issue: i1", Array(3).fill("working (general)")]]) {
+    const book = ledger();
+    recordSpawn(book, "i1", { agent: "general", child: "ses_k", callID: "c", status: "running",
+                              items: orderRows(prompt, book).items, turn: 1 });
+    const shown = render(book, { current: "i1", turn: 1 }).split("\n").slice(-4, -1);
+    assert.deepEqual(shown.map((line) => line.trim().split(/\s{2,}/)[0]), words, prompt);
+  }
+});
+
 test("an order with no numbers, or none at all, names no rows", () => {
-  assert.deepEqual(orderRows("Issue: i1", ledger()), { issue: "i1", items: [] });
+  assert.deepEqual(orderRows("Issue: i1", ledger()), { issue: "i1", items: null });
   assert.equal(orderRows("Issue: i9 items 1", ledger()), null);
   assert.equal(orderRows("see Issue: i1 items 1", ledger()), null);
 });

@@ -1992,7 +1992,7 @@ export default {
                 child: metadata.sessionID || output.sessionID || null,
                 callID: event.id || null,
                 status: launched ? "running" : (event.status || null),
-                items: named ? named.items : [],
+                items: named ? named.items : null,
                 at: now(),
               });
               const shown = renderWorkList(ledger, { turn: turn, current: current.id });

@@ -36,7 +36,9 @@ import crypto from "node:crypto";
 
 export const CARRY_ASK = 200;
 export const DISPLAY_MAX = 1000000000;
-export const MAX_CARRIED = 20;
+// Forty, as in the source since 1.121.0: a pick-up can load more than twenty rows at once, and a row
+// left out of the file is one the session cannot mark. The list itself shows every row.
+export const MAX_CARRIED = 40;
 export const ELSEWHERE_MAX = 10;
 export const AGE_OUT_DAYS = 14;
 export const TITLE_MAX = 60;
@@ -129,7 +131,7 @@ export function peerWords(text) {
   const peer = peerFrom(raw);
   if (!peer) return raw;
   const body = raw.replace(/^\s*\[agent-msg\b[^\]]*\]\s*/i, "")
-    .replace(/[^.!?\n]*\bagent-say --from \S+ \S+ (?:"<your reply>"|"&lt;your reply&gt;")\s*/, "").trim();
+    .replace(/[^.!?\n]*\bagent-say (?!show\b)(?:[^\s"]+ ){1,4}"(?:<|&lt;)[^"]{1,40}"\s*/, "").trim();
   const pointer = /\bagent-say show ([0-9]+-[0-9]+)\b/.exec(body);
   return pointer && body.length < 160
     ? "Message from " + peer.from + ", not read yet (agent-say show " + pointer[1] + ")"
@@ -144,7 +146,8 @@ export function orderRows(prompt, ledger) {
   const issue = line && ((ledger && ledger.issues) || []).find((row) => row && row.id === line[1]);
   if (!issue) return null;
   const shown = openRows(issue);
-  const items = (line[2] ? line[2].match(/[0-9]+/g) : [])
+  // Null when the order names the whole issue; empty when its numbers match no row.
+  const items = !line[2] ? null : line[2].match(/[0-9]+/g)
     .map((number) => shown[Number(number) - 1]).filter(Boolean).map(itemKey);
   return { issue: issue.id, items: items };
 }
@@ -873,7 +876,8 @@ export function workingLabel(issue, item) {
       ? agent.agent_type.trim() : "agent";
     const held = Array.isArray(agent.items)
       ? agent.items.filter((key) => typeof key === "string" && have.has(key)) : [];
-    if (want !== null && held.length && held.indexOf(want) === -1) continue;
+    const none = Array.isArray(agent.items) && !agent.items.length;
+    if (want !== null && (none || (held.length && held.indexOf(want) === -1))) continue;
     if (agent.state === "running" && types.indexOf(type) === -1) types.push(type);
   }
   return types.length ? "working (" + types.join(", ") + ")" : "";

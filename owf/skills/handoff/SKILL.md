@@ -53,7 +53,7 @@ for its manager at a turn limit.
    transcript changed in the last hour, or when the user or a peer in this conversation says its
    session is still running. For each folder that is not held:
 
-   - Carry its remaining work into step 5's `## Open items`, naming the folder, and drop what it
+   - Carry its remaining work into step 5's entries, naming the folder, and drop what it
      finished.
    - Write one outcome line for what it finished to the job ledger, as `working-files`
      § Finishing says. A folder that finished nothing gets no line.
@@ -133,8 +133,8 @@ for its manager at a turn limit.
 
    Every entry has `id` (lower case, digits and `-`, 40 at most, used once), `title` (one line, 60
    characters), `ask` (one line), `kind` and `done_when`. Kind `resume` also has `resume`, which
-   works without this session: no agent, task or session id, and paths relative to `$H` or the
-   repository. Kind `decision` also has `options`. Optional: `after`, the ids it waits on, and
+   works without this session: one line, no agent, task or session id, and paths relative to `$H`
+   or the repository. Kind `decision` also has two or more `options`. No two entries share a title. Optional: `after`, the ids it waits on, and
    `replaces`, `[{"session", "issue", "ask"}]`, for a row already on a work list.
 
    Then write `$H/JOB.md` in exactly this shape, with the headings `## Stopped at handoff`,
@@ -144,6 +144,9 @@ for its manager at a turn limit.
    ```bash
    owf handoff check "$H" && owf handoff render "$H"
    ```
+
+   `render` also lists every row still open on this session's list that no entry `replaces`. Add an
+   entry for each, with its `replaces`, or tell the user it is left out on purpose.
 
    Every heading keeps its place. Keep every `key:` line on one line. Write `none` under
    a heading with nothing to say, and never drop a heading. An entry carries a pointer (an issue
@@ -271,11 +274,8 @@ copied.
 3. Tell the user in a few lines what the handoff says, what checked out, what changed since, and
    the next step. Put each decision under `## Waiting on the user` to them before doing anything
    that depends on it.
-4. Mark it picked up: change its `handoff:` line to `handoff: consumed <YYYY-MM-DD HH:MM>`, its
-   `session:` line to `${OPENCODE_SESSION_ID}` and its `account:` line to this session's. It is now
-   this session's job: `working-files` § Finishing deletes the folder when the work is done, or
-   the next handoff folds it in.
-5. Put the handoff on this session's Work list. The checklist file is the one named in the line
+4. Put the handoff on this session's Work list, before marking it picked up, so a load that fails
+   leaves the handoff open. The checklist file is the one named in the line
    that starts `Asks checklist for this message:`
 
    ```bash
@@ -297,5 +297,9 @@ copied.
    so the list cannot show which one is next, nothing can be ticked off, and the close-out and
    the continuation both have no row to name. The `next:` line is not a row either; it is what
    the first entry turns into. If the list the user sees is one generic row after a handoff was
-   read, step 5 was skipped.
+   read, step 4 was skipped.
+5. Mark it picked up: change its `handoff:` line to `handoff: consumed <YYYY-MM-DD HH:MM>`, its
+   `session:` line to `${OPENCODE_SESSION_ID}` and its `account:` line to this session's. It is now
+   this session's job: `working-files` § Finishing deletes the folder when the work is done, or
+   the next handoff folds it in.
 6. Continue from `next:`.

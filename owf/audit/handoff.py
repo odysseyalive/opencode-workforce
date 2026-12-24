@@ -19,6 +19,10 @@ rows already on a list).
 A DECISION LOADS AS `blocked`: an open row here makes the plugin continue the turn by itself, and
 nothing can continue a choice only the user can make.
 
+NOTHING IS LEFT BEHIND UNSAID. `render` lists every row still open on the writing session's list
+that no entry `replaces`, so forgetting one takes ignoring a line that names it (claude-workforce
+1.121.0, `wf-handoff-items`, as are the rules on titles, circles and resume lines).
+
 LOADING TWICE ADDS NOTHING. A loaded row carries `from`, `<folder>#<id>`, and is looked for in the
 checklist and in the session's issue record, which also keeps the rows already finished.
 
@@ -37,6 +41,12 @@ VERSION = 1
 KINDS = ("open", "resume", "decision")
 ID_RX = re.compile(r"[a-z0-9][a-z0-9-]{0,39}\Z")
 TITLE_MAX = 60
+# What only the old session, or its account, could use. The paths and ids of both hosts, since a
+# handoff can be read by either.
+RESUME_BANNED = re.compile(
+    r"\b(?:TaskStop|SendMessage|resumeFromRunId|runResume)\b|\ba[0-9a-f]{16}\b|\bses_\w{8,}"
+    r"|/tmp/(?:claude-|opencode\b)|(?:~|\$HOME|\$\{HOME\}|/home/[^/\s]+)/"
+    r"(?:\.claude|\.config/opencode|\.local/share/opencode)(?:/|\b)")
 # `CARRY_ASK` in owf/plugin/asks.js: a longer row is cut there, so it is never written longer.
 ROW_MAX = 200
 SECTIONS = (("## Stopped at handoff", "resume"), ("## Open items", "open"),
@@ -68,7 +78,10 @@ def read(folder):
 
 
 def problems(items):
+    def lower(item):
+        return " ".join(str(item.get("title")).split()).lower()
     out, ids = [], [item.get("id") for item in items if isinstance(item, dict)]
+    titles = [lower(item) for item in items if isinstance(item, dict)]
     for number, item in enumerate(items, 1):
         if not isinstance(item, dict):
             out.append("item %d is not an object" % number)
@@ -81,33 +94,41 @@ def problems(items):
         need(isinstance(item.get("id"), str) and ID_RX.match(item["id"]),
              "id must match [a-z0-9][a-z0-9-]{0,39}")
         need(ids.count(item.get("id")) == 1, "id is used twice")
+        need(titles.count(lower(item)) == 1, "title is used twice, and the title is what a row shows")
         need(one_line(item.get("title")) and len(item["title"]) <= TITLE_MAX,
              "title must be one line of at most %d characters" % TITLE_MAX)
         need(one_line(item.get("ask")), "ask must be one line")
         need(one_line(item.get("done_when")), "done_when must be one line")
         need(item.get("kind") in KINDS, "kind must be open, resume or decision")
         if item.get("kind") == "resume":
-            need(isinstance(item.get("resume"), str) and item["resume"].strip(),
-                 "a stopped job needs resume, the order or command that continues it")
+            need(one_line(item.get("resume")),
+                 "a stopped job needs resume, one line: the order or command that continues it")
+            need(not RESUME_BANNED.search(str(item.get("resume"))),
+                 "resume must work without the old session: no agent, task or session id, and "
+                 "no scratchpad or account path")
         if item.get("kind") == "decision":
             options = item.get("options")
-            need(isinstance(options, list) and options and all(one_line(o) for o in options),
-                 "a decision needs options")
+            need(isinstance(options, list) and len(options) > 1
+                 and all(one_line(o) for o in options), "a decision needs options, two or more")
         after = item.get("after", [])
         need(isinstance(after, list) and all(a in ids and a != item.get("id") for a in after),
              "after must list ids of other items")
         replaces = item.get("replaces", [])
         need(isinstance(replaces, list) and all(isinstance(r, dict) for r in replaces),
              "replaces must be a list of {session, issue, ask}")
+    if not out and in_order(items) is None:
+        out.append("after goes round in a circle")
     return out
 
 
 def in_order(items):
-    """The entries in file order, except that none comes before one it waits on. A circle of
-    waits keeps file order."""
+    """The entries in file order, except that none comes before one it waits on. None when the
+    waits go round in a circle."""
     left, done, out = list(items), set(), []
     while left:
-        ready = next((i for i in left if all(a in done for a in i.get("after", []))), left[0])
+        ready = next((i for i in left if all(a in done for a in i.get("after", []))), None)
+        if ready is None:
+            return None
         left.remove(ready)
         done.add(ready["id"])
         out.append(ready)
@@ -150,6 +171,28 @@ def render(folder, items):
             raise ValueError("JOB.md needs exactly one `%s` heading" % heading)
         text = rx.sub(lambda _m: "%s\n%s\n\n" % (heading, body), text)
     write(path, text.rstrip("\n") + "\n")
+
+
+def uncovered(folder, items):
+    """The rows still open on the writing session's list that no entry replaces, as (issue, ask),
+    or None when JOB.md names no session with a record in this project."""
+    with open(os.path.join(folder, "JOB.md"), encoding="utf-8") as handle:
+        found = re.search(r"(?m)^session:[ \t]*([A-Za-z0-9_-]+)[ \t]*$", handle.read())
+    record = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(folder))), "issues",
+                          "%s.json" % (found.group(1) if found else ""))
+    try:
+        with open(record, encoding="utf-8") as handle:
+            issues = json.load(handle)["issues"]
+    except (IOError, ValueError, KeyError, TypeError):
+        return None
+    named = set((r.get("issue"), str(r.get("ask"))[:ROW_MAX]) for i in items
+                for r in i.get("replaces", []))
+    closed = ("done", "answered", "dropped", "superseded", "standing")
+    return [(issue.get("id"), row["ask"]) for issue in issues if issue.get("state") == "open"
+            for row in issue.get("items") or []
+            if row.get("ask") and not row.get("channel") and not row.get("fallback")
+            and str(row.get("status")).strip(". ").lower() not in closed
+            and (issue.get("id"), row["ask"][:ROW_MAX]) not in named]
 
 
 def write(path, text):
@@ -199,15 +242,27 @@ def load(folder, items, asks_path):
         added.append({"ask": row_text(item), "from": source,
                       "status": "blocked" if item["kind"] == "decision" else "open"})
         for old in item.get("replaces", []):
-            for row in data.get("carried") or []:
-                if (row.get("issue") == old.get("issue") and row.get("ask") == old.get("ask")
-                        and old.get("session") in (None, "", session, row.get("session"))):
-                    row["status"] = "superseded"
+            supersede(data, old, session)
     data["items"] = (data.get("items") or []) + added
     if added and not data.get("title"):
         data["title"] = "Pick up " + name
     write(asks_path, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
     return added, there
+
+
+def supersede(data, old, session):
+    """Close the row an entry replaces, where it lives. The plugin writes a carried row that names
+    another session back into that session's own record."""
+    ask = str(old.get("ask"))[:ROW_MAX]
+    theirs = old.get("session") if old.get("session") != session else None
+    carried = data.setdefault("carried", [])
+    for row in carried:
+        if (row.get("issue"), row.get("ask"), row.get("session") or None) == \
+                (old.get("issue"), ask, theirs):
+            row["status"] = "superseded"
+            return
+    row = {"issue": old.get("issue"), "ask": ask, "status": "superseded"}
+    carried.append(dict(row, session=theirs) if theirs else row)
 
 
 def run(argv):
@@ -235,6 +290,16 @@ def run(argv):
         elif command == "render":
             render(folder, items)
             print("handoff: JOB.md written from %d item(s)" % len(items))
+            left = uncovered(folder, items)
+            if left is None:
+                print("handoff: open rows not compared, JOB.md names no session recorded here")
+            elif left:
+                print("STILL OPEN on this session's list, and no entry replaces it (add an entry "
+                      "for each, or tell the user it is left out on purpose):")
+                for issue, ask in left:
+                    print("  %s  %s" % (issue, ask))
+            else:
+                print("handoff: every open row on this session's list is covered")
         else:
             if tracked(folder) and "--tracked-ok" not in argv:
                 sys.stderr.write("owf handoff: git tracks this handoff, so no session here wrote "

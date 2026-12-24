@@ -12,6 +12,7 @@ The model is a stub that runs the commands the skill gives, so this proves what 
 Checks:
   one_row_per_thing          7 entries, 7 rows, in working order, in the turn that loaded them
   a_second_load_adds_nothing
+  the_old_row_is_closed      a row an entry `replaces` closes in the session it belongs to
   a_failed_shell_still_shows the list a command wrote before it exited 3
   an_agent_marks_its_rows    `Issue: i1 items 2, 3` labels rows 2 and 3 only
   a_peer_row_is_its_words    no header, no reply command
@@ -87,7 +88,17 @@ def main():
                 os.path.join(ROOT, "bin", "owf"), handoff, asks(sid))}]
 
         with open(os.path.join(FIXTURE, "items.json")) as handle:
-            entries = json.load(handle)["items"]
+            data = json.load(handle)
+        entries = data["items"]
+        entries[3]["replaces"] = [{"session": "ses_old", "issue": "i1", "ask": "join it all"}]
+        with open(os.path.join(handoff, "items.json"), "w") as handle:
+            json.dump(data, handle)
+        old = os.path.join(config, "workforce", "issues", "ses_old.json")
+        os.makedirs(os.path.dirname(old))
+        with open(old, "w") as handle:
+            json.dump({"version": 1, "sessionID": "ses_old", "project": root, "updated": None,
+                       "issues": [{"id": "i1", "state": "open", "title": "t", "items": [
+                           {"ask": "join it all", "status": "open"}], "agents": []}]}, handle)
         one = session()
         shown = say(one, [load(one), load(one)])
         rows = shown[0] if shown else []
@@ -95,6 +106,9 @@ def main():
         checks["one_row_per_thing"] = (len(rows) == 1 + len(entries) and all(
             sum(entry["title"] in row for row in rows[1:]) == 1 for entry in entries))
         checks["a_second_load_adds_nothing"] = len(shown) == 1
+        with open(old) as handle:
+            measured["old_row"] = json.load(handle)["issues"][0]["items"][0]["status"]
+        checks["the_old_row_is_closed"] = measured["old_row"] == "superseded"
 
         two = session()
         text = json.dumps({"version": 1, "issue": "i1", "title": "t", "carried": [], "items": [
@@ -138,7 +152,7 @@ def main():
         print("  %-42s %s" % (name, "PASS" if checks[name] else "FAIL"))
     if problem:
         print("problem: " + problem)
-    return 0 if len(checks) == 6 and all(checks.values()) and not problem else 1
+    return 0 if len(checks) == 7 and all(checks.values()) and not problem else 1
 
 
 if __name__ == "__main__":
