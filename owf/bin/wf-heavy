@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """wf-heavy: one heavy shell job at a time on this computer; the rest wait their turn.
 
-Ported from claude-workforce `workforce/bin/wf-heavy` (ae14f626). The defect it prevents: one
+Ported from claude-workforce `workforce/bin/wf-heavy` (7c0f438e). The defect it prevents: one
 session's test suites and browser runs drove a 32-thread machine to a load of 68, because every
 command was polite on its own and nothing limited all of them together. The user, 2026-12-22:
 "on graphically or cpu intense jobs in shell, there really should only be one going at a time",
@@ -49,6 +49,14 @@ every few seconds and sends it (`--hot`). There is no time limit: the user rejec
 THE BACKSTOP. A background command the detector called light has no holder. The source reads those
 from `wf-bg-watch`, which is not carried, so the plugin starts a `--watch` for each instead: the
 job's own graphics time every WATCH seconds, told and escalated by the same rule.
+
+THE BROWSER PLACE AND THE HEAT STOP. Claude Code can keep one more place in the shared lane,
+`slot-b`, for the browser runs of one named session (source 1.122.0). No OpenCode session can hold
+it: the source names the session by its tmux pane, and one server runs every session here. What is
+carried is what a neighbour must do. While that place is held a call here would start second, so
+it starts only when nothing else runs and the computer reads below HOT, the hotter of processor
+and graphics chip, each a mean over HEAT_SECONDS. No readable sensor means no second job. A
+job already running is never stopped or slowed.
 
 THE SETTING. `WORKFORCE_HEAVY_JOBS` in the server's environment: unset = 1 for the whole computer,
 `N` = N at once, `off` or `0` = no gate, `N/session` = N per server. Linux only: without `/proc`
@@ -117,6 +125,15 @@ ESCALATE = _env_float("WF_HEAVY_GPU_ESCALATE_SECONDS", 120)
 ESCALATE_EVERY = _env_float("WF_HEAVY_GPU_ESCALATE_EVERY", 600)
 WATCH = _env_float("WF_HEAVY_WATCH_SECONDS", 30)
 BROWSER_EVERY = min(SAMPLE, 2.0)
+# The place Claude Code can keep for one session's browser runs (its slot name in the shared lane),
+# the most heavy jobs at once while it is held, and the heat stop for the job that starts second.
+PLACE = "b"
+MOST = 2
+HOT = _env_float("WF_HEAVY_HEAT_DEGREES", 80)
+HEAT_SECONDS = _env_float("WF_HEAVY_HEAT_SECONDS", 10)
+HWMON = os.environ.get("WF_HWMON_ROOT") or "/sys/class/hwmon"
+HEAT_CHIPS = re.compile(r"\A(?:k10temp|zenpower|coretemp|cpu_thermal|amdgpu|radeon|nouveau|"
+                        r"i915|xe)\Z")
 # The /proc and DRM sysfs trees the holder reads, named elsewhere only by fixtures.
 PROC = os.environ.get("WF_PROC_ROOT") or "/proc"
 DRM = os.environ.get("WF_DRM_ROOT") or "/sys/class/drm"
@@ -923,6 +940,98 @@ def holders(lane):
     return out
 
 
+def heat_sensors():
+    """The `temp1_input` of every processor and graphics chip that hwmon reports."""
+    try:
+        names = sorted(os.listdir(HWMON))
+    except OSError:
+        return []
+    return [os.path.join(HWMON, n, "temp1_input") for n in names
+            if HEAT_CHIPS.match(_read_text(os.path.join(HWMON, n, "name"), 64).strip())]
+
+
+class Heat:
+    """The heat stop's reading, kept by one waiting call: each sensor read once a poll and
+    averaged over its last HEAT_SECONDS, and the hottest mean taken, so one peak means
+    nothing. `now` keeps the latest mean for the waiting message, None when nothing reads."""
+
+    def __init__(self):
+        self.seen, self.sensors, self.now, self.full = {}, None, None, False
+
+    def read(self, t):
+        """Degrees, or None while nothing can be read or the mean is not yet a full window."""
+        if self.sensors is None:
+            self.sensors = heat_sensors()
+        for path in self.sensors:
+            raw = _read_text(path, 32).strip()
+            if raw.lstrip("-").isdigit():
+                self.seen.setdefault(path, []).append((t, int(raw) / 1000.0))
+        for path in list(self.seen):
+            rs = self.seen[path]
+            while len(rs) > 1 and t - rs[1][0] >= HEAT_SECONDS:
+                rs.pop(0)       # the oldest goes once the next one spans the window alone
+            if t - rs[-1][0] > HEAT_SECONDS:
+                del self.seen[path]     # a sensor that stopped reading
+        means = [sum(c for _, c in rs) / len(rs) for rs in self.seen.values()]
+        self.now = max(means) if means else None
+        self.full = bool(means) and all(t - rs[0][0] >= 0.9 * HEAT_SECONDS
+                                        for rs in self.seen.values())
+        return self.now if self.full else None
+
+
+def _cool(heat, t):
+    degrees = heat.read(t)
+    return degrees is not None and degrees < HOT
+
+
+SLOT_FILE = re.compile(r"\Aslot-(?:\d+|%s)\Z" % PLACE)
+
+
+def _lanes(top):
+    """The machine-wide lane and every per-session lane under it."""
+    try:
+        return [top] + [os.path.join(top, n) for n in sorted(os.listdir(top))
+                        if n.startswith("s-")]
+    except OSError:
+        return [top]
+
+
+def places_held(top):
+    """(how many heavy jobs hold a place in any lane, whether the browser place is one). A
+    place is held while its lock is; the lock is tried and let go at once."""
+    held, place = 0, False
+    for ln in _lanes(top):
+        try:
+            names = os.listdir(ln)
+        except OSError:
+            continue
+        for n in names:
+            if not SLOT_FILE.match(n):
+                continue
+            try:
+                fd = _open(os.path.join(ln, n), os.O_RDWR)
+            except OSError:
+                continue
+            try:
+                if not _try_lock(fd):
+                    held += 1
+                    place = place or (ln == top and n == "slot-" + PLACE)
+            finally:
+                os.close(fd)
+    return held, place
+
+
+def _slot_free(lane, k):
+    try:
+        fd = _open(os.path.join(lane, "slot-%s" % k))
+    except OSError:
+        return False
+    try:
+        return _try_lock(fd)
+    finally:
+        os.close(fd)
+
+
 def _tickets(lane, mine_name, now):
     """The live tickets in arrival order; prunes the dead ones. Called under lane.lock."""
     q = os.path.join(lane, "q")
@@ -1005,8 +1114,9 @@ def gate(payload):
     if not me:
         return None
     slots, per_session = conf
-    lane = lane_dir((me["pid"], me["start"]) if per_session else None)
-    if not lane:
+    top = lane_dir(None)
+    lane = lane_dir((me["pid"], me["start"])) if per_session else top
+    if not lane or not top:
         return None
     sids, groups = {s["sid"] for s in rows}, {s["pgrp"] for s in rows}
     for info in holders(lane):
@@ -1019,43 +1129,69 @@ def gate(payload):
     key = hashlib.sha256(json.dumps([payload.get("session_id"), payload.get("agent_id"),
                                      command]).encode()).hexdigest()[:16]
     tfd, tname = _ticket(lane, key)
-    started = time.time()
+    started, heat, why = time.time(), Heat(), None
     try:
         while True:
             now = time.time()
-            lfd = _open(os.path.join(lane, "lane.lock"))
+            locks = []
             try:
-                fcntl.flock(lfd, fcntl.LOCK_EX)
+                # The machine-wide lane's lock first, always, as the source takes them, so every
+                # decision about the browser place is made under one lock.
+                for ln in ((top, lane) if lane != top else (top,)):
+                    locks.append(_open(os.path.join(ln, "lane.lock")))
+                    fcntl.flock(locks[-1], fcntl.LOCK_EX)
                 live = _tickets(lane, tname, now)
                 ahead = live.index(tname) if tname in live else 0
-                free = []
-                for k in range(slots):
+                k, why = _turn(lane, top, slots, ahead, heat, now)
+                if k is not None:
                     sfd = _open(os.path.join(lane, "slot-%d" % k))
                     if _try_lock(sfd):
-                        free.append((k, sfd))
-                    else:
-                        os.close(sfd)
-                if ahead < len(free):
-                    k, sfd = free.pop(0)
-                    for _k, other in free:
-                        os.close(other)
-                    _take(lane, k, sfd, payload, command, me, hit, slots)
-                    os.unlink(os.path.join(lane, "q", tname))
-                    return None
-                for _k, other in free:
-                    os.close(other)
+                        _take(lane, k, sfd, payload, command, me, hit, slots)
+                        os.unlink(os.path.join(lane, "q", tname))
+                        return None
+                    os.close(sfd)
+                    why = "turn"
             finally:
-                os.close(lfd)
+                for fd in locks:
+                    os.close(fd)
             if now - started >= hold:
-                return _queued(lane, tfd, payload, hit, ahead, main, now - started)
+                return _queued(lane, top, tfd, payload, hit, ahead, main, now - started, why, heat)
             time.sleep(POLL)
     finally:
         os.close(tfd)
 
 
-def _queued(lane, tfd, payload, hit, ahead, main, waited):
+def _turn(lane, top, slots, ahead, heat, now):
+    """(slot, None) when this call may take a slot now, else (None, why). While Claude Code's
+    browser place is held it would be the second job, so nothing else may run and it must be
+    cool; while that place is free nothing here changes."""
+    free = [k for k in range(slots) if _slot_free(lane, k)]
+    if ahead >= len(free):
+        return None, "turn"
+    held, place = places_held(top)
+    if place and held >= MOST:
+        return None, "full"
+    if place and not _cool(heat, now):
+        return None, "heat"
+    return free[0], None
+
+
+def _beside(why, heat):
+    """What a call waits for beside the browser place, as a sentence, or ""."""
+    if why == "full":
+        return " Two heavy jobs already run, the most this computer allows at once."
+    if why != "heat":
+        return ""
+    read = ("the temperature cannot be read here, so no second job starts" if heat.now is None
+            else "it reads %d C" % round(heat.now) if heat.full
+            else "the mean is still being taken (%d C so far)" % round(heat.now))
+    return (" A second heavy job starts only while this computer reads below %d C, and %s. The "
+            "wait ends by itself once it is cooler or the other job ends." % (HOT, read))
+
+
+def _queued(lane, top, tfd, payload, hit, ahead, main, waited, why, heat):
     _write_json_fd(tfd, {"kept_until": time.time() + KEEP})
-    infos = holders(lane)
+    infos = holders(lane) + (holders(top) if lane != top and why in ("full", "heat") else [])
     info = min(infos, key=lambda i: i.get("go", 0)) if infos else {}
     cmd, who = _what(info, payload), _who(info, payload) if info else "another job"
     running = _span(time.time() - info.get("go", time.time()))
@@ -1064,10 +1200,11 @@ def _queued(lane, tfd, payload, hit, ahead, main, waited):
         running += ", idle (no CPU) for the last %s; a job idle %s gives up its turn" % (
             _span(idle), _span(IDLE))
     if main:
-        return _deny(MAIN_REASON % (hit[1], cmd, who, running, ahead, KEEP // 60))
+        return _deny(MAIN_REASON % (hit[1], cmd, who, running, ahead, KEEP // 60)
+                     + _beside(why, heat))
     note = SELF_NOTE if "this same agent" in who else ""
     return _deny(AGENT_REASON % (_span(waited), hit[1], ahead, cmd, who, running,
-                                 note, KEEP // 60))
+                                 note, KEEP // 60) + _beside(why, heat))
 
 
 def _write_json_fd(fd, obj):

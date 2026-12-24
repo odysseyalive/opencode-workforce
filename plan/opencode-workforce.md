@@ -21,9 +21,9 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 
 | | |
 |---|---|
-| Last updated | 2026-12-24 (Stage 13: caught up with claude-workforce 1.121.0) |
-| Current stage | **Stage 13 open: 13.1 to 13.5, 13.8 to 13.11 and 13.13 are done; the rest are not started.** Stage 11 closed 2026-12-13: 125 mechanism rows: 109 PORTED, 9 PARTIAL (each on a named host fact), 0 OPEN, 7 not-applicable. The five boxes 11.1 to 11.4 and 11.6 are ticked with their evidence; 11.8 (the jury loop) is in the tree and waits on its first live round |
-| Next open item | **12.7**, the live tier with a real model on v2.6.6. Then 13.12 with it, 13.6, 13.7 and 13.14 |
+| Last updated | 2026-12-24 (Stage 13: caught up with claude-workforce 1.122.0) |
+| Current stage | **Stage 13 open: 13.1 to 13.5, 13.8 to 13.11, 13.13 and 13.14 are done; the rest are not started.** Stage 11 closed 2026-12-13: 125 mechanism rows: 109 PORTED, 9 PARTIAL (each on a named host fact), 0 OPEN, 7 not-applicable. The five boxes 11.1 to 11.4 and 11.6 are ticked with their evidence; 11.8 (the jury loop) is in the tree and waits on its first live round |
+| Next open item | **12.7**, the live tier with a real model on v2.6.6. Then 13.12 with it, 13.6 and 13.7 |
 | Probe track | **F1 to F51; F1 to F47 re-measured on v2.6.6 on 2026-12-21, F48 to F53 measured on 2026-12-23 and 24** (`tests/probes/run_scripted.py`). F33 and F34 are negatives (an entry and a tool result do not reach the same turn); F35 is the carrier that does (a `context`-hook system part on the next request), and the display, guards and memory notes ride it; F43 is the background-PID shape the gate reads (`state.metadata.pid`) |
 | Blockers | none. 8.4 is closed as not applicable: the host's native question tool creates the form and waits (F31) |
 | Release | **`0.5.0` is current (`VERSION`, `owf version`), cut 2026-12-13 from 105 commits: the jury loop proven live, the job-event and steer findings, the display rules, the evidence fix and the install and README corrections. The push and the tag are the user's gestures** |
@@ -33,7 +33,7 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | Resume trigger | `AGENTS.md` at the repo root names both plan files and the rules that must survive a lost context |
 | State record | The newest handoff under `.opencode/workforce/jobs/` owns the session handoff; where it and Status disagree, the handoff is right. `RESUME.md` was deleted 2026-12-12 as a superseded artifact |
 | Installed payload | The tree ships 15 skills, 10 subagents, 18 commands and 197 install rows. Installed at `~/.config/opencode/` on 2026-12-24: 198 rows, `owf verify` OK, and `/api/agent` lists the six new agents |
-| Suite | `bash tests/run.sh` -> 48 files (Python + shell); `node --test tests/*.test.mjs` -> 371 JS rules; `bash tests/e2e/run.sh` -> the live tier is the proof, `--fast` -> 121 smoke checks that exit 4 and are never proof; `python3 tools/audit_rules.py` -> 129 mechanism rows, 118 ported / 6 partial / 0 open / 5 not-applicable; `python3 tools/audit_mutations.py` -> 118 PORTED rows, 118 killed, 0 survivors |
+| Suite | `bash tests/run.sh` -> 48 files (Python + shell); `node --test tests/*.test.mjs` -> 371 JS rules; `bash tests/e2e/run.sh` -> the live tier is the proof, `--fast` -> 121 smoke checks that exit 4 and are never proof; `python3 tools/audit_rules.py` -> 130 mechanism rows, 119 ported / 6 partial / 0 open / 5 not-applicable; `python3 tools/audit_mutations.py` -> 119 PORTED rows, 119 killed, 0 survivors |
 | E2E suite | `tests/e2e/` follows e2e-proof-mcp's methodology; `e2e-features.json` maps every working feature to its tests; the live tier (15 probes) is the only proof, the fast tier is a smoke check that exits 4; a skip is never a pass |
 | Model policy | **one model, inherited**, no agent, skill, command, or audit question names a model or an effort level (Q3 resolved 2026-12-11) |
 | Continuation | the 2026-12-11 unattended loop is complete; it closed every stage and left `owf update` as 9.9 |
@@ -1494,12 +1494,13 @@ with a reason. Opened 2026-12-23 on the user's go-ahead, after a dry evaluation.
       a resume line that needs the old session are refused, the rows are loaded before the handoff
       is marked, and a replaced row closes in the session it belongs to.
       *Evidence: P52, 7 of 7; `tests/test_handoff.py`; `owf/provenance.md` § The re-pin of 2026-12-24.*
-- [ ] 13.14 claude-workforce 1.122.0: a project may keep one more place in the heavy-job queue for the
-      browser runs of one named session, with a heat stop at 80 C for whichever job starts second.
-      Off by default, and the lane's files stay compatible. Until it is carried, an OpenCode job
-      does not know that place (`slot-b`), so it can start as the second job without the heat
-      check. The source names the session by its tmux pane, which an OpenCode server does not
-      have, so here it needs another way to say which session.
+- [x] 13.14 The heat stop of claude-workforce 1.122.0 (the user's choice, 2026-12-24: the heat stop
+      only). Claude Code can keep one more place in the shared queue for one session's browser runs.
+      While it is held, a job here starts only as the second of two at most, and only below 80 C.
+      The place was in use on this machine when this was written. *Evidence: `tests/test_heavy.py`,
+      with fake sensors and a private lane; a hot computer has not been tried.*
+- [ ] 13.15 The place itself for an OpenCode session. The source names the session by its tmux pane,
+      and one server runs every session here, so it needs another way to say which. Not asked for.
 
 ## Blocked on the host
 

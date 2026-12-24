@@ -10,6 +10,7 @@ The lane is a temporary directory (`WF_HEAVY_DIR`): the computer's real queue is
 Python 3.6 floor: no f-strings, no capture_output=, no text=.
 """
 
+import fcntl
 import json
 import os
 import shutil
@@ -161,6 +162,59 @@ class Queue(unittest.TestCase):
         self.assertTrue(self.holding())
         self.assertEqual({"note": ""}, self.ask(server, release=self.call("npm test")))
         self.assertTrue(self.wait_for(lambda: not self.holding()))
+
+    def neighbour(self, slot="b"):
+        """Hold a place in the shared lane as Claude Code does: an flock on its slot file."""
+        for name in ("lane", "lane/q"):
+            if not os.path.isdir(os.path.join(self.tmp, name)):
+                os.mkdir(os.path.join(self.tmp, name), 0o700)
+        held = open(os.path.join(self.lane, "slot-" + slot), "w")
+        fcntl.flock(held, fcntl.LOCK_EX)
+        self.addCleanup(held.close)
+
+    def heat(self, degrees):
+        chip = os.path.join(self.tmp, "hwmon", "hwmon0")
+        os.makedirs(chip)
+        for name, text in (("name", "k10temp\n"), ("temp1_input", "%d\n" % (degrees * 1000))):
+            with open(os.path.join(chip, name), "w") as handle:
+                handle.write(text)
+
+    def beside(self, agent="kid"):
+        self.env.update(WF_HWMON_ROOT=os.path.join(self.tmp, "hwmon"), WF_HEAVY_HEAT_SECONDS="1",
+                        WF_HEAVY_AGENT_HOLD="3")
+        return self.ask(self.server(), gate=self.call("npm test", agent=agent))
+
+    # The defect: Claude Code can keep a second place for one session's browser runs, with a heat
+    # stop for whichever job starts second. An OpenCode job did not know the place, so it started
+    # second on a hot computer (claude-workforce 1.122.0).
+    def test_beside_the_browser_place_a_job_starts_only_when_cool(self):
+        self.neighbour()
+        self.heat(60)
+        started = time.time()
+        self.assertEqual({}, self.beside())
+        self.assertGreater(time.time() - started, 0.8, "it did not take a full mean")
+
+    def test_beside_the_browser_place_a_hot_computer_waits_and_says_so(self):
+        self.neighbour()
+        self.heat(91)
+        self.assertIn("below 80 C, and it reads 91 C", self.beside()["deny"])
+
+    def test_with_no_sensor_no_second_job_starts(self):
+        self.neighbour()
+        self.assertIn("temperature cannot be read", self.beside()["deny"])
+
+    def test_never_more_than_two_jobs_beside_it_however_cool(self):
+        self.neighbour()
+        self.neighbour("0")
+        self.heat(40)
+        self.env["WORKFORCE_HEAVY_JOBS"] = "2"
+        self.assertIn("Two heavy jobs already run", self.beside()["deny"])
+
+    def test_heat_changes_nothing_while_the_browser_place_is_free(self):
+        self.heat(95)
+        started = time.time()
+        self.assertEqual({}, self.beside())
+        self.assertLess(time.time() - started, 0.9)
 
     def test_light_commands_and_the_off_switch_never_wait(self):
         server = self.server()
