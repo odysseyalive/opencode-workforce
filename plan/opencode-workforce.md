@@ -23,7 +23,7 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 |---|---|
 | Last updated | 2026-12-24 (Stage 13: caught up with claude-workforce 1.121.0) |
 | Current stage | **Stage 13 open: 13.1 to 13.5, 13.8 to 13.11 and 13.13 are done; the rest are not started.** Stage 11 closed 2026-12-13: 125 mechanism rows: 109 PORTED, 9 PARTIAL (each on a named host fact), 0 OPEN, 7 not-applicable. The five boxes 11.1 to 11.4 and 11.6 are ticked with their evidence; 11.8 (the jury loop) is in the tree and waits on its first live round |
-| Next open item | **12.7**, the live tier with a real model on v2.6.6. Then 13.12 with it, 13.6 and 13.7 |
+| Next open item | **12.7**, the live tier with a real model on v2.6.6. Then 13.12 with it, 13.6, 13.7 and 13.14 |
 | Probe track | **F1 to F51; F1 to F47 re-measured on v2.6.6 on 2026-12-21, F48 to F53 measured on 2026-12-23 and 24** (`tests/probes/run_scripted.py`). F33 and F34 are negatives (an entry and a tool result do not reach the same turn); F35 is the carrier that does (a `context`-hook system part on the next request), and the display, guards and memory notes ride it; F43 is the background-PID shape the gate reads (`state.metadata.pid`) |
 | Blockers | none. 8.4 is closed as not applicable: the host's native question tool creates the form and waits (F31) |
 | Release | **`0.5.0` is current (`VERSION`, `owf version`), cut 2026-12-13 from 105 commits: the jury loop proven live, the job-event and steer findings, the display rules, the evidence fix and the install and README corrections. The push and the tag are the user's gestures** |
@@ -1494,6 +1494,12 @@ with a reason. Opened 2026-12-23 on the user's go-ahead, after a dry evaluation.
       a resume line that needs the old session are refused, the rows are loaded before the handoff
       is marked, and a replaced row closes in the session it belongs to.
       *Evidence: P52, 7 of 7; `tests/test_handoff.py`; `owf/provenance.md` § The re-pin of 2026-12-24.*
+- [ ] 13.14 claude-workforce 1.122.0: a project may keep one more place in the heavy-job queue for the
+      browser runs of one named session, with a heat stop at 80 C for whichever job starts second.
+      Off by default, and the lane's files stay compatible. Until it is carried, an OpenCode job
+      does not know that place (`slot-b`), so it can start as the second job without the heat
+      check. The source names the session by its tmux pane, which an OpenCode server does not
+      have, so here it needs another way to say which session.
 
 ## Blocked on the host
 
