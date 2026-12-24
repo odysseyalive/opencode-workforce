@@ -1,0 +1,33 @@
+{
+ "checks": {
+  "child_job_tells_the_main_session": true,
+  "desktop_told_without_the_command": true,
+  "held_job_tells_an_idle_session": true,
+  "light_job_is_watched": true,
+  "no_plugin_error": true,
+  "told_while_the_job_ran": true
+ },
+ "host": "opencode v2.6.6",
+ "measured": {
+  "desktop": "-a OpenCode A heavy job is holding the graphics chip A test suite in \"project\" has kept the graphics chip over -1% busy for 3s (now 0%, peak 0%) and is still running. Nothing was stopped; the OpenCode session that started it has been told.\n-a OpenCode A heavy job is holding the graphics chip A background shell job in \"project\" has kept the graphics chip over -1% busy for 3s (now 0%, peak 0%) and is still running. Nothing was stopped; the OpenCode session that started it has been told.\n-a OpenCode A heavy job is holding the graphics chip A test suite in \"project\" has kept the graphics chip over -1% busy for 3s (now 0%, peak 0%) and is still running. Nothing was stopped; the OpenCode session that started it has been told.\n",
+  "errors": [],
+  "seconds_before_the_job_ended": {
+   "held": 10.9,
+   "kid": 6.9,
+   "light": 10.7
+  },
+  "texts": {
+   "held": "Graphics load held, advice only (nothing was stopped): the heavy job `TOKEN=s3cret-token python3 -m unittest held`, started by this session's main thread, has kept the graphics chip over -1% busy with its own drawing for 3s and is still running (now 0%, peak 0%, read from its processes' GPU time). When the same chip draws the desktop, that much load can freeze the screen. The person at the screen was sent a desktop notification. It is this session's own job: check what it is doing and whether it should still be running. It can be stopped with `kill -TERM -- -1983593` (the job's shell and its process group; a browser that left the group keeps running).",
+   "kid": "Graphics load held, advice only (nothing was stopped): the heavy job `python3 -m unittest kid`, started by a `general` subagent of this session (sessionID ses_d59699437ffe6wS601MZ5Df9gX), has kept the graphics chip over -1% busy with its own drawing for 3s and is still running (now 0%, peak 0%, read from its processes' GPU time). When the same chip draws the desktop, that much load can freeze the screen. The person at the screen was sent a desktop notification. Ask that agent what the job is doing and whether it should still be running: call `subagent` with its sessionID. It can be stopped with `kill -TERM -- -1983815` (the job's shell and its process group; a browser that left the group kee",
+   "light": "Graphics load held, advice only (nothing was stopped): the heavy job `python3 light.py --token=s3cret-token`, started by this session's main thread, has kept the graphics chip over -1% busy with its own drawing for 3s and is still running (now 0%, peak 0%, read from its processes' GPU time). When the same chip draws the desktop, that much load can freeze the screen. The person at the screen was sent a desktop notification. It is this session's own job: check what it is doing and whether it should still be running. It can be stopped with `kill -TERM -- -1983629` (the job's shell and its process group; a browser that left the group keeps running)."
+  },
+  "times_told": {
+   "held": 1,
+   "kid": 1,
+   "light": 1
+  }
+ },
+ "probe": "P51",
+ "problem": null,
+ "ran_at": "2026-12-23T21:47:02-0800"
+}

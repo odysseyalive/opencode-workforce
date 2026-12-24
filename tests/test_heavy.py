@@ -171,5 +171,99 @@ class Queue(unittest.TestCase):
         self.assertEqual([], self.holding())
 
 
+class Detect(unittest.TestCase):
+    """A script that starts a browser through other files took no turn in the queue, and one held
+    a graphics chip near 100% (relayed by a peer session, 2026-12-24). `script_launches_browser`."""
+
+    TREE = os.path.join(ROOT, "tests", "fixtures", "heavy-imports")
+
+    def detect(self, command, cwd=None):
+        return subprocess.check_output([sys.executable, HEAVY, "--detect", command, "--cwd",
+                                        cwd or self.TREE]).decode().split()[0]
+
+    def test_a_launch_three_imports_down_is_heavy(self):
+        self.assertEqual("HEAVY", self.detect("node deep.mjs"))
+
+    def test_an_import_path_built_from_a_constant_is_followed(self):
+        self.assertEqual("HEAVY", self.detect("node plus.mjs"))
+        self.assertEqual("HEAVY", self.detect("node tick.mjs"))
+
+    def test_only_parsing_a_script_is_light(self):
+        self.assertEqual("LIGHT", self.detect("node --check lib/launch.mjs"))
+        self.assertEqual("HEAVY", self.detect("node lib/launch.mjs --check"))
+
+    def test_an_import_into_node_modules_is_not_followed(self):
+        tmp = tempfile.mkdtemp(prefix="owf-heavy-")
+        self.addCleanup(shutil.rmtree, tmp)
+        os.makedirs(os.path.join(tmp, "node_modules", "x"))
+        shutil.copy(os.path.join(self.TREE, "lib", "launch.mjs"),
+                    os.path.join(tmp, "node_modules", "x", "i.mjs"))
+        with open(os.path.join(tmp, "dep.mjs"), "w") as handle:
+            handle.write("import './node_modules/x/i.mjs';\n")
+        self.assertEqual("LIGHT", self.detect("node dep.mjs", tmp))
+
+
+class HeldChip(unittest.TestCase):
+    """When a loaded chip is reported while the job runs, from simulated readings every 10 s."""
+
+    def setUp(self):
+        import importlib.machinery
+        import importlib.util
+        self.lane = tempfile.mkdtemp(prefix="owf-heavy-")
+        self.addCleanup(shutil.rmtree, self.lane)
+        sys.dont_write_bytecode = True
+        loader = importlib.machinery.SourceFileLoader("wf_heavy", HEAVY)
+        self.heavy = importlib.util.module_from_spec(
+            importlib.util.spec_from_loader("wf_heavy", loader))
+        loader.exec_module(self.heavy)
+
+    def told(self, loads):
+        """The seconds at which a job with these readings is escalated."""
+        state, out = {}, []
+        for step, load in enumerate(loads):
+            now, reading = 1000 + step * 10, {"pct": load, "how": "job"}
+            self.heavy.gpu_hot(state, reading, now)
+            if self.heavy.gpu_escalate(state, reading, now):
+                out.append(step * 10)
+        return out
+
+    def info(self, **more):
+        me = self.heavy._stat(os.getpid())
+        return dict({"session": "ses_a", "agent_id": "ses_kid", "command": "node x.mjs --token=T",
+                     "tool_use_id": "c1", "owner": me["pid"], "owner_start": me["start"],
+                     "shell_pid": me["pid"], "shell_start": me["start"],
+                     "shell_group": me["pgrp"]}, **more)
+
+    def hot(self):
+        return self.heavy.take_notes({"session_id": "ses_a"}, [self.lane], ("hot",))
+
+    def test_two_unbroken_minutes_are_told_once(self):
+        self.assertEqual([], self.told([95] * 12))
+        self.assertEqual([120], self.told([95] * 60))
+        self.assertEqual([], self.told(([95] * 11 + [10]) * 6))
+
+    def test_after_a_break_it_is_told_again_but_not_within_ten_minutes(self):
+        self.assertEqual([120, 720], self.told([95] * 13 + [10] + [95] * 80))
+
+    def test_only_the_jobs_own_reading_reaches_the_desktop(self):
+        sent = []
+        self.heavy.desktop_notice = lambda info, esc: sent.append(info) or True
+        run = {"secs": 120, "pct": 95, "peak": 99, "card": "card1"}
+        self.heavy.escalate(self.lane, self.info(), dict(run, how="chip"))
+        self.assertEqual([], sent)
+        self.assertIn("does not prove", self.hot())
+        self.heavy.escalate(self.lane, self.info(), dict(run, how="job"))
+        self.assertEqual(1, len(sent))
+        self.assertIn("ses_kid", self.hot())
+        self.assertEqual("", self.hot(), "a notice was said twice")
+
+    def test_a_notice_whose_job_has_ended_is_not_said(self):
+        gone = 2 ** 22 + 1
+        self.heavy.leave_note(self.lane, self.info(agent_id="", shell_pid=gone, shell_start=1,
+                                                   shell_group=gone), "hot", "TEXT")
+        self.assertEqual("", self.hot())
+        self.assertEqual([], os.listdir(self.lane))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1111,6 +1111,21 @@
               "file": "tests/turn-budget.test.mjs"
             }
           ]
+        },
+        {
+          "id": "senses.chip",
+          "title": "A job holding the graphics chip is reported while it runs",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "python3",
+              "file": "tests/probes/p51_held_chip.py"
+            },
+            {
+              "runner": "python3",
+              "file": "tests/test_heavy.py"
+            }
+          ]
         }
       ]
     },

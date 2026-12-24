@@ -43,7 +43,7 @@ import { report as codeOrigin } from "./code-origin.js";
 import { stdinWarning } from "./warnings.js";
 import { unfinished } from "./stop.js";
 import { orderExpectation } from "./subagent.js";
-import { askHeavy, heavyHint, heavyScript, refuse } from "./precall.js";
+import { askHeavy, heavyHint, heavyScript, heldNotices, refuse, watchJob } from "./precall.js";
 import { cutNote, markCut, refuseSpawn, stepNotice, usableCap } from "./turn-budget.js";
 import { continuationState, turnEnd } from "./turn-end.js";
 import { listInstruments, unusedInstruments, usedNames } from "./instruments.js";
@@ -1772,6 +1772,35 @@ export default {
       };
     }
 
+    // A job that has held the graphics chip for two minutes is told to its main session NOW. The
+    // session may be idle, or waiting on the very job, so no call of its own would collect it.
+    async function sayHeld() {
+      for (const sessionID of heldNotices()) {
+        if (!(await ownSession(sessionID))) continue;
+        const answer = await askHeavy(heavyBin, "--hot", { session_id: sessionID });
+        if (!answer.note) continue;
+        try {
+          await ctx.session.synthetic({ sessionID: sessionID, text: answer.note,
+                                        description: "owf: graphics load" });
+        } catch (error) {
+          console.error("owf.heavy: cannot tell the session: " + error);
+        }
+      }
+    }
+    let saying = false;
+    const heldTimer = !heavyBin || configOff(ctx.location.directory, "heavy") ? null
+      : setInterval(async () => {
+        if (saying) return;
+        saying = true;
+        try {
+          await sayHeld();
+        } catch (error) {
+          console.error("owf.heavy: cannot read the notices: " + error);
+        }
+        saying = false;
+      }, 5000);
+    if (heldTimer && heldTimer.unref) heldTimer.unref();
+
     async function beforeCall(event) {
       const tool = String(event.tool || "").toLowerCase();
       const input = event.input || {};
@@ -1831,9 +1860,18 @@ export default {
     await ctx.tool.hook("execute.after", async (event) => {
       try {
         const sessionID = event.sessionID;
-        if (queued.has(sessionID) && String(event.tool || "").toLowerCase() === "shell") {
+        const metadata = (event.result && event.result.metadata) || {};
+        const shell = heavyBin && String(event.tool || "").toLowerCase() === "shell";
+        // Every background command is watched, whatever the detector called it (F43: its pid).
+        if (shell && metadata.status === "running" && metadata.pid &&
+            !configOff(ctx.location.directory, "heavy")) {
+          queued.add(sessionID);
+          watchJob(heavyBin, Object.assign(
+            heavyCall(event, await ctx.session.get({ sessionID: sessionID })),
+            { pid: metadata.pid }));
+        }
+        if (shell && queued.has(sessionID)) {
           const info = await ctx.session.get({ sessionID: sessionID });
-          const metadata = (event.result && event.result.metadata) || {};
           cleared.delete((event.input || {}).command);
           const answer = await askHeavy(heavyBin, "--release", Object.assign(
             heavyCall(event, info), { background: metadata.status === "running" }));
@@ -2109,6 +2147,9 @@ export default {
       }
     })();
 
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      if (heldTimer) clearInterval(heldTimer);
+    };
   },
 };

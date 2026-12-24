@@ -191,3 +191,39 @@ export function askHeavy(script, mode, call, started) {
     }
   });
 }
+
+// Watch one background call's graphics time until it ends (`--watch`). The process outlives this
+// call and is the server's child, which is how it knows the server is still there.
+export function watchJob(script, call) {
+  try {
+    const child = spawn("python3", [script, "--watch"],
+                        { detached: true, stdio: ["pipe", "ignore", "ignore"] });
+    child.on("error", () => {});
+    child.stdin.on("error", () => {});
+    child.stdin.end(JSON.stringify(call));
+    child.unref();
+  } catch (error) {
+    // A job nobody watches is the case before this existed.
+  }
+}
+
+// The sessions with a notice of a job that is holding the graphics chip right now. The lane is
+// found as `wf-heavy.lane_base` finds it, and it also holds Claude Code's notices, so the caller
+// takes only the sessions it owns.
+export function heldNotices() {
+  const run = process.env.XDG_RUNTIME_DIR;
+  const lane = process.env.WF_HEAVY_DIR || (run && fs.existsSync(run)
+    ? path.join(run, "wf-heavy")
+    : path.join(os.tmpdir(), "wf-heavy-" + (process.getuid ? process.getuid() : "")));
+  const found = new Set();
+  try {
+    for (const name of fs.readdirSync(lane)) {
+      if (!name.startsWith("note-") || !name.endsWith("-hot.json")) continue;
+      const session = JSON.parse(fs.readFileSync(path.join(lane, name), "utf8")).session;
+      if (typeof session === "string" && session) found.add(session);
+    }
+  } catch (error) {
+    // No lane yet, or a notice taken while it was being read: the next look finds the rest.
+  }
+  return Array.from(found);
+}
