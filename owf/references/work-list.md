@@ -25,7 +25,8 @@ rows in place, and absorbs whatever the session writes back.
   "title": "a few words",
   "items": [
     {"ask": "one separate ask", "status": "open"},
-    {"ask": "one that is finished", "status": "done"}
+    {"ask": "one that is finished", "status": "done"},
+    {"ask": "one loaded from a handoff", "status": "open", "from": "handoff-<stamp>#<id>"}
   ],
   "carried": [{"issue": "i9", "ask": "an earlier open row", "status": "open"}]
 }
@@ -37,6 +38,8 @@ rows in place, and absorbs whatever the session writes back.
   work is never carried or shown: the user withdrew that in 2026-12-13, because a session
   working another session's list is how two writers end up on one tree.
 - `title` is a few words, for the list header.
+- `from` says where a loaded row came from. Leave it as it is: it is how a second load knows the row.
+- A shell command may write the file too; the list is shown after it like after any other write.
 - Statuses: `open`; a finished row is `done`, or `answered` when the work was answering a
   question; a withdrawn row is `dropped`; an open-ended instruction with no finish condition is
   `standing`; a row whose next step is a fact the project cannot measure is `blocked`, and it
@@ -67,8 +70,10 @@ repair is a symptom, not the plan.
 
 ### Handoffs
 
-`handoff` § Pick up step 5: each `## Open items` entry and each `## Waiting on the user`
-entry becomes one row. An entry that starts with an issue id (`i7 …`) is already on `carried`,
+`handoff` § Pick up step 5: `owf handoff load` copies the handoff's `items.json` onto the list, one
+row per entry, so nothing is left to split. A handoff without that file is split by hand: each
+separate thing under `## Stopped at handoff`, `## Open items` and `## Waiting on the user` becomes
+one row, and a bullet that bundles four things becomes four. An entry that starts with an issue id (`i7 …`) is already on `carried`,
 so it is not added again. A folder held by another session stays with that session. The
 handoff's `next:` line is not a row of its own; it is what its first entry turns into.
 

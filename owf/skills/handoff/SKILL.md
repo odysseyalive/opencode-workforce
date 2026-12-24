@@ -112,7 +112,40 @@ for its manager at a turn limit.
    left behind. Count one stopped only once its task or teammate status says so and `ps -p <pid>`
    lists none of its processes.
 
-5. Write `$H/JOB.md` in exactly this shape. Keep every `key:` line on one line. Write `none` under
+5. Write the remaining work as data first, in `$H/items.json`: one entry per separate thing, from
+   the work list, step 3 and step 4. The next session's list is these entries, row for row, so
+   the splitting is done here, by the session that knows the work. **A bullet that bundles
+   things is split:** "join a, b, c and d" is four entries. A job you stopped is an entry too.
+
+   ```json
+   {"version": 1, "items": [
+     {"id": "join-orders", "title": "Join the orders table", "kind": "open",
+      "ask": "Join orders to customers in load.py, as invoices already does",
+      "done_when": "tests/test_load.py passes with the orders case"},
+     {"id": "render-run", "title": "The render, stopped at frame 412 of 900", "kind": "resume",
+      "ask": "Finish the render", "done_when": "out/ holds 900 frames",
+      "resume": "bash render.sh --from 412"},
+     {"id": "pick-region", "title": "Which region to deploy to", "kind": "decision",
+      "ask": "Which region should the service run in?", "options": ["eu-west", "us-east"],
+      "done_when": "the user has named one", "after": ["join-orders"]}
+   ]}
+   ```
+
+   Every entry has `id` (lower case, digits and `-`, 40 at most, used once), `title` (one line, 60
+   characters), `ask` (one line), `kind` and `done_when`. Kind `resume` also has `resume`, which
+   works without this session: no agent, task or session id, and paths relative to `$H` or the
+   repository. Kind `decision` also has `options`. Optional: `after`, the ids it waits on, and
+   `replaces`, `[{"session", "issue", "ask"}]`, for a row already on a work list.
+
+   Then write `$H/JOB.md` in exactly this shape, with the headings `## Stopped at handoff`,
+   `## Open items` and `## Waiting on the user` left empty. The last command writes those three
+   from the entries, and names anything missing; rerun it after any change to `items.json`:
+
+   ```bash
+   owf handoff check "$H" && owf handoff render "$H"
+   ```
+
+   Every heading keeps its place. Keep every `key:` line on one line. Write `none` under
    a heading with nothing to say, and never drop a heading. An entry carries a pointer (an issue
    id, a commit, a file:line or a path in `$H`), not the story behind it: a decision is written as
    what was decided and where it lives, never as a transcript of the conversation.
@@ -134,30 +167,27 @@ for its manager at a turn limit.
    - <path> <staged | modified | untracked>: left on purpose because <reason>, or: not finished
 
    ## Stopped at handoff
-   - <agent, Workflow run, Monitor or shell>: <what it was doing>. Stopped at: <what it finished
-     and its last checkpoint>. Output: <path in $H or the repo>. Resume: <exact command or order>
 
    ## Open items
-   - <issue id> <its ask> (<n> items open), from the work list and index.json
-   - <a step still to do>, from job folder <folder>
-   - <folder>: held by session <id>, left in place
 
    ## Waiting on the user
-   - <the decision and its options>
 
    ## Pages
    - <claude.ai link>: owner <the account: value>, source <local file in the repo or $H>, playbook <the skill it follows, or none>, kit <its rebuild-kit folder, or none>
    ```
 
-   An item marked `standing` (an open-ended instruction with no finish condition) is not written
-   under `## Open items`: it lasts only as long as the session it was given in.
+   A stopped job's `title` or `ask` says what it finished and its last checkpoint, and where its
+   output is. A folder held by another session is an entry that says so.
+
+   An item marked `standing` (an open-ended instruction with no finish condition) gets no entry:
+   it lasts only as long as the session it was given in.
 
    `session:` and every claude.ai link belong to the `account:` that wrote them. Only the owner
    republishes a page; another account publishes a copy from its source. A page's playbook is
    the skill its `<meta name="wf-playbook">` names (`build-as-you-go`), and its kit is the
    folder that playbook rebuilds it from, so the next session follows the same process.
 
-   A `Resume:` line continues from the checkpoint and never starts over: a script re-run with its
+   A `resume` continues from the checkpoint and never starts over: a script re-run with its
    checkpoint or skip arguments, or a fresh agent whose order names its work dir and what is
    already done. A Workflow's `resumeFromRunId` works only in the session that started it, so a
    Workflow resumes as a new run told what is done.
@@ -245,12 +275,24 @@ copied.
    `session:` line to `${OPENCODE_SESSION_ID}` and its `account:` line to this session's. It is now
    this session's job: `working-files` § Finishing deletes the folder when the work is done, or
    the next handoff folds it in.
-5. Put the rest of the handoff on this session's Work list, the asks checklist's `items`: each
-   `## Open items` entry and each `## Waiting on the user` entry becomes its own item. An entry
-   that starts with an issue id is already on the checklist's `carried` list, so it is not added
-   again, and a folder held by another session stays with that session. The file, the shape and
-   the write procedure are in `../../references/work-list.md`: read it, append the rows, write
-   the whole file back in one tool call.
+5. Put the handoff on this session's Work list. The checklist file is the one named in the line
+   that starts `Asks checklist for this message:`
+
+   ```bash
+   owf handoff load <the handoff folder> --asks <the checklist file>
+   ```
+
+   It adds one row per entry of `items.json`, in working order, with each decision `blocked` until
+   the user answers it, and the list is shown on your next step. Loading twice adds nothing. Exit
+   3 means git tracks the handoff: ask the user, and add `--tracked-ok` only on their yes. A row
+   shows a title; what finishes it is `done_when` in `items.json`.
+
+   **Exit 4 means there is no `items.json`** (an older handoff). Then write the rows yourself, as
+   `../../references/work-list.md` says: one for each separate thing under `## Stopped at handoff`,
+   `## Open items` and `## Waiting on the user`. A bullet that bundles things becomes one row for
+   each: "join a, b, c and d" is four. An entry that starts with an issue id is already on the
+   checklist's `carried` list, so it is not added again, and a folder held by another session
+   stays with that session.
    **Never one summary row.** `continue the handoff` is not an ask: it names none of the entries,
    so the list cannot show which one is next, nothing can be ticked off, and the close-out and
    the continuation both have no row to name. The `next:` line is not a row either; it is what

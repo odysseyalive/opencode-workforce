@@ -22,9 +22,9 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | | |
 |---|---|
 | Last updated | 2026-12-23 (Stage 13: caught up with claude-workforce 1.120.1) |
-| Current stage | **Stage 13 open: 13.1 to 13.5, 13.8 and 13.10 are done; 13.6, 13.7 and 13.9 are not started.** Stage 11 closed 2026-12-13: 125 mechanism rows: 109 PORTED, 9 PARTIAL (each on a named host fact), 0 OPEN, 7 not-applicable. The five boxes 11.1 to 11.4 and 11.6 are ticked with their evidence; 11.8 (the jury loop) is in the tree and waits on its first live round |
-| Next open item | **12.7**, the live tier with a real model on v2.6.6. Then 13.6, 13.7 and 13.9 |
-| Probe track | **F1 to F51; F1 to F47 re-measured on v2.6.6 on 2026-12-21, F48 to F52 measured on 2026-12-23** (`tests/probes/run_scripted.py`). F33 and F34 are negatives (an entry and a tool result do not reach the same turn); F35 is the carrier that does (a `context`-hook system part on the next request), and the display, guards and memory notes ride it; F43 is the background-PID shape the gate reads (`state.metadata.pid`) |
+| Current stage | **Stage 13 open: 13.1 to 13.5, 13.8, 13.10 and 13.11 are done; the rest are not started.** Stage 11 closed 2026-12-13: 125 mechanism rows: 109 PORTED, 9 PARTIAL (each on a named host fact), 0 OPEN, 7 not-applicable. The five boxes 11.1 to 11.4 and 11.6 are ticked with their evidence; 11.8 (the jury loop) is in the tree and waits on its first live round |
+| Next open item | **12.7**, the live tier with a real model on v2.6.6. Then 13.12 with it, 13.6, 13.7, 13.9 and 13.13 |
+| Probe track | **F1 to F51; F1 to F47 re-measured on v2.6.6 on 2026-12-21, F48 to F53 measured on 2026-12-23 and 24** (`tests/probes/run_scripted.py`). F33 and F34 are negatives (an entry and a tool result do not reach the same turn); F35 is the carrier that does (a `context`-hook system part on the next request), and the display, guards and memory notes ride it; F43 is the background-PID shape the gate reads (`state.metadata.pid`) |
 | Blockers | none. 8.4 is closed as not applicable: the host's native question tool creates the form and waits (F31) |
 | Release | **`0.5.0` is current (`VERSION`, `owf version`), cut 2026-12-13 from 105 commits: the jury loop proven live, the job-event and steer findings, the display rules, the evidence fix and the install and README corrections. The push and the tag are the user's gestures** |
 | Definition of done | **Re-run 2026-12-13.** (1) `bash install --user` wrote 173 rows; (2) `owf verify` OK on 173 rows; (3) `/api/agent` lists `code-design-advisor`, `deadcode-gardener`, `owf-juror`; (4) the skill list carries all 13 by our IDs, and `workforce` is absent because discovery of `.claude` is off by the user's own exclusion (F39); the `cwf-*` entries come from a separate Codex install; (5) `grep -rn '\.claude' owf/ install` hits only readers and historical citations; (6) `tests/test_bridge.py` in the green suite; (7) `tests/probes/p6_gate.py` re-run after the loop change; (8) P7c's seating record from the 15:22 handoff (the four probes green); (9) P7's nested run writes no ledger (F11) |
@@ -33,7 +33,7 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | Resume trigger | `AGENTS.md` at the repo root names both plan files and the rules that must survive a lost context |
 | State record | The newest handoff under `.opencode/workforce/jobs/` owns the session handoff; where it and Status disagree, the handoff is right. `RESUME.md` was deleted 2026-12-12 as a superseded artifact |
 | Installed payload | The tree ships 15 skills, 10 subagents, 18 commands and 197 install rows. Installed at `~/.config/opencode/` on 2026-12-23: 197 rows, `owf verify` OK, and `/api/agent` lists the six new agents |
-| Suite | `bash tests/run.sh` -> 47 files (Python + shell); `node --test tests/*.test.mjs` -> 365 JS rules; `bash tests/e2e/run.sh` -> the live tier is the proof, `--fast` -> 121 smoke checks that exit 4 and are never proof; `python3 tools/audit_rules.py` -> 129 mechanism rows, 118 ported / 6 partial / 0 open / 5 not-applicable; `python3 tools/audit_mutations.py` -> 118 PORTED rows, 118 killed, 0 survivors |
+| Suite | `bash tests/run.sh` -> 48 files (Python + shell); `node --test tests/*.test.mjs` -> 370 JS rules; `bash tests/e2e/run.sh` -> the live tier is the proof, `--fast` -> 121 smoke checks that exit 4 and are never proof; `python3 tools/audit_rules.py` -> 129 mechanism rows, 118 ported / 6 partial / 0 open / 5 not-applicable; `python3 tools/audit_mutations.py` -> 118 PORTED rows, 118 killed, 0 survivors |
 | E2E suite | `tests/e2e/` follows e2e-proof-mcp's methodology; `e2e-features.json` maps every working feature to its tests; the live tier (15 probes) is the only proof, the fast tier is a smoke check that exits 4; a skip is never a pass |
 | Model policy | **one model, inherited**, no agent, skill, command, or audit question names a model or an effort level (Q3 resolved 2026-12-11) |
 | Continuation | the 2026-12-11 unattended loop is complete; it closed every stage and left `owf update` as 9.9 |
@@ -1479,6 +1479,15 @@ with a reason. Opened 2026-12-23 on the user's go-ahead, after a dry evaluation.
       constant holding the whole path, shell scripts the command runs, and a comment whose
       apostrophe hid the commands after it. *Evidence: `tests/test_heavy.py`; the port and the
       source gave the same answer on all 33 of the source's detector cases.*
+- [x] 13.11 A handoff pick-up shows one row per thing. The writer splits the work into `items.json`
+      (version 1, the shape agreed with claude-workforce on 2026-12-24) and `owf handoff load`
+      copies it onto the list. Found by running it, and fixed with it: a list written by a shell
+      command was never shown, one agent on one row marked every row as its work, a running agent
+      read "did not hand back", and a peer's message was listed with its transport header.
+      *Evidence: P52, 6 of 6; `tests/test_handoff.py`; `tests/peer-rows.test.mjs`.*
+- [ ] 13.12 Whether a real model splits a bundle well when it WRITES `items.json`. P52 is scripted, so
+      it says nothing about that. Goes with 12.7.
+- [ ] 13.13 claude-workforce's release of the same change: compare, and give it its provenance rows.
 
 ## Blocked on the host
 

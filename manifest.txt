@@ -206,6 +206,7 @@ package owf/audit/preflight.py
 package owf/audit/checksums.py
 package owf/audit/hooks.py
 package owf/audit/retire.py
+package owf/audit/handoff.py
 package owf/data/org-config.md
 package owf/data/task-kinds.json
 package owf/data/thresholds.json

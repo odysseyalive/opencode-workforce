@@ -1219,6 +1219,17 @@ def cmd_retire(argv):
     return retire.run(argv)
 
 
+def cmd_handoff(argv):
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    try:
+        from owf.audit import handoff
+    except ImportError as exc:
+        sys.stderr.write("owf handoff: cannot load owf/audit (%s)\n" % exc)
+        return 2
+    return handoff.run(argv)
+
+
 SUBCOMMANDS = (
     ("version", "print the version installed here"),
     ("verify", "check every manifest row is present; repair a lost executable bit"),
@@ -1252,6 +1263,7 @@ SUBCOMMANDS = (
     ("conform", "validate the tree against the shipped doctrine, section by section"),
     ("passages", "which template passages a handbook holds, by ID and hash"),
     ("checkrun", "resolve the check a handbook names, and report what is declared"),
+    ("handoff", "a handoff's work as rows: check and render items.json, load it on the list"),
 )
 
 
@@ -1299,6 +1311,8 @@ def main(argv):
         return cmd_org(argv[1:])
     if command == "lint":
         return cmd_lint(argv[1:])
+    if command == "handoff":
+        return cmd_handoff(argv[1:])
     if command == "retire":
         return cmd_retire(argv[1:])
     if command == "preflight":

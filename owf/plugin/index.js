@@ -33,7 +33,7 @@ import { absorbFile as absorbAsks, absorbCarried, carry as carryAsks,
          askWords, carryFile, carryLine, closePointers, landFile as landAsks, opensIssue,
          staleRow,
          countAsks, sectionCount, asksLine,
-         peerFrom, pathFor as asksPath, pruneFile, readFile as readAsksFile,
+         orderRows, peerFrom, peerWords, pathFor as asksPath, pruneFile, readFile as readAsksFile,
          relatedIssue, restoreCarried, untitledIssues } from "./asks.js";
 import { ENTRY_KEY as JURYLINE_KEY, parseLast, render as renderJuryLine } from "./juryline.js";
 import { ENTRY_KEY as WIDENLINE_KEY, render as renderWidenLine } from "./widenline.js";
@@ -575,10 +575,13 @@ export default {
     // The plugin writes this message's checklist before the session does, with empty items
     // and the carried rows: that file is what the session fills in, and its write is what
     // triggers the display.
+    const asksSeen = new Map(); // checklist file -> digest of what it held when last read
     function writeAsks(file, data) {
       try {
         fs.mkdirSync(path.dirname(file), { recursive: true });
-        fs.writeFileSync(file, JSON.stringify(data, null, 2) + "\n", "utf8");
+        const text = JSON.stringify(data, null, 2) + "\n";
+        fs.writeFileSync(file, text, "utf8");
+        asksSeen.set(file, digest(text));
         return true;
       } catch (error) {
         console.error("owf.asks: cannot write " + file + ": " + error);
@@ -605,6 +608,21 @@ export default {
       if (["write", "edit", "patch"].indexOf(tool) === -1) return false;
       if (event.status === "error" || event.status === "failed") return false;
       return Boolean(asksFileFor(sessionID, (event.input || {}).path));
+    }
+
+    // The checklist this call changed, or null. A shell call names no path, so this message's own
+    // file is compared with what it last held: a list written by a heredoc or by `owf handoff
+    // load` was recorded at the turn's end and never shown, whatever the command's exit.
+    function asksWritten(event, sessionID, current) {
+      if (isAsksWrite(event, sessionID)) return asksFileFor(sessionID, event.input.path);
+      if (String(event.tool || "").toLowerCase() !== "shell" || !current) return null;
+      const file = asksPath(asksRoot(ctx), sessionID, current.id);
+      try {
+        const held = digest(fs.readFileSync(file, "utf8"));
+        return asksSeen.has(file) && asksSeen.get(file) !== held ? file : null;
+      } catch (error) {
+        return null;
+      }
     }
 
 
@@ -1583,9 +1601,10 @@ export default {
         // and no checklist. They still get the carry-only list when earlier work is open.
         const admitted = opensIssue(text);
         const peer = peerFrom(text);
+        const words = peerWords(text);
         const opened = admitted
           ? openIssue(issues, { ask: ask, turn: turn, sha256: digest(text),
-                                chars: text.length, at: now(), prompt: text, peer: peer })
+                                chars: text.length, at: now(), prompt: words, peer: peer })
           : { issue: null };
         // Source `late_marks`: a mark a session wrote after its own turn ended still sits in
         // that issue's checklist file, so every list this session wrote is read at the submit.
@@ -1631,7 +1650,7 @@ export default {
           const issueID = opened.issue ? opened.issue.id : "carry";
           const file = asksPath(asksRoot(ctx), sessionID, issueID);
           writeAsks(file, opened.issue
-            ? openAsks(opened.issue.id, text, carried)
+            ? openAsks(opened.issue.id, words, carried)
             : carryFile(carried));
           try {
             // The rules never change, so they are their own entry: the host appends every
@@ -1952,8 +1971,9 @@ export default {
             const ledger = loadIssues(sessionID);
             // Source `current_issue`: the issue this turn is working, or failing that the
             // newest open one with work left.
-            const current = ledger.issues.find((item) => item.lastTurn === turn) ||
-              currentIssue(ledger);
+            const named = orderRows((event.input || {}).prompt, ledger);
+            const current = (named && ledger.issues.find((item) => item.id === named.issue)) ||
+              ledger.issues.find((item) => item.lastTurn === turn) || currentIssue(ledger);
             if (current) {
               const input = event.input || {};
               const result = event.result || {};
@@ -1972,6 +1992,7 @@ export default {
                 child: metadata.sessionID || output.sessionID || null,
                 callID: event.id || null,
                 status: launched ? "running" : (event.status || null),
+                items: named ? named.items : [],
                 at: now(),
               });
               const shown = renderWorkList(ledger, { turn: turn, current: current.id });
@@ -2037,12 +2058,17 @@ export default {
         // list in front of the session at the next step boundary, which is where the user
         // sees it (F33). The write is the trigger: a list shown only at the turn end arrives
         // after the work it lists, which is the upstream's measured defect.
-        if (!ISSUES_OFF && !inert.has(sessionID) && isAsksWrite(event, sessionID)) {
+        const asksIssue = ISSUES_OFF || inert.has(sessionID) ? null
+          : loadIssues(sessionID).issues.find((item) => item.lastTurn === turn);
+        const written = ISSUES_OFF || inert.has(sessionID) ? null
+          : asksWritten(event, sessionID, asksIssue);
+        if (written) {
           try {
             const ledger = loadIssues(sessionID);
-            const current = ledger.issues.find((item) => item.lastTurn === turn);
-            const written = asksFileFor(sessionID, (event.input || {}).path);
-            const asFile = written ? readAsksFile(fs.readFileSync(written, "utf8")) : null;
+            const current = asksIssue;
+            const text = fs.readFileSync(written, "utf8");
+            asksSeen.set(written, digest(text));
+            const asFile = readAsksFile(text);
             const target = asFile && asFile.issue
               ? ledger.issues.find((item) => item.id === asFile.issue) : current;
             // A write that dropped the carried rows is repaired before it is read, and the

@@ -1126,6 +1126,25 @@
               "file": "tests/test_heavy.py"
             }
           ]
+        },
+        {
+          "id": "senses.pickup",
+          "title": "A handoff pick-up shows one row per thing",
+          "status": "working",
+          "tests": [
+            {
+              "runner": "python3",
+              "file": "tests/probes/p52_pickup_rows.py"
+            },
+            {
+              "runner": "python3",
+              "file": "tests/test_handoff.py"
+            },
+            {
+              "runner": "node",
+              "file": "tests/peer-rows.test.mjs"
+            }
+          ]
         }
       ]
     },

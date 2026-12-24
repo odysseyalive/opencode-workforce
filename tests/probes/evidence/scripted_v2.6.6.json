@@ -1,7 +1,7 @@
 {
  "host": "opencode v2.6.6",
  "model": "scripted stub",
- "ran_at": "2026-12-23T21:59:36-0800",
+ "ran_at": "2026-12-24T10:34:33-0800",
  "results": [
   {
    "as_expected": true,
@@ -214,6 +214,12 @@
    "exit": 0,
    "failed": [],
    "probe": "p51_held_chip"
+  },
+  {
+   "as_expected": true,
+   "exit": 0,
+   "failed": [],
+   "probe": "p52_pickup_rows"
   },
   {
    "as_expected": true,

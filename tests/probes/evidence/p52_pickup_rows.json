@@ -1,0 +1,44 @@
+{
+ "checks": {
+  "a_failed_shell_still_shows": true,
+  "a_peer_row_is_its_words": true,
+  "a_second_load_adds_nothing": true,
+  "an_agent_marks_its_rows": true,
+  "no_plugin_error": true,
+  "one_row_per_thing": true
+ },
+ "host": "opencode v2.6.6",
+ "measured": {
+  "agent": [
+   "WORK LIST  i1  t  working",
+   "  open  row one",
+   "  working (general)  row two",
+   "  working (general)  row three",
+   "  open  row four",
+   "  running  general ses_d56b78f81ffe6J5Oj0DmA9oA2H"
+  ],
+  "errors": [],
+  "failed_shell": [
+   "WORK LIST  i1  t  working",
+   "  open  row one",
+   "  open  row two",
+   "  open  row three",
+   "  open  row four"
+  ],
+  "peer_row": "From cw-dev: Please rename the helper in load.py.CALLS []",
+  "pick_up": [
+   "WORK LIST  i1  Pick up handoff-20261224-090000  working",
+   "  open  Resume: The render, stopped at frame 412 of 900: Finish the render",
+   "  open  Resume: The index build, stopped after shard 3 of 8: Finish the index",
+   "  open  Join the orders table: Join orders to customers in load.py",
+   "  open  Join the invoices table: Join invoices to customers in load.py",
+   "  open  Join the payments table: Join payments to invoices in load.py",
+   "  open  Join the refunds table: Join refunds to payments in load.py",
+   "  blocked  Decide: Which region to deploy to: Which region should the service run in? (eu-west / us-east)"
+  ]
+ },
+ "model": "scripted stub",
+ "probe": "P52",
+ "problem": null,
+ "ran_at": "2026-12-24T10:20:35-0800"
+}

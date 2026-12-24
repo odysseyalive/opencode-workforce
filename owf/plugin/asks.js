@@ -120,6 +120,35 @@ export function peerFrom(text) {
   return out;
 }
 
+// What a peer actually said, for a row the user reads. The transport's header, and the sentence
+// that says how to answer, are instructions to the session and were shown as if they were the
+// ask. That sentence is found by the COMMAND it ends with: its wording has already changed once
+// and broke the source's pattern. A long message arrives as a pointer, which is kept as one.
+export function peerWords(text) {
+  const raw = String(text || "");
+  const peer = peerFrom(raw);
+  if (!peer) return raw;
+  const body = raw.replace(/^\s*\[agent-msg\b[^\]]*\]\s*/i, "")
+    .replace(/[^.!?\n]*\bagent-say --from \S+ \S+ (?:"<your reply>"|"&lt;your reply&gt;")\s*/, "").trim();
+  const pointer = /\bagent-say show ([0-9]+-[0-9]+)\b/.exec(body);
+  return pointer && body.length < 160
+    ? "Message from " + peer.from + ", not read yet (agent-say show " + pointer[1] + ")"
+    : "From " + peer.from + ": " + body;
+}
+
+// The rows an order names, `Issue: i5 items 2, 3` at the start of a line, or null. Counted from 1
+// in the list as it is shown, which is the only numbering the session has in front of it.
+export function orderRows(prompt, ledger) {
+  const line = /^Issue:[ \t]*(i[0-9]{1,9})(?:[ \t]+items?[ \t]+([0-9][0-9, \t]*(?:and[ \t]+[0-9]+)?))?[ \t]*$/im
+    .exec(String(prompt || ""));
+  const issue = line && ((ledger && ledger.issues) || []).find((row) => row && row.id === line[1]);
+  if (!issue) return null;
+  const shown = openRows(issue);
+  const items = (line[2] ? line[2].match(/[0-9]+/g) : [])
+    .map((number) => shown[Number(number) - 1]).filter(Boolean).map(itemKey);
+  return { issue: issue.id, items: items };
+}
+
 export function isPickUp(text) {
   return PICK_UP_REQUEST.test(String(text || ""));
 }
@@ -220,6 +249,8 @@ export function readFile(text) {
       status: String(item.status || "open").trim().toLowerCase() || "open",
       issue: typeof item.issue === "string" ? bareID(item.issue) : null,
       fallback: item.fallback === true,
+      // Where a loaded row came from (`owf handoff load`), which is how a second load knows it.
+      from: typeof item.from === "string" ? item.from.slice(0, CARRY_ASK) : null,
     });
   }
   const carried = Array.isArray(data.carried) ? data.carried : [];
@@ -295,6 +326,7 @@ export function absorbFile(ledger, issueID, file, options) {
         continue;
       }
       const entry = { ask: row.ask, status: row.status };
+      if (row.from) entry.from = row.from;
       if (row.fallback === true && fallbacks.has(row.ask)) entry.fallback = true;
       if (row.issue && row.issue !== issueID && known.has(row.issue)) {
         entry.continues = row.issue;
@@ -654,7 +686,9 @@ export const ASKS_RULES =
   "\"done\", or \"answered\" when the work was answering it; one the user withdrew " +
   "or sent by mistake is \"dropped\". An open-ended instruction with no finish " +
   "condition is \"standing\". Update the statuses as the work goes, and add an ask " +
-  "found along the way. " +
+  "found along the way. A subagent that holds only some rows has a line " +
+  "\"Issue: <issue id> items 2, 3\" of its own in its prompt, counted from 1 in the " +
+  "list as last shown, so only those rows read as its work. " +
   "Then show that list to the user as the first text of your reply, before any " +
   "other tool call: the file is the list, so print its title and the OPEN items " +
   "with their status, and keep it in view as the rows change. A finished row is " +
@@ -766,7 +800,9 @@ function agentRow(agent) {
   const parts = [agent.agent_type || "agent"];
   if (agent.agent_id) parts.push(agent.agent_id);
   if (agent.state === "returned" && agent.outcome) parts.push(agent.outcome);
-  else if (agent.outcome && agent.outcome !== "completed") parts.push("did not hand back");
+  else if (agent.outcome && ["completed", "running"].indexOf(agent.outcome) === -1) {
+    parts.push("did not hand back");
+  }
   return parts.join(" ");
 }
 
@@ -785,6 +821,11 @@ function showable(item) {
 // carries the same words is still an item the user asked for. This replaced a one-row fold
 // that measured 20 rows to 16 and read as rows dropped.
 
+function openRows(issue) {
+  return (issue.items || []).filter((item) => !item.channel && item.fallback !== true &&
+    !itemDone(item));
+}
+
 function rowsFor(issue, budget) {
   const out = [];
   const items = issue.items || [];
@@ -792,8 +833,7 @@ function rowsFor(issue, budget) {
   // is shown only when the session wrote nothing.
   // A finished row is DROPPED from the list: the list is what is left, not a history. The
   // issue record keeps the row for closure; the user's list shows open work only.
-  const written = items.filter((item) => !item.channel && item.fallback !== true &&
-    !itemDone(item));
+  const written = openRows(issue);
   const shown = written.length
     ? written
     : items.filter((item) => (item.channel === "spawn" && showable(item)) ||

@@ -28,6 +28,8 @@ keeps working.
 | `owf org` | Report drift between the chart and the agent files. |
 | `owf roster [--write]` | Who works here: one line per role, reconciled against the chart. |
 | `owf lint` | Check every generated agent's Verification command. |
+| `owf handoff check\|render <folder>` | Check a handoff's `items.json`, or write JOB.md's three work sections from it. |
+| `owf handoff load <folder> --asks <file>` | Put one row per entry on this message's list. Loading twice adds nothing; a handoff git tracks waits for your yes. |
 | `owf retire <role>` | Remove a role's agent file and its chart row, only while the ownership record still matches. `--dry-run` prints the plan. |
 | `owf preflight` | Refuse the config that fails silently before a run: invalid JSON, a map-form `permissions` block the host drops (F13), a skill directory with no `SKILL.md`, a chart with no audit marker. |
 | `owf checksums` | Re-hash every provenance row against the pinned source and check each carried file exists. Then name every upstream file added or changed since the last review that nobody has decided on (`UNREVIEWED`, exit 1). `--upstream DIR`, `--json`. |

@@ -1,0 +1,17 @@
+{"version": 1, "written_by": "a field neither side knows is ignored", "items": [
+  {"id": "pick-region", "title": "Which region to deploy to", "kind": "decision",
+   "ask": "Which region should the service run in?", "options": ["eu-west", "us-east"],
+   "done_when": "the user has named one", "after": ["join-refunds"]},
+  {"id": "render-run", "title": "The render, stopped at frame 412 of 900", "kind": "resume",
+   "ask": "Finish the render", "done_when": "out/ holds 900 frames", "resume": "bash render.sh --from 412"},
+  {"id": "index-run", "title": "The index build, stopped after shard 3 of 8", "kind": "resume",
+   "ask": "Finish the index", "done_when": "index/ holds 8 shards", "resume": "python3 index.py --skip 3"},
+  {"id": "join-orders", "title": "Join the orders table", "kind": "open",
+   "ask": "Join orders to customers in load.py", "done_when": "the orders case passes"},
+  {"id": "join-invoices", "title": "Join the invoices table", "kind": "open",
+   "ask": "Join invoices to customers in load.py", "done_when": "the invoices case passes"},
+  {"id": "join-payments", "title": "Join the payments table", "kind": "open",
+   "ask": "Join payments to invoices in load.py", "done_when": "the payments case passes"},
+  {"id": "join-refunds", "title": "Join the refunds table", "kind": "open",
+   "ask": "Join refunds to payments in load.py", "done_when": "the refunds case passes", "after": ["join-payments"]}
+]}

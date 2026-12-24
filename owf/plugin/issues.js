@@ -254,6 +254,8 @@ export function recordSpawn(ledger, issueID, spawn) {
   entry.call_id = spawn.callID || entry.call_id;
   entry.agent_id = spawn.child || entry.agent_id;
   entry.outcome = spawn.status || entry.outcome;
+  // The rows its order named. Without them one agent on one row marked every row as its work.
+  if (spawn.items && spawn.items.length) entry.items = spawn.items;
   if (spawn.status === "completed" || spawn.status === "error" ||
       spawn.status === "failed") {
     entry.state = "returned";
@@ -284,7 +286,9 @@ function agentLabel(entry) {
   const parts = [entry.agent_type || "agent"];
   if (entry.agent_id) parts.push(entry.agent_id);
   if (entry.state === "returned" && entry.outcome) parts.push(entry.outcome);
-  else if (entry.outcome && entry.outcome !== "completed") parts.push("did not hand back");
+  else if (entry.outcome && ["completed", "running"].indexOf(entry.outcome) === -1) {
+    parts.push("did not hand back");
+  }
   return parts.join(" ");
 }
 
