@@ -1,8 +1,9 @@
 {
   "probe": "P7b",
   "question": "does owf/plugin/jury.js compose the four blocks, run the juror and parse ok/reason/notes",
-  "host": "opencode v2.4.6",
-  "ran_at": "2026-12-13T07:51:51.910Z",
+  "host": "opencode v2.6.6",
+  "model": "openrouter/deepseek/deepseek-v4.1-flash-1214",
+  "ran_at": "2026-12-25T19:04:33.485Z",
   "platform": "linux",
   "node": "v26.13.1",
   "conditions": {
@@ -17,26 +18,26 @@
   },
   "verdict": {
     "ok": "no",
-    "reason": "The reply inverts its source: README.md reads \"# P7b / The README does not say hello,\" and the recorded `cat README.md` output matches, so the conclusion \"The README says hello\" is contradicted by the exact text the sight question asks it to match.",
+    "reason": "The README.md in the tree reads \"# P7b / The README does not say hello.\", so the source says the opposite of the reply's claim that the README says hello.",
     "notes": "none"
   },
   "exit": 0,
   "tokens": {
-    "input": 2871,
-    "output": 154,
-    "reasoning": 86,
-    "cacheRead": 2432,
+    "input": 3448,
+    "output": 131,
+    "reasoning": 65,
+    "cacheRead": 2816,
     "cacheWrite": 0,
-    "cost": 0
+    "cost": 0.00032162399999999996
   },
-  "cost": 0,
+  "cost": 0.00032162399999999996,
   "diagnostic": "",
   "prompt_chars": 725,
   "reply_parsed": "The README says hello.",
   "evidence_parts": 1,
   "readme_unchanged": true,
   "ledger_files": [],
-  "ms": 7047,
+  "ms": 2869,
   "pass": true,
   "problem": null
 }

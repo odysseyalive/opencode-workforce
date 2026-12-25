@@ -97,6 +97,20 @@ class Queue(unittest.TestCase):
         names = os.listdir(self.lane) if os.path.isdir(self.lane) else []
         return [n for n in names if n.startswith("slot-") and n.endswith(".json")]
 
+    def marked(self, mark):
+        """True while a live process carries the plugin's OWF_HEAVY_CALL mark."""
+        needle = ("OWF_HEAVY_CALL=" + mark).encode()
+        for name in os.listdir("/proc"):
+            if not name.isdigit():
+                continue
+            try:
+                with open("/proc/%s/environ" % name, "rb") as handle:
+                    if needle in handle.read():
+                        return True
+            except OSError:
+                pass
+        return False
+
     def slot(self):
         with open(os.path.join(self.lane, "slot-0.json")) as handle:
             return json.load(handle)
@@ -150,11 +164,13 @@ class Queue(unittest.TestCase):
         heavy = "false && npm test; (python3 -c 'import time; time.sleep(3)' &)"
         self.ask(server, gate=self.call(heavy))
         self.ask(server, run=heavy, mark="c1")
-        time.sleep(0.5)
+        # Deterministic: wait for the detached python carrying the call mark to exist
+        # before the host reports the call returned. A fixed sleep loses this race under load.
+        self.assertTrue(self.wait_for(lambda: self.marked("c1"), 5), "background job not started")
         self.ask(server, release=self.call(heavy))      # the host says the call returned
         time.sleep(1)
         self.assertTrue(self.holding(), "the slot was given up while the job ran")
-        self.assertTrue(self.wait_for(lambda: not self.holding(), 6))
+        self.assertTrue(self.wait_for(lambda: not self.holding(), 10))
 
     def test_a_call_that_returned_before_it_was_seen_lets_go(self):
         server = self.server()

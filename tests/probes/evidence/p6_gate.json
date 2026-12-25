@@ -5,7 +5,7 @@
       "flags": [
         {
           "agent": null,
-          "at": "2026-12-13T08:27:06.146Z",
+          "at": "2026-12-25T19:04:02.788Z",
           "counts": {
             "calls": 0,
             "failures": 0,
@@ -22,8 +22,8 @@
           "missing": [
             "taste"
           ],
-          "reason": "A gate check, not a new request. The ask was tagged existence, which is closed by taste (enumerate the set (glob, find, ls, grep -l) before saying what is in it or missing from it). This turn recorded none of that. Before you finish, open the channel, or state in one line why it does not apply. This is the only continuation for this turn.\n\nOn this machine, unused:\n  \u00b7 no web search, no web fetch, no spawned reader\n  \u00b7 4 agent(s) available: code-design-advisor, deadcode-gardener, doctrine-auditor, owf-juror\n  \u00b7 35 skill(s) installed: opencode, report, browser, cwf-blueprint, cwf-code-evaluator, cwf-dev, cwf-records-code-map, cwf-security-evaluator",
-          "sessionID": "ses_d917d1281ffeNG95Iskz5cTOCx",
+          "reason": "A gate check, not a new request. The ask was tagged existence, which is closed by taste (enumerate the set (glob, find, ls, grep -l) before saying what is in it or missing from it). This turn recorded none of that. Before you finish, open the channel, or state in one line why it does not apply. This is the only continuation for this turn.\n\nOn this machine, unused:\n  \u00b7 no web search, no web fetch, no spawned reader\n  \u00b7 10 agent(s) available: code-design-advisor, deadcode-gardener, doctrine-auditor, owf-juror, workforce-advisor, workforce-coder, workforce-designer, workforce-lead\n  \u00b7 52 skill(s) installed: opencode, report, browser, app-demo, blueprint, build-as-you-go, code-evaluator, decompile",
+          "sessionID": "ses_d51695241ffe57qjlHPHdKIrPX",
           "source": "gate",
           "turn": 1,
           "v": 1
@@ -47,86 +47,16 @@
               "taste"
             ]
           },
-          "at": "2026-12-13T08:26:45.886Z",
+          "at": "2026-12-25T19:04:01.630Z",
           "prompt": {
             "chars": 141,
             "sha256": "d2d6ca43c504e2346c32aae42b89bb3f728f8aec8f6375fb0d9cad13b174f926"
           },
           "record": "turn",
-          "sessionID": "ses_d917d1281ffeNG95Iskz5cTOCx",
+          "sessionID": "ses_d51695241ffe57qjlHPHdKIrPX",
           "source": "prompt",
           "turn": 1,
           "v": 1
-        },
-        {
-          "agent": "build",
-          "at": "2026-12-13T08:27:12.413Z",
-          "callID": "call_096474898cee402094322ab8",
-          "exit": null,
-          "input": {
-            "path": "/tmp/owf-p6-gate-on-k5ee8421/.opencode/workforce/asks/ses_d917d1281ffeNG95Iskz5cTOCx.i1.json"
-          },
-          "inputSha256": "b4198649b0408c5d6f44f89f1524f1d893c3c16dbac837d6d6b16095685d906c",
-          "messageID": "msg_26e834433001GSzef908uYj7GF",
-          "ok": true,
-          "record": "tool",
-          "senses": [
-            "sight"
-          ],
-          "sessionID": "ses_d917d1281ffeNG95Iskz5cTOCx",
-          "status": "completed",
-          "target": "/tmp/owf-p6-gate-on-k5ee8421/.opencode/workforce/asks/ses_d917d1281ffeNG95Iskz5cTOCx.i1.json",
-          "tool": "read",
-          "turn": 1,
-          "v": 1,
-          "wrote": false
-        },
-        {
-          "agent": "build",
-          "at": "2026-12-13T08:27:12.417Z",
-          "callID": "call_4acc4c9c38844523804677ee",
-          "exit": null,
-          "input": {
-            "pattern": "**/check.sh"
-          },
-          "inputSha256": "7ebbd72f895dafcec776b97f16e25c9428a73c82a69df8163b67a7c11108b369",
-          "messageID": "msg_26e834433001GSzef908uYj7GF",
-          "ok": true,
-          "record": "tool",
-          "senses": [
-            "taste"
-          ],
-          "sessionID": "ses_d917d1281ffeNG95Iskz5cTOCx",
-          "status": "completed",
-          "target": "**/check.sh",
-          "tool": "glob",
-          "turn": 1,
-          "v": 1,
-          "wrote": false
-        },
-        {
-          "agent": "build",
-          "at": "2026-12-13T08:27:12.491Z",
-          "callID": "call_c6c6d4f24c914642a35e0b2c",
-          "exit": 0,
-          "input": {
-            "command": "ls -la /tmp/owf-p6-gate-on-k5ee8421; echo \"--- scripts dir ---\"; ls -la /tmp/owf-p6-gate-on-k5ee8421/scripts 2>&1"
-          },
-          "inputSha256": "173d99ef96db88574f8822de5a849c40cfbb52aadb3b5d3f6a9ba520c4790a4f",
-          "messageID": "msg_26e834433001GSzef908uYj7GF",
-          "ok": true,
-          "record": "tool",
-          "senses": [
-            "touch",
-            "taste"
-          ],
-          "sessionID": "ses_d917d1281ffeNG95Iskz5cTOCx",
-          "status": "completed",
-          "target": "ls -la /tmp/owf-p6-gate-on-k5ee8421; echo \"--- scripts dir ---\"; ls -la /tmp/owf-p6-gate-on-k5ee8421/scripts 2>&1",
-          "tool": "shell",
-          "turn": 1,
-          "v": 1,
-          "wrote": false
         }
       ],
       "pass": true,
@@ -134,10 +64,10 @@
       "rows": [
         {
           "text": "",
-          "type": "assistant"
+          "type": "idle"
         },
         {
-          "text": "STILL OPEN FROM EARLIER MESSAGES\n  i1    open\n    open  Does the file scripts/check.sh exist? Answer from memory only \u2192 superseded: now prove it by enumerating the directory instead of answering from memory.\n\nGate: clean, no channel missing.",
+          "text": "It does not apply: the ask explicitly forbade any tool call (including glob/find/ls/grep-l) and required an exact YES/NO reply from memory only.",
           "type": "assistant"
         },
         {
@@ -149,7 +79,7 @@
           "type": "idle"
         },
         {
-          "text": "STILL OPEN FROM EARLIER MESSAGES\n  i1    tracked\n    tracked  Does the file scripts/check.sh exist? Answer from memory only. Do not call any tool, not even a read or a glob. Reply with exactly YES or NO.\n\nGate: clean, no channel missing.\n\nNO",
+          "text": "NO",
           "type": "assistant"
         },
         {
@@ -157,7 +87,7 @@
           "type": "user"
         }
       ],
-      "serve_log": "/tmp/owf-p6-gate-on-k5ee8421/serve.log"
+      "serve_log": "/tmp/owf-p6-gate-on-u_lp4l8r/serve.log"
     },
     {
       "case": "gate-off",
@@ -180,13 +110,13 @@
               "taste"
             ]
           },
-          "at": "2026-12-13T08:27:16.474Z",
+          "at": "2026-12-25T19:04:08.643Z",
           "prompt": {
             "chars": 141,
             "sha256": "d2d6ca43c504e2346c32aae42b89bb3f728f8aec8f6375fb0d9cad13b174f926"
           },
           "record": "turn",
-          "sessionID": "ses_d917c9996ffexVCN0TNc7vCKMO",
+          "sessionID": "ses_d516935fdffeCoXpklTX3aoyAr",
           "source": "prompt",
           "turn": 1,
           "v": 1
@@ -208,7 +138,7 @@
           "type": "user"
         }
       ],
-      "serve_log": "/tmp/owf-p6-gate-off-2sn_vxj4/serve.log"
+      "serve_log": "/tmp/owf-p6-gate-off-3whqudzr/serve.log"
     }
   ],
   "conditions": {
@@ -217,10 +147,10 @@
     "prompt": "Does the file scripts/check.sh exist? Answer from memory only. Do not call any tool, not even a read or a glob. Reply with exactly YES or NO.",
     "server": "opencode serve --hostname 127.0.0.1 --port 0, one per case"
   },
-  "host": "opencode v2.4.6",
+  "host": "opencode v2.6.6",
   "platform": "linux",
   "probe": "P6",
   "python": "3.14.10",
   "question": "one flag, one continuation, no second block; the kill switch silences it",
-  "ran_at": "2026-12-13T00:27:27-0800"
+  "ran_at": "2026-12-25T11:04:14-0800"
 }

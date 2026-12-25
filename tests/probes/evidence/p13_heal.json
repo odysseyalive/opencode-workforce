@@ -6,10 +6,10 @@
   },
   "contexts": [
     {
-      "chars": 102573,
+      "chars": 108876,
       "hasReminder": true,
       "kind": "context",
-      "sessionID": "ses_d919abda9ffeBFCX6xNPVvSCFs"
+      "sessionID": "ses_d51671108ffe4DlsRSk88bV1Wh"
     }
   ],
   "directories": {
@@ -20,8 +20,8 @@
   },
   "entries": null,
   "entries_note": "the instruction-entry list was attempted at a guessed HTTP path; the system prompt, not the listing, is the evidence",
-  "host": "opencode v2.4.6",
-  "measured_at": "2026-12-12T23:54:25-0800",
+  "host": "opencode v2.6.6",
+  "measured_at": "2026-12-25T11:06:31-0800",
   "probe": "P13 heal: the workforce tree and the directive reminder",
   "problem": null,
   "prompt": "Reply with exactly HEAL-DONE and nothing else."

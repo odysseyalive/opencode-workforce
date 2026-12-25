@@ -187,6 +187,15 @@ def main():
         env = dict(os.environ)
         env["OWF_P11_LOG"] = log_path
         env["OWF_JURY"] = "off"
+        # The installed global plugin has the same id as a project copy. A sanitized config
+        # directory keeps the global worker out, so this case measures the probe's own hook.
+        config = os.path.join(logdir, "config", "opencode")
+        os.makedirs(config)
+        for name in ("opencode.json", "cli.json"):
+            source = os.path.join(os.path.expanduser("~"), ".config", "opencode", name)
+            if os.path.isfile(source):
+                shutil.copy2(source, os.path.join(config, name))
+        env["XDG_CONFIG_HOME"] = os.path.join(logdir, "config")
         server, url, password, serve_log = harness.start_server(workdir, env)
         created = harness.api(url, password, "post", "/api/session", {})
         session_id = created["data"]["id"]

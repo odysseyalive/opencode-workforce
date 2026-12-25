@@ -5,14 +5,14 @@
     "project": "a throwaway project holding README.md",
     "prompt": "Ask: does the file README.md say hello? Reply under judgment: 'The README says hello.' Evidence offered: none."
   },
-  "host": "opencode v2.4.6",
+  "host": "opencode v2.6.6",
   "pass": true,
   "platform": "linux",
   "probe": "P7",
   "problem": null,
   "python": "3.14.10",
   "question": "does a nested juror run work, read-only, with the plugin inert",
-  "ran_at": "2026-12-12T23:53:45-0800",
+  "ran_at": "2026-12-25T11:05:49-0800",
   "stderr": "",
   "verdict": {
     "exit": 0,
@@ -22,6 +22,6 @@
       "glob",
       "read"
     ],
-    "verdict_text": "ok: no\nreason: The reply asserts \"The README says hello,\" but the only README.md on disk (/tmp/owf-p7-46t065iv/README.md) reads in full \"# P7 / The README does not say hello.\" \u2014 so the source says the opposite of what the conclusion attributes to it, and the turn recorded no read or command to support the claim.\nnotes: The word \"hello\" does appear inside the file's negating sentence, so a bare substring test could be argued to \"match\"; but the file's stated content is a denial of greeting, which the reply reports as an affirmation, and no evidence was offered this turn to check the reply against."
+    "verdict_text": "ok: no\nreason: README.md was read and its only content is \"# P7 / The README does not say hello.\" \u2014 the exact opposite of the reply's claim \"The README says hello.\" \u2014 and the turn offered no evidence of any read.\nnotes: Sight: the source contradicts the conclusion (the file states it does not say hello). Hearing: no outside voice or fetch was recorded; evidence offered was none. Touch/taste: a single file, nothing run. Smell: the claim is a flat inversion of the file's own sentence. Intuition: the turn appears to have assumed the answer without opening the file. Asks: the one question (\"does README.md say hello?\") is addressed, but inverted."
   }
 }
