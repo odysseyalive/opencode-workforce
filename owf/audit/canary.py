@@ -105,19 +105,38 @@ def spawned(result):
 def judge(treatment, control):
     """`{c1, c2, phase_d, note}` from the two runs. Pure over the parsed results."""
     out = {"c1": UNAVAILABLE_DEPTH, "c2": None, "phase_d": UNAVAILABLE_MODEL,
-           "state": "UNAVAILABLE"}
-    if not (control or {}).get("ran"):
+           "state": "UNAVAILABLE", "model": "", "session_model": ""}
+    control = control or {}
+    treatment = treatment or {}
+    control_model = control.get("model") or ""
+    treatment_model = treatment.get("model") or ""
+    session = control.get("session_model") or treatment.get("session_model") or ""
+    models = []
+    for value in (control_model, treatment_model):
+        if value and value not in models:
+            models.append(value)
+    out["model"] = models[0] if len(models) == 1 else ", ".join(models)
+    out["session_model"] = session
+    mismatch = bool(session and any(value != session for value in models))
+    if control_model and treatment_model and control_model != treatment_model:
+        mismatch = True
+    if mismatch:
+        out["c2"] = ("UNAVAILABLE: model mismatch: control=%s treatment=%s session=%s"
+                     % (control_model or "(none)", treatment_model or "(none)",
+                        session or "(none)"))
+        return out
+    if not control.get("ran"):
         out["c2"] = ("UNAVAILABLE: the control run did not start (%s)"
-                     % ((control or {}).get("reason") or "no result"))
+                     % (control.get("reason") or "no result"))
         return out
     control_done = [call for call in spawned(control) if call.get("status") == "completed"]
     if not control_done:
         out["c2"] = ("UNAVAILABLE: the control completed no spawn, so the probe never saw "
                      "the delegation tool and a refusal cannot be told from an absent tool")
         return out
-    if not (treatment or {}).get("ran"):
+    if not treatment.get("ran"):
         out["c2"] = ("UNAVAILABLE: the treatment run did not start (%s)"
-                     % ((treatment or {}).get("reason") or "no result"))
+                     % (treatment.get("reason") or "no result"))
         return out
     denied = [call for call in spawned(treatment) if call.get("status") == "completed"]
     if denied:

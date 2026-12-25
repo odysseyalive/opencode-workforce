@@ -191,7 +191,18 @@ def configured_model():
 
     One model is the whole policy (plan Q3): every skill, command and subagent inherits whatever
     the session already chose, which matters most when that model is local and only one is loaded.
+    The active selection (the last `/models` pick, recorded under the host's state directory)
+    outranks a model pinned in `opencode.json`, and a project config outranks the global one.
     """
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    try:
+        from owf.audit import probe
+        active = probe.active_model(os.getcwd())
+        if active:
+            return active
+    except Exception:
+        pass
     import json
     home = os.path.expanduser("~")
     base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")

@@ -24,12 +24,17 @@ from owf.audit import apply as apply_module  # noqa: E402
 from owf.audit import canary as canary_module  # noqa: E402
 
 
-def run_result(*calls, ran=True, reason=None, cost=0.0):
+def run_result(*calls, ran=True, reason=None, cost=0.0, model=None,
+               session_model=None):
     parse = {"tools": [{"tool": name, "status": status, "input": {}} for name, status in calls],
              "reply": "DONE=yes", "errors": [], "cost": cost, "tokens": {}}
     out = {"ran": ran, "parse": parse}
     if reason:
         out["reason"] = reason
+    if model is not None:
+        out["model"] = model
+    if session_model is not None:
+        out["session_model"] = session_model
     return out
 
 
@@ -81,6 +86,43 @@ class Judge(unittest.TestCase):
         self.assertEqual("UNAVAILABLE", out["state"])
         self.assertIn("treatment", out["c2"])
         self.assertIn("timeout", out["c2"])
+
+    def test_matching_models_are_recorded_and_the_normal_branches_run(self):
+        control = run_result(("subagent", "completed"), model="p/m",
+                             session_model="p/m")
+        treatment = run_result(("subagent", "error"), model="p/m",
+                               session_model="p/m")
+        out = canary_module.judge(treatment, control)
+        self.assertEqual("PARTIAL", out["state"])
+        self.assertIn("PASS", out["c2"])
+        self.assertEqual("p/m", out["model"])
+        self.assertEqual("p/m", out["session_model"])
+
+    def test_a_control_model_mismatch_is_unavailable(self):
+        out = canary_module.judge(
+            run_result(("subagent", "error"), model="p/m", session_model="p/m"),
+            run_result(("subagent", "completed"), model="p/other",
+                       session_model="p/m"))
+        self.assertEqual("UNAVAILABLE", out["state"])
+        self.assertIn("model mismatch", out["c2"])
+
+    def test_a_treatment_model_mismatch_is_unavailable(self):
+        out = canary_module.judge(
+            run_result(("subagent", "error"), model="p/other",
+                       session_model="p/m"),
+            run_result(("subagent", "completed"), model="p/m",
+                       session_model="p/m"))
+        self.assertEqual("UNAVAILABLE", out["state"])
+        self.assertIn("model mismatch", out["c2"])
+
+    def test_control_and_treatment_disagreeing_is_unavailable(self):
+        out = canary_module.judge(
+            run_result(("subagent", "error"), model="p/other",
+                       session_model=""),
+            run_result(("subagent", "completed"), model="p/m",
+                       session_model=""))
+        self.assertEqual("UNAVAILABLE", out["state"])
+        self.assertIn("model mismatch", out["c2"])
 
 
 class StagedRun(unittest.TestCase):

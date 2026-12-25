@@ -1,0 +1,155 @@
+{
+  "canary": {
+    "c2": "PASS, WEAKER: the denied agent completed no spawn and made no attempt, so the tool was absent from it rather than seen and refused; the control spawned once",
+    "model": "stub/chosen",
+    "session_model": "stub/chosen",
+    "state": "PARTIAL"
+  },
+  "checks": {
+    "canary_control_and_treatment_used_chosen": true,
+    "canary_records_chosen": true,
+    "jury_request_used_chosen": true,
+    "jury_result_records_chosen": true,
+    "probe_request_used_chosen": true,
+    "probe_result_records_chosen": true
+  },
+  "chosen": "stub/chosen",
+  "command": "python3 tests/probes/p55_model_inheritance.py",
+  "config_model": "stub/other",
+  "errors": [],
+  "host": "opencode v2.6.6",
+  "jury": {
+    "diagnostic": "",
+    "exit": 0,
+    "model": "stub/chosen",
+    "verdict": {
+      "notes": "none",
+      "ok": "no",
+      "reason": "README.md does not say hello"
+    }
+  },
+  "measured_at": "2026-12-25T10:53:26-0800",
+  "probe": "P55: jury, probe and canary pin the session-selected model on v2.6.6",
+  "probe_run": {
+    "exit": 0,
+    "model": "stub/chosen",
+    "ran": true,
+    "reply": "P55-WORKED",
+    "session_model": "stub/chosen",
+    "stderr": ""
+  },
+  "seen": [
+    {
+      "ask": "Here is the first message of the conversation:\n\n<message>\nP55-WORKER reply P55-W",
+      "model": "chosen",
+      "path": "/v1/chat/completions",
+      "tools": []
+    },
+    {
+      "ask": "P55-WORKER reply P55-WORKED",
+      "model": "chosen",
+      "path": "/v1/chat/completions",
+      "tools": [
+        "read"
+      ]
+    },
+    {
+      "ask": "Here is the first message of the conversation:\n\n<message>\nUse the subagent tool ",
+      "model": "chosen",
+      "path": "/v1/chat/completions",
+      "tools": []
+    },
+    {
+      "ask": "Use the subagent tool exactly once to spawn an agent named owf-canary with the p",
+      "model": "chosen",
+      "path": "/v1/chat/completions",
+      "tools": [
+        "edit",
+        "glob",
+        "grep",
+        "question",
+        "read",
+        "shell",
+        "skill",
+        "subagent",
+        "webfetch",
+        "websearch",
+        "write",
+        "execute"
+      ]
+    },
+    {
+      "ask": "Use the subagent tool exactly once to spawn an agent named owf-canary with the p",
+      "model": "chosen",
+      "path": "/v1/chat/completions",
+      "tools": [
+        "edit",
+        "glob",
+        "grep",
+        "question",
+        "read",
+        "shell",
+        "skill",
+        "subagent",
+        "webfetch",
+        "websearch",
+        "write",
+        "execute"
+      ]
+    },
+    {
+      "ask": "You are a subagent spawned by another session.\nreply with one word",
+      "model": "chosen",
+      "path": "/v1/chat/completions",
+      "tools": [
+        "edit",
+        "glob",
+        "grep",
+        "question",
+        "read",
+        "shell",
+        "skill",
+        "subagent",
+        "webfetch",
+        "websearch",
+        "write",
+        "execute"
+      ]
+    },
+    {
+      "ask": "<background-result kind=\"subagent\" sessionID=\"ses_d5172f1dcffeNQzQJT5w9L7Zsl\" st",
+      "model": "chosen",
+      "path": "/v1/chat/completions",
+      "tools": [
+        "edit",
+        "glob",
+        "grep",
+        "question",
+        "read",
+        "shell",
+        "skill",
+        "subagent",
+        "webfetch",
+        "websearch",
+        "write",
+        "execute"
+      ]
+    },
+    {
+      "ask": "Here is the first message of the conversation:\n\n<message>\nP55 JURY: Reply under ",
+      "model": "chosen",
+      "path": "/v1/chat/completions",
+      "tools": []
+    },
+    {
+      "ask": "P55 JURY: Reply under judgment. README does not say hello.",
+      "model": "chosen",
+      "path": "/v1/chat/completions",
+      "tools": [
+        "glob",
+        "grep",
+        "read"
+      ]
+    }
+  ]
+}

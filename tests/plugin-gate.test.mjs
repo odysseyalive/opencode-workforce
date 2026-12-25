@@ -534,3 +534,15 @@ test("the answer to a gate block is not checked as the plan", async () => {
     h.dispose();
   }
 });
+
+test("every prompt publishes the question-chooser rule", async () => {
+  const h = await boot();
+  try {
+    await prompt(h, HISTORY);
+    const rule = String(h.entries["owf.question"] || "");
+    assert.match(rule, /question` tool/, "the rule names the host tool");
+    assert.match(rule, /question chooser/, "the rule names the chooser the user sees");
+  } finally {
+    h.dispose();
+  }
+});

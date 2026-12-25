@@ -52,6 +52,104 @@ def read_text(path):
         return handle.read()
 
 
+def _valid_model_part(value):
+    return (isinstance(value, str) and value != ""
+            and not any(char.isspace() for char in value))
+
+
+def _state_model():
+    """The last model selected in the TUI, or `""` when unreadable/absent."""
+    base = os.environ.get("XDG_STATE_HOME") or os.path.join(
+        os.path.expanduser("~"), ".local", "state")
+    path = os.path.join(base, "opencode", "model.json")
+    try:
+        with open(path, "r") as handle:
+            data = json.load(handle)
+    except (IOError, OSError, ValueError):
+        return ""
+    if not isinstance(data, dict):
+        return ""
+    recent = data.get("recent")
+    if not isinstance(recent, list) or not recent:
+        return ""
+    first = recent[0]
+    if not isinstance(first, dict):
+        return ""
+    provider = first.get("providerID")
+    model = first.get("modelID") or first.get("id")
+    if not (_valid_model_part(provider) and _valid_model_part(model)):
+        return ""
+    key = provider + "/" + model
+    variants = data.get("variant")
+    if isinstance(variants, dict):
+        variant = variants.get(key)
+        if isinstance(variant, str) and variant and variant != "default":
+            if not _valid_model_part(variant):
+                return ""
+            key = key + "#" + variant
+    return key
+
+
+def _config_model(path):
+    """Read one `opencode.json`/`.jsonc` and return its `model`, or `""`."""
+    try:
+        with open(path, "r") as handle:
+            text = handle.read()
+    except (IOError, OSError):
+        return ""
+    # JSONC: drop whole-line comments, which is all this config uses.
+    text = "\n".join(line for line in text.splitlines()
+                     if not line.strip().startswith("//"))
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return ""
+    if not isinstance(data, dict):
+        return ""
+    model = data.get("model")
+    if isinstance(model, str):
+        return model.strip()
+    if isinstance(model, dict):
+        provider = model.get("providerID") or model.get("provider")
+        model_id = model.get("modelID") or model.get("id") or model.get("model")
+        if not (_valid_model_part(provider) and _valid_model_part(model_id)):
+            return ""
+        key = provider + "/" + model_id
+        variant = model.get("variant")
+        if isinstance(variant, str) and variant and variant != "default":
+            if not _valid_model_part(variant):
+                return ""
+            key = key + "#" + variant
+        return key
+    return ""
+
+
+def active_model(root=None):
+    """The active selected model as `provider/model[#variant]`, or `""`.
+
+    `OWF_MODEL` is the test hook and wins. Otherwise the TUI's last selected model
+    (state `recent[0]`) outranks config: project `.opencode/opencode.json` first,
+    then the global `opencode.json` and `opencode.jsonc`.
+    """
+    override = (os.environ.get("OWF_MODEL") or "").strip()
+    if override:
+        return override
+    selected = _state_model()
+    if selected:
+        return selected
+    if root:
+        selected = _config_model(os.path.join(root, ".opencode", "opencode.json"))
+        if selected:
+            return selected
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(
+        os.path.expanduser("~"), ".config")
+    for name in ("opencode.json", "opencode.jsonc"):
+        selected = _config_model(os.path.join(base, "opencode", name))
+        if selected:
+            return selected
+    return ""
+
+
 def frontmatter(text):
     """The lines between the first two `---` fences, or None."""
     lines = text.splitlines()
@@ -227,11 +325,25 @@ def parse_stream(text):
             "errors": errors, "cost": cost, "tokens": tokens}
 
 
-def run_once(root, slug, ask, timeout):
+def run_once(root, slug, ask, timeout, model=None):
     """Spawn one archived session as the role. Returns a result dict; writes nothing."""
+    session_model = active_model(root)
+    explicit = isinstance(model, str) and bool(model.strip())
+    chosen = (model if explicit else session_model).strip()
+    if not chosen:
+        return {"ran": False,
+                "reason": "no active model: select one with /models, pin a config "
+                          "model, or set OWF_MODEL",
+                "model": "", "session_model": session_model}
+    if explicit and session_model and chosen != session_model:
+        return {"ran": False,
+                "reason": "model mismatch: run asked for %s but the session's "
+                          "selected model is %s" % (chosen, session_model),
+                "model": chosen, "session_model": session_model}
     exe = shutil.which("opencode")
     if exe is None:
-        return {"ran": False, "reason": "opencode is not on PATH"}
+        return {"ran": False, "reason": "opencode is not on PATH",
+                "model": chosen, "session_model": session_model or chosen}
     tmp = tempfile.mkdtemp(prefix="owf-probe-config-")
     started = time.time()
     try:
@@ -240,8 +352,8 @@ def run_once(root, slug, ask, timeout):
         env["XDG_CONFIG_HOME"] = tmp
         env["OWF_JURY"] = "off"
         env["OWF_NESTED"] = "1"
-        argv = [exe, "run", "--standalone", "--agent", slug, "--archived",
-                "--format", "json", ask]
+        argv = [exe, "run", "--standalone", "--model", chosen, "--agent", slug,
+                "--archived", "--format", "json", ask]
         proc = subprocess.Popen(argv, cwd=root, env=env, stdout=subprocess.PIPE,
                                 stderr=subprocess.PIPE, universal_newlines=True)
         try:
@@ -251,10 +363,12 @@ def run_once(root, slug, ask, timeout):
             out, err = proc.communicate()
             return {"ran": False, "timed_out": True, "seconds": time.time() - started,
                     "reason": "no answer within %ds" % timeout,
-                    "parse": parse_stream(out)}
+                    "parse": parse_stream(out),
+                    "model": chosen, "session_model": session_model or chosen}
         result = {"ran": True, "parse": parse_stream(out),
                   "exit": proc.returncode, "seconds": time.time() - started,
-                  "stderr": err.strip()[-500:]}
+                  "stderr": err.strip()[-500:],
+                  "model": chosen, "session_model": session_model or chosen}
         return result
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

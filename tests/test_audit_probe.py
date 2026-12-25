@@ -32,6 +32,14 @@ cat "$OWF_FAKE_STREAM"
 exit "${OWF_FAKE_EXIT:-0}"
 """
 
+ARGS_FAKE = """\
+#!/bin/sh
+if [ -n "$OWF_FAKE_ARGS" ]; then printf '%s\\n' "$@" > "$OWF_FAKE_ARGS"; fi
+if [ -n "$OWF_FAKE_MARKER" ]; then echo ran >> "$OWF_FAKE_MARKER"; fi
+cat "$OWF_FAKE_STREAM"
+exit "${OWF_FAKE_EXIT:-0}"
+"""
+
 LIST_FORM = """\
 ---
 description: A cold reader.
@@ -446,6 +454,131 @@ class Dispatcher(Project):
         code, out, err = quiet(hire_module.run, ["--help"])
         self.assertEqual(0, code)
         self.assertIn("--probe", out)
+
+
+class ModelResolution(unittest.TestCase):
+    """active_model resolves OWF_MODEL, TUI state, then opencode.json, with clean env."""
+
+    def setUp(self):
+        self.root = tempfile.mkdtemp(prefix="owf-model-root-")
+        self.state = tempfile.mkdtemp(prefix="owf-model-state-")
+        self.config = tempfile.mkdtemp(prefix="owf-model-config-")
+        self.saved = {key: os.environ.get(key)
+                      for key in ("OWF_MODEL", "XDG_STATE_HOME", "XDG_CONFIG_HOME")}
+        os.environ.pop("OWF_MODEL", None)
+        os.environ["XDG_STATE_HOME"] = self.state
+        os.environ["XDG_CONFIG_HOME"] = self.config
+
+    def tearDown(self):
+        for key, value in self.saved.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+        shutil.rmtree(self.root, ignore_errors=True)
+        shutil.rmtree(self.state, ignore_errors=True)
+        shutil.rmtree(self.config, ignore_errors=True)
+
+    def state_model(self, data):
+        write(os.path.join(self.state, "opencode", "model.json"), json.dumps(data))
+
+    def test_owf_model_wins_over_state(self):
+        os.environ["OWF_MODEL"] = "override/model#high"
+        self.state_model({"recent": [{"providerID": "p", "modelID": "m"}],
+                          "variant": {}})
+        self.assertEqual("override/model#high",
+                         probe_module.active_model(self.root))
+
+    def test_state_recent_zero_carries_a_non_default_variant(self):
+        self.state_model({
+            "recent": [{"providerID": "p", "modelID": "m"},
+                       {"providerID": "other", "modelID": "ignored"}],
+            "variant": {"p/m": "high"},
+        })
+        self.assertEqual("p/m#high", probe_module.active_model(self.root))
+
+    def test_state_default_variant_has_no_suffix(self):
+        self.state_model({"recent": [{"providerID": "p", "modelID": "m"}],
+                          "variant": {"p/m": "default"}})
+        self.assertEqual("p/m", probe_module.active_model(self.root))
+
+    def test_project_config_fallback(self):
+        write(os.path.join(self.root, ".opencode", "opencode.json"),
+              json.dumps({"model": "stub/stub"}))
+        self.assertEqual("stub/stub", probe_module.active_model(self.root))
+
+    def test_empty_when_no_source_names_a_model(self):
+        self.assertEqual("", probe_module.active_model(self.root))
+
+
+class ModelRun(Project):
+    """run_once pins the active model, refuses bad choices before spawning, records both."""
+
+    def setUp(self):
+        Project.setUp(self)
+        self.model_state = tempfile.mkdtemp(prefix="owf-model-state-")
+        self.model_config = tempfile.mkdtemp(prefix="owf-model-config-")
+        self.model_saved = {key: os.environ.get(key)
+                            for key in ("OWF_MODEL", "XDG_STATE_HOME",
+                                        "XDG_CONFIG_HOME", "OWF_FAKE_ARGS")}
+        os.environ.pop("OWF_MODEL", None)
+        os.environ["XDG_STATE_HOME"] = self.model_state
+        os.environ["XDG_CONFIG_HOME"] = self.model_config
+        self.args_file = os.path.join(self.bin, "fake-args.txt")
+        os.environ["OWF_FAKE_ARGS"] = self.args_file
+        write(os.path.join(self.bin, "opencode"), ARGS_FAKE)
+        os.chmod(os.path.join(self.bin, "opencode"), 0o755)
+
+    def tearDown(self):
+        for key, value in self.model_saved.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+        shutil.rmtree(self.model_state, ignore_errors=True)
+        shutil.rmtree(self.model_config, ignore_errors=True)
+        Project.tearDown(self)
+
+    def test_run_once_pins_the_active_model_in_argv(self):
+        os.environ["OWF_MODEL"] = "stub/pinned"
+        result = probe_module.run_once(self.root, "engineering", "do work", 30)
+        self.assertTrue(result.get("ran"), result)
+        self.assertEqual("stub/pinned", result["model"])
+        self.assertEqual("stub/pinned", result["session_model"])
+        self.assertEqual(
+            ["run", "--standalone", "--model", "stub/pinned", "--agent",
+             "engineering", "--archived", "--format", "json", "do work"],
+            read(self.args_file).splitlines())
+
+    def test_run_once_accepts_a_matching_explicit_model(self):
+        os.environ["OWF_MODEL"] = "stub/same"
+        result = probe_module.run_once(self.root, "engineering", "do work", 30,
+                                       model="stub/same")
+        self.assertTrue(result.get("ran"), result)
+        self.assertEqual("stub/same", result["model"])
+        self.assertEqual("stub/same", result["session_model"])
+        args = read(self.args_file).splitlines()
+        self.assertEqual("stub/same", args[args.index("--model") + 1])
+
+    def test_run_once_refuses_without_an_active_model_before_spawning(self):
+        result = probe_module.run_once(self.root, "engineering", "do work", 30)
+        self.assertFalse(result.get("ran"))
+        self.assertIn("no active model", result["reason"])
+        self.assertEqual("", result["model"])
+        self.assertEqual("", result["session_model"])
+        self.assertFalse(os.path.exists(self.args_file))
+        self.assertFalse(os.path.exists(self.marker))
+
+    def test_run_once_refuses_a_model_mismatch_before_spawning(self):
+        os.environ["OWF_MODEL"] = "stub/session"
+        result = probe_module.run_once(self.root, "engineering", "do work", 30,
+                                       model="stub/requested")
+        self.assertFalse(result.get("ran"))
+        self.assertIn("model mismatch", result["reason"])
+        self.assertEqual("stub/requested", result["model"])
+        self.assertEqual("stub/session", result["session_model"])
+        self.assertFalse(os.path.exists(self.args_file))
+        self.assertFalse(os.path.exists(self.marker))
 
 
 if __name__ == "__main__":

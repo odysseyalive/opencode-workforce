@@ -393,9 +393,35 @@ export function attachOutputs(evidence, recorded) {
   });
 }
 
-export function buildArgs(prompt) {
+// modelRef normalises a model record to the `provider/id` (or `provider/id#variant`) string
+// `opencode run --model` takes. The context hook's `event.model` is the resolved active model
+// on v2.6.6; `ctx.session.get` does not reliably carry it. An incomplete model returns "" so
+// the caller refuses an unpinned run rather than falling back to the default model.
+export function modelRef(model) {
+  if (typeof model === "string") {
+    const text = model.trim();
+    if (!text || /\s/.test(text)) return "";
+    if (text.indexOf("/") <= 0) return "";
+    return text;
+  }
+  if (!model || typeof model !== "object") return "";
+  const provider = model.providerID || model.provider;
+  const id = model.id || model.modelID || model.model;
+  if (!provider || !id) return "";
+  let ref = String(provider) + "/" + String(id);
+  const variant = model.variant ? String(model.variant).trim() : "";
+  if (variant && variant !== "default") ref += "#" + variant;
+  return ref;
+}
+
+export function buildArgs(prompt, model) {
+  const ref = modelRef(model);
+  if (!ref) {
+    throw new Error("a model is required: an unpinned juror run would use the default model");
+  }
   return [
     "run",
+    "--model", ref,
     "--agent", JUROR_AGENT,
     "--archived",
     "--format", "json",
@@ -493,6 +519,19 @@ export function verdictRecord(input) {
 export function runJuror(options) {
   const source = options || {};
   const prompt = typeof source.prompt === "string" ? source.prompt : "";
+  const model = modelRef(source.model);
+  // No model seen means no pinned run: refuse rather than silently judge with the default
+  // model, which is a different model than the session was using.
+  if (!model) {
+    return Promise.resolve({
+      verdict: null,
+      exit: null,
+      stderr: "",
+      diagnostic: "no active model: refusing an unpinned juror run",
+      ms: 0,
+      model: "",
+    });
+  }
   const timeoutMs = Number(source.timeoutMs) > 0 ? Number(source.timeoutMs)
     : jurorTimeout(source.project, DEFAULT_TIMEOUT_MS);
   const spawnFn = typeof source.spawn === "function" ? source.spawn : spawn;
@@ -507,13 +546,14 @@ export function runJuror(options) {
         stderr: "",
         diagnostic: "no prompt to judge",
         ms: 0,
+        model: model,
       });
       return;
     }
 
     let child;
     try {
-      child = spawnFn(command, buildArgs(prompt), {
+      child = spawnFn(command, buildArgs(prompt, model), {
         cwd: source.cwd || process.cwd(),
         env: Object.assign({}, process.env, { OWF_NESTED: "1" }, source.env || {}),
         stdio: ["ignore", "pipe", "pipe"],
@@ -525,6 +565,7 @@ export function runJuror(options) {
         stderr: "",
         diagnostic: "juror could not run: " + error.message,
         ms: Date.now() - started,
+        model: model,
       });
       return;
     }
@@ -554,6 +595,7 @@ export function runJuror(options) {
         diagnostic: "juror timed out after " + timeoutMs + "ms" +
           (String(stderr || "").trim()
             ? ": " + clip(String(stderr).replace(/\s+/g, " ").trim(), 240) : ""),
+        model: model,
       });
     }, timeoutMs);
 
@@ -575,6 +617,7 @@ export function runJuror(options) {
         exit: null,
         stderr: clip(stderr, 2000),
         diagnostic: "juror could not run: " + error.message,
+        model: model,
       });
     });
     child.on("close", (code) => {
@@ -590,6 +633,7 @@ export function runJuror(options) {
         cost: usage.cost,
         diagnostic: verdict ? "" : "juror gave no verdict (exit " + code + ")" +
           (tail ? ": " + clip(tail, 240) : ""),
+        model: model,
       });
     });
   });

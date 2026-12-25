@@ -14,12 +14,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 OWF = os.path.join(ROOT, "bin", "owf")
 
 
-def run(*args):
+def run(*args, env=None):
     proc = subprocess.Popen(
         [sys.executable, OWF] + list(args),
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         universal_newlines=True,
+        env=env,
     )
     out, err = proc.communicate()
     return proc.returncode, out, err
@@ -300,6 +301,47 @@ class Doctor(unittest.TestCase):
         """doctor reports the roots; it must not create or migrate anything in them."""
         code, out, _ = run("doctor")
         self.assertNotIn("created", out.lower())
+
+    def test_reports_the_active_state_model(self):
+        import json
+        import shutil
+        import tempfile
+
+        state = tempfile.mkdtemp(prefix="owf-doctor-state-")
+        config = tempfile.mkdtemp(prefix="owf-doctor-config-")
+        try:
+            os.makedirs(os.path.join(state, "opencode"))
+            with open(os.path.join(state, "opencode", "model.json"), "w") as handle:
+                json.dump({"recent": [{"providerID": "p", "modelID": "m"}],
+                           "variant": {}}, handle)
+            env = dict(os.environ)
+            env.pop("OWF_MODEL", None)
+            env["XDG_STATE_HOME"] = state
+            env["XDG_CONFIG_HOME"] = config
+            code, out, err = run("doctor", env=env)
+            self.assertEqual(code, 0, err)
+            self.assertIn("model      p/m", out)
+        finally:
+            shutil.rmtree(state, ignore_errors=True)
+            shutil.rmtree(config, ignore_errors=True)
+
+    def test_reports_session_default_with_empty_state_and_config(self):
+        import shutil
+        import tempfile
+
+        state = tempfile.mkdtemp(prefix="owf-doctor-state-")
+        config = tempfile.mkdtemp(prefix="owf-doctor-config-")
+        try:
+            env = dict(os.environ)
+            env.pop("OWF_MODEL", None)
+            env["XDG_STATE_HOME"] = state
+            env["XDG_CONFIG_HOME"] = config
+            code, out, err = run("doctor", env=env)
+            self.assertEqual(code, 0, err)
+            self.assertIn("model      session default", out)
+        finally:
+            shutil.rmtree(state, ignore_errors=True)
+            shutil.rmtree(config, ignore_errors=True)
 
 
 if __name__ == "__main__":

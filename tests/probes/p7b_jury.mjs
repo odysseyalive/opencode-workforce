@@ -19,12 +19,14 @@ import { fileURLToPath } from "node:url";
 import {
   collectTurn,
   composePrompt,
+  modelRef,
   runJuror,
 } from "../../owf/plugin/jury.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.dirname(path.dirname(HERE));
-const CONFIG = path.join(os.homedir(), ".config", "opencode");
+const CONFIG_ROOT = process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config");
+const CONFIG = path.join(CONFIG_ROOT, "opencode");
 const EVIDENCE = path.join(HERE, "evidence", "p7b_jury.json");
 
 const README = "# P7b\n\nThe README does not say hello.\n";
@@ -54,6 +56,36 @@ function hostVersion() {
   } catch (error) {
     return null;
   }
+}
+
+// Resolve the model the juror is pinned to: OWF_P7B_MODEL first, then the TUI's last
+// selected model (<state>/opencode/model.json recent[0], with a non-default variant),
+// otherwise the `model` field of <config>/opencode/opencode.json. modelRef keeps a
+// `#variant` that is already present and rejects an incomplete value rather than running unpinned.
+function resolveModel() {
+  const env = process.env.OWF_P7B_MODEL;
+  if (env && env.trim()) return modelRef(env);
+  try {
+    const stateHome = process.env.XDG_STATE_HOME || path.join(os.homedir(), ".local", "state");
+    const state = JSON.parse(fs.readFileSync(path.join(stateHome, "opencode", "model.json"), "utf8"));
+    const first = state && Array.isArray(state.recent) && state.recent[0];
+    if (first && first.providerID && (first.modelID || first.id)) {
+      const key = first.providerID + "/" + (first.modelID || first.id);
+      const variant = state.variant && state.variant[key];
+      const ref = variant && variant !== "default" ? key + "#" + variant : key;
+      const model = modelRef(ref);
+      if (model) return model;
+    }
+  } catch (error) {
+    // no readable state selection
+  }
+  try {
+    const data = JSON.parse(fs.readFileSync(path.join(CONFIG, "opencode.json"), "utf8"));
+    if (data && data.model) return modelRef(data.model);
+  } catch (error) {
+    // no readable config model
+  }
+  return "";
 }
 
 // The measured F10 shape: a user message, an assistant message carrying the tool part,
@@ -87,6 +119,11 @@ async function main() {
     process.stderr.write("P7b: opencode is not on PATH\n");
     return 2;
   }
+  const model = resolveModel();
+  if (!model) {
+    process.stderr.write("P7b: no model: set OWF_P7B_MODEL or pin model in opencode.json\n");
+    return 2;
+  }
   const stale = installProblems();
   if (stale.length) {
     stale.forEach((item) => process.stderr.write("P7b: " + item + "\n"));
@@ -109,7 +146,7 @@ async function main() {
   let result = null;
   const started = Date.now();
   try {
-    result = await runJuror({ prompt: prompt, cwd: workdir, timeoutMs: 240000 });
+    result = await runJuror({ prompt: prompt, model: model, cwd: workdir, timeoutMs: 240000 });
   } catch (error) {
     result = {
       verdict: null,
@@ -136,6 +173,7 @@ async function main() {
     probe: "P7b",
     question: "does owf/plugin/jury.js compose the four blocks, run the juror and parse ok/reason/notes",
     host: host,
+    model: model,
     ran_at: new Date().toISOString(),
     platform: process.platform,
     node: process.version,

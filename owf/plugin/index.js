@@ -25,8 +25,8 @@ import { ENTRY_KEY, dispatchLine, installedAgents, readChart, roleSlugs } from "
 import { applyZone, projectZone } from "./tz.js";
 import { classifyPrompt, loadTable } from "./classify.js";
 import { decide, blockingSenses, gateLine, planCheck, waitingOnParts } from "./gate.js";
-import { attachOutputs, collectTurn, composePrompt, incidentJurors, runJuror, verdictRecord,
-         shouldContinue, continuationReason, juryRounds } from "./jury.js";
+import { attachOutputs, collectTurn, composePrompt, incidentJurors, modelRef, runJuror,
+         verdictRecord, shouldContinue, continuationReason, juryRounds } from "./jury.js";
 import { ENTRY_KEY as WORKLIST_KEY, render as renderWorkList } from "./worklist.js";
 import { absorbFile as absorbAsks, absorbCarried, carry as carryAsks,
          ASKS_RULES, foreignCarried, headLine as asksHead, indexRows, openFile as openAsks,
@@ -63,6 +63,10 @@ const VERSION = 1;
 const ASKS_KEY = "owf.asks";
 const ASKS_RULES_KEY = "owf.asks.rules";
 const GATELINE_KEY = "owf.gateline";
+const QUESTION_KEY = "owf.question";
+const QUESTION_RULE = "When you need to ask the user a question or a choice from them, call " +
+  "the `question` tool so it opens the question chooser they can catch and answer; do not " +
+  "ask it only in prose. Return `QUESTION: ...` only when the tool is unavailable.";
 const OFF = process.env.OWF_LEDGER === "off";
 const GATE_OFF = process.env.OWF_GATE === "off";
 const JURY_OFF = process.env.OWF_JURY === "off";
@@ -199,6 +203,9 @@ export default {
     const turns = new Map();
     const live = new Map();
     const inert = new Set();
+    // The resolved active model per session, from the context hook's `event.model` (the
+    // source for it on v2.6.6; `ctx.session.get` does not reliably carry `model`).
+    const models = new Map();
     // The newest juror record `at` already published for a session (5.11): a verdict is said
     // once, and the next prompt clears the entry instead of repeating it.
     const shownJury = new Map();
@@ -399,6 +406,10 @@ export default {
     }
     await ctx.session.hook("context", async (event) => {
       try {
+        // The resolved active model is on `event.model` here on v2.6.6; the session get
+        // does not carry it, so this is the source the jury pins to.
+        const ref = modelRef(event && event.model);
+        if (ref && event && event.sessionID) models.set(event.sessionID, ref);
         await countStep(event);
         const text = pending.get(event.sessionID);
         if (!text) return;
@@ -909,6 +920,9 @@ export default {
       });
       const result = await runJuror({
         prompt: prompt,
+        // Pin the juror to the session's active model; `runJuror` refuses rather than
+        // starting an unpinned run when no model was seen.
+        model: models.get(sessionID) || modelRef(info && info.model),
         cwd: ctx.location.directory,
         // The cap is read from the project config here, where the call is made. The isolated
         // `jurorTimeout` test proved the rule; this line is what lets the rule reach it.
@@ -1496,6 +1510,16 @@ export default {
           // If the session cannot be read, keep observing; the gate's own check repeats it.
         }
         const text = (event.prompt && event.prompt.text) || "";
+        // User direction 2026-12-25: a question for the user goes through the host's question
+        // chooser so the user can catch it, not buried in prose. Published on every prompt,
+        // like the work list, and independent of the dispatch switch.
+        try {
+          await ctx.session.instructions.entry.put({
+            sessionID: sessionID, key: QUESTION_KEY, value: QUESTION_RULE,
+          });
+        } catch (error) {
+          console.error("owf.question: cannot put the rule: " + error);
+        }
         // 8.3: one prose line about who does a job. It informs the model through the
         // instruction channel and never touches the user's own message: appending it to
         // `prompt.text` made the plugin's sentence read as if the user had typed it, which

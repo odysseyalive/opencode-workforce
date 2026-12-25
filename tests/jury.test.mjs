@@ -19,6 +19,7 @@ import {
   composePrompt,
   continuationReason,
   juryRounds,
+  modelRef,
   parseEvents,
   parseVerdict,
   runJuror,
@@ -38,6 +39,7 @@ const tool = (name, status, input, output) => ({
   state: { status: status, input: input, output: output },
 });
 const idle = () => ({ type: "idle", content: [] });
+const MODEL = { providerID: "test", id: "model-a" };
 
 function fakeSpawn(config) {
   const options = config || {};
@@ -232,12 +234,36 @@ test("a juror that finished no step records zero usage", () => {
   });
 });
 
-test("buildArgs names the agent, archives the session and keeps the prompt last", () => {
-  const args = buildArgs("the prompt");
-  assert.deepEqual(args.slice(0, -1), [
-    "run", "--agent", "owf-juror", "--archived", "--format", "json",
+test("modelRef normalises a model record or string to provider/id with an optional variant", () => {
+  assert.equal(modelRef({ providerID: "p", id: "m" }), "p/m");
+  assert.equal(modelRef({ providerID: "p", id: "m", variant: "high" }), "p/m#high");
+  assert.equal(modelRef({ providerID: "p", id: "m", variant: "default" }), "p/m");
+  assert.equal(modelRef(" p/m "), "p/m");
+});
+
+test("modelRef returns empty for an incomplete or invalid model", () => {
+  assert.equal(modelRef(""), "");
+  assert.equal(modelRef("nomodel"), "");
+  assert.equal(modelRef("p/m with space"), "");
+  assert.equal(modelRef(null), "");
+  assert.equal(modelRef(undefined), "");
+  assert.equal(modelRef({}), "");
+  assert.equal(modelRef({ providerID: "p" }), "");
+  assert.equal(modelRef({ id: "m" }), "");
+});
+
+test("buildArgs pins the model, names the agent, archives the session and keeps the prompt last", () => {
+  assert.deepEqual(buildArgs("the prompt", MODEL), [
+    "run", "--model", "test/model-a", "--agent", "owf-juror", "--archived",
+    "--format", "json", "the prompt",
   ]);
-  assert.equal(args[args.length - 1], "the prompt");
+});
+
+test("buildArgs refuses to run without a model", () => {
+  assert.throws(
+    () => buildArgs("the prompt"),
+    /a model is required: an unpinned juror run would use the default model/
+  );
 });
 
 test("runJuror sets OWF_NESTED=1 and resolves the parsed verdict", async () => {
@@ -257,11 +283,17 @@ test("runJuror sets OWF_NESTED=1 and resolves the parsed verdict", async () => {
       seen = { command: command, args: args, options: options };
     },
   });
-  const result = await runJuror({ prompt: "judge this", cwd: "/tmp/example", spawn: spawn });
+  const result = await runJuror({
+    prompt: "judge this", model: MODEL, cwd: "/tmp/example", spawn: spawn,
+  });
   assert.equal(seen.command, "opencode");
   assert.equal(seen.options.cwd, "/tmp/example");
   assert.equal(seen.options.env.OWF_NESTED, "1");
   assert.equal(seen.args[0], "run");
+  const modelAt = seen.args.indexOf("--model");
+  assert.ok(modelAt >= 0, "the juror args must pin the model");
+  assert.equal(seen.args[modelAt + 1], "test/model-a");
+  assert.equal(result.model, "test/model-a");
   assert.equal(result.exit, 0);
   assert.equal(result.verdict.ok, "no");
   assert.equal(result.diagnostic, "");
@@ -274,6 +306,7 @@ test("runJuror sets OWF_NESTED=1 and resolves the parsed verdict", async () => {
 test("runJuror records a no-verdict run instead of throwing", async () => {
   const result = await runJuror({
     prompt: "judge this",
+    model: MODEL,
     spawn: fakeSpawn({ stdout: '{"type":"text","part":{"text":"still thinking"}}\n', code: 3 }),
   });
   assert.equal(result.verdict, null);
@@ -284,6 +317,7 @@ test("runJuror records a no-verdict run instead of throwing", async () => {
 test("a no-verdict exit carries the child's stderr tail", async () => {
   const result = await runJuror({
     prompt: "judge this",
+    model: MODEL,
     spawn: fakeSpawn({ code: 1, stderr: "Error: model unavailable\n" }),
   });
   assert.match(result.diagnostic, /exit 1/);
@@ -293,6 +327,7 @@ test("a no-verdict exit carries the child's stderr tail", async () => {
 test("runJuror records a failed spawn instead of throwing", async () => {
   const result = await runJuror({
     prompt: "judge this",
+    model: MODEL,
     spawn: () => {
       throw new Error("ENOENT");
     },
@@ -301,11 +336,27 @@ test("runJuror records a failed spawn instead of throwing", async () => {
   assert.match(result.diagnostic, /could not run/);
 });
 
+test("runJuror refuses an unpinned run without spawning", async () => {
+  let spawned = false;
+  const result = await runJuror({
+    prompt: "judge this",
+    model: null,
+    spawn: () => {
+      spawned = true;
+      throw new Error("should not spawn");
+    },
+  });
+  assert.equal(result.verdict, null);
+  assert.equal(result.model, "");
+  assert.match(result.diagnostic, /no active model/);
+  assert.equal(spawned, false);
+});
+
 test("runJuror takes its cap from the project config it is given", async () => {
   const spawn = fakeSpawn({ hang: true });
   const started = Date.now();
   const result = await runJuror({
-    prompt: "judge this", spawn: spawn, project: { juror_timeout_ms: 25 },
+    prompt: "judge this", model: MODEL, spawn: spawn, project: { juror_timeout_ms: 25 },
   });
   assert.equal(result.verdict, null);
   assert.match(result.diagnostic, /timed out after 25ms/);
@@ -322,7 +373,9 @@ test("runJuror times out and kills the child", async () => {
       };
     },
   });
-  const result = await runJuror({ prompt: "judge this", spawn: spawn, timeoutMs: 20 });
+  const result = await runJuror({
+    prompt: "judge this", model: MODEL, spawn: spawn, timeoutMs: 20,
+  });
   assert.equal(result.verdict, null);
   assert.match(result.diagnostic, /timed out/);
   assert.equal(killed, true);
