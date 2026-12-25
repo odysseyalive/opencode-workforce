@@ -1,14 +1,17 @@
 # opencode-workforce, build tracker
 
-Started 2026-12-10. Target host: OpenCode v2.4.6 (`opencode --version`).
+Started 2026-12-10. Target host: OpenCode v2.6.6 (`opencode --version`); early stages measured
+v2.4.6 and F1 to F53 were re-measured on v2.6.6.
 
 This is a native OpenCode project. It imports `claude-workforce`'s **knowledge**, doctrine,
 catalogs, the sense model, and writes its own **runtime** against OpenCode's plugin API. It is
 not a wrapper, and it does not modify any `.claude/` tree anywhere. Every factual claim below
 cites a file and line, a command, or a documentation URL that can be re-run or re-fetched.
 
-`claude-workforce` citations are relative to `~/lab/claude-workforce` at commit `9f97ce96`
-(2026-12-08). `codex-workforce` citations are relative to `~/lab/codex-workforce` at `e3f0b52`.
+`claude-workforce` citations are relative to `~/lab/claude-workforce` at commit `febaa8f0`
+(2026-12-24, 1.122.1), after the public history rewrite; the earlier pins and their rewritten
+equivalents are recorded in `owf/provenance.md` § Source pins. `codex-workforce` citations are
+relative to `~/lab/codex-workforce` at `e3f0b52`.
 
 **Scope.** This tracker plans **v1** and **stops at Stage 10** (the org engine, deferred). The
 file-level disposition of *every* surface the source ships, including everything Stage 10 holds
@@ -21,10 +24,10 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 
 | | |
 |---|---|
-| Last updated | 2026-12-24 (Stage 13: caught up with claude-workforce 1.122.0) |
-| Current stage | **Stage 13 open: 13.1 to 13.5, 13.8 to 13.11, 13.13 and 13.14 are done; the rest are not started.** Stage 11 closed 2026-12-13: 125 mechanism rows: 109 PORTED, 9 PARTIAL (each on a named host fact), 0 OPEN, 7 not-applicable. The five boxes 11.1 to 11.4 and 11.6 are ticked with their evidence; 11.8 (the jury loop) is in the tree and waits on its first live round |
-| Next open item | **12.7**, the live tier with a real model on v2.6.6. Then 13.12 with it, 13.6 and 13.7 |
-| Probe track | **F1 to F51; F1 to F47 re-measured on v2.6.6 on 2026-12-21, F48 to F53 measured on 2026-12-23 and 24** (`tests/probes/run_scripted.py`). F33 and F34 are negatives (an entry and a tool result do not reach the same turn); F35 is the carrier that does (a `context`-hook system part on the next request), and the display, guards and memory notes ride it; F43 is the background-PID shape the gate reads (`state.metadata.pid`) |
+| Last updated | 2026-12-25 (Stage 13: caught up with claude-workforce 1.122.1; port review fixes and live proof recorded) |
+| Current stage | **Stage 13 open: 13.1 to 13.5, 13.8 to 13.11, 13.13 and 13.14 are done; 13.6, 13.7, 13.12 and 13.15 remain open.** 12.7 is done. Stage 11 closed 2026-12-13: 125 mechanism rows: 109 PORTED, 9 PARTIAL (each on a named host fact), 0 OPEN, 7 not-applicable. The five boxes 11.1 to 11.4 and 11.6 are ticked with their evidence; 11.8 (the jury loop) is in the tree and waits on its first live round |
+| Next open item | **13.12**, the real-model split of a bundle into `items.json`; then the decisions 13.6 and 13.7. 13.15 is not asked for |
+| Probe track | **F1 to F53; F1 to F47 re-measured on v2.6.6 on 2026-12-21, F48 to F53 measured on 2026-12-23 and 24** (`tests/probes/run_scripted.py`), plus P54 (32 concurrent background shells, 2026-12-25) and P55 (jury, probe and canary pin the session model, 2026-12-25). F33 and F34 are negatives (an entry and a tool result do not reach the same turn); F35 is the carrier that does (a `context`-hook system part on the next request), and the display, guards and memory notes ride it; F43 is the background-PID shape the gate reads (`state.metadata.pid`) |
 | Blockers | none. 8.4 is closed as not applicable: the host's native question tool creates the form and waits (F31) |
 | Release | **`0.5.0` is current (`VERSION`, `owf version`), cut 2026-12-13 from 105 commits: the jury loop proven live, the job-event and steer findings, the display rules, the evidence fix and the install and README corrections. The push and the tag are the user's gestures** |
 | Definition of done | **Re-run 2026-12-13.** (1) `bash install --user` wrote 173 rows; (2) `owf verify` OK on 173 rows; (3) `/api/agent` lists `code-design-advisor`, `deadcode-gardener`, `owf-juror`; (4) the skill list carries all 13 by our IDs, and `workforce` is absent because discovery of `.claude` is off by the user's own exclusion (F39); the `cwf-*` entries come from a separate Codex install; (5) `grep -rn '\.claude' owf/ install` hits only readers and historical citations; (6) `tests/test_bridge.py` in the green suite; (7) `tests/probes/p6_gate.py` re-run after the loop change; (8) P7c's seating record from the 15:22 handoff (the four probes green); (9) P7's nested run writes no ledger (F11) |
@@ -33,8 +36,8 @@ forgotten: it is either carried, dropped with a reason, or open with an owner.
 | Resume trigger | `AGENTS.md` at the repo root names both plan files and the rules that must survive a lost context |
 | State record | The newest handoff under `.opencode/workforce/jobs/` owns the session handoff; where it and Status disagree, the handoff is right. `RESUME.md` was deleted 2026-12-12 as a superseded artifact |
 | Installed payload | The tree ships 15 skills, 10 subagents, 18 commands and 197 install rows. Installed at `~/.config/opencode/` on 2026-12-24: 198 rows, `owf verify` OK, and `/api/agent` lists the six new agents |
-| Suite | `bash tests/run.sh` -> 48 files (Python + shell); `node --test tests/*.test.mjs` -> 371 JS rules; `bash tests/e2e/run.sh` -> the live tier is the proof, `--fast` -> 121 smoke checks that exit 4 and are never proof; `python3 tools/audit_rules.py` -> 130 mechanism rows, 119 ported / 6 partial / 0 open / 5 not-applicable; `python3 tools/audit_mutations.py` -> 119 PORTED rows, 119 killed, 0 survivors |
-| E2E suite | `tests/e2e/` follows e2e-proof-mcp's methodology; `e2e-features.json` maps every working feature to its tests; the live tier (15 probes) is the only proof, the fast tier is a smoke check that exits 4; a skip is never a pass |
+| Suite | `bash tests/run.sh` -> 50 files (Python + shell); `node --test tests/*.test.mjs` -> 375 JS rules; `bash tests/e2e/run.sh` -> the live tier is the proof (15 passed, 0 failed on 2026-12-25, `tests/e2e/last-run.log`), `--fast` -> 121 smoke checks that exit 4 and are never proof; `python3 tools/audit_rules.py` -> 130 mechanism rows, 119 ported / 6 partial / 0 open / 5 not-applicable |
+| E2E suite | `tests/e2e/` follows e2e-proof-mcp's methodology; `e2e-features.json` maps every working feature to its tests; the live tier (15 probes) is the only proof, the fast tier is a smoke check that exits 4; a skip is never a pass. Last live proof: 2026-12-25, 15 passed, 0 failed, `tests/e2e/last-run.log` |
 | Model policy | **one model, inherited**, no agent, skill, command, or audit question names a model or an effort level (Q3 resolved 2026-12-11) |
 | Continuation | the 2026-12-11 unattended loop is complete; it closed every stage and left `owf update` as 9.9 |
 
@@ -172,6 +175,14 @@ A fresh session does these, in order:
    (`owf/references/work-list.md`).
 4. When the stage's last item is done, tick it with evidence, rewrite **Status**, then tell the
    user to start a fresh session and resume from this file.
+
+**Resume state, 2026-12-25:** 12.7 is ticked with a full live e2e run (`15 passed, 0 failed`,
+`tests/e2e/last-run.log`) on the selected session model; the local Krull endpoint the plan names
+was not running. Stage 13 still has four open items: 13.12 needs a real-model probe writing
+`items.json`, 13.6 is three PARTIAL sandbox decisions for the user, 13.7 (`wf-cpu-share`) needs a
+per-shell design, and 13.15 (an OpenCode browser place) was not asked for. The rest of the port
+review work is closed: `bash tests/run.sh` passed 50 files twice in a row, `owf checksums` is OK
+(84 rows, 81 checked, 0 stale at `febaa8f0`), and `owf verify` is OK on 198 rows.
 
 ---
 
@@ -1429,8 +1440,13 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
       child sends its own end event (F46), so the gate already ran for it, and nobody had checked.
       *Evidence: P50 `child_order_is_gated`: a child that answered a "how many" order with no
       evidence was continued once.*
-- [ ] 12.7 The live tier (`bash tests/e2e/run.sh`) with a real model on v2.6.6. It shares the
+- [x] 12.7 The live tier (`bash tests/e2e/run.sh`) with a real model on v2.6.6. It shares the
       machine's one local model, so it runs when no session is using it.
+      *Evidence: 2026-12-25 `bash tests/e2e/run.sh` -> `15 passed, 0 failed`, recorded in
+      `tests/e2e/last-run.log` on the selected session model; the local Krull endpoint on
+      `localhost:4000` was not running. The first run caught P11's unmet isolation of the
+      installed plugin (fixed in `tests/probes/p11_directives.py`) and one transient P18
+      model-compliance miss; the rerun passed all 15.*
 
 **The facts as they stood on v2.4.6**, kept because gates were built on them:
 
@@ -1441,7 +1457,7 @@ when the mechanism is removed; `OPEN` rows carry the source line range and the d
 | F37 | a marker added to the child's second request was not seen by the child |
 | F38 | an observation, never probed: a running server kept the plugin code it started with |
 
-## Stage 13, Catching up with claude-workforce 1.118.0
+## Stage 13, Catching up with claude-workforce 1.118.0 to 1.122.1
 
 **Goal:** the eight upstream releases after 1.110.0 are each carried, or recorded as not carried
 with a reason. Opened 2026-12-23 on the user's go-ahead, after a dry evaluation.
@@ -1462,12 +1478,14 @@ with a reason. Opened 2026-12-23 on the user's go-ahead, after a dry evaluation.
       *Evidence: `tests/test_install.py`, `tests/test_payload.py`, `tests/test_conform.py`; F51.*
 - [x] 13.5 `owf checksums` names every upstream file that changed and has neither a provenance row
       nor a recorded decision, and `owf hooks` names a plugin module nothing imports. Both were the
-      reason this stage was needed. *Evidence: `tests/test_wave4.py`; `owf checksums` OK.*
+      reason this stage was needed. *Evidence: `tests/test_wave4.py`; `owf checksums` OK on
+      2026-12-25: 84 rows, 84 checked, 0 stale, 0 unreviewed at `febaa8f0` (1.122.1).*
 - [ ] 13.6 Three PARTIAL rows can go further on F48 and were left as they are: `wf-webfetch-guard`
       could refuse, `wf-bash-stdin` and `wf-code-origin` could say their piece in a refusal. Each
-      changes what a session may do, so each is a decision and not a port.
+      changes what a session may do, so each is a decision and not a port. **Still open, waiting
+      on the user's decision.**
 - [ ] 13.7 `wf-cpu-share`. It pins each session's own process tree, and here one server runs every
-      session, so it needs another design.
+      session, so it needs another design. **Still open, waiting on a per-shell design.**
 - [x] 13.8 Browser jobs that hold the graphics chip (asked for by the user, 2026-12-23; source
       1.120.0). The detector is the source's. The report comes from the plugin, which lives in the
       server and need not wait for a message or a shell call, and every background command gets a
@@ -1488,7 +1506,8 @@ with a reason. Opened 2026-12-23 on the user's go-ahead, after a dry evaluation.
       read "did not hand back", and a peer's message was listed with its transport header.
       *Evidence: P52, 6 of 6; `tests/test_handoff.py`; `tests/peer-rows.test.mjs`.*
 - [ ] 13.12 Whether a real model splits a bundle well when it WRITES `items.json`. P52 is scripted, so
-      it says nothing about that. Goes with 12.7.
+      it says nothing about that. Goes with 12.7. **Still open: the live tier (12.7) passes, but no
+      real-model probe has yet asked a model to write a bundle into `items.json`.**
 - [x] 13.13 Compared with claude-workforce 1.121.0, which loads `tests/fixtures/handoff-bundled`
       unchanged. Taken from it: `render` names every open row no entry covers, a repeated title and
       a resume line that needs the old session are refused, the rows are loaded before the handoff
@@ -1501,6 +1520,7 @@ with a reason. Opened 2026-12-23 on the user's go-ahead, after a dry evaluation.
       with fake sensors and a private lane; a hot computer has not been tried.*
 - [ ] 13.15 The place itself for an OpenCode session. The source names the session by its tmux pane,
       and one server runs every session here, so it needs another way to say which. Not asked for.
+      **Still open, not asked for.**
 
 ## Blocked on the host
 

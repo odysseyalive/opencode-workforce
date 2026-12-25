@@ -1,66 +1,70 @@
 # Command surface
 
-What this install gives you, in OpenCode's terms. The upstream called the dispatcher
-`/workforce`; here the short name is `/owf`, because the package is `opencode-workforce`. Both
-entries exist and route to the same procedure, so a project written against the upstream names
+Everything this install adds to OpenCode, from the dispatcher to the subagents. The upstream
+called its dispatcher `/workforce`. Here the short name is `/owf`, because the package is
+`opencode-workforce`. Both names run the same procedure, so a project written for the upstream
 keeps working.
 
 ## The dispatcher
 
 | Command | What it does |
 |---|---|
-| `/owf` | Report the install: version, host version, skills, agents, and anything `owf doctor` flagged. Routes `audit`, `org`, `hire`, `roster` and `lint` when the request starts with one. |
+| `/owf` | Reports the install, including the version, host version, skills, agents, and anything `owf doctor` flagged. It routes `audit`, `org`, `hire`, `roster` and `lint` when the request starts with that word. |
 | `/workforce` | The upstream name for the same entry, so `workforce update`, `workforce audit` and the rest work as typed in claude-workforce. It routes to `/owf` and does not hold a second copy of the procedure. With no arguments it lists what can be run. |
-| `owf version` | The version installed here. |
-| `owf verify` | Every manifest row is present; repairs a lost executable bit. On an installed host, reads the install record instead. |
-| `owf update [--check]` | Pull the source tree (`--ff-only`) and re-run its install. `--check` compares the install with the tree and writes nothing: exit 0 is up to date, 1 differs, 2 cannot check. `--source DIR` is required on an installed host. A dirty tree or a failed pull stops it before the install. |
-| `bash install` | Refuses (exit 3) when Claude's workforce is installed beside this one and nothing excludes it, and prints `opencode service set env OPENCODE_DISABLE_CLAUDE_CODE 1`. A dry run reports the halt and still writes nothing. |
-| `owf doctor` | Host version, discovery roots, duplicate skill IDs. |
-| `owf ledger [--session ID]` | The last turn's tag, the four channel counts, the calls and each call's outcome. |
-| `owf flags` | The gate's flags, with the reason each was written. |
-| `owf jury --last` | The last seated turn's verdict, reason and notes. The newest verdict is also said in the conversation, once, on the following turn. |
-| `owf issues [--session ID]` | The issue record: one ask per issue, the channels it still owes, and each spawn linked to the child it handed back from. |
-| `owf bridge` | Adopt a Claude project without modifying it: review by default, `--execute` writes under `.opencode/`. Converts agents, commands, skills and `settings.json` permissions. |
-| `owf convert` | The same command as `owf bridge`, under the name of what it does. A project skill is copied file by file into `.opencode/skills/<id>/`, each file its own ownership-record row, so a host with `.claude` discovery disabled (F39) still has the skills. A copied script that names a Claude path is reported, never rewritten. |
-| `owf audit` | Propose an org from the project's evidence; review by default, `--execute` writes the chart and config. |
-| `owf hire <role>` | Write `.opencode/agents/<role>.md` from the chart and the handbook. |
-| `owf hire --probe <role>` | Run the drafted handbook in one fresh subagent and report whether it could act. |
-| `owf org` | Report drift between the chart and the agent files. |
-| `owf roster [--write]` | Who works here: one line per role, reconciled against the chart. |
-| `owf lint` | Check every generated agent's Verification command. |
-| `owf handoff check\|render <folder>` | Check a handoff's `items.json`, or write JOB.md's three work sections from it. |
-| `owf handoff load <folder> --asks <file>` | Put one row per entry on this message's list. Loading twice adds nothing; a handoff git tracks waits for your yes. |
-| `owf retire <role>` | Remove a role's agent file and its chart row, only while the ownership record still matches. `--dry-run` prints the plan. |
-| `owf preflight` | Refuse the config that fails silently before a run: invalid JSON, a map-form `permissions` block the host drops (F13), a skill directory with no `SKILL.md`, a chart with no audit marker. |
-| `owf checksums` | Re-hash every provenance row against the pinned source and check each carried file exists. Then name every upstream file added or changed since the last review that nobody has decided on (`UNREVIEWED`, exit 1). `--upstream DIR`, `--json`. |
-| `owf hooks` | Every plugin file and the hook points it registers, including the files that register none, and any module nothing imports (`ORPHAN`). |
-| `owf release --bump <level>` | Cut a version: `VERSION` and the note from the commit subjects. `--review` prints the census and writes nothing. |
+| `owf version` | Shows the version installed here. |
+| `owf verify` | Checks that every manifest row is present and repairs a lost executable bit. On an installed host it reads the install record instead. |
+| `owf update [--check]` | Pulls the source tree (`--ff-only`) and runs its install again. `--check` compares the install with the tree and writes nothing, with exit 0 for up to date, 1 for differs and 2 for cannot check. `--source DIR` is required on an installed host. A dirty tree or a failed pull stops it before the install. |
+| `bash install` | Refuses with exit 3 when Claude's workforce is installed beside this one and nothing excludes it, and prints `opencode service set env OPENCODE_DISABLE_CLAUDE_CODE 1`. A dry run reports the halt and still writes nothing. |
+| `owf doctor` | Shows the host version, discovery roots and duplicate skill IDs. |
+| `owf ledger [--session ID]` | Shows the last turn's tag, the four channel counts, the calls and what each call returned. |
+| `owf flags` | Lists the gate's flags, with the reason each was written. |
+| `owf jury --last` | Prints the last seated turn's verdict, reason and notes. The newest verdict is also said in the conversation once, on the following turn. |
+| `owf issues [--session ID]` | Shows the issue record, with one ask per issue, the channels it still owes, and each spawn linked to the child it handed back from. |
+| `owf bridge` | Adopts a Claude project without modifying it. Review is the default, `--execute` writes under `.opencode/`, and it converts agents, commands, skills and `settings.json` permissions. |
+| `owf convert` | Does the same as `owf bridge` under the name of what it does. A project skill is copied file by file into `.opencode/skills/<id>/`, each file its own ownership-record row, so a host with `.claude` discovery disabled (F39) still has the skills. A copied script that names a Claude path is reported, never rewritten. |
+| `owf audit` | Proposes an org from the project's evidence. Review is the default and `--execute` writes the chart and config. |
+| `owf hire <role>` | Writes `.opencode/agents/<role>.md` from the chart and the handbook. |
+| `owf hire --probe <role>` | Runs the drafted handbook in one fresh subagent and reports whether it could act. |
+| `owf org` | Reports drift between the chart and the agent files. |
+| `owf roster [--write]` | Shows who works here, one line per role, reconciled against the chart. |
+| `owf lint` | Checks every generated agent's Verification command. |
+| `owf handoff check\|render <folder>` | Checks a handoff's `items.json`, or writes JOB.md's three work sections from it. |
+| `owf handoff load <folder> --asks <file>` | Puts one row per entry on this message's list. Loading twice adds nothing, and a handoff git tracks waits for your yes. |
+| `owf retire <role>` | Removes a role's agent file and its chart row, only while the ownership record still matches. `--dry-run` prints the plan. |
+| `owf preflight` | Refuses the config that fails silently before a run, including invalid JSON, a map-form `permissions` block the host drops (F13), a skill directory with no `SKILL.md`, and a chart with no audit marker. |
+| `owf checksums` | Re-hashes every provenance row against the pinned source and checks each carried file exists. Then names every upstream file added or changed since the last review that nobody has decided on (`UNREVIEWED`, exit 1). Takes `--upstream DIR` and `--json`. |
+| `owf hooks` | Lists every plugin file and the hook points it registers, including the files that register none and any module nothing imports (`ORPHAN`). |
+| `owf release --bump <level>` | Cuts a version, writing `VERSION` and the note from the commit subjects. `--review` prints the census and writes nothing. |
 
 ## Commands
 
 | Command | What it does |
 |---|---|
 | `/owf` | The dispatcher above. |
-| `/wrap` | Roll the session's commits into one version, with the note written from the commits. |
-| `/blueprint` | Write an implementation plan as a file, without implementing it. |
-| `/code-eval` | Review code for dead code, duplication and complexity hotspots. |
-| `/text-eval` | Evaluate prose for AI-generation tells and register drift. |
-| `/ui-design` | Set a rendered interface's direction, or review what shipped. |
-| `/build-as-you-go` | Build one shareable page piece by piece, republishing on the same link. |
-| `/handoff` | Write a handoff a later session can pick up, or pick one up. |
-| `/decompile` | Work out what an old executable does and rebuild it from the evidence. |
-| `/notebooklm-prep` | Prepare sources, checked links and an Audio Overview prompt for NotebookLM. |
-| `/reconcile-memory` | Find rules kept outside the project and apply them in the project's own files. |
-| `/records-code-map` | Map a file's sections, the files that mention a topic, and what covers a file. |
-| `/security-evaluator` | Security-review a change: injection, XSS, SSRF, authz, deserialization. |
-| `/app-demo` | Build a clickable demo or prototype of an app as one local HTML file. |
+| `/wrap` | Rolls the session's commits into one version, with the note written from the commits. |
+| `/blueprint` | Writes an implementation plan as a file, without implementing it. |
+| `/code-eval` | Reviews code for dead code, duplication and complexity hotspots. |
+| `/text-eval` | Evaluates prose for AI-generation tells and register drift. |
+| `/ui-design` | Sets a rendered interface's direction, or reviews what shipped. |
+| `/build-as-you-go` | Builds one shareable page piece by piece, republishing on the same link. |
+| `/handoff` | Writes a handoff a later session can pick up, or picks one up. |
+| `/decompile` | Works out what an old executable does and rebuilds it from the evidence. |
+| `/notebooklm-prep` | Prepares sources, checked links and an Audio Overview prompt for NotebookLM. |
+| `/reconcile-memory` | Finds rules kept outside the project and applies them in the project's own files. |
+| `/records-code-map` | Maps a file's sections, the files that mention a topic, and what covers a file. |
+| `/security-evaluator` | Security-reviews a change for injection, XSS, SSRF, authz and deserialization. |
+| `/app-demo` | Builds a clickable demo or prototype of an app as one local HTML file. |
 | `/shared-artifact` | The house style for a shareable page, report or brief. |
-| `/timezone` | Set the time zone commands and turn times are shown in. |
-| `/working-files` | Decide where a working file goes, and clean up when the job ends. |
+| `/timezone` | Sets the time zone commands and turn times are shown in. |
+| `/working-files` | Decides where a working file goes, and cleans up when the job ends. |
 
 Every command carries a `description:`, because that line is what the command menu shows. A
 command with no arguments names what its skill does and stops, so typing the name alone is a
 safe way to discover it.
+
+When the session needs an answer or a choice from you, it calls OpenCode's `question` tool so
+the question chooser opens in front of you. Answer it there and the reply returns to the same
+session.
 
 ## Skills
 

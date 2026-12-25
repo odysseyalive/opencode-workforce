@@ -20,6 +20,7 @@ OpenCode Workforce turns that instinct into a company. One command reads your pr
 - [Install](#install)
 - [Uninstall](#uninstall)
 - [Why This Exists](#why-this-exists)
+- [Known limits](#known-limits)
 - [The Full Theory](#the-full-theory)
 - [Standing on Shoulders](#standing-on-shoulders)
 - [License](#license)
@@ -121,6 +122,29 @@ So the fix is never "look again." The widening mechanism classifies each ask bef
 This is the part that separates the system from a prompt template. Every employee names something that proves the work is finished: a command that returns successful, a set of tests that pass, a file that has to exist. Work that can't be checked by a command gets checked against a written catalog, a list of specific tells a reviewer grades against. *"Does this read as machine-written?"* is a matter of opinion. *"Does this trip three of these twelve specific tells?"* is close to mechanical.
 
 No employee is allowed to call the job finished without its check clearing. A role whose check can't be named gets reported as unstaffed, not quietly hired with no bar to clear. An honest "not proven yet" beats a department that rubber-stamps itself.
+
+## Known limits
+
+This is a port of Claude Workforce, and some checks are not carried yet or are only partial.
+
+**Sense and juror gaps**
+
+- There is no `SubagentStart` ledger link and no inherited dockets for hand-backs.
+- Cross-session, teammate and `[agent-msg ...]` messages are not classified. The injected filter does not yet carry the `[agent-msg` prefix.
+- There is no silent-agent watch, no `queued_command` rows and no task-notification turns.
+- Passing turns whose docket a claim trip raised get no 1-in-5 audit.
+- The classifier thresholds and false-positive rates come from the upstream Claude prompt corpora (1,909 and 1,212 prompts) and have not been re-measured on OpenCode traffic.
+
+**Work-list spawn tracking is partial**
+
+- Only `subagent`, `task` and `agent` tool launches are recorded as spawn rows on the current issue.
+- Each issue keeps at most 8 agent rows (`MAX_SPAWNS`). Once full, the oldest returned rows are dropped.
+- A spawn whose order names no work-list row is shown beside every open row on that issue.
+- The order text used to compare a child's hand-back is held in memory only. After a plugin or server restart the report comparison is skipped, though the child row still updates from the child's end event.
+
+**Heavy jobs**
+
+The heavy-job queue runs one heavy shell job at a time on a machine running one local model (`WORKFORCE_HEAVY_JOBS` unset). At most two are allowed, and only beside Claude Code's held browser place.
 
 ## The Full Theory
 
