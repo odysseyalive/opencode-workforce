@@ -57,10 +57,10 @@ belong to the project. **This skill writes the stamp they read**, through the sh
 In a project with no gate wired, every command below does nothing and exits 0.
 
 ```bash
-WF="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills/workforce"; [ -d "$WF" ] || WF="${OWF_PROJECT_DIR:-$PWD}/.opencode/skills/workforce"
-"$WF/bin/wf-code-eval" --active on     # at the START of every review
-"$WF/bin/wf-code-eval" --active off    # at the END, pass or fail
-"$WF/bin/wf-code-eval" --stamp         # only after a review that left no outstanding HIGH finding
+WF="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/bin"
+"$WF/wf-code-eval" --active on     # at the START of every review
+"$WF/wf-code-eval" --active off    # at the END, pass or fail
+"$WF/wf-code-eval" --stamp         # only after a review that left no outstanding HIGH finding
 ```
 
 1. **Loop guard.** Run `--active on` before the first read and `--active off` when the review
@@ -73,7 +73,7 @@ WF="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills/workforce"; [ -d "$WF" ] |
 3. **Before-write direction.** If a before-write gate blocks, consult the `code-design-advisor`,
    then `touch .opencode/.code-eval-advised` and retry. A clean stamp clears it.
 
-`"$WF/bin/wf-code-eval"` with no flag lists the gates this project wires, and exits 1 if a
+`"$WF/wf-code-eval"` with no flag lists the gates this project wires, and exits 1 if a
 registered gate's script is missing.
 
 ## Grounding

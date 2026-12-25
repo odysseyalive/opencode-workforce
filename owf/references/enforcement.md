@@ -1,8 +1,8 @@
-<!-- Ported from claude-workforce 9f97ce96, workforce/references/enforcement.md (sha256 cfec2517065d0cd3…).
-     Doctrine a person reads; no shipped code parses this file. Claude Code names
-     are kept where the rule is about that host; where the rule is host-neutral it
-     reads as it did upstream. The port's own rule is in owf/plugin/ and
-     owf/audit/, and that code is the authority when the two disagree. -->
+<!-- QUARANTINED HISTORICAL REFERENCE: NOT OPENCODE GUIDANCE.
+     Ported from claude-workforce (sha256 7433c8f4f8943e2f…), kept for provenance
+     only. Claude Code paths and upstream wf-* tools named below were not ported;
+     the port's own rule is in owf/plugin/, owf/audit/ and owf/skills/, and that
+     code is the authority. Do not run a command named here on this host. -->
 
 # Enforcement — what can actually be enforced, and what cannot
 

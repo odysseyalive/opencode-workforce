@@ -19,8 +19,9 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 TABLE = os.path.join(ROOT, "owf", "data", "task-kinds.json")
-SOURCE = os.path.normpath(os.path.join(
-    ROOT, os.pardir, "claude-workforce", "workforce", "bin", "wf-task-tag"))
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+import pinned_task_tag  # noqa: E402
+
 EXPECTED = ["history", "world", "behaviour", "judgment", "existence", "incident", "work"]
 SENSES = {"sight", "hearing", "taste", "touch"}
 
@@ -61,40 +62,52 @@ class Structure(unittest.TestCase):
             re.compile(block["pattern"], re.I | (re.S if "s" in block["flags"] else 0))
 
     def test_source_pin(self):
-        self.assertEqual("16849be7", self.table["commit"])
+        self.assertEqual("30a2aa3c", self.table["commit"])
         self.assertRegex(self.table["source_sha256"], r"^[0-9a-f]{64}$")
 
 
-@unittest.skipUnless(os.path.exists(SOURCE), "upstream checkout is not present")
 class MatchesSource(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.source = pinned_task_tag.pinned_bytes(load()["source_sha256"])
+        if cls.source is None:
+            raise unittest.SkipTest("pinned source content is not present")
+
     def test_source_hash(self):
-        with open(SOURCE, "rb") as handle:
-            digest = hashlib.sha256(handle.read()).hexdigest()
+        digest = hashlib.sha256(self.source).hexdigest()
         self.assertEqual(load()["source_sha256"], digest)
 
     def test_regeneration_is_byte_identical(self):
         scratch = tempfile.mkdtemp(prefix="owf-kinds-")
         try:
+            source = os.path.join(scratch, "wf-task-tag")
+            with open(source, "wb") as handle:
+                handle.write(self.source)
             out = os.path.join(scratch, "task-kinds.json")
             proc = subprocess.Popen(
                 [sys.executable, os.path.join(ROOT, "tools", "extract_task_kinds.py"),
-                 "--source", SOURCE, "--out", out],
+                 "--source", source, "--out", out],
                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
             _, err = proc.communicate()
             self.assertEqual(0, proc.returncode, err)
             with open(out, "r") as handle:
                 regenerated = json.load(handle)
-            self.assertEqual(load(), regenerated)
+            expected = load()
+            # The generated `source` names the output path relative to the tree, so it
+            # differs for the scratch copy; every classifier field must match byte for byte.
+            expected["source"] = regenerated["source"]
+            self.assertEqual(expected, regenerated)
         finally:
             import shutil
             shutil.rmtree(scratch, ignore_errors=True)
 
 
 class Parity(unittest.TestCase):
-    @unittest.skipUnless(os.path.exists(SOURCE), "upstream checkout is not present")
     def test_js_classifier_matches_python(self):
         import shutil
 
+        if pinned_task_tag.pinned_bytes(load()["source_sha256"]) is None:
+            self.skipTest("pinned source content is not present")
         self.assertIsNotNone(shutil.which("node"), "node is not on PATH")
         proc = subprocess.Popen(
             [sys.executable, os.path.join(ROOT, "tests", "parity_task_kinds.py")],
@@ -105,6 +118,7 @@ class Parity(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    if not os.path.exists(SOURCE):
-        sys.stderr.write("test_task_kinds: SKIP the byte comparison; no %s\n" % SOURCE)
+    if pinned_task_tag.pinned_bytes(load()["source_sha256"]) is None:
+        sys.stderr.write("test_task_kinds: SKIP the byte comparison; pinned %s not found\n"
+                         % pinned_task_tag.SOURCE)
     unittest.main(verbosity=2)

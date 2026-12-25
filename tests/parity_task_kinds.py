@@ -21,8 +21,9 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
-SOURCE = os.path.normpath(os.path.join(
-    ROOT, os.pardir, "claude-workforce", "workforce", "bin", "wf-task-tag"))
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+import pinned_task_tag  # noqa: E402
+
 NODE_RUNNER = os.path.join(ROOT, "tests", "classify_parity.mjs")
 FIXTURE = os.path.join(ROOT, "tests", "fixtures", "classifier-prompts.json")
 
@@ -55,10 +56,10 @@ CASES = [
 ]
 
 
-def load_python_classifier():
-    namespace = {"__name__": "wf_task_tag_source", "__file__": SOURCE}
-    with open(SOURCE, "r") as handle:
-        exec(compile(handle.read(), SOURCE, "exec"), namespace)
+def load_python_classifier(path):
+    namespace = {"__name__": "wf_task_tag_source", "__file__": path}
+    with open(path, "r") as handle:
+        exec(compile(handle.read(), path, "exec"), namespace)
     return namespace["classify"]
 
 
@@ -67,9 +68,25 @@ def pairs(hits):
 
 
 def main():
-    if not os.path.exists(SOURCE):
-        sys.stderr.write("parity: upstream source not found: %s\n" % SOURCE)
+    table = os.path.join(ROOT, "owf", "data", "task-kinds.json")
+    try:
+        with open(table, "r") as handle:
+            expected = json.load(handle)["source_sha256"]
+    except (IOError, ValueError, KeyError):
+        sys.stderr.write("parity: cannot read %s\n" % table)
         return 2
+    source = pinned_task_tag.pinned_bytes(expected)
+    if source is None:
+        sys.stderr.write("parity: pinned source not found for %s\n" % expected[:16])
+        return 2
+    handle = tempfile.NamedTemporaryFile(prefix="owf-task-tag-", suffix=".py", delete=False)
+    try:
+        handle.write(source)
+        handle.close()
+        source_path = handle.name
+        classify = load_python_classifier(source_path)
+    finally:
+        os.unlink(handle.name)
     if not os.path.exists(NODE_RUNNER):
         sys.stderr.write("parity: node runner not found: %s\n" % NODE_RUNNER)
         return 2
@@ -81,7 +98,6 @@ def main():
         sys.stderr.write("parity: node is not on PATH\n")
         return 2
 
-    classify = load_python_classifier()
     cases = []
     for prompt in CASES:
         cases.append({"prompt": prompt, "python": pairs(classify(prompt) or [])})

@@ -32,8 +32,8 @@ table.
 1. **Scan the files.**
 
    ```bash
-   WF="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills/workforce"; [ -d "$WF" ] || WF="${OWF_PROJECT_DIR:-$PWD}/.opencode/skills/workforce"
-   "$WF/bin/wf-memory" --scan --root "${OWF_PROJECT_DIR:-$PWD}"
+   WF="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/bin"
+   "$WF/wf-memory" --scan --root "${OWF_PROJECT_DIR:-$PWD}"
    ```
 
    Each `RULE uncarried` or `RULE changed` line is one to place. `PERSONAL` entries (`user`
@@ -61,7 +61,7 @@ table.
 4. **On the user's yes, back up, then apply.** Back up every project file you will change:
 
    ```bash
-   "$WF/bin/wf-memory" --backup <file>... --root "${OWF_PROJECT_DIR:-$PWD}"
+   "$WF/wf-memory" --backup <file>... --root "${OWF_PROJECT_DIR:-$PWD}"
    ```
 
    Then make each change. A project that keeps `.opencode/` out of git keeps it local: write there
@@ -70,8 +70,8 @@ table.
    identical copy in another account counts as carried by one row.
 
    ```bash
-   "$WF/bin/wf-memory" --record <memory file>... --home <project file>... --root "${OWF_PROJECT_DIR:-$PWD}"
-   "$WF/bin/wf-memory" --record <memory file> --left "<why>" --root "${OWF_PROJECT_DIR:-$PWD}"
+   "$WF/wf-memory" --record <memory file>... --home <project file>... --root "${OWF_PROJECT_DIR:-$PWD}"
+   "$WF/wf-memory" --record <memory file> --left "<why>" --root "${OWF_PROJECT_DIR:-$PWD}"
    ```
 
 6. **Report** each rule and where it now lives. A rule found only in recalled memory is now in the

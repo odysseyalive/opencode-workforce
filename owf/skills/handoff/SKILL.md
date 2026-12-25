@@ -261,7 +261,7 @@ copied.
    so nothing under it is run: put it in single quotes, and stop if it holds a quote itself.
 
    ```bash
-   A='<the account: value>'; for d in "$A" "${XDG_CONFIG_HOME:-$HOME/.config}/opencode"; do grep -ho 'WORKFORCE-VERSION: [0-9.]*' "$d/skills/workforce/references/version.md" 2>/dev/null || echo 'WORKFORCE-VERSION: none'; done
+   A='<the account: value>'; for d in "$A" "${XDG_CONFIG_HOME:-$HOME/.config}/opencode"; do v="$(cat "$d/VERSION" 2>/dev/null)"; echo "WORKFORCE-VERSION: ${v:-none}"; done
    ```
 
    When the second line is older than the first, tell the user this account's install is older

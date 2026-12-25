@@ -1002,7 +1002,7 @@ def check_catalogs(root, res):
                 "catalogs: %s carries a reconciliation anchor" % entry,
                 "no CATALOG-ANCHOR.md - reads as v0, never reconciled. A succession "
                 "removes the predecessor and with it the only thing this could be "
-                "compared against (owf/references/evaluators.md:458-472)")
+                "compared against (owf/references/evaluators.md:436-455)")
 
 
 # Catalog skill directory name -> the kind the resolver serves. Only kinds this

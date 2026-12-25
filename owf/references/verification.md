@@ -1,8 +1,8 @@
-<!-- Ported from claude-workforce 9f97ce96, workforce/references/verification.md (sha256 dc47032b1169fe02…).
-     Doctrine a person reads; no shipped code parses this file. Claude Code names
-     are kept where the rule is about that host; where the rule is host-neutral it
-     reads as it did upstream. The port's own rule is in owf/plugin/ and
-     owf/audit/, and that code is the authority when the two disagree. -->
+<!-- QUARANTINED HISTORICAL REFERENCE: NOT OPENCODE GUIDANCE.
+     Ported from claude-workforce (sha256 dc47032b1169fe02…), kept for provenance
+     only. Claude Code paths and upstream wf-* tools named below were not ported;
+     the port's own rule is in owf/plugin/, owf/audit/ and owf/skills/, and that
+     code is the authority. Do not run a command named here on this host. -->
 
 # Verification — how an employee proves its own work
 
@@ -116,7 +116,7 @@ Three requirements, and a handbook missing any one of them is not released:
    the **principal's recorded verdict** on those same cases; the check exits non-zero when agreement
    falls below the set's stated threshold. This is mechanical — a string comparison of two verdict
    lines — and it is the only check in this file whose ground truth is the person the work is for.
-   The set lives at `${CLAUDE_PROJECT_DIR}/.claude/workforce/evals/<employee>.md`
+   The set lives at `${OWF_PROJECT_DIR:-$PWD}/.opencode/workforce/evals/<employee>.md`
    (`procedures/audit/step-5f-calibrate.md` § Step 5f), and `INV-EVALS` (`invariants.md` row 30) counts whether it
    exists. *This cited the Judgment roles section of `evals.md` until 2026-09-14; that file was deleted in the
    simplification release (v1.30.2) and the eval-set rules now live in audit Step 5f.*
@@ -241,12 +241,12 @@ tier table above ranks what a check *is*; this ranks what is actually known abou
 
 | State | Means | Established by |
 |---|---|---|
-| **RESOLVED** | the thing it names is on disk | `wf-checkrun` — mechanical, every handbook |
+| **RESOLVED** | the thing it names is on disk | `owf checkrun` — mechanical, every handbook |
 | **RUNS** | it executes and exits 0 on the real input | **run by hand** — no shipped tool executes it |
 | **DISCRIMINATES** | it also exits **non-zero** on an input declared as violating | **run by hand at amendment time** (`procedures/amend.md` § Step 6) and recorded in the `AMD` |
 
 **The third state is established by a person, not by a script, and that is a deliberate retreat.**
-`wf-checkrun` had `--run` and `--prove`; they were removed on 2026-08-04 after six cold reads each
+`owf checkrun` had `--run` and `--prove`; they were removed on 2026-08-04 after six cold reads each
 found a fresh way to make the tool execute a command a human had written as an illustration — an
 indented example, a fenced one, a nested one, an HTML-commented one, a ` ```markdown title="x" `
 block, a `<details>`. The last ran `rm -rf` and reported the handbook RUNS *and* DISCRIMINATES.
@@ -280,11 +280,11 @@ the shape of a correct result:
 ```markdown
 - Check: `npx stylelint src/components/Button.css` — expect exit 0
 - Regression: `npx stylelint "src/**/*.css"` — expect exit 0
-- Negative: `npx stylelint .claude/workforce/negatives/<employee>.css` — expect nonzero
+- Negative: `npx stylelint .opencode/workforce/negatives/<employee>.css` — expect nonzero
 ```
 
 `Check:` is the file this order touched; `Regression:` is every file, once at the end (§ The rule).
-`wf-checkrun` executes the `Check:`/`Negative:` pair — the `Regression:` line is declared for the
+`owf checkrun` executes the `Check:`/`Negative:` pair — the `Regression:` line is declared for the
 employee and its manager to run at the end of the order, and no shipped tool executes it.
 
 **These lines are TOP-LEVEL list items — column 0, with a list marker** (`-`, `*`, `+`, `1.` or `1)`). Not indented, not inside a fence,
@@ -317,7 +317,7 @@ rejecting that shape. Every author copying it would have written a decorative ne
 
 ### Where the negative input lives
 
-`.claude/workforce/negatives/<employee>.<ext>`, written by whoever authors or amends the handbook
+`.opencode/workforce/negatives/<employee>.<ext>`, written by whoever authors or amends the handbook
 (`procedures/handbook.md`, `procedures/amend.md` § Step 6).
 
 **It lives outside the check's own scope on purpose.** A deliberately-violating fixture dropped inside

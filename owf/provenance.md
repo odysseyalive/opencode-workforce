@@ -30,91 +30,95 @@ The `UPSTREAM-REVIEWED` commit below is the last one at which the whole upstream
 Each needs a row here or a decision under § Reviewed and not carried. Move the line only after
 reading the whole tree again: moving it hides everything between the two commits.
 
-UPSTREAM-REVIEWED: 9f97ce96
+UPSTREAM-REVIEWED: febaa8f0
 
 | source | commit | sha256 | carried as | defect it prevents |
 |---|---|---|---|---|
-| `workforce/skills/blueprint/SKILL.md` | `9f97ce96` | `2682e2d1c1dbc7cd…` | `owf/skills/blueprint/SKILL.md` | a plan written as prose in chat, gone at the next compaction, with no file anyone can resume from |
-| `workforce/skills/build-as-you-go/scripts/check.py` | `9f97ce96` | `275585cc5dc5d524…` | `owf/skills/build-as-you-go/scripts/check.py` | a page built in one burst and republished blind, so the user never shapes it |
-| `workforce/skills/build-as-you-go/SKILL.md` | `9f97ce96` | `5bd25069b51a7254…` | `owf/skills/build-as-you-go/SKILL.md` | a page built in one burst and republished blind, so the user never shapes it |
-| `workforce/skills/code-evaluator/agents/code-design-advisor/AGENT.md` | `a46518fc` | `627a261922124595…` | `owf/skills/code-evaluator/agents/code-design-advisor/AGENT.md` (bundled definition) | dead code, duplication and complexity merged because nothing checked for them |
-| `workforce/skills/code-evaluator/agents/deadcode-gardener/AGENT.md` | `a46518fc` | `5226786c16494545…` | `owf/skills/code-evaluator/agents/deadcode-gardener/AGENT.md` (bundled definition) | dead code, duplication and complexity merged because nothing checked for them |
-| `workforce/skills/code-evaluator/references/additions.md` | `9f97ce96` | `da42ef2d1a64f1a8…` | `owf/skills/code-evaluator/references/additions.md` | dead code, duplication and complexity merged because nothing checked for them |
-| `workforce/skills/code-evaluator/references/cross-file-detection.md` | `9f97ce96` | `20262ddac56d01c6…` | `owf/skills/code-evaluator/references/cross-file-detection.md` | dead code, duplication and complexity merged because nothing checked for them |
-| `workforce/skills/code-evaluator/references/gotchas.md` | `9f97ce96` | `bb2d130977f2dde9…` | `owf/skills/code-evaluator/references/gotchas.md` | dead code, duplication and complexity merged because nothing checked for them |
-| `workforce/skills/code-evaluator/references/guards.md` | `9f97ce96` | `d5edee90154cca98…` | `owf/skills/code-evaluator/references/guards.md` | dead code, duplication and complexity merged because nothing checked for them |
-| `workforce/skills/code-evaluator/references/mistake-taxonomy.md` | `9f97ce96` | `6e527e9709ef6e5a…` | `owf/skills/code-evaluator/references/mistake-taxonomy.md` | dead code, duplication and complexity merged because nothing checked for them |
-| `workforce/skills/code-evaluator/references/native-tool-map.md` | `9f97ce96` | `eb373d95b5109bf8…` | `owf/skills/code-evaluator/references/native-tool-map.md` | dead code, duplication and complexity merged because nothing checked for them |
-| `workforce/skills/code-evaluator/references/version.md` | `9f97ce96` | `49b4dfb3ce1ccefe…` | `owf/skills/code-evaluator/references/version.md` | dead code, duplication and complexity merged because nothing checked for them |
-| `workforce/skills/code-evaluator/SKILL.md` | `9f97ce96` | `4967156d57545d41…` | `owf/skills/code-evaluator/SKILL.md` | dead code, duplication and complexity merged because nothing checked for them |
-| `workforce/skills/handoff/SKILL.md` | `16849be7` | `f09fccd8a4ac1aa3…` | `owf/skills/handoff/SKILL.md` | work that dies at a session boundary with no record of where it stopped |
-| `workforce/skills/notebooklm-prep/references/copy-boxes.html` | `9f97ce96` | `9b45b4d31d597119…` | `owf/skills/notebooklm-prep/references/copy-boxes.html` | material prepped by hand each time, in a different shape each time |
-| `workforce/skills/notebooklm-prep/SKILL.md` | `9f97ce96` | `cb0759ffc8142f27…` | `owf/skills/notebooklm-prep/SKILL.md` | material prepped by hand each time, in a different shape each time |
-| `workforce/skills/reconcile-memory/SKILL.md` | `9f97ce96` | `9711ba3ce8cc9eac…` | `owf/skills/reconcile-memory/SKILL.md` | a rule saved in one place that never reaches the project that needs it |
-| `workforce/skills/records-code-map/SKILL.md` | `9f97ce96` | `fbe9982d095a8d80…` | `owf/skills/records-code-map/SKILL.md` | a search that re-reads the tree on every call instead of reading the map the files already hold |
-| `workforce/skills/security-evaluator/references/cross-file-detection.md` | `9f97ce96` | `7edef0b81d851047…` | `owf/skills/security-evaluator/references/cross-file-detection.md` | an input-to-sink flaw reviewed by eye, once, with no catalog |
-| `workforce/skills/security-evaluator/references/guards.md` | `9f97ce96` | `c82edb2fa5c4186d…` | `owf/skills/security-evaluator/references/guards.md` | an input-to-sink flaw reviewed by eye, once, with no catalog |
-| `workforce/skills/security-evaluator/references/native-tool-map.md` | `9f97ce96` | `1f9213ff7132d76c…` | `owf/skills/security-evaluator/references/native-tool-map.md` | an input-to-sink flaw reviewed by eye, once, with no catalog |
-| `workforce/skills/security-evaluator/references/security-taxonomy.md` | `9f97ce96` | `62ba214e9ff8077c…` | `owf/skills/security-evaluator/references/security-taxonomy.md` | an input-to-sink flaw reviewed by eye, once, with no catalog |
-| `workforce/skills/security-evaluator/references/version.md` | `9f97ce96` | `69e08c4f9c15e605…` | `owf/skills/security-evaluator/references/version.md` | an input-to-sink flaw reviewed by eye, once, with no catalog |
-| `workforce/skills/security-evaluator/SKILL.md` | `9f97ce96` | `66dcbb4859433d1c…` | `owf/skills/security-evaluator/SKILL.md` | an input-to-sink flaw reviewed by eye, once, with no catalog |
-| `workforce/skills/shared-artifact/references/house-style.md` | `9f97ce96` | `296519d55a7ffde9…` | `owf/skills/shared-artifact/references/house-style.md` | an artifact that misses the house style on every publish, one page at a time |
-| `workforce/skills/shared-artifact/references/template.html` | `9f97ce96` | `98072b1bf4b70ad9…` | `owf/skills/shared-artifact/references/template.html` | an artifact that misses the house style on every publish, one page at a time |
-| `workforce/skills/shared-artifact/SKILL.md` | `4af850a5` | `6357c61cc0b53d67…` | `owf/skills/shared-artifact/SKILL.md` | an artifact that misses the house style on every publish, one page at a time |
-| `workforce/skills/text-eval/bin/wf-text-scan` | `9f97ce96` | `7120bcce5d3e624f…` | `owf/skills/text-eval/bin/wf-text-scan` | prose that reads as generated and ships because nobody scanned it |
-| `workforce/skills/text-eval/references/additions.md` | `9f97ce96` | `bb41a89dd6deaea0…` | `owf/skills/text-eval/references/additions.md` | prose that reads as generated and ships because nobody scanned it |
-| `workforce/skills/text-eval/references/human-markers.md` | `9f97ce96` | `be95db93e037a05b…` | `owf/skills/text-eval/references/human-markers.md` | prose that reads as generated and ships because nobody scanned it |
-| `workforce/skills/text-eval/references/text-tells.md` | `9f97ce96` | `9e91d5f71b58351f…` | `owf/skills/text-eval/references/text-tells.md` | prose that reads as generated and ships because nobody scanned it |
-| `workforce/skills/text-eval/references/version.md` | `9f97ce96` | `83357f611b3470a2…` | `owf/skills/text-eval/references/version.md` | prose that reads as generated and ships because nobody scanned it |
-| `workforce/skills/text-eval/SKILL.md` | `9f97ce96` | `d52b3a0aace8d81f…` | `owf/skills/text-eval/SKILL.md` | prose that reads as generated and ships because nobody scanned it |
-| `workforce/skills/timezone/SKILL.md` | `9f97ce96` | `cd9694cfa916dc2f…` | `owf/skills/timezone/SKILL.md` | timestamps in the wrong zone on a UTC server, argued about instead of set |
-| `workforce/skills/ui-design/references/design-quality-catalog.md` | `9f97ce96` | `8700646d693ed2d1…` | `owf/skills/ui-design/references/design-quality-catalog.md` | an interface graded by taste, after it shipped, with no direction set before it was built |
-| `workforce/skills/ui-design/references/direction.md` | `9f97ce96` | `13c0a747da0b0f00…` | `owf/skills/ui-design/references/direction.md` | an interface graded by taste, after it shipped, with no direction set before it was built |
-| `workforce/skills/ui-design/references/ergonomics-catalog.md` | `9f97ce96` | `85fabeb6a050a9f7…` | `owf/skills/ui-design/references/ergonomics-catalog.md` | an interface graded by taste, after it shipped, with no direction set before it was built |
-| `workforce/skills/ui-design/references/rendered-checks.md` | `9f97ce96` | `1b073018440271c8…` | `owf/skills/ui-design/references/rendered-checks.md` | an interface graded by taste, after it shipped, with no direction set before it was built |
-| `workforce/skills/ui-design/references/version.md` | `9f97ce96` | `45965d8289d041e2…` | `owf/skills/ui-design/references/version.md` | an interface graded by taste, after it shipped, with no direction set before it was built |
-| `workforce/skills/ui-design/SKILL.md` | `9f97ce96` | `10aa8ba15150e62a…` | `owf/skills/ui-design/SKILL.md` | an interface graded by taste, after it shipped, with no direction set before it was built |
-| `workforce/skills/working-files/SKILL.md` | `9f97ce96` | `77eb53e8253ad3a7…` | `owf/skills/working-files/SKILL.md` | scratch files in the repo root that nobody can tell from the deliverable |
-| `workforce/skills/decompile/SKILL.md` | `2670d1d8` | `2d0200c18e7c5094…` | `owf/skills/decompile/SKILL.md` | a plan that names a packer or compiler nobody checked, and code read before any index exists, so a decompile spends days on the wrong problem |
-| `workforce/skills/decompile/references/method.md` | `2670d1d8` | `5e39238d6fc7ed28…` | `owf/skills/decompile/references/method.md` | a plan that names a packer or compiler nobody checked, and code read before any index exists, so a decompile spends days on the wrong problem |
-| `workforce/skills/decompile/references/traps.md` | `2670d1d8` | `2b1b6690ae299fd5…` | `owf/skills/decompile/references/traps.md` | a plan that names a packer or compiler nobody checked, and code read before any index exists, so a decompile spends days on the wrong problem |
-| `workforce/skills/decompile/references/fingerprints.md` | `2670d1d8` | `775f989d2a425304…` | `owf/skills/decompile/references/fingerprints.md` | a plan that names a packer or compiler nobody checked, and code read before any index exists, so a decompile spends days on the wrong problem |
-| `workforce/skills/decompile/references/project-layout.md` | `2670d1d8` | `80f0a5d2fd0899be…` | `owf/skills/decompile/references/project-layout.md` | a plan that names a packer or compiler nobody checked, and code read before any index exists, so a decompile spends days on the wrong problem |
-| `workforce/skills/decompile/bin/wf-decompile-id` | `2670d1d8` | `c240404dce0f712c…` | `owf/skills/decompile/bin/wf-decompile-id` | a plan that names a packer or compiler nobody checked, and code read before any index exists, so a decompile spends days on the wrong problem |
-| `workforce/skills/decompile/scripts/index_starter.py` | `2670d1d8` | `fa8669c9402d4871…` | `owf/skills/decompile/scripts/index_starter.py` | a plan that names a packer or compiler nobody checked, and code read before any index exists, so a decompile spends days on the wrong problem |
-| `workforce/skills/decompile/scripts/check_anchors_template.py` | `2670d1d8` | `b82e32e30342ecd2…` | `owf/skills/decompile/scripts/check_anchors_template.py` | a plan that names a packer or compiler nobody checked, and code read before any index exists, so a decompile spends days on the wrong problem |
-| `workforce/skills/code-evaluator/agents/code-design-advisor/AGENT.md` | `a46518fc` | `627a261922124595…` | `owf/agents/code-design-advisor.md` (rewritten by `tools/port_agents.py`; registration, not a copy) | an abstraction added before anyone asked whether it already exists or will rot |
-| `workforce/skills/code-evaluator/agents/deadcode-gardener/AGENT.md` | `a46518fc` | `5226786c16494545…` | `owf/agents/deadcode-gardener.md` (rewritten by `tools/port_agents.py`; registration, not a copy) | dead code kept because deleting it needed a second, unbiased reader |
-| `workforce/bin/wf-code-eval` | `9f97ce96` | `0e0c7afbc465677c…` | `owf/bin/wf-code-eval` | a code review that left no stamp, so a commit gate cannot tell it happened |
-| `workforce/bin/wf-map` | `9f97ce96` | `cdaa714b901847b2…` | `owf/bin/wf-map` | answering 'where in the code' by searching again rather than reading the map the files already hold |
-| `workforce/bin/wf-memory` | `9f97ce96` | `c441541f2d238913…` | `owf/bin/wf-memory` | a rule kept only in a config store, invisible to the project and to every other session |
-| `workforce/references/org-config.template.md` | `4af850a5` | `97bc8d8dc21791e4…` | `owf/data/org-config.md` (rewritten: model pool, effort ladder, budget questions, lane table and employee overrides dropped; departments, tiers, role shapes, caps and markers kept) | a project config that becomes its own source of truth, so a re-audit reads a stale copy back and proposes a model pool the shipped template no longer offers |
-| `workforce/bin/wf-task-tag` | `16849be7` | `bce80c63df41fb2c…` | `owf/data/task-kinds.json` (generated by `tools/extract_task_kinds.py`: the seven KINDS, HEAD/HEAD_ONLY/JURY_ONLY and the ASKING/INJECTED/NOTIFICATION filters, patterns read from the compiled source) | seven regular expressions re-typed into another language drift at one `\b`, and a changed boundary is a silent classification difference |
-| `workforce/bin/wf-heavy` | `7c0f438e` | `8b0c07f8aa55d346…` | `owf/bin/wf-heavy` (rewritten: the owner is the OpenCode server, a job is a process group, and a shell is found by a mark in its environment; the detector and the lane are the source's) | every session's suites and browser runs at once, driving one machine to a load of 68 |
-| `workforce/bin/wf-dispatch-guard` | `7c0f438e` | `e5c88689cd214d8f…` | `owf/plugin/precall.js` (rewritten in JavaScript on `execute.before`; the design-model guard is not carried, Q3) | a main session that does every edit itself and waits in the foreground while the user is queued |
-| `workforce/bin/wf-turn-budget` | `16849be7` | `81e26467d07f8990…` | `owf/plugin/turn-budget.js` (rewritten: the host counts the steps, so the rules are carried and the transcript arithmetic is not; the model set on an unpinned spawn is not carried, Q3) | a capped employee cut off before it had written down what it finished |
-| `workforce/bin/wf-handoff-items` | `16849be7` | `a2b292562c52e464…` | `owf/audit/handoff.py` (written here first to the agreed version 1 shape, then given the source's checks: titles, circles, resume lines, and the open rows no entry covers) | a handoff picked up as one line, its bundled bullets as one row each and its stopped jobs as none |
-| `workforce/bin/wf-widen` | `16849be7` | `f5cda8e5f7d9b79f…` | `owf/plugin/gate.js`, `owf/plugin/jury.js`, `owf/plugin/turn-end.js` (rewritten; the mechanisms are in `owf/data/mechanisms.tsv`) | a turn that ends with the channel its ask needed never opened |
-| `workforce/bin/wf-settings-apply` | `16849be7` | `f7fc78c251d8cac8…` | `owf/references/juror-prompt.md` (rewritten: the flag-file and transcript protocol replaced by `ctx.session.context`; read-only stated as the agent's permissions) | a juror that judges the turn from its own account, or can edit the thing it judges |
-| `workforce/references/senses.md` | `9f97ce96` | `93590e1447ff6d71…` | `owf/references/senses.md` (rewritten: Claude tool and hook names replaced with OpenCode's; the mechanisms this port does not carry are named in the file rather than dropped) | a sense layer that tells a model to open a channel with a tool the host does not have, or judges a turn against a mechanism that was never wired |
-| `workforce/references/org-config.template.md` | `4af850a5` | `97bc8d8dc21791e4…` | `owf/data/org-config.md` (rewritten: model and effort tables removed for plan Q3) | an org whose departments, caps and markers live only in prose, so a re-audit cannot tell a configured tree from a fresh one and proposes a roster over the user's edits |
-| `workforce/agents/doctrine-auditor/AGENT.md` | `4af850a5` | `8282b875f684196b…` | `owf/agents/doctrine-auditor.md` (rewritten: the classes point at this repository's own invariants, tests and probes) | a rule written correctly and enforced nowhere, which its own author cannot see on a re-read |
-| `workforce/agents/workforce-advisor/AGENT.md` | `4af850a5` | `8c3f41135a95ff73…` | `owf/agents/workforce-advisor.md` (rewritten by `tools/port_agents.py`: no model or effort, and the tool list becomes enforced permissions) | a costly decision judged only by the session that already believes in it |
-| `workforce/agents/workforce-coder/AGENT.md` | `4af850a5` | `822a0a4f6ea1faa5…` | `owf/agents/workforce-coder.md` (rewritten by `tools/port_agents.py`: no model or effort, and the tool list becomes enforced permissions) | code handed to an agent with no order to run it, review it or stop its processes, in a project that hired nobody |
-| `workforce/agents/workforce-designer/AGENT.md` | `4af850a5` | `6cb78d2cb258f82d…` | `owf/agents/workforce-designer.md` (rewritten by `tools/port_agents.py`: no model or effort, and the tool list becomes enforced permissions) | visual work done by whoever was free, with no look at the project's own tokens or at the rendered result |
-| `workforce/agents/workforce-lead/AGENT.md` | `4af850a5` | `09e1af23cf67b336…` | `owf/agents/workforce-lead.md` (rewritten by `tools/port_agents.py`: no model or effort, and the tool list becomes enforced permissions) | a job that spans several kinds of work done in one context, or split between two agents editing one file |
-| `workforce/agents/workforce-worker/AGENT.md` | `4af850a5` | `da9a39a14d37a1d2…` | `owf/agents/workforce-worker.md` (rewritten by `tools/port_agents.py`: no model or effort, and the tool list becomes enforced permissions) | research reported from an unlisted set, on the word of what it was reading |
-| `workforce/agents/workforce-writer/AGENT.md` | `4af850a5` | `c278eff0a833f9db…` | `owf/agents/workforce-writer.md` (rewritten by `tools/port_agents.py`: no model or effort, and the tool list becomes enforced permissions) | prose shipped with invented facts and machine tells because no one was told to check it |
-| `workforce/skills/app-demo/SKILL.md` | `4af850a5` | `99af846bdc19b0dc…` | `owf/skills/app-demo/SKILL.md` (edited: a local HTML file, no publish step, the floor checked by hand) | a request for a clickable mock-up answered with a page people read about it |
-| `workforce/skills/app-demo/references/demo-style.md` | `4af850a5` | `6f4d55195ea3d4db…` | `owf/skills/app-demo/references/demo-style.md` | a request for a clickable mock-up answered with a page people read about it |
-| `workforce/skills/app-demo/references/template.html` | `4af850a5` | `9f596bc283723930…` | `owf/skills/app-demo/references/template.html` (edited: a whole document with its own doctype, charset and viewport) | a request for a clickable mock-up answered with a page people read about it |
-| `workforce/bin/wf-conform` | `4af850a5` | `06ebcbd6dc76303a…` | `owf/audit/conform.py` (rewritten; what it leaves out is listed at the head of that file) | a section reporting clean because it could not read its body |
-| `workforce/references/procedure-for-procedures.md` | `4af850a5` | `487e4c6ba7281ed9…` | `owf/references/handbook.md` (rewritten: the file shape, the rules and the length ceiling) | a handbook only its author can follow, and one ordered down to a length it cannot reach |
-| `workforce/bin/wf-heal` | `4af850a5` | `1648a39eeee48e87…` | `owf/plugin/heal.js` (rewritten: the record folders, the directive reminder and the job notes) | a record written into a folder nobody made, and a rule lost at the first compaction |
-| `workforce/references/procedures/audit/step-1-survey.md` | `4af850a5` | `20ad1cb00a7a69a7…` | `owf/audit/survey.py` (rewritten as a read-only module) | an org designed from a guess about the project |
-| `workforce/references/procedures/audit/step-2-design.md` | `4af850a5` | `59c5fb6b4325235b…` | `owf/audit/design.py` (rewritten: departments, roles and checks as a function of the survey) | a role hired with no check that could fail it |
-| `workforce/references/procedures/audit/modes.md` | `4af850a5` | `3c3fba974710829e…` | `owf/audit/cli.py` (rewritten: review by default, `--execute` to write) | a review that creates state |
-| `workforce/references/procedures/wrap.md` | `4af850a5` | `73bd5be11c2f1aa4…` | `owf/commands/wrap.md` (rewritten) | a release whose note was recalled instead of read from the commits |
+| `workforce/skills/blueprint/SKILL.md` | `870e4c79` | `2682e2d1c1dbc7cd…` | `owf/skills/blueprint/SKILL.md` | a plan written as prose in chat, gone at the next compaction, with no file anyone can resume from |
+| `workforce/skills/build-as-you-go/scripts/check.py` | `870e4c79` | `275585cc5dc5d524…` | `owf/skills/build-as-you-go/scripts/check.py` | a page built in one burst and republished blind, so the user never shapes it |
+| `workforce/skills/build-as-you-go/SKILL.md` | `870e4c79` | `5bd25069b51a7254…` | `owf/skills/build-as-you-go/SKILL.md` | a page built in one burst and republished blind, so the user never shapes it |
+| `workforce/skills/code-evaluator/agents/code-design-advisor/AGENT.md` | `fcb1c1af` | `627a261922124595…` | `owf/skills/code-evaluator/agents/code-design-advisor/AGENT.md` (bundled definition) | dead code, duplication and complexity merged because nothing checked for them |
+| `workforce/skills/code-evaluator/agents/deadcode-gardener/AGENT.md` | `fcb1c1af` | `5226786c16494545…` | `owf/skills/code-evaluator/agents/deadcode-gardener/AGENT.md` (bundled definition) | dead code, duplication and complexity merged because nothing checked for them |
+| `workforce/skills/code-evaluator/references/additions.md` | `febaa8f0` | `5080bd5164b047b4…` | `owf/skills/code-evaluator/references/additions.md` | dead code, duplication and complexity merged because nothing checked for them |
+| `workforce/skills/code-evaluator/references/cross-file-detection.md` | `870e4c79` | `20262ddac56d01c6…` | `owf/skills/code-evaluator/references/cross-file-detection.md` | dead code, duplication and complexity merged because nothing checked for them |
+| `workforce/skills/code-evaluator/references/gotchas.md` | `870e4c79` | `bb2d130977f2dde9…` | `owf/skills/code-evaluator/references/gotchas.md` | dead code, duplication and complexity merged because nothing checked for them |
+| `workforce/skills/code-evaluator/references/guards.md` | `870e4c79` | `d5edee90154cca98…` | `owf/skills/code-evaluator/references/guards.md` | dead code, duplication and complexity merged because nothing checked for them |
+| `workforce/skills/code-evaluator/references/mistake-taxonomy.md` | `870e4c79` | `6e527e9709ef6e5a…` | `owf/skills/code-evaluator/references/mistake-taxonomy.md` | dead code, duplication and complexity merged because nothing checked for them |
+| `workforce/skills/code-evaluator/references/native-tool-map.md` | `870e4c79` | `eb373d95b5109bf8…` | `owf/skills/code-evaluator/references/native-tool-map.md` | dead code, duplication and complexity merged because nothing checked for them |
+| `workforce/skills/code-evaluator/references/version.md` | `870e4c79` | `49b4dfb3ce1ccefe…` | `owf/skills/code-evaluator/references/version.md` | dead code, duplication and complexity merged because nothing checked for them |
+| `workforce/skills/code-evaluator/SKILL.md` | `870e4c79` | `4967156d57545d41…` | `owf/skills/code-evaluator/SKILL.md` | dead code, duplication and complexity merged because nothing checked for them |
+| `workforce/skills/handoff/SKILL.md` | `30a2aa3c` | `f09fccd8a4ac1aa3…` | `owf/skills/handoff/SKILL.md` | work that dies at a session boundary with no record of where it stopped |
+| `workforce/skills/notebooklm-prep/references/copy-boxes.html` | `870e4c79` | `9b45b4d31d597119…` | `owf/skills/notebooklm-prep/references/copy-boxes.html` | material prepped by hand each time, in a different shape each time |
+| `workforce/skills/notebooklm-prep/SKILL.md` | `870e4c79` | `cb0759ffc8142f27…` | `owf/skills/notebooklm-prep/SKILL.md` | material prepped by hand each time, in a different shape each time |
+| `workforce/skills/reconcile-memory/SKILL.md` | `870e4c79` | `9711ba3ce8cc9eac…` | `owf/skills/reconcile-memory/SKILL.md` | a rule saved in one place that never reaches the project that needs it |
+| `workforce/skills/records-code-map/SKILL.md` | `870e4c79` | `fbe9982d095a8d80…` | `owf/skills/records-code-map/SKILL.md` | a search that re-reads the tree on every call instead of reading the map the files already hold |
+| `workforce/skills/security-evaluator/references/cross-file-detection.md` | `870e4c79` | `7edef0b81d851047…` | `owf/skills/security-evaluator/references/cross-file-detection.md` | an input-to-sink flaw reviewed by eye, once, with no catalog |
+| `workforce/skills/security-evaluator/references/guards.md` | `870e4c79` | `c82edb2fa5c4186d…` | `owf/skills/security-evaluator/references/guards.md` | an input-to-sink flaw reviewed by eye, once, with no catalog |
+| `workforce/skills/security-evaluator/references/native-tool-map.md` | `870e4c79` | `1f9213ff7132d76c…` | `owf/skills/security-evaluator/references/native-tool-map.md` | an input-to-sink flaw reviewed by eye, once, with no catalog |
+| `workforce/skills/security-evaluator/references/security-taxonomy.md` | `870e4c79` | `62ba214e9ff8077c…` | `owf/skills/security-evaluator/references/security-taxonomy.md` | an input-to-sink flaw reviewed by eye, once, with no catalog |
+| `workforce/skills/security-evaluator/references/version.md` | `870e4c79` | `69e08c4f9c15e605…` | `owf/skills/security-evaluator/references/version.md` | an input-to-sink flaw reviewed by eye, once, with no catalog |
+| `workforce/skills/security-evaluator/SKILL.md` | `870e4c79` | `66dcbb4859433d1c…` | `owf/skills/security-evaluator/SKILL.md` | an input-to-sink flaw reviewed by eye, once, with no catalog |
+| `workforce/skills/shared-artifact/references/house-style.md` | `870e4c79` | `296519d55a7ffde9…` | `owf/skills/shared-artifact/references/house-style.md` | an artifact that misses the house style on every publish, one page at a time |
+| `workforce/skills/shared-artifact/references/template.html` | `febaa8f0` | `7aa8c65595e1756f…` | `owf/skills/shared-artifact/references/template.html` | an artifact that misses the house style on every publish, one page at a time |
+| `workforce/skills/shared-artifact/SKILL.md` | `df0de899` | `6357c61cc0b53d67…` | `owf/skills/shared-artifact/SKILL.md` | an artifact that misses the house style on every publish, one page at a time |
+| `workforce/skills/text-eval/bin/wf-text-scan` | `870e4c79` | `7120bcce5d3e624f…` | `owf/skills/text-eval/bin/wf-text-scan` | prose that reads as generated and ships because nobody scanned it |
+| `workforce/skills/text-eval/references/additions.md` | `febaa8f0` | `6c0bdf6c2bf97a93…` | `owf/skills/text-eval/references/additions.md` | prose that reads as generated and ships because nobody scanned it |
+| `workforce/skills/text-eval/references/human-markers.md` | `870e4c79` | `be95db93e037a05b…` | `owf/skills/text-eval/references/human-markers.md` | prose that reads as generated and ships because nobody scanned it |
+| `workforce/skills/text-eval/references/text-tells.md` | `870e4c79` | `9e91d5f71b58351f…` | `owf/skills/text-eval/references/text-tells.md` | prose that reads as generated and ships because nobody scanned it |
+| `workforce/skills/text-eval/references/version.md` | `febaa8f0` | `a0f168cea3bbc41b…` | `owf/skills/text-eval/references/version.md` | prose that reads as generated and ships because nobody scanned it |
+| `workforce/skills/text-eval/SKILL.md` | `870e4c79` | `d52b3a0aace8d81f…` | `owf/skills/text-eval/SKILL.md` | prose that reads as generated and ships because nobody scanned it |
+| `workforce/skills/timezone/SKILL.md` | `870e4c79` | `cd9694cfa916dc2f…` | `owf/skills/timezone/SKILL.md` | timestamps in the wrong zone on a UTC server, argued about instead of set |
+| `workforce/skills/ui-design/references/design-quality-catalog.md` | `870e4c79` | `8700646d693ed2d1…` | `owf/skills/ui-design/references/design-quality-catalog.md` | an interface graded by taste, after it shipped, with no direction set before it was built |
+| `workforce/skills/ui-design/references/direction.md` | `870e4c79` | `13c0a747da0b0f00…` | `owf/skills/ui-design/references/direction.md` | an interface graded by taste, after it shipped, with no direction set before it was built |
+| `workforce/skills/ui-design/references/ergonomics-catalog.md` | `870e4c79` | `85fabeb6a050a9f7…` | `owf/skills/ui-design/references/ergonomics-catalog.md` | an interface graded by taste, after it shipped, with no direction set before it was built |
+| `workforce/skills/ui-design/references/rendered-checks.md` | `870e4c79` | `1b073018440271c8…` | `owf/skills/ui-design/references/rendered-checks.md` | an interface graded by taste, after it shipped, with no direction set before it was built |
+| `workforce/skills/ui-design/references/version.md` | `870e4c79` | `45965d8289d041e2…` | `owf/skills/ui-design/references/version.md` | an interface graded by taste, after it shipped, with no direction set before it was built |
+| `workforce/skills/ui-design/SKILL.md` | `870e4c79` | `10aa8ba15150e62a…` | `owf/skills/ui-design/SKILL.md` | an interface graded by taste, after it shipped, with no direction set before it was built |
+| `workforce/skills/working-files/SKILL.md` | `870e4c79` | `77eb53e8253ad3a7…` | `owf/skills/working-files/SKILL.md` | scratch files in the repo root that nobody can tell from the deliverable |
+| `workforce/skills/decompile/SKILL.md` | `828d8f68` | `2d0200c18e7c5094…` | `owf/skills/decompile/SKILL.md` | a plan that names a packer or compiler nobody checked, and code read before any index exists, so a decompile spends days on the wrong problem |
+| `workforce/skills/decompile/references/method.md` | `828d8f68` | `5e39238d6fc7ed28…` | `owf/skills/decompile/references/method.md` | a plan that names a packer or compiler nobody checked, and code read before any index exists, so a decompile spends days on the wrong problem |
+| `workforce/skills/decompile/references/traps.md` | `828d8f68` | `2b1b6690ae299fd5…` | `owf/skills/decompile/references/traps.md` | a plan that names a packer or compiler nobody checked, and code read before any index exists, so a decompile spends days on the wrong problem |
+| `workforce/skills/decompile/references/fingerprints.md` | `828d8f68` | `775f989d2a425304…` | `owf/skills/decompile/references/fingerprints.md` | a plan that names a packer or compiler nobody checked, and code read before any index exists, so a decompile spends days on the wrong problem |
+| `workforce/skills/decompile/references/project-layout.md` | `828d8f68` | `80f0a5d2fd0899be…` | `owf/skills/decompile/references/project-layout.md` | a plan that names a packer or compiler nobody checked, and code read before any index exists, so a decompile spends days on the wrong problem |
+| `workforce/skills/decompile/bin/wf-decompile-id` | `828d8f68` | `c240404dce0f712c…` | `owf/skills/decompile/bin/wf-decompile-id` | a plan that names a packer or compiler nobody checked, and code read before any index exists, so a decompile spends days on the wrong problem |
+| `workforce/skills/decompile/scripts/index_starter.py` | `828d8f68` | `fa8669c9402d4871…` | `owf/skills/decompile/scripts/index_starter.py` | a plan that names a packer or compiler nobody checked, and code read before any index exists, so a decompile spends days on the wrong problem |
+| `workforce/skills/decompile/scripts/check_anchors_template.py` | `828d8f68` | `b82e32e30342ecd2…` | `owf/skills/decompile/scripts/check_anchors_template.py` | a plan that names a packer or compiler nobody checked, and code read before any index exists, so a decompile spends days on the wrong problem |
+| `workforce/skills/code-evaluator/agents/code-design-advisor/AGENT.md` | `fcb1c1af` | `627a261922124595…` | `owf/agents/code-design-advisor.md` (rewritten by `tools/port_agents.py`; registration, not a copy) | an abstraction added before anyone asked whether it already exists or will rot |
+| `workforce/skills/code-evaluator/agents/deadcode-gardener/AGENT.md` | `fcb1c1af` | `5226786c16494545…` | `owf/agents/deadcode-gardener.md` (rewritten by `tools/port_agents.py`; registration, not a copy) | dead code kept because deleting it needed a second, unbiased reader |
+| `workforce/bin/wf-code-eval` | `febaa8f0` | `c57c458cf40b2068…` | `owf/bin/wf-code-eval` | a code review that left no stamp, so a commit gate cannot tell it happened |
+| `workforce/bin/wf-map` | `febaa8f0` | `066c687fa04e4a0c…` | `owf/bin/wf-map` | answering 'where in the code' by searching again rather than reading the map the files already hold |
+| `workforce/bin/wf-memory` | `febaa8f0` | `be93c668472ee059…` | `owf/bin/wf-memory` | a rule kept only in a config store, invisible to the project and to every other session |
+| `workforce/references/org-config.template.md` | `df0de899` | `97bc8d8dc21791e4…` | `owf/data/org-config.md` (rewritten: model pool, effort ladder, budget questions, lane table and employee overrides dropped; departments, tiers, role shapes, caps and markers kept) | a project config that becomes its own source of truth, so a re-audit reads a stale copy back and proposes a model pool the shipped template no longer offers |
+| `workforce/bin/wf-task-tag` | `febaa8f0` | `8adacb8853a33feb…` | `owf/data/task-kinds.json` (generated by `tools/extract_task_kinds.py`: the seven KINDS, HEAD/HEAD_ONLY/JURY_ONLY and the ASKING/INJECTED/NOTIFICATION filters, patterns read from the compiled source) | seven regular expressions re-typed into another language drift at one `\b`, and a changed boundary is a silent classification difference |
+| `workforce/bin/wf-heavy` | `e3fc57a8` | `8b0c07f8aa55d346…` | `owf/bin/wf-heavy` (rewritten: the owner is the OpenCode server, a job is a process group, and a shell is found by a mark in its environment; the detector and the lane are the source's) | every session's suites and browser runs at once, driving one machine to a load of 68 |
+| `workforce/bin/wf-dispatch-guard` | `febaa8f0` | `e951ace61705b01d…` | `owf/plugin/precall.js` (rewritten in JavaScript on `execute.before`; the design-model guard is not carried, Q3) | a main session that does every edit itself and waits in the foreground while the user is queued |
+| `workforce/bin/wf-turn-budget` | `febaa8f0` | `1c7d44a9a422bd16…` | `owf/plugin/turn-budget.js` (rewritten: the host counts the steps, so the rules are carried and the transcript arithmetic is not; the model set on an unpinned spawn is not carried, Q3) | a capped employee cut off before it had written down what it finished |
+| `workforce/bin/wf-handoff-items` | `30a2aa3c` | `a2b292562c52e464…` | `owf/audit/handoff.py` (written here first to the agreed version 1 shape, then given the source's checks: titles, circles, resume lines, and the open rows no entry covers) | a handoff picked up as one line, its bundled bullets as one row each and its stopped jobs as none |
+| `workforce/bin/wf-widen` | `febaa8f0` | `e2cad10dcc14d257…` | `owf/plugin/gate.js`, `owf/plugin/jury.js`, `owf/plugin/turn-end.js` (rewritten; the mechanisms are in `owf/data/mechanisms.tsv`) | a turn that ends with the channel its ask needed never opened |
+| `workforce/bin/wf-settings-apply` | `febaa8f0` | `d0f6197095df2f0a…` | `owf/references/juror-prompt.md` (rewritten: the flag-file and transcript protocol replaced by `ctx.session.context`; read-only stated as the agent's permissions) | a juror that judges the turn from its own account, or can edit the thing it judges |
+| `workforce/references/senses.md` | `febaa8f0` | `a1f701804e0f4d2d…` | `owf/references/senses.md` (rewritten: Claude tool and hook names replaced with OpenCode's; the mechanisms this port does not carry are named in the file rather than dropped) | a sense layer that tells a model to open a channel with a tool the host does not have, or judges a turn against a mechanism that was never wired |
+| `workforce/references/org-config.template.md` | `df0de899` | `97bc8d8dc21791e4…` | `owf/data/org-config.md` (rewritten: model and effort tables removed for plan Q3) | an org whose departments, caps and markers live only in prose, so a re-audit cannot tell a configured tree from a fresh one and proposes a roster over the user's edits |
+| `workforce/agents/doctrine-auditor/AGENT.md` | `df0de899` | `8282b875f684196b…` | `owf/agents/doctrine-auditor.md` (rewritten: the classes point at this repository's own invariants, tests and probes) | a rule written correctly and enforced nowhere, which its own author cannot see on a re-read |
+| `workforce/agents/workforce-advisor/AGENT.md` | `df0de899` | `8c3f41135a95ff73…` | `owf/agents/workforce-advisor.md` (rewritten by `tools/port_agents.py`: no model or effort, and the tool list becomes enforced permissions) | a costly decision judged only by the session that already believes in it |
+| `workforce/agents/workforce-coder/AGENT.md` | `df0de899` | `822a0a4f6ea1faa5…` | `owf/agents/workforce-coder.md` (rewritten by `tools/port_agents.py`: no model or effort, and the tool list becomes enforced permissions) | code handed to an agent with no order to run it, review it or stop its processes, in a project that hired nobody |
+| `workforce/agents/workforce-designer/AGENT.md` | `df0de899` | `6cb78d2cb258f82d…` | `owf/agents/workforce-designer.md` (rewritten by `tools/port_agents.py`: no model or effort, and the tool list becomes enforced permissions) | visual work done by whoever was free, with no look at the project's own tokens or at the rendered result |
+| `workforce/agents/workforce-lead/AGENT.md` | `df0de899` | `09e1af23cf67b336…` | `owf/agents/workforce-lead.md` (rewritten by `tools/port_agents.py`: no model or effort, and the tool list becomes enforced permissions) | a job that spans several kinds of work done in one context, or split between two agents editing one file |
+| `workforce/agents/workforce-worker/AGENT.md` | `df0de899` | `da9a39a14d37a1d2…` | `owf/agents/workforce-worker.md` (rewritten by `tools/port_agents.py`: no model or effort, and the tool list becomes enforced permissions) | research reported from an unlisted set, on the word of what it was reading |
+| `workforce/agents/workforce-writer/AGENT.md` | `df0de899` | `c278eff0a833f9db…` | `owf/agents/workforce-writer.md` (rewritten by `tools/port_agents.py`: no model or effort, and the tool list becomes enforced permissions) | prose shipped with invented facts and machine tells because no one was told to check it |
+| `workforce/skills/app-demo/SKILL.md` | `febaa8f0` | `dfaa4c3727a9e5ae…` | `owf/skills/app-demo/SKILL.md` (edited: a local HTML file, no publish step, the floor checked by hand) | a request for a clickable mock-up answered with a page people read about it |
+| `workforce/skills/app-demo/references/demo-style.md` | `febaa8f0` | `0ade49a20bb1afc3…` | `owf/skills/app-demo/references/demo-style.md` | a request for a clickable mock-up answered with a page people read about it |
+| `workforce/skills/app-demo/references/template.html` | `df0de899` | `9f596bc283723930…` | `owf/skills/app-demo/references/template.html` (edited: a whole document with its own doctype, charset and viewport) | a request for a clickable mock-up answered with a page people read about it |
+| `workforce/bin/wf-conform` | `febaa8f0` | `7934af62a7d0ba10…` | `owf/audit/conform.py` (rewritten; what it leaves out is listed at the head of that file) | a section reporting clean because it could not read its body |
+| `workforce/references/procedure-for-procedures.md` | `febaa8f0` | `6178a616707f4c6b…` | `owf/references/handbook.md` (rewritten: the file shape, the rules and the length ceiling) | a handbook only its author can follow, and one ordered down to a length it cannot reach |
+| `workforce/bin/wf-heal` | `febaa8f0` | `0981515d343eac92…` | `owf/plugin/heal.js` (rewritten: the record folders, the directive reminder and the job notes) | a record written into a folder nobody made, and a rule lost at the first compaction |
+| `workforce/references/procedures/audit/step-1-survey.md` | `df0de899` | `20ad1cb00a7a69a7…` | `owf/audit/survey.py` (rewritten as a read-only module) | an org designed from a guess about the project |
+| `workforce/references/procedures/audit/step-2-design.md` | `df0de899` | `59c5fb6b4325235b…` | `owf/audit/design.py` (rewritten: departments, roles and checks as a function of the survey) | a role hired with no check that could fail it |
+| `workforce/references/procedures/audit/modes.md` | `df0de899` | `3c3fba974710829e…` | `owf/audit/cli.py` (rewritten: review by default, `--execute` to write) | a review that creates state |
+| `workforce/references/procedures/wrap.md` | `febaa8f0` | `d9b42bd104b28b38…` | `owf/commands/wrap.md` (rewritten) | a release whose note was recalled instead of read from the commits |
+
+| `workforce/references/evaluators.md` | `febaa8f0` | `80a358a59a48d383…` | `owf/references/evaluators.md` (edited: quarantined historical reference; Claude Code paths and unported `wf-*` tools kept for provenance only) | code, text and security work reviewed by taste instead of against a recorded catalog |
+| `workforce/references/verification.md` | `febaa8f0` | `dc47032b1169fe02…` | `owf/references/verification.md` (edited: quarantined historical reference) | a verification section that names no check, or a check never observed failing |
+| `workforce/references/enforcement.md` | `febaa8f0` | `7433c8f4f8943e2f…` | `owf/references/enforcement.md` (edited: quarantined historical reference) | a rule that exists only in prose, enforced nowhere |
 
 ### Authored here, not imported
 
@@ -165,12 +169,13 @@ one source file also has a row above, so a later change to that source shows as 
 
 | Repository | Commit | Date | Version |
 |---|---|---|---|
-| `claude-workforce` | `9f97ce96` | 2026-12-08 | 1.110.0 |
-| `claude-workforce` (decompile only) | `2670d1d8` | 2026-12-20 | 1.113.0 |
-| `claude-workforce` (rows re-read on 2026-12-23) | `4af850a5` | 2026-12-23 | 1.118.0 |
-| `claude-workforce` (`wf-settings-apply` only) | `48e5f8d2` | 2026-12-23 | 1.119.0 |
-| `claude-workforce` (the work list and the handoff) | `16849be7` | 2026-12-24 | 1.121.0 |
-| `claude-workforce` (`wf-heavy`, `wf-dispatch-guard`) | `7c0f438e` | 2026-12-24 | 1.122.0 |
+| `claude-workforce` | `870e4c79` | 2026-12-08 | 1.110.0 |
+| `claude-workforce` (decompile only) | `828d8f68` | 2026-12-20 | 1.113.0 |
+| `claude-workforce` (rows re-read on 2026-12-23) | `df0de899` | 2026-12-23 | 1.118.0 |
+| `claude-workforce` (`wf-settings-apply` only) | `05c9196b` | 2026-12-23 | 1.119.0 |
+| `claude-workforce` (the work list and the handoff) | `30a2aa3c` | 2026-12-24 | 1.121.0 |
+| `claude-workforce` (`wf-heavy`, `wf-dispatch-guard`) | `e3fc57a8` | 2026-12-24 | 1.122.0 |
+| `claude-workforce` (history rewritten; 1.122.1) | `febaa8f0` | 2026-12-24 | 1.122.1 |
 | `codex-workforce` | `e3f0b52` |, | 0.1.57 (read for the adapter precedent, nothing imported) |
 
 `codex-workforce` is not a source of files. It is cited because it is the measured cost of the
@@ -189,7 +194,7 @@ Two are worth repeating here because they look like omissions until the reason i
   surgically. There is no such file here; `install` writes `opencode.json`, which is JSON, reloads
   live, and needs no span parser.
 
-### The re-pin of 2026-12-21, `9f97ce96` to `a46518fc`
+### The re-pin of 2026-12-21, `870e4c79` to `fcb1c1af`
 
 Ten rows, seven source files. What changed upstream in each, and what was carried:
 
@@ -206,7 +211,7 @@ Ten rows, seven source files. What changed upstream in each, and what was carrie
 Only these rows were compared. What was new upstream in that range is decided in § Reviewed and not
 carried.
 
-### The re-pin of 2026-12-23, `a46518fc` to `4af850a5`
+### The re-pin of 2026-12-23, `fcb1c1af` to `df0de899`
 
 | Source | Changed upstream | Carried |
 |---|---|---|
@@ -219,7 +224,7 @@ carried.
 | `wrap.md` | a release is a pushed tag with a published GitHub release | no, `owf update` pulls the source tree and reads no release |
 | `step-1-survey.md`, `step-2-design.md`, `modes.md` | reasons reworded, history moved out, the run record named | no, no rule changed |
 
-### The re-pin of 2026-12-24, `48e5f8d2` to `10ef607a` (1.120.0)
+### The re-pin of 2026-12-24, `05c9196b` to `6b555140` (1.120.0)
 
 | Source | Changed upstream | Carried |
 |---|---|---|
@@ -227,7 +232,7 @@ carried.
 | `wf-bg-watch` | the same reading for background commands the detector missed | yes, as `wf-heavy --watch`; the rest of the script is below |
 | `wf-task-tag` | hands the report over at the next message | no, the plugin does not wait for one. The seven kinds are unchanged |
 
-### The re-pin of 2026-12-24, `ae14f626` to `16849be7` (1.121.0)
+### The re-pin of 2026-12-24, `e625472f` to `30a2aa3c` (1.121.0)
 
 | Source | Changed upstream | Carried |
 |---|---|---|
@@ -236,19 +241,35 @@ carried.
 | `wf-widen` | the end-of-turn board lists a pick-up's rows | no, the list here has always shown every row |
 | `wf-turn-budget`, `wf-settings-apply` | the list is shown after a failed shell call, through a second hook | no, one hook fires for both here (F53) |
 
-### The re-pin of 2026-12-24, `16849be7` to `7c0f438e` (1.122.0)
+### The re-pin of 2026-12-24, `30a2aa3c` to `e3fc57a8` (1.122.0)
 
 | Source | Changed upstream | Carried |
 |---|---|---|
 | `wf-heavy` | one more place in the queue for the browser runs of one named session, and a heat stop for whichever job starts second | half, by the user's choice: a job here respects that place, the limit of two and the heat stop. No OpenCode session can hold the place |
 | `wf-dispatch-guard` | its header names the new setting | no, nothing else changed |
 
+### The re-pin of 2026-12-25, `e3fc57a8` to `febaa8f0` (1.122.1)
+
+Upstream rewrote its public history on 2026-12-24 and released 1.122.1 to remove
+project-specific names from the public files. Commit ids cited before this point were
+remapped to the rewritten history: `9f97ce96` became `870e4c79`, `2670d1d8` became
+`828d8f68`, `a46518fc` became `fcb1c1af`, `4af850a5` became `df0de899`, `48e5f8d2`
+became `05c9196b`, `10ef607a` became `6b555140`, `ae14f626` became `e625472f`,
+`16849be7` became `30a2aa3c`, and `7c0f438e` became `e3fc57a8`. The sha256 prefixes
+for rows whose source text was scrubbed are re-read at `febaa8f0`.
+
+| Source | Changed upstream | Carried |
+|---|---|---|
+| `workforce/bin/wf-task-tag` and the other eighteen rows named stale by `owf checksums` | project names in comments and references replaced with plain descriptions; behaviour unchanged | no rule changed. The pinned task-kind table still regenerates byte for byte from the pinned source content |
+
+The whole watched tree was read through `febaa8f0`; no new watched file appeared under `workforce/bin`, `workforce/agents`, `workforce/skills`, `workforce/references` or `workforce/commands` beyond the rows and dispositions already listed.
+
 ## Reviewed and not carried
 
 Upstream files that changed after the `UPSTREAM-REVIEWED` commit and have no row above, each with the
 reason it is not here. `not carried` means the rule has no subject on this host. `deferred` means it
 would be useful here and waits on something, which the reason names. Write every path out: a family
-covered by a wildcard would hide the next file added to it. Read through `7c0f438e` (1.122.0).
+covered by a wildcard would hide the next file added to it. Read through `febaa8f0` (1.122.1).
 
 | source | decision | reason |
 |---|---|---|
@@ -268,12 +289,13 @@ covered by a wildcard would hide the next file added to it. Read through `7c0f43
 | `workforce/references/procedures/update.md`, `workforce/references/procedures/verify.md` | not carried | both describe the upstream installer and the Claude Code settings keys it writes and removes. `owf update` and `owf verify` have no settings file to manage |
 | `workforce/references/platform.md` | not carried | measured facts about Claude Code. This host's facts are in `owf/platform.md` |
 | `workforce/references/version.md` | not carried | the upstream's own version number and release checklist |
+| `workforce/bin/wf-account-sync`, `workforce/bin/wf-apply`, `workforce/bin/wf-bash-stdin`, `workforce/bin/wf-catalog`, `workforce/bin/wf-census`, `workforce/bin/wf-checkrun`, `workforce/bin/wf-chooser`, `workforce/bin/wf-claude-md`, `workforce/bin/wf-code-origin`, `workforce/bin/wf-companion`, `workforce/bin/wf-ledger`, `workforce/bin/wf-org-chart`, `workforce/bin/wf-org-sync`, `workforce/bin/wf-passages`, `workforce/bin/wf-permissions`, `workforce/bin/wf-protect-directives`, `workforce/bin/wf-ratchet`, `workforce/bin/wf-remainder`, `workforce/bin/wf-seed`, `workforce/bin/wf-stamp`, `workforce/bin/wf-turn-ledger`, `workforce/bin/wf-upstream`, `workforce/bin/wf-web-grant`, `workforce/references/claude-md.md`, `workforce/references/conversion-taxonomy.md`, `workforce/references/deferred.md`, `workforce/references/directives.md`, `workforce/references/legacy-markers.md`, `workforce/references/org-design.md`, `workforce/references/passes.md`, `workforce/references/principles-history.md`, `workforce/references/prior-art.md`, `workforce/references/procedures/checksums.md`, `workforce/references/procedures/discharge.md`, `workforce/references/procedures/hire.md`, `workforce/references/procedures/org.md`, `workforce/references/procedures/sweep.md`, `workforce/references/recruiter.md`, `workforce/references/staging.md`, `workforce/references/templates.md` | not carried | 1.122.1 only rewrites project names in comments and references. These scripts and reference pages are not carried as upstream source text; the rules among them that ship are rewritten under `owf/` (see § Authored here, not imported), and their behaviour is unchanged |
 
 ## How a row is checked
 
 ```sh
 # the source text still hashes to what the row claims
-git -C ~/lab/claude-workforce show 9f97ce96:workforce/skills/blueprint/SKILL.md | sha256sum
+git -C ~/lab/claude-workforce show febaa8f0:workforce/skills/blueprint/SKILL.md | sha256sum
 ```
 
 A row whose hash no longer matches is a stale citation, not a silent import. `owf checksums` reports

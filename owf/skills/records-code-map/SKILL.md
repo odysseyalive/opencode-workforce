@@ -73,9 +73,9 @@ construction, since there is no stored copy for a second writer to race.
 **Nothing to ignore, in any project.** The map is never written, so no ignore rule exists
 or is needed; there is no path to name in `.gitignore`.
 
-The script that produces it is tracked in the distribution at `workforce/bin/wf-map` and
-declared `exec` in `manifest.txt`. In an installed project it lands at
-`<skills-root>/owf/bin/wf-map`.
+The script that produces it is tracked in the distribution at `owf/bin/wf-map` and
+declared `exec` in `manifest.txt`. In an installed account it lands at
+`${XDG_CONFIG_HOME:-$HOME/.config}/opencode/bin/wf-map`.
 
 ## Seed
 
@@ -89,7 +89,7 @@ An empty instance is the only instance:
 
 | Script | Implements | Load-bearing | Negative test |
 |---|---|---|---|
-| `workforce/bin/wf-map` | the three views above, the root containment rule, the read cap, and the refusal to execute anything in the mapped tree | yes — an employee with no map searches by hand, which is the 21-42% of tool calls this exists to remove | `map-escape-symlink`: a symlink out of the tree is handed to it → exits 2, names the path, reads nothing. Run 2026-10-12 |
+| `owf/bin/wf-map` | the three views above, the root containment rule, the read cap, and the refusal to execute anything in the mapped tree | yes — an employee with no map searches by hand, which is the 21-42% of tool calls this exists to remove | `map-escape-symlink`: a symlink out of the tree is handed to it → exits 2, names the path, reads nothing. Run 2026-10-12 |
 | `bin/script-conformance --list` (maintainer-only) | answers which fixtures a change to a file can reach, transitively | no — its absence costs the transitive fixture list, not correctness | `map-tests-handbook-check`: a project with neither suite falls through to handbook `Check:` lines rather than reporting no coverage. Run 2026-10-12 |
 
 A maintainer reports; it never repairs. `wf-map` writes nothing anywhere, which is the
@@ -100,10 +100,10 @@ strongest form of that rule available to a script.
 An employee calls it from `shell`, by path:
 
 ```bash
-WF="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills/workforce"; [ -d "$WF" ] || WF="${OWF_PROJECT_DIR:-$PWD}/.opencode/skills/workforce"
-"$WF/bin/wf-map" --topic session id            # which files and lines mention it
-"$WF/bin/wf-map" src/widget.py                 # that file's sections and defs
-"$WF/bin/wf-map" --tests src/widget.py         # what covers it, and the command to run
+WF="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/bin"
+"$WF/wf-map" --topic session id            # which files and lines mention it
+"$WF/wf-map" src/widget.py                 # that file's sections and defs
+"$WF/wf-map" --tests src/widget.py         # what covers it, and the command to run
 ```
 
-In this distribution's own repository the script is at `workforce/bin/wf-map`.
+In this distribution's own repository the script is at `owf/bin/wf-map`.

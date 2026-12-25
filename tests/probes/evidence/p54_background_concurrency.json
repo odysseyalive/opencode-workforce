@@ -1,0 +1,16 @@
+{
+  "alive_pids": 32,
+  "checks": {
+    "all_listed_running": true,
+    "all_pids_alive": true,
+    "all_requests_accepted": true
+  },
+  "command": "python3 tests/probes/p54_background_concurrency.py",
+  "errors": [],
+  "host": "opencode v2.6.6",
+  "listed_running": 32,
+  "measured_at": "2026-12-25T10:52:16-0800",
+  "n_requested": 32,
+  "posted": 32,
+  "probe": "P54: concurrent background shell processes in the host shell service"
+}

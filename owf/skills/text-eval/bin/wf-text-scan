@@ -32,7 +32,7 @@ read by the dash, colon or quote checks.
 
 HOUSE RULES ARE STRUCTURE, NEVER A PROSE GREP (`references/evaluators.md` § The supersession
 register). A project tightens a row with a `text-scan:` attribute on an `origin: user` marker in
-`<root>/.claude/skills/text-eval/CATALOG-ANCHOR.md`, the file text-eval's step 6 already reads:
+`<root>/.opencode/skills/text-eval/CATALOG-ANCHOR.md`, the file text-eval's step 6 already reads:
 
     <!-- origin: user | added: 2026-11-10 | text-scan: em-dash=0; rhetorical-colon=hard -->
 
@@ -74,7 +74,7 @@ FOOTNOTE_DEF_RX = re.compile(r"^\s*\[[^\]]+\]:")
 SPEAKER_RX = re.compile(r"^\s*[A-Z][A-Z0-9 .'\u2019-]{0,30}:")
 SHORTCODE_RX = re.compile(r":[a-z0-9_+-]+:")
 
-HOUSE_FILE = os.path.join(".claude", "skills", "text-eval", "CATALOG-ANCHOR.md")
+HOUSE_FILE = os.path.join(".opencode", "skills", "text-eval", "CATALOG-ANCHOR.md")
 HOUSE_REGION_RX = re.compile(
     r"^<!--\s*WF-HOUSE-RULES\s+START\b[^>]*-->.*?^<!--\s*WF-HOUSE-RULES\s+END\s*-->[ \t]*$",
     re.M | re.S)
@@ -358,9 +358,9 @@ def scan(name, text, rules, src):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--root", default=os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd(),
-                    help="project root whose .claude/skills/text-eval/CATALOG-ANCHOR.md "
-                         "carries the house rules (default: $CLAUDE_PROJECT_DIR, else cwd)")
+    ap.add_argument("--root", default=os.environ.get("OWF_PROJECT_DIR") or os.getcwd(),
+                    help="project root whose .opencode/skills/text-eval/CATALOG-ANCHOR.md "
+                         "carries the house rules (default: $OWF_PROJECT_DIR, else cwd)")
     ap.add_argument("inputs", nargs="+", metavar="FILE", help="a file, or - for standard input")
     args = ap.parse_args(argv)
 

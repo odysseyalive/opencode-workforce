@@ -56,7 +56,10 @@ it: the source names the session by its tmux pane, and one server runs every ses
 carried is what a neighbour must do. While that place is held a call here would start second, so
 it starts only when nothing else runs and the computer reads below HOT, the hotter of processor
 and graphics chip, each a mean over HEAT_SECONDS. No readable sensor means no second job. A
-job already running is never stopped or slowed.
+job already running is never stopped or slowed. For one local model the safe limit is one
+heavy job (`WORKFORCE_HEAVY_JOBS` unset); `MOST = 2` is the source's ceiling only beside
+Claude Code's held browser place. P54 measured the host shell service accepting 32
+concurrent background commands, so the host imposes no lower cap (F43, 2026-12-25).
 
 THE SETTING. `WORKFORCE_HEAVY_JOBS` in the server's environment: unset = 1 for the whole computer,
 `N` = N at once, `off` or `0` = no gate, `N/session` = N per server. Linux only: without `/proc`
@@ -128,6 +131,9 @@ BROWSER_EVERY = min(SAMPLE, 2.0)
 # The place Claude Code can keep for one session's browser runs (its slot name in the shared lane),
 # the most heavy jobs at once while it is held, and the heat stop for the job that starts second.
 PLACE = "b"
+# The safe limit for one local model is one heavy job; beside Claude Code's held browser
+# place the source allows at most two in total (13.14, the user's choice 2026-12-24).
+# P54 measured the host shell service accepting 32 concurrent background commands (F43).
 MOST = 2
 HOT = _env_float("WF_HEAVY_HEAT_DEGREES", 80)
 HEAT_SECONDS = _env_float("WF_HEAVY_HEAT_SECONDS", 10)

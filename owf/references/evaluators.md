@@ -1,8 +1,8 @@
-<!-- Ported from claude-workforce 9f97ce96, workforce/references/evaluators.md (sha256 4b6e82972ebd7fcc…).
-     Doctrine a person reads; no shipped code parses this file. Claude Code names
-     are kept where the rule is about that host; where the rule is host-neutral it
-     reads as it did upstream. The port's own rule is in owf/plugin/ and
-     owf/audit/, and that code is the authority when the two disagree. -->
+<!-- QUARANTINED HISTORICAL REFERENCE: NOT OPENCODE GUIDANCE.
+     Ported from claude-workforce (sha256 80a358a59a48d383…), kept for provenance
+     only. Claude Code paths and upstream wf-* tools named below were not ported;
+     the port's own rule is in owf/plugin/, owf/audit/ and owf/skills/, and that
+     code is the authority. Do not run a command named here on this host. -->
 
 # Evaluators — code, text, and security quality review
 
@@ -36,7 +36,7 @@ seated by the `image` trip on any turn that produced, edited, selected or placed
 (`senses.md` § An image is judged where it is shown). `ui-design` still checks that a declared image
 slot renders (no blank or placeholder media); whether the image in it fits is the jury's. **A project's
 own image skill is the project's**: workforce no longer ships, seeds, appends to or migrates one, and
-`wf-catalog`, `wf-conform` and `install` leave a project's `.claude/skills/image-eval` where it stands.
+the port's audit leaves a project's `.opencode/skills/image-eval` where it stands.
 
 ## Why they matter here specifically
 
@@ -179,13 +179,13 @@ phrasing *"pre-empted that conflict rather than leaving me stuck."*
 
 | Tier | What the handbook says |
 |---|---|
-| **IC, tier-3 self-check** | **read the catalog through the resolver** — `"$WF/bin/wf-catalog" --kind <kind> --grep '<rx>'`, and `--path` when it needs the directory. Never invoke the skill |
+| **IC, tier-3 self-check** | **read the installed catalog file** under `${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills/<evaluator>/references/`, or the project's `.opencode/skills/<evaluator>/references/` copy when present. Never invoke the skill |
 | **Lead, tier-4 review** | dispatch the evaluator **employee** by name. A Lead may delegate; that is the whole reason the evaluator exists as an employee |
 
 **Name what you are looking for, not where it happens to sit.** *"Grep against
-`.claude/skills/text-eval/`"* is a directory; an executor has to guess which file and which section.
-A handbook names the KIND and the pattern — `"$WF/bin/wf-catalog" --kind text --grep 'em-dash'` — and
-the resolver answers with the file and line.
+`.opencode/skills/text-eval/`"* is a directory; an executor has to guess which file and which section.
+A handbook names the KIND and the pattern — the catalog file under `references/` — and
+the reader answers with the file and line.
 
 **The same grep reads all four layers, in this order, and every hit says which one answered.** **A
 rule-ID lookup needs no second read, and no layer needs a path spelled in a handbook.**
@@ -213,44 +213,27 @@ consecutive audits told that project's own grader its rule did not exist. A refu
 layer it searched and the file count in each, because a refusal naming one layer of four reads as
 absence.*
 
-**Write the `$WF` prefix, never a bare `wf-catalog`.** Nothing in this distribution puts `bin/` on
-`PATH` — every other procedure invokes `"$WF/bin/wf-stamp"`, `"$WF/bin/wf-seed"` and the rest through
-the two-line resolver at `references/scopes.md` § Resolving the shipped scripts, and a bare command
-name in a handbook is a `command not found` in a fresh subagent context with nobody to ask. That is
-the same failure this row exists to remove, relocated from a missing file to a missing command:
+**Use an absolute or `$HOME`-based path, never a bare `wf-catalog`.** Nothing in this port puts a
+`bin/` directory on `PATH`, and the port ships no `wf-catalog` resolver; read the catalog file directly:
 
 ```bash
-WF="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/workforce"; [ -d "$WF" ] || WF="${CLAUDE_PROJECT_DIR}/.claude/skills/workforce"
-"$WF/bin/wf-catalog" --kind text --grep 'em-dash'
+SKILL="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills/text-eval"
+grep -n 'em-dash' "$SKILL/references/text-tells.md"
 ```
 
-**Why the resolver and not a path, and this is a correction.** Until 2026-09-10 this row read *"read
-the catalog's reference files by path — `.claude/skills/<catalog>/references/<file>.md`"*, and that
-path is the one `wf-catalog --migrate` removes once the install ships the same file: the instruction
-every IC follows pointed at exactly the files the migration deletes. It was also wrong in the other
-direction, before any migration ran — a personal-scope install writes no such directory until an audit
-builds one, so the path named nothing in a project that had never been audited, and `workforce dev` in
-this repository could reach no catalog at all.
+A bare command name in a handbook is a `command not found` in a fresh subagent context with nobody to
+ask.
 
-**One form answers every case, which is why there is no branch and no version check.** Resolution is
-project-first (§ Where a catalog resolves from): a project still holding its copy is answered from that
-copy byte for byte, a **migrated** project falls through to the install because an emptied copy no
-longer bears corpus, a project-scope install is
-answered from the repo, and a personal-scope one from `$CLAUDE_CONFIG_DIR`. The handbook line is
-identical in all four. A handbook written before this change keeps working until its project migrates,
-and `audit` § Step 5d rewrites it before that can happen.
+**Read the catalog file, not a project copy that an audit may remove.** A project's own catalog lives
+under `.opencode/skills/<evaluator>/references/<catalog>.md` only while that project carries a copy;
+the installed skill under `${XDG_CONFIG_HOME:-$HOME/.config}/opencode/skills/<evaluator>/references/`
+is the stable path. The port has no catalog migration command; an audit does not remove a project's
+own skill directory.
 
-**The form carries no `--root`, and that is deliberate rather than an omission.** `$CLAUDE_PROJECT_DIR`
-is unset in the Bash tool — measured 2026-08-04 on 2.1.221, and recorded in `wf-apply` beside the
-empty-`--root` guard it produced — so the default root is the current directory, and
-the current directory is not the project whenever a step has `cd`ed into a subtree. Two of the three
-places an install can live are named relative to the root, so a project-scope install one level up was
-invisible and the command exited 1 reporting the catalog `unresolved` — a false absence delivered to
-the one reader with no way to check it. `wf-catalog` now walks up to the nearest ancestor carrying a
-`.claude/` before it resolves, stopping at the first one so a nested project is still its own project,
-and announces the substitution on stderr so `--path`'s stdout stays a single capturable path. Passing
-`--root` explicitly remains correct and is used where the caller genuinely knows the tree; the bare
-form is what a handbook writes, because a handbook cannot know where its executor is standing.
+**The form uses the project root rather than a relative path.** `$OWF_PROJECT_DIR` names the project
+(often unset outside a hook), so a caller in a subtree should pass `--root` where it knows the tree or
+use the installed skill path above. The port's own tools do not walk up to `.opencode/`; the
+behaviour described in this historical section belonged to the unported `wf-catalog`.
 
 **This is the second collision of its shape.** The first was `disallowedTools: Agent` versus a
 handbook that instructed delegation — caught by the Tier-Ceiling Gate. This one is the same conflict
@@ -413,13 +396,11 @@ embed that into the text-eval of this project so that this doesn't even need to 
 audit should update those rules"; "house rules always dominate and set the precedence". The 29 em-dashes
 were removed (29 → 0), and that instance is fixed; it is the raising example, not the rule.*
 
-## Where a catalog resolves from — `wf-catalog`
+## Where a catalog resolves from (historical upstream resolver)
 
-**The corpus lives at the install; the house rules stay in the project.** `wf-catalog --root <tree>`
-answers "where does this project read the `code` / `text` / `security` catalog from", in one order:
-the project's own copy under `.claude/skills/<evaluator>/` if it has one, otherwise the shipped corpus
-at `skills/<evaluator>/references/`, resolved across project install → maintainer tree → personal install
-exactly as `wf-seed._slot_candidates` resolves the additions slots.
+**The corpus ships with the installed skill; house rules stay in the project.** The port ships no
+`wf-catalog`; read the installed skill's `references/` directory, or a project's own copy under
+`.opencode/skills/<evaluator>/` when it has one.
 
 **The measurement that forced it**, 2026-09-10, thirteen projects and twenty copies on one machine. The
 shipped text catalog carries `creative-scrub-ref-version: 2`; its copies carry **2, 1, 2, 2, 1, absent,
