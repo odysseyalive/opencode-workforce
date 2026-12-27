@@ -30,11 +30,11 @@ import { attachOutputs, collectTurn, composePrompt, incidentJurors, modelRef, ru
 import { ENTRY_KEY as WORKLIST_KEY, render as renderWorkList } from "./worklist.js";
 import { absorbFile as absorbAsks, absorbCarried, carry as carryAsks,
          ASKS_RULES, foreignCarried, headLine as asksHead, indexRows, openFile as openAsks,
-         askWords, carryFile, carryLine, closePointers, landFile as landAsks, opensIssue,
+         askWords, briefLine, carryFile, carryLine, fromAgent, landFile as landAsks, opensIssue,
          staleRow,
          countAsks, sectionCount, asksLine,
          orderRows, peerFrom, peerWords, pathFor as asksPath, pruneFile, readFile as readAsksFile,
-         relatedIssue, restoreCarried, untitledIssues } from "./asks.js";
+         relatedIssue, reminderLine, restoreCarried, untitledIssues, wantsChecklist } from "./asks.js";
 import { ENTRY_KEY as JURYLINE_KEY, parseLast, render as renderJuryLine } from "./juryline.js";
 import { ENTRY_KEY as WIDENLINE_KEY, render as renderWidenLine } from "./widenline.js";
 import { claimTrips, gateTrips, loadThresholds, sampleRate, seat } from "./seating.js";
@@ -53,8 +53,8 @@ import { effectiveIssue, liveItems, openRows, shouldContinue as worklistContinue
 import { memoryFiles, note as memoryNote, readLedger as readMemoryLedger,
          uncarried } from "./memory.js";
 import { absorb, carriedDocket, closeFinished, currentIssue, emptyLedger, healEmpty,
-         judgeIssue, markReturned, markStarted, openIssue, readLedger, recordSpawn, toJSON, trackMessage,
-         SPAWN_TOOLS } from "./issues.js";
+         judgeIssue, markReturned, markStarted, openIssue, ownIssue, readLedger, recordSpawn, toJSON,
+         trackMessage, turnIssue, SPAWN_TOOLS } from "./issues.js";
 
 const VERSION = 1;
 // The checklist instruction and the display are two entries: one tells the session which
@@ -679,7 +679,7 @@ export default {
       let landed = false;
       let current = null;
       if (state) {
-        current = ledger.issues.find((item) => item.lastTurn === state.turn) || null;
+        current = ownIssue(ledger, state.turn);
       }
       // Whatever the session last wrote, land it now: a shell write or a turn that ended
       // without another tool call would otherwise reach the ledger only on the next prompt.
@@ -700,7 +700,6 @@ export default {
       } catch (error) {
         // No checklist this turn: the channel rows still carry the work.
       }
-      if (written) closePointers(ledger, now(), written);
       if (!state || !state.ask) {
         if (landed) saveIssues(sessionID);
         refreshIndex(sessionID, ledger);
@@ -726,6 +725,10 @@ export default {
         if (issue.state !== "open") continue;
         const verdict = judgeIssue(issue)[0];
         if (verdict === "closed") closeFinished(issue, now());
+        // Its turn ended with nothing written about it: the next prompt says so, once.
+        if (verdict === "tracked" && issue === current && !fromAgent(issue) && !issue.reminder) {
+          issue.reminder = "due";
+        }
       }
       if (changed || landed) saveIssues(sessionID);
       refreshIndex(sessionID, ledger);
@@ -1413,10 +1416,9 @@ export default {
           return true;
         }
       }
-      const current = (ledger.issues || []).find((issue) => issue.lastTurn === state.turn) ||
-        currentIssue(ledger);
+      const current = turnIssue(ledger, state.turn);
       // The ledger can be stale (the live session showed turns whose absorb never landed),
-      // and a short message opens no issue at all. So the list to continue on is the NEWEST
+      // and an injected message opens no issue at all. So the list to continue on is the NEWEST
       // checklist file this session wrote that still has open rows; the ledger is the
       // fallback, not the authority.
       let wlIssue = current;
@@ -1500,12 +1502,14 @@ export default {
         // The juror is the nested run. OWF_NESTED cannot reach a shared server's process,
         // so the session's own agent is the guard: a juror session writes no ledger and
         // raises no gate (I6, F11).
+        let child = false; // a spawned session's prompt is its parent's order, not the user's
         try {
           const info = await ctx.session.get({ sessionID: sessionID });
           if (info && isJuror(info.agent)) {
             inert.add(sessionID);
             return;
           }
+          child = Boolean(info && info.parentID);
         } catch (error) {
           // If the session cannot be read, keep observing; the gate's own check repeats it.
         }
@@ -1621,14 +1625,16 @@ export default {
         // It replaces the port's invented `sweep`, which closed any issue with no open item
         // and so could not hold one over a running agent.
         healEmpty(issues, now());
-        // Source `opens_issue`: injected text and chatter under twelve words open no issue
-        // and no checklist. They still get the carry-only list when earlier work is open.
+        // Every typed message opens an issue. Injected text and a "(no reply)" notice open none;
+        // they still get the carry-only list when earlier work is open.
         const admitted = opensIssue(text);
         const peer = peerFrom(text);
         const words = peerWords(text);
+        const brief = !wantsChecklist(text);
         const opened = admitted
           ? openIssue(issues, { ask: ask, turn: turn, sha256: digest(text),
-                                chars: text.length, at: now(), prompt: words, peer: peer })
+                                chars: text.length, at: now(), prompt: words, peer: peer,
+                                child: child, brief: brief })
           : { issue: null };
         // Source `late_marks`: a mark a session wrote after its own turn ended still sits in
         // that issue's checklist file, so every list this session wrote is read at the submit.
@@ -1659,7 +1665,8 @@ export default {
         if (!admitted) {
           try {
             await ctx.session.instructions.entry.put({
-              sessionID: sessionID, key: "owf.askwords", value: askWords(issues),
+              sessionID: sessionID, key: "owf.askwords",
+              value: askWords(issues, (currentIssue(issues) || {}).id),
             });
           } catch (error) {
             console.error("owf.askwords: cannot put the words: " + error);
@@ -1679,21 +1686,23 @@ export default {
           try {
             // The rules never change, so they are their own entry: the host appends every
             // changed entry to the conversation for good, and the path changes each message.
-            if (opened.issue) {
+            if (opened.issue && !brief) {
               await ctx.session.instructions.entry.put({
                 sessionID: sessionID, key: ASKS_RULES_KEY, value: ASKS_RULES,
               });
             }
-            await ctx.session.instructions.entry.put({
-              sessionID: sessionID, key: ASKS_KEY,
-              value: opened.issue
-                ? asksHead(file, {
+            const line = !opened.issue ? carryLine(file, carried.length)
+              : brief ? briefLine(file, opened.issue.id, carried.length)
+                : asksHead(file, {
                   issue: opened.issue.id,
                   rules: false,
                   carried: carried,
                   untitled: untitledIssues(issues, opened.issue.id),
-                })
-                : carryLine(file, carried.length),
+                });
+            const reminder = reminderLine(issues);
+            if (reminder) saveIssues(sessionID); // said once, across a restart too
+            await ctx.session.instructions.entry.put({
+              sessionID: sessionID, key: ASKS_KEY, value: line + reminder,
             });
           } catch (error) {
             console.error("owf.asks: cannot put the checklist line: " + error);
@@ -1946,7 +1955,8 @@ export default {
         // choice it just made. The note is the user's own text, never a paraphrase.
         const act = String(event.tool || "").toLowerCase();
         if (act === "question" || act === "subagent" || act === "askuserquestion") {
-          const words = askWords(loadIssues(sessionID));
+          const ledger = loadIssues(sessionID);
+          const words = askWords(ledger, (turnIssue(ledger, lastTurn(sessionID)) || {}).id);
           if (words) {
             queue(sessionID, "The user's own words for the " + act + " call that just ran: " +
               words);
@@ -1997,7 +2007,7 @@ export default {
             // newest open one with work left.
             const named = orderRows((event.input || {}).prompt, ledger);
             const current = (named && ledger.issues.find((item) => item.id === named.issue)) ||
-              ledger.issues.find((item) => item.lastTurn === turn) || currentIssue(ledger);
+              turnIssue(ledger, turn);
             if (current) {
               const input = event.input || {};
               const result = event.result || {};
@@ -2083,7 +2093,7 @@ export default {
         // sees it (F33). The write is the trigger: a list shown only at the turn end arrives
         // after the work it lists, which is the upstream's measured defect.
         const asksIssue = ISSUES_OFF || inert.has(sessionID) ? null
-          : loadIssues(sessionID).issues.find((item) => item.lastTurn === turn);
+          : ownIssue(loadIssues(sessionID), turn);
         const written = ISSUES_OFF || inert.has(sessionID) ? null
           : asksWritten(event, sessionID, asksIssue);
         if (written) {

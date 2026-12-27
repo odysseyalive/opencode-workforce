@@ -156,6 +156,38 @@ class Handoff(unittest.TestCase):
         for word in ("covered\n", "finished", "rule", "the message"):
             self.assertNotIn(word, out)
 
+    def test_render_names_a_message_held_only_by_its_fallback(self):
+        rows = [{"ask": "move them", "status": "open", "fallback": True}]
+        self.put(os.path.join(self.tmp, "issues", "ses_fixture.json"), {"issues": [
+            {"id": "i2", "state": "open", "items": rows},
+            {"id": "i3", "state": "open", "items": rows, "peer": {"from": "dev"}}]})
+        out = self.owf("render", self.folder)[1]
+        self.assertIn("  i2  move them\n", out)
+        self.assertNotIn("  i3  ", out)
+
+    def test_one_entry_closes_several_rows_only_when_they_say_the_same(self):
+        def replaces(*asks):
+            self.edit(lambda d: d["items"][3].update(
+                replaces=[{"session": "ses_a", "issue": "i0", "ask": a} for a in asks]))
+        replaces("fix the report", "send the invoice")
+        for command in ("check", "render"):
+            code, _, err = self.owf(command, self.folder)
+            self.assertEqual(1, code)
+            self.assertIn("one entry per row", err)
+        code, out, _ = self.load()
+        self.assertEqual(0, code)
+        self.assertIn("7 row(s) added", out)
+        self.assertIn("left open", out)
+        self.assertEqual(["open"], [r["status"] for r in self.get(self.asks)["carried"]])
+
+        data = self.get(self.asks)
+        self.put(self.asks, dict(data, items=[]))
+        replaces("fix the report", "Fix the  report.")
+        self.assertEqual(0, self.owf("check", self.folder)[0])
+        self.load()
+        self.assertEqual(["open"] + ["superseded"] * 2,
+                         [r["status"] for r in self.get(self.asks)["carried"]])
+
     def test_a_replaced_row_of_another_session_is_sent_back_to_it(self):
         self.edit(lambda d: d["items"][3].update(
             replaces=[{"session": "ses_old", "issue": "i4", "ask": "their row"}]))

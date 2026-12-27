@@ -263,3 +263,43 @@ test("a question call queues the user's own words for the next request", async (
     h.dispose();
   }
 });
+
+test("a short message keeps its row through later messages until the session marks it", async () => {
+  const h = await boot();
+  try {
+    await prompt(h, "then you had better move them over to the handoff");
+    assert.ok(issue(h), "a ten-word message opened no issue");
+    assert.match(h.entries["owf.asks"], /recorded as "i1"/);
+    assert.ok(!h.entries["owf.asks.rules"], "a short message got the full checklist text");
+    await endTurn(h);
+
+    await prompt(h, "continue from the last handoff");
+    assert.match(h.entries["owf.asks"], /No status was written for i1:/);
+    await endTurn(h);
+    await prompt(h, "[agent-msg from=dev 17:27Z] (no reply) dev finished the turn your message " +
+                 "started and didn't reply.");
+    assert.equal(issue(h, "i3"), null, "a no-reply notice opened an issue");
+    assert.doesNotMatch(h.entries["owf.asks"], /for i1/, "the reminder was given twice");
+
+    // Rows written for a later message close neither of the two before it.
+    await prompt(h, "Please port the passages module from the source into this project now.");
+    const file = asksFile(h);
+    fs.writeFileSync(file, checklist("i3", ROWS));
+    await endTurn(h);
+    await waitFor(() => (issue(h, "i3") || { items: [] }).items.length === 2, "the rows to land");
+    for (const id of ["i1", "i2"]) {
+      assert.deepEqual([id, issue(h, id).state, issue(h, id).items[0].status], [id, "open", "open"]);
+      assert.equal(indexRow(h).find((row) => row.id === id).items_open, 1);
+    }
+
+    const data = JSON.parse(fs.readFileSync(file, "utf8"));
+    data.carried = [{ issue: "i1", status: "done",
+                      ask: "then you had better move them over to the handoff" }];
+    fs.writeFileSync(file, JSON.stringify(data));
+    await endTurn(h);
+    await waitFor(() => issue(h, "i1").state === "closed", "the session's mark to close i1");
+    assert.equal(issue(h, "i2").state, "open");
+  } finally {
+    h.dispose();
+  }
+});

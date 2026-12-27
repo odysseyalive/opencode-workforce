@@ -13,7 +13,7 @@ import {
   sectionCount,
   absorbCarried,
   absorbFile,
-  closePointers,
+  briefLine,
   absorbTitles,
   askCut,
   bareID,
@@ -32,6 +32,8 @@ import {
   lateMarks,
   noteKey,
   opensIssue,
+  reminderLine,
+  wantsChecklist,
   relatedIssue,
   stampItem,
   pathFor,
@@ -305,20 +307,69 @@ test("untitledIssues skips the current issue and an issue with no written rows",
   assert.deepEqual(untitledIssues(led, "i3"), ["i1"]);
 });
 
-test("opensIssue refuses injected text and short chatter, and admits the exceptions", () => {
+test("every typed message opens an issue; injected text and a no-reply notice open none", () => {
+  // Reported 2026-12-27: this message is ten words, and the twelve-word rule gave it no row.
+  assert.equal(opensIssue("then you had better move them over to the handoff"), true);
+  assert.equal(opensIssue("yes"), true);
+  assert.equal(opensIssue("  "), false);
   assert.equal(opensIssue("Base directory for this skill: /x"), false);
-  assert.equal(opensIssue("yes"), false);
-  assert.equal(opensIssue("one two three four five six seven eight nine ten eleven"), false);
-  assert.equal(opensIssue("one two three four five six seven eight nine ten eleven twelve"),
-               true);
-  assert.equal(opensIssue("/agenda today"), true);
-  assert.equal(opensIssue("pick up from the latest handoff"), true);
-  // A tracking request is work, and it is usually short: this exact message opened no issue
-  // until 2026-12-12, so the list it asked for had nowhere to go.
-  assert.equal(opensIssue("Can we add all remaining items to the work list?"), true);
-  assert.equal(opensIssue("please track these in the work list"), true);
-  assert.equal(opensIssue("add it"), false);
-  assert.equal(opensIssue("show me"), false);
+  assert.equal(opensIssue("[agent-msg from=dev 17:27Z] (no reply) dev finished the turn your " +
+                          "message started and didn't reply."), false);
+  assert.equal(opensIssue("[agent-msg from=dev 17:27Z] the (no reply) case needs a test"), true);
+});
+
+test("a short message gets the brief line, and work that is usually short gets the full text", () => {
+  assert.equal(wantsChecklist("then you had better move them over to the handoff"), false);
+  assert.equal(wantsChecklist("one two three four five six seven eight nine ten eleven twelve"), true);
+  for (const text of ["/agenda today", "pick up from the latest handoff",
+                      "please track these in the work list", "[agent-msg from=dev] short"]) {
+    assert.equal(wantsChecklist(text), true, text);
+  }
+  const line = briefLine("/p/x.i8.json", "i8", 2);
+  assert.match(line, /^Asks checklist for this message: \/p\/x\.i8\.json\./);
+  assert.ok(line.length < 420, "brief is " + line.length + " characters");
+});
+
+test("a later turn can close, or take on, a message held only by its fallback", () => {
+  const held = () => ledger([issue("i1", "open", [row("move them", "open", { fallback: true })])]);
+  const mark = (led, status) => lateMarks(led, [{ issue: "", titles: {},
+    carried: [{ issue: "i1", ask: "move them", status: status }] }], { at: "2026-12-27T00:00:00Z" });
+  let led = held();
+  mark(led, "tracked");
+  assert.equal(led.issues[0].items[0].status, "open", "the word it is carried under is no mark");
+  mark(led, "done");
+  assert.equal(led.issues[0].items[0].status, "done");
+  led = held();
+  mark(led, "standing");
+  assert.equal(led.issues[0].items[0].status, "standing");
+  assert.equal(led.issues[0].items[0].fallback, undefined, "the session took it as its own row");
+});
+
+test("unsplit messages are carried after the work, never in place of it", () => {
+  const led = ledger([issue("i1", "open", [row("real work")])]);
+  for (let n = 2; n < 60; n += 1) {
+    led.issues.push(issue("i" + n, "open", [row("yes " + n, "open", { fallback: true })]));
+  }
+  const rows = carry(led);
+  assert.equal(rows[0].ask, "real work");
+  assert.equal(rows.length, 40);
+  assert.doesNotMatch(headLine("/p/x.json", { carried: rows }), /partitioned/);
+});
+
+test("the index counts a user's unsplit message, and not another session's", () => {
+  const items = () => [row("move them", "open", { fallback: true })];
+  const open = indexRows(ledger([issue("i1", "open", items()),
+    issue("i2", "open", items(), { peer: { from: "dev" } }),
+    issue("i3", "open", items(), { child: true })]), "2026-12-27T00:00:00Z").open;
+  assert.deepEqual(open.map((entry) => entry.items_open), [1, 0, 0]);
+  assert.deepEqual(open[0].items, [{ ask: "move them", status: "tracked" }]);
+});
+
+test("a message left unmarked is named once", () => {
+  const led = ledger([issue("i1", "open", [row("yes", "open", { fallback: true })],
+                            { reminder: "due" })]);
+  assert.match(reminderLine(led), /No status was written for i1:/);
+  assert.equal(reminderLine(led), "");
 });
 
 test("restoreCarried puts back the rows a session's write dropped", () => {
@@ -438,28 +489,6 @@ test("asksLine fires only when the reply carries fewer sections than the prompt 
   assert.equal(asksLine(prompt, "## a\n## b\n## c"), "");
   assert.equal(asksLine("do one thing", "## only"), "");
   assert.equal(asksLine(prompt, "   "), "", "an empty reply is no check");
-});
-
-test("the pointer closes when the session writes work of its own", () => {
-  // Measured 2026-12-12: a pick-up opened i1 with the fallback row "continue from the last
-  // handoff", and the row outlived every entry the handoff carried, which landed in i5.
-  const led = ledger([
-    issue("i1", "open", [row("continue from the last handoff", "open", { fallback: true })],
-          { ask: "please continue from the last handoff" }),
-    issue("i5", "open", [row("take the write half", "open")],
-          { ask: "pull the remaining work onto the list" }),
-  ]);
-  assert.equal(closePointers(led, "2026-12-12T00:00:00Z"), true);
-  assert.equal(led.issues[0].items[0].status, "done", "the pointer outlived its handoff");
-  assert.equal(led.issues[1].items[0].status, "open", "real work is not touched");
-});
-
-test("a pointer behind an empty handoff stays open", () => {
-  const led = ledger([issue("i1", "open",
-                            [row("continue from the last handoff", "open", { fallback: true })],
-                            { ask: "please continue from the last handoff" })]);
-  assert.equal(closePointers(led, "2026-12-12T00:00:00Z", false), false);
-  assert.equal(led.issues[0].items[0].status, "open");
 });
 
 test("a blocked row is shown as blocked, not as open work", () => {

@@ -17,7 +17,7 @@ SHOW_LIST	workforce/bin/wf-task-tag	3613-3615	owf/plugin/asks.js	SHOW_LIST	tests
 checklist_display	workforce/bin/wf-task-tag	3628-3669	owf/plugin/worklist.js	render	tests/worklist.test.mjs	PORTED	the list shown only after the work; the entry is published at the prompt and the session prints its file (P22 shows the reply carrying the rows; the mid-turn carrier is measured absent, F33/F34)
 sync_list	workforce/bin/wf-task-tag	3671-3698	owf/plugin/asks.js	absorbFile	tests/asks.test.mjs	PORTED	the ledger holding the fallback until Stop while the display shows the split rows
 start_checklist	workforce/bin/wf-task-tag	3962-4210	owf/plugin/asks.js	carryFile	tests/asks.test.mjs	PORTED	last turn's checklist inherited by a short reply; the peer and repeat variants are the separate OPEN rows
-opens_issue	workforce/bin/wf-task-tag	3489-3498	owf/plugin/asks.js	opensIssue	tests/asks.test.mjs	PORTED	injected text and two-word replies opening issues that no one asked for
+opens_issue	workforce/bin/wf-task-tag	3489-3498	owf/plugin/asks.js	opensIssue	tests/asks.test.mjs	PORTED	injected text opening issues that no one asked for; since 2026-12-27 every typed message opens one, because a ten-word request got no row
 add_issue	workforce/bin/wf-task-tag	1647-1687	owf/plugin/issues.js	openIssue	tests/issues.test.mjs	PORTED	one issue per message with no message text to show
 fallback_item	workforce/bin/wf-task-tag	1723-1760	owf/plugin/issues.js	openIssue	tests/issues.test.mjs	PORTED	an un-itemized message showing nothing for two hours
 close_issue	workforce/bin/wf-task-tag	1545-1565	owf/plugin/issues.js	absorb	tests/issues.test.mjs	PORTED	a ledger that records a state and no time, so a replay reads closed work as never carried
@@ -25,7 +25,7 @@ item_key	workforce/bin/wf-task-tag	1567-1572	owf/plugin/asks.js	itemKey	tests/as
 stamp_item	workforce/bin/wf-task-tag	1574-1591	owf/plugin/asks.js	stampItem	tests/asks.test.mjs	PORTED	the item half of the close-time record
 open_issues	workforce/bin/wf-task-tag	1609-1613	owf/plugin/issues.js	openIssue	tests/issues.test.mjs	PORTED	an issue with no state key read as closed
 current_issue	workforce/bin/wf-task-tag	1615-1645	owf/plugin/issues.js	currentIssue	tests/issues.test.mjs	PORTED	an unlabeled spawn linked to finished work
-track_message	workforce/bin/wf-task-tag	2599-2661	owf/plugin/issues.js	trackMessage	tests/issues.test.mjs	PORTED	a fallback item never retired, so a tracked message reads as undone work forever
+track_message	workforce/bin/wf-task-tag	2599-2661	owf/plugin/issues.js	trackMessage	tests/issues.test.mjs	PORTED	a peer's fallback item never retired; since 2026-12-27 a typed message is never retired here, because the next message marked it finished
 judge_issue	workforce/bin/wf-task-tag	3298-3376	owf/plugin/issues.js	judgeIssue	tests/issues.test.mjs	PORTED	an issue closed while an agent is still running, or held while nothing is open
 close_finished	workforce/bin/wf-task-tag	3378-3386	owf/plugin/issues.js	closeFinished	tests/issues.test.mjs	PORTED	the index row left listing a finished issue
 stale_empty	workforce/bin/wf-task-tag	1950-1956	owf/plugin/issues.js	staleEmpty	tests/issues.test.mjs	PORTED	an issue an older release left open with no items, closed by nothing

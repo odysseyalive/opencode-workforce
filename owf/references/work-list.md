@@ -12,7 +12,8 @@ for this message:`. It lives at:
     <project>/.opencode/workforce/asks/<session>.<issue>.json
 
 `<issue>` is the id of the issue this message opened (`i12`), or `carry` for a message that
-opened none. The plugin writes the file before the turn, with `items` empty and the carried
+opened none. Every message the user types opens one, however short; injected text and an
+`agent-say` "(no reply)" notice do not. The plugin writes the file before the turn, with `items` empty and the carried
 rows in place, and absorbs whatever the session writes back.
 
 ## The shape
@@ -44,6 +45,15 @@ rows in place, and absorbs whatever the session writes back.
   question; a withdrawn row is `dropped`; an open-ended instruction with no finish condition is
   `standing`; a row whose next step is a fact the project cannot measure is `blocked`, and it
   keeps its reason in the row so the list shows why it waits.
+
+## What closes a request
+
+Only the user or the session closes a request the user typed. A message the session never split
+into rows stays on the list as `tracked`, comes back under `carried`, and is closed by giving that
+carried row a finished word; any other word (`standing`, `blocked`) makes it a row of the session's
+own. The next prompt names a message whose turn ended with nothing written about it, once; it never
+holds a turn open. Only a message another session sent is retired by itself. The record keeps every open
+issue and trims closed ones past forty.
 
 ## Adding a block of work
 

@@ -21,6 +21,8 @@ test("an open row the session wrote triggers one message naming it", () => {
 test("a finished, fallback or channel row owes nothing", () => {
   assert.equal(openRows(issue([{ ask: "x", status: "done" }])).length, 0);
   assert.equal(openRows(issue([{ ask: "x", status: "open", fallback: true }])).length, 0);
+  assert.equal(openRows(issue([{ ask: "yes", status: "tracked" }])).length, 0,
+               "a carried message nobody split held the turn");
   assert.equal(openRows(issue([{ ask: "open taste", status: "open", channel: "taste" }])).length, 0);
   assert.equal(shouldContinue({ issue: issue([{ ask: "x", status: "done" }]), reply: "" }).continue, false);
 });

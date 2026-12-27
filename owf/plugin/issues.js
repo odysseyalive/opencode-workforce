@@ -29,7 +29,7 @@
 
 // The issue's rows and closure rules live with the checklist, because the session's own
 // rows and the gate's channel rows share one list.
-import { askCut, isInjected, itemDone, itemOpen, stampItem, statusWord } from "./asks.js";
+import { askCut, fromAgent, isInjected, itemDone, itemOpen, stampItem, statusWord } from "./asks.js";
 
 export const VERSION = 1;
 export const MAX_ISSUES = 40;
@@ -65,13 +65,13 @@ export function readLedger(text, sessionID, project, at) {
   }
   const issues = data.issues.filter((issue) => issue && typeof issue === "object" &&
     typeof issue.id === "string");
-  return {
+  return trim({
     version: VERSION,
     sessionID: safeID(sessionID || data.sessionID),
     project: data.project || project || null,
     updated: data.updated || at || null,
-    issues: issues.slice(-MAX_ISSUES),
-  };
+    issues: issues,
+  });
 }
 
 function nextID(ledger) {
@@ -93,7 +93,7 @@ function sensesOf(ask) {
 
 // A new ask opens an issue unless the same ask is still open. The identity is the prompt's
 // sha256, so a repeated ask updates `lastTurn` instead of opening a twin.
-export function openIssue(ledger, { ask, turn, sha256, chars, at, prompt, peer }) {
+export function openIssue(ledger, { ask, turn, sha256, chars, at, prompt, peer, child, brief }) {
   // Source `repeat_of`: a peer's message delivered again opens no twin. The identity is the
   // same sender and the same body; the source's delivery id is not in this host's transport.
   if (peer) {
@@ -125,6 +125,8 @@ export function openIssue(ledger, { ask, turn, sha256, chars, at, prompt, peer }
     kinds: kindsOf(ask),
     senses: sensesOf(ask),
     ...(peer ? { peer: peer } : {}),
+    ...(child ? { child: true } : {}),
+    ...(brief ? { brief: true } : {}),
     state: "open",
     items: text ? [{
       ask: text,
@@ -167,7 +169,7 @@ export function absorb(ledger, issueID, { turn, opened, missing, at }) {
   const held = (issue.agents || []).some((agent) => agent &&
     (agent.state === "running" || agent.state === "handoff"));
   // Every item done, not "no item open". A fallback row is the message itself, and it is
-  // NOT finished when the turn ends: the next turn's `track_message` supersedes it. Reading
+  // NOT finished when the turn ends: the session or the user finishes it. Reading
   // `itemOpen` here closed a fallback-only issue at its own Stop, and a closed issue is read
   // by no later absorb, so the checklist the session wrote could never land on it. That is
   // the defect measured on 2026-12-12 (the rows on disk, only the fallback on the record,
@@ -331,6 +333,20 @@ export function currentIssue(ledger) {
   return opened.length ? opened[opened.length - 1] : null;
 }
 
+// The issue this turn's message opened. `absorb` stamps `lastTurn` on every open issue at each turn
+// end, so after a continuation `lastTurn` alone named the oldest open issue, not this message's.
+export function ownIssue(ledger, turn) {
+  const newest = (field) => ledger.issues.filter((issue) => issue && issue[field] === turn).pop();
+  return newest("openedTurn") || newest("lastTurn") || null;
+}
+
+// The issue this turn is working. A short message ("go ahead") opens an issue of its own, and until
+// the session gives it rows the work it sets off belongs to the open issue it answers.
+export function turnIssue(ledger, turn) {
+  const own = ownIssue(ledger, turn);
+  return own && !(own.brief && !sessionItems(own).length) ? own : currentIssue(ledger) || own;
+}
+
 // Source `judge_issue`: one issue's verdict, in the source's order.
 export function judgeIssue(issue) {
   const agents = issueAgents(issue);
@@ -360,12 +376,14 @@ export function judgeIssue(issue) {
     return ["kickback", undone.length + " of " + items.length + " unaddressed: " +
             undone.map((item) => String(item.ask).slice(0, 80)).join("; ")];
   }
+  const fallback = (issue.items || []).filter((item) => item && item.ask && !item.channel);
+  const tracked = !items.length && fallback.some((item) => !itemDone(item));
+  // An agent handing back does not answer a message the user typed; it does finish an order.
+  if (tracked && !(agents.length && fromAgent(issue))) {
+    return ["tracked", "not itemized by the session"];
+  }
   if (items.length || agents.length) {
     return ["closed", items.length + " items done, " + agents.length + " agents returned"];
-  }
-  const fallback = (issue.items || []).filter((item) => item && item.ask && !item.channel);
-  if (fallback.some((item) => !itemDone(item))) {
-    return ["tracked", "not itemized by the session"];
   }
   if (fallback.length) {
     return ["closed", "the message itself is " + String(statusWord(fallback[0])).slice(0, 40)];
@@ -384,15 +402,15 @@ export function closeFinished(issue, at) {
   return true;
 }
 
-// Source `track_message`: retire the earlier fallback and, when the session itemized
-// nothing, record the message itself. It is never evidence of undone work, so the only
-// verdict it can reach is `tracked`.
+// Source `track_message`: retire an earlier message another session sent, and, when the session
+// itemized nothing, record this message itself. A message the user typed is never retired here:
+// the next message marked it `superseded`, a finished word, and the request was gone (2026-12-27).
 export function trackMessage(ledger, issueID, written, at) {
   const target = (ledger.issues || []).find((issue) => issue && issue.id === issueID &&
     issue.state === "open");
   const peer = Boolean(target && target.peer);
   for (const issue of ledger.issues || []) {
-    if (issue === target || peer) continue;
+    if (issue === target || peer || !fromAgent(issue)) continue;
     if (target && issue.lastTurn > target.lastTurn) continue;
     for (const item of issue.items || []) {
       if (item.fallback === true && !itemDone(item)) {
@@ -445,21 +463,14 @@ export function healEmpty(ledger, at) {
   return healed;
 }
 
-// The cap keeps the newest issues and never drops one that is still open unless the cap// itself forces it: an open issue is the thing the ledger exists to remember.
+// The cap trims closed issues only, oldest first. It used to end in a cut to the newest forty, so
+// a session with more than forty open issues lost the oldest of them. The newest closed issue is
+// kept past the cap, because `nextID` counts on from the highest id and an id is never reused.
 export function trim(ledger) {
-  if (ledger.issues.length <= MAX_ISSUES) return ledger;
-  const keep = [];
-  const room = MAX_ISSUES - ledger.issues.filter((i) => i.state === "open").length;
-  let closedKept = 0;
-  for (const issue of ledger.issues) {
-    if (issue.state === "open") {
-      keep.push(issue);
-    } else if (closedKept < Math.max(0, room)) {
-      keep.push(issue);
-      closedKept += 1;
-    }
-  }
-  ledger.issues = keep.slice(-MAX_ISSUES);
+  const closed = ledger.issues.filter((issue) => issue.state !== "open");
+  const room = Math.max(1, MAX_ISSUES - (ledger.issues.length - closed.length));
+  const drop = new Set(closed.slice(0, Math.max(0, closed.length - room)));
+  if (drop.size) ledger.issues = ledger.issues.filter((issue) => !drop.has(issue));
   return ledger;
 }
 

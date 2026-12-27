@@ -50,6 +50,8 @@ export const STANDING = "standing";
 // 2026-12-12 direction names. The row moves when the fact is measured or the behaviour is
 // accepted, not by being retried.
 export const BLOCKED = "blocked";
+// The word a message is carried and shown under while only its fallback row holds it.
+export const TRACKED = "tracked";
 
 // The words that finish an item. An allowlist, so an unrecognised status stays open and
 // keeps the work visible (source `DONE_STATUSES`, in the source's order).
@@ -102,9 +104,6 @@ const PICK_UP_REQUEST = /^\s*(?:please\s+|can\s+you\s+|could\s+you\s+|let'?s\s+)
 // queue, so "add it" and "show me" still open nothing.
 const TRACK_REQUEST = /^\s*(?:please\s+|can\s+you\s+|can\s+we\s+|could\s+you\s+|would\s+you\s+|let'?s\s+)?(?:add|put|record|track|list|keep|show)\b[^.!?]*\b(?:work\s*-?\s*list|worklist|list|items?|asks|queue)\b/i;
 
-// Source `opens_issue`: whether this message opens an issue AND a checklist. Injected text
-// never does; under twelve words a message is almost always one ask and not new work, unless
-// it is a slash command or a handoff pick-up.
 // Source `peer_request` / `peer_sender` for this host's transport: a tmux `agent-say`
 // message arrives as `[agent-msg from=NAME ...]`. That is a structured sender, which is what
 // `repeat_of` needs; the source's other peer fields (delivery id, pointer) are absent.
@@ -152,20 +151,35 @@ export function orderRows(prompt, ledger) {
   return { issue: issue.id, items: items };
 }
 
-export function isPickUp(text) {
-  return PICK_UP_REQUEST.test(String(text || ""));
-}
-
 export function isInjected(text) {
   return INJECTED.test(String(text || ""));
 }
 
+// agent-say's own notice that a peer ended its turn without answering. It asks for nothing.
+const NO_REPLY = /^\s*\[agent-msg\s[^\]]*\]\s*\(no reply\)\s+\S+ finished the turn\b/i;
+
+// Whether this message opens an issue: every message the user typed does, however short. "then
+// you had better move them over to the handoff" is ten words, and the twelve-word rule that used
+// to stand here left it with no row at all (reported 2026-12-27).
 export function opensIssue(prompt) {
   const text = String(prompt || "");
+  if (NO_REPLY.test(text)) return false;
   // Source `peer_request`: a peer's request is an ask even when it looks injected.
   if (peerFrom(text)) return true;
-  if (isInjected(text)) return false;
-  return text.trim().split(/\s+/).filter(Boolean).length >= CHECKLIST_MIN_WORDS ||
+  return Boolean(text.trim()) && !isInjected(text);
+}
+
+// Whether an issue came from another session (a peer, or the parent that spawned this child).
+// Only those may be closed without a word from the user or the session.
+export function fromAgent(issue) {
+  return Boolean(issue && (issue.peer || issue.child));
+}
+
+// Whether the message gets the full checklist text. A short one is almost always one ask, so it
+// gets `briefLine`, unless it is a slash command, a pick-up or a request to track something.
+export function wantsChecklist(prompt) {
+  const text = String(prompt || "");
+  return Boolean(peerFrom(text)) || text.trim().split(/\s+/).filter(Boolean).length >= CHECKLIST_MIN_WORDS ||
     SLASH_COMMAND.test(text) || PICK_UP_REQUEST.test(text) || TRACK_REQUEST.test(text);
 }
 
@@ -368,11 +382,14 @@ export function absorbCarried(ledger, rows, opts) {
     if (row.session && row.session !== ledger.sessionID) continue;
     const issue = (ledger.issues || []).find((item) => item && item.id === row.issue);
     if (!issue || issue.state === "closed") continue;
+    // A message held only by its fallback is carried as `tracked`. This is the only way a later
+    // turn can close it, so any other word lands; an unfinished one makes it the session's row.
     const item = (issue.items || []).find((entry) => !entry.channel &&
-      entry.fallback !== true && entry.ask === row.ask &&
+      !(entry.fallback === true && statusWord(row) === TRACKED) && entry.ask === row.ask &&
       statusWord(entry) !== statusWord(row) &&
       (itemDone(row) || !itemDone(entry)));
     if (!item) continue;
+    if (item.fallback === true && !itemDone(row)) delete item.fallback;
     item.status = row.status;
     stampItem(issue, item, opts.at);
     issue.updated = opts.at || issue.updated;
@@ -408,15 +425,16 @@ export function absorbTitles(ledger, titles) {
   return changed;
 }
 
-// The rows this message carries: this session's still-open session items, newest issue
-// first. Channel-only debt is not
-// carried as a row, because it is the plugin's fallback and the session cannot act on it.
+// The rows this message carries: this session's still-open session items, newest issue first,
+// then the messages held only by their fallback, so short ones cannot crowd work out of the limit.
+// Channel-only debt is not carried: it is the plugin's own and the session cannot act on it.
 export function carry(ledger, options) {
   const opts = options || {};
   const limit = Number(opts.max) > 0 ? Number(opts.max) : MAX_CARRIED;
   const rows = [];
+  const tracked = [];
   const issues = (ledger && ledger.issues) || [];
-  for (let index = issues.length - 1; index >= 0 && rows.length < limit; index -= 1) {
+  for (let index = issues.length - 1; index >= 0; index -= 1) {
     const issue = issues[index];
     if (!issue || issue.state !== "open" || issue.id === opts.skip) continue;
     for (const item of issue.items || []) {
@@ -429,13 +447,13 @@ export function carry(ledger, options) {
       } else if (!itemOpen(item)) {
         continue;
       }
-      rows.push({ issue: issue.id, ask: item.ask,
-                  status: item.fallback === true ? "tracked" : (statusWord(item) || "open"),
-                  title: issue.title });
-      if (rows.length >= limit) break;
+      (item.fallback === true ? tracked : rows).push({
+        issue: issue.id, ask: item.ask,
+        status: item.fallback === true ? TRACKED : (statusWord(item) || "open"),
+        title: issue.title });
     }
   }
-  return rows;
+  return rows.concat(tracked).slice(0, limit);
 }
 
 // One row per open issue that has something to show, for the project index. Written at the
@@ -449,7 +467,10 @@ export function indexRows(ledger, at, sessionID) {
     open: issues.map((issue) => {
       const items = (issue.items || []).filter((item) => !item.channel &&
         item.fallback !== true);
-      const open = items.filter((item) => itemOpen(item));
+      // A user's message the session never split is still owed. Counted as zero, it was gone
+      // from the project's record once its session ended.
+      const open = items.length || fromAgent(issue) ? items.filter((item) => itemOpen(item))
+        : (issue.items || []).filter((item) => item.fallback === true && item.ask && !itemDone(item));
       const running = (issue.agents || []).filter((agent) => agent &&
         agent.state === "running");
       return {
@@ -460,7 +481,7 @@ export function indexRows(ledger, at, sessionID) {
         items_open: open.length,
         agents_running: running.length,
         items: open.slice(0, DISPLAY_MAX).map((item) => ({
-          ask: item.ask, status: item.status || "open",
+          ask: item.ask, status: item.fallback === true ? TRACKED : item.status || "open",
         })),
       };
     }),
@@ -600,26 +621,6 @@ export function closePointer(issue, at) {
   return true;
 }
 
-// A PICK-UP ISSUE'S POINTER CLOSES WHEN THE SESSION PRODUCES ROWS, in any issue. The pointer
-// is what opened the issue so carried rows had a home (source `opens_issue`, wf-task-tag:3489-
-// 3497); the day the session writes work of its own, the pointer has done its job. Measured
-// 2026-12-12: `i1` kept "continue from the last handoff" open while the handoff's rows landed
-// in `i5`, so the list showed a pointer to a file that no longer existed.
-export function closePointers(ledger, at, written) {
-  if (written === false) return false;
-  let changed = false;
-  for (const issue of (ledger && ledger.issues) || []) {
-    if (!issue || issue.state !== "open" || !isPickUp(issue.ask || "")) continue;
-    const pointer = (issue.items || []).find((item) =>
-      item && item.fallback === true && !itemDone(item));
-    if (!pointer) continue;
-    pointer.status = "done";
-    issue.updated = at || issue.updated;
-    changed = true;
-  }
-  return changed;
-}
-
 export function landFile(ledger, issueID, file, options) {
   if (!ledger || !file) return false;
   if (!issueID) return lateMarks(ledger, [file], options) > 0;
@@ -713,7 +714,7 @@ export function headLine(filePath, options) {
                "rest as they are; a carried row's status is written back onto the issue it " +
                "names.");
   }
-  if (opts.carried && opts.carried.length >= 3) {
+  if (opts.carried && opts.carried.filter((row) => row.status !== TRACKED).length >= 3) {
     parts.push("With this many items open they are partitioned rather than worked one after " +
                "another: grouped by the files or areas they touch, the groups that share no " +
                "file go to parallel subagents now, each told which files it owns; only groups " +
@@ -725,6 +726,26 @@ export function headLine(filePath, options) {
                "\"titles\": {\"<id>\": \"<title>\"}.");
   }
   return parts.join(" ");
+}
+
+// The line a short message gets in place of `headLine` and `ASKS_RULES`.
+export function briefLine(filePath, issueID, count) {
+  return "Asks checklist for this message: " + filePath + ". It is recorded as \"" + issueID +
+    "\". When this turn settles it, add {\"ask\": <the ask>, \"status\": \"answered\"} (or " +
+    "\"done\", \"dropped\") to \"items\"; if it asks for work, add one \"open\" item per ask." +
+    (count ? " \"carried\" holds " + count + " still-open item(s) from earlier messages: mark " +
+      "the ones this turn settles." : "");
+}
+
+// The one reminder a message gets when its turn ended with no status written. `reminder` is set
+// to `due` at that turn's end and to `told` here, so it is said once and never holds a turn.
+export function reminderLine(ledger) {
+  const due = ((ledger && ledger.issues) || []).filter((issue) => issue && issue.state === "open" &&
+    issue.reminder === "due" && (issue.items || []).some((item) => item.fallback === true &&
+      !itemDone(item)));
+  for (const issue of due) issue.reminder = "told";
+  return due.length ? " No status was written for " + due.map((issue) => issue.id).join(", ") +
+    ": mark it in \"carried\" if it is settled." : "";
 }
 
 // What the session is told to put in front of the user, ported from `SHOW_LIST`.
@@ -904,7 +925,7 @@ export function statusOf(item, issue) {
     return "did not hand back";
   }
   if (item.channel) return itemDone(item) ? "done" : (statusWord(item) || "open");
-  if (item.fallback === true) return itemDone(item) ? (statusWord(item) || "done") : "tracked";
+  if (item.fallback === true) return itemDone(item) ? (statusWord(item) || "done") : TRACKED;
   if (item.status === STANDING) return "standing";
   if (item.status === BLOCKED) return "blocked";
   // A row being worked KEEPS ITS WORD (user direction, 2026-12-13): `working` is a status, not

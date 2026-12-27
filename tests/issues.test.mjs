@@ -18,6 +18,7 @@ import {
   judgeIssue,
   markStarted,
   openIssue,
+  ownIssue,
   readLedger,
   recordSpawn,
   staleEmpty,
@@ -26,6 +27,7 @@ import {
   toJSON,
   trackMessage,
   trim,
+  turnIssue,
 } from "../owf/plugin/issues.js";
 
 const ASK = { kinds: [{ kind: "existence" }], senses: ["taste"] };
@@ -140,14 +142,17 @@ test("an issue whose only row is the message's fallback stays open for the next 
   assert.equal(issue.state, "open", "the message itself is not finished work");
   assert.equal(judgeIssue(issue)[0], "tracked", "and it is never a kickback");
 
-  // The next message's Stop retires the earlier fallback, and only then does the issue close.
+  // The next message's Stop leaves it alone: only the user or the session closes a request.
   const second = openIssue(ledger, {
     ask: ASK, turn: 2, sha256: "b".repeat(64), chars: 40,
     at: "2026-12-12T00:01:00Z", prompt: "and now a second ask of about the same length",
   }).issue;
   trackMessage(ledger, second.id, false, "2026-12-12T00:01:00Z");
   absorb(ledger, issue.id, { turn: 2, opened: [], missing: [] });
-  assert.equal(issue.items[0].status, "superseded");
+  assert.equal(issue.items[0].status, "open");
+  assert.equal(issue.state, "open");
+  issue.items[0].status = "answered";
+  absorb(ledger, issue.id, { turn: 3, opened: [], missing: [] });
   assert.equal(issue.state, "closed");
 });
 
@@ -177,6 +182,40 @@ test("the cap keeps open issues ahead of closed ones", () => {
   assert.equal(ledger.issues.length, MAX_ISSUES);
   assert.ok(ledger.issues.some((issue) => issue.id === open.id),
             "the cap dropped the newest open issue");
+});
+
+test("the cap trims closed issues only, oldest first, on a write and on a read", () => {
+  const ledger = emptyLedger("ses_1", "/p");
+  for (let index = 0; index < MAX_ISSUES + 10; index += 1) {
+    opened(ledger, String(index).padStart(64, "0"), index + 1);
+  }
+  assert.equal(ledger.issues.length, MAX_ISSUES + 10, "an open issue was dropped");
+  assert.equal(readLedger(toJSON(ledger), "ses_1", "/p").issues.length, MAX_ISSUES + 10,
+               "an open issue was dropped on the read");
+  for (const index of [0, 1, MAX_ISSUES + 9]) ledger.issues[index].state = "closed";
+  trim(ledger);
+  assert.deepEqual(ledger.issues.filter((issue) => issue.state === "closed").map((issue) => issue.id),
+                   ["i" + (MAX_ISSUES + 10)], "the newest closed id stays, so it is not reused");
+});
+
+test("an agent handing back does not close a typed message, and does finish an order", () => {
+  const issue = { state: "open", items: [{ ask: "go ahead", status: "open", fallback: true }],
+                  agents: [{ agent_id: "a", state: "returned" }] };
+  assert.equal(judgeIssue(issue)[0], "tracked");
+  assert.equal(judgeIssue(Object.assign({ child: true }, issue))[0], "closed");
+});
+
+test("a turn's issue is the one its message opened, after every open issue was stamped", () => {
+  const ledger = emptyLedger("ses_1", "/p");
+  const work = opened(ledger, "a".repeat(64), 1).issue;
+  work.items = [{ ask: "a row", status: "open" }];
+  const short = openIssue(ledger, { ask: ASK, turn: 2, sha256: "b", prompt: "go ahead",
+                                    brief: true }).issue;
+  for (const issue of [work, short]) absorb(ledger, issue.id, { turn: 2, opened: [], missing: [] });
+  assert.equal(ownIssue(ledger, 2).id, short.id);
+  assert.equal(turnIssue(ledger, 2).id, work.id, "what a short reply sets off is the open work");
+  short.items = [{ ask: "its own row", status: "open" }];
+  assert.equal(turnIssue(ledger, 2).id, short.id);
 });
 
 test("the summary counts open issues and the items they owe", () => {
@@ -265,13 +304,18 @@ test("a fallback alone is tracked, never a kickback", () => {
   assert.equal(judgeIssue(issue)[0], "tracked");
 });
 
-test("trackMessage retires the earlier fallback and keeps the new one when nothing was written", () => {
+test("trackMessage retires only what another session sent, and keeps the new one when nothing was written", () => {
   const ledger = emptyLedger("ses_1", "/p");
   const first = opened(ledger, "a".repeat(64), 1).issue;
   const second = opened(ledger, "b".repeat(64), 2).issue;
   first.items = [{ ask: "old message", status: "open", fallback: true }];
   trackMessage(ledger, second.id, false, "2026-12-12T00:00:00Z");
-  assert.equal(first.items[0].status, "superseded");
+  assert.equal(first.items[0].status, "open", "a typed request was marked finished");
+  for (const origin of [{ peer: { from: "dev" } }, { child: true }]) {
+    first.items[0].status = "open";
+    trackMessage({ issues: [Object.assign({}, first, origin), second] }, second.id, false, "");
+    assert.equal(first.items[0].status, "superseded");
+  }
   assert.equal(second.items[0].fallback, true);
   const written = opened(ledger, "c".repeat(64), 3).issue;
   trackMessage(ledger, written.id, true, "2026-12-12T00:00:01Z");

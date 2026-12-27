@@ -121,6 +121,14 @@ def problems(items):
     return out
 
 
+def bundled(items):
+    """The entries whose `replaces` names rows with different words. Loading one closed every row
+    it named, so a single entry could close hundreds of requests nobody had looked at."""
+    def words(row):
+        return " ".join(str(row.get("ask")).split()).lower().rstrip(".,;:!")
+    return [i for i in items if len(set(words(r) for r in i.get("replaces", []))) > 1]
+
+
 def in_order(items):
     """The entries in file order, except that none comes before one it waits on. None when the
     waits go round in a circle."""
@@ -188,10 +196,15 @@ def uncovered(folder, items):
     named = set((r.get("issue"), str(r.get("ask"))[:ROW_MAX]) for i in items
                 for r in i.get("replaces", []))
     closed = ("done", "answered", "dropped", "superseded", "standing")
+
+    def held(issue):
+        """The session's rows; for a user's message it never split, the message itself."""
+        rows = [r for r in issue.get("items") or [] if r.get("ask") and not r.get("channel")]
+        own = [r for r in rows if not r.get("fallback")]
+        return own if own or issue.get("peer") or issue.get("child") else rows
     return [(issue.get("id"), row["ask"]) for issue in issues if issue.get("state") == "open"
-            for row in issue.get("items") or []
-            if row.get("ask") and not row.get("channel") and not row.get("fallback")
-            and str(row.get("status")).strip(". ").lower() not in closed
+            for row in held(issue)
+            if str(row.get("status")).strip(". ").lower() not in closed
             and (issue.get("id"), row["ask"][:ROW_MAX]) not in named]
 
 
@@ -234,6 +247,7 @@ def load(folder, items, asks_path):
         data = json.load(handle)
     have, session = loaded(asks_path, data)
     name, added, there = os.path.basename(os.path.abspath(folder)), [], 0
+    many = bundled(items)
     for item in in_order(items):
         source = "%s#%s" % (name, item["id"])
         if source in have:
@@ -241,7 +255,7 @@ def load(folder, items, asks_path):
             continue
         added.append({"ask": row_text(item), "from": source,
                       "status": "blocked" if item["kind"] == "decision" else "open"})
-        for old in item.get("replaces", []):
+        for old in [] if item in many else item.get("replaces", []):
             supersede(data, old, session)
     data["items"] = (data.get("items") or []) + added
     if added and not data.get("title"):
@@ -278,6 +292,11 @@ def run(argv):
         return 2
     command, folder = args
     items, wrong = read(folder)
+    many = [] if wrong else bundled(items)
+    if many and command != "load":
+        wrong = (1, "\n".join("%s: replaces names rows with different words; write one entry per "
+                              "row, or name several only when they say the same" % i["id"]
+                              for i in many))
     if wrong:
         sys.stderr.write("owf handoff: %s\n" % wrong[1])
         if wrong[0] == 4:
@@ -309,6 +328,10 @@ def run(argv):
             print("handoff: %d row(s) added, %d already there" % (len(added), there))
             for row in added:
                 print("  %s  %s" % (row["status"], row["ask"]))
+            if many:
+                print("handoff: %s: replaces names rows with different words, so those rows were "
+                      "left open; close each one its entry covers"
+                      % ", ".join(i["id"] for i in many))
     except (IOError, OSError, ValueError) as exc:
         sys.stderr.write("owf handoff: %s\n" % exc)
         return 2

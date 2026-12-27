@@ -33,6 +33,8 @@ export function openRows(issue) {
   const items = issue && Array.isArray(issue.items) ? issue.items : [];
   return items.filter((item) => item && !item.channel && item.fallback !== true &&
     typeof item.ask === "string" && item.ask.trim() &&
+    // A carried message nobody split (`TRACKED` in asks.js) gets one reminder, never a turn.
+    item.status !== "tracked" &&
     !itemDone(item) &&
     ["standing", "blocked"].indexOf(String(item.status || "").trim().toLowerCase()) === -1);
 }

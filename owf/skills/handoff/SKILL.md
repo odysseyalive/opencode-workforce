@@ -135,7 +135,9 @@ for its manager at a turn limit.
    characters), `ask` (one line), `kind` and `done_when`. Kind `resume` also has `resume`, which
    works without this session: one line, no agent, task or session id, and paths relative to `$H`
    or the repository. Kind `decision` also has two or more `options`. No two entries share a title. Optional: `after`, the ids it waits on, and
-   `replaces`, `[{"session", "issue", "ask"}]`, for a row already on a work list.
+   `replaces`, `[{"session", "issue", "ask"}]`, for the row already on a work list that this entry
+   takes over. Loading closes that row, so an entry names one row, or several only when they say the
+   same words; `check` refuses anything else.
 
    Then write `$H/JOB.md` in exactly this shape, with the headings `## Stopped at handoff`,
    `## Open items` and `## Waiting on the user` left empty. The last command writes those three
@@ -145,7 +147,8 @@ for its manager at a turn limit.
    owf handoff check "$H" && owf handoff render "$H"
    ```
 
-   `render` also lists every row still open on this session's list that no entry `replaces`. Add an
+   `render` also lists every row still open on this session's list that no entry `replaces`,
+   messages never split into rows included. Add an
    entry for each, with its `replaces`, or tell the user it is left out on purpose.
 
    Every heading keeps its place. Keep every `key:` line on one line. Write `none` under

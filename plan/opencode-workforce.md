@@ -1521,6 +1521,14 @@ with a reason. Opened 2026-12-23 on the user's go-ahead, after a dry evaluation.
 - [ ] 13.15 The place itself for an OpenCode session. The source names the session by its tmux pane,
       and one server runs every session here, so it needs another way to say which. Not asked for.
       **Still open, not asked for.**
+- [x] 13.16 The Work list lost requests (reported by claude-workforce, 2026-12-27, before its own fix
+      was released). A typed message under twelve words opened no issue; the next message marked an
+      unsplit one `superseded`; a returning agent or a pick-up closed one; the record cut open issues
+      past forty; the index counted an unsplit message as zero; one handoff entry could close any
+      number of rows. Now only the user or the session closes a typed request. The source's limit of
+      200 items never existed here. *Evidence: `tests/asks.test.mjs`, `tests/issues.test.mjs`,
+      `tests/plugin-asks.test.mjs`, `tests/worklist-continue.test.mjs`, `tests/test_handoff.py`, each
+      new case failing on `0a00cb1`. Not yet tried in a live session, and not released.*
 
 ## Blocked on the host
 
