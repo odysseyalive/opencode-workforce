@@ -1529,6 +1529,12 @@ with a reason. Opened 2026-12-23 on the user's go-ahead, after a dry evaluation.
       200 items never existed here. *Evidence: `tests/asks.test.mjs`, `tests/issues.test.mjs`,
       `tests/plugin-asks.test.mjs`, `tests/worklist-continue.test.mjs`, `tests/test_handoff.py`, each
       new case failing on `0a00cb1`. Not yet tried in a live session, and not released.*
+- [x] 13.17 `/wrap` publishes (the user's direction, 2026-12-27: a wrap "that not only makes sure
+      everything is committed but that a new version is pushed online and released"). It commits
+      first, runs the suites before any version is written, asks its one question with the publishing
+      named in it, then pushes, tags and creates the GitHub release. This replaces "the push and the
+      tag are the user's gestures"; the source's own `wrap` still stops at the tag. *Evidence:
+      `tests/test_release.py`. No release has been published with it yet.*
 
 ## Blocked on the host
 

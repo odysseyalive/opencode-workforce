@@ -41,7 +41,7 @@ keeps working.
 | Command | What it does |
 |---|---|
 | `/owf` | The dispatcher above. |
-| `/wrap` | Rolls the session's commits into one version, with the note written from the commits. |
+| `/wrap` | Commits the session's work, rolls it into one version with the note written from the commits, then pushes it and publishes the release. |
 | `/blueprint` | Writes an implementation plan as a file, without implementing it. |
 | `/code-eval` | Reviews code for dead code, duplication and complexity hotspots. |
 | `/text-eval` | Evaluates prose for AI-generation tells and register drift. |

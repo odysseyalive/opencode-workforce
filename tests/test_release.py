@@ -125,8 +125,16 @@ class Wrap(unittest.TestCase):
         with open(path, "r") as handle:
             text = handle.read()
         for marker in ("release --review", "release --bump", "tests/run.sh",
-                       "Never push", "bin/owf"):
+                       "bin/owf"):
             self.assertIn(marker, text)
+
+    def test_it_commits_checks_and_asks_before_it_publishes(self):
+        text = read(os.path.join(ROOT, "owf", "commands", "wrap.md"))
+        order = [text.index(step) for step in (
+            "git status --short", "tests/run.sh", "Ask one question", 'release --bump <',
+            "git commit -m", "git tag -a", "git push origin HEAD", "gh release create")]
+        self.assertEqual(sorted(order), order)
+        self.assertIn("Never force a push", text)
 
 
 class Dispatcher(unittest.TestCase):
