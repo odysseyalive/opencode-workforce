@@ -31,6 +31,7 @@ export function git(root, args, timeout) {
   try {
     return execFileSync("git", ["-C", root].concat(SAFE, args), {
       encoding: "utf8", timeout: timeout || TIMEOUT_MS, stdio: ["ignore", "pipe", "ignore"],
+      maxBuffer: 64 * 1024 * 1024, // node's own 1 MiB is a blame of some thousand lines
       env: safeEnv(),
     });
   } catch (error) {

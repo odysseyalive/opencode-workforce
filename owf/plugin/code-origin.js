@@ -17,6 +17,19 @@ import { git } from "./git.js";
 export const AI_MARK = /Co-Authored-By:\s*Claude|Claude-Session:|Generated with \[?Claude Code/i;
 export const NOTE = ".claude/code-origin.json";
 
+export const MAX_READ = 5 * 1024 * 1024;
+
+// The text of a regular file of a bearable size, or null. A clone can bring a link to a device that
+// never ends, and this runs inside the server every session shares.
+export function readPlain(file) {
+  try {
+    const found = fs.lstatSync(file);
+    return found.isFile() && found.size <= MAX_READ ? fs.readFileSync(file, "utf8") : null;
+  } catch (error) {
+    return null; // the edit removed it, or it is not ours to read
+  }
+}
+
 // {sha: "ai" | "human" | "unknown"} for every commit, from one log. The cutoff is the
 // earliest commit carrying a Claude marker: before it the code is human, after it an
 // unmarked commit is unknown unless the project settled it in the note.
@@ -108,14 +121,11 @@ function linesOf(text) {
 // The report for one file, or "" when git holds nothing about it. HEAD is blamed, not the file on
 // disk: git runs a project's filters over a working file even when it is unchanged.
 export function describeFile(root, rel, origins) {
+  const text = readPlain(path.join(root, rel));
+  if (text === null) return "";
+  const disk = linesOf(text);
   const blame = git(root, ["blame", "--no-textconv", "--line-porcelain", "HEAD", "--", rel]);
   if (blame === null) return "";
-  let disk = null;
-  try {
-    disk = linesOf(fs.readFileSync(path.join(root, rel), "utf8"));
-  } catch (error) {
-    return ""; // the edit removed it
-  }
   const then = [];
   const kinds = [];
   let sha = null;

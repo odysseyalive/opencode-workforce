@@ -41,7 +41,7 @@ import { ENTRY_KEY as JURYLINE_KEY, parseLast, render as renderJuryLine } from "
 import { ENTRY_KEY as WIDENLINE_KEY, render as renderWidenLine } from "./widenline.js";
 import { claimTrips, gateTrips, loadThresholds, sampleRate, seat } from "./seating.js";
 import { fetchDenied, fetchReason } from "./guards.js";
-import { report as codeOrigin } from "./code-origin.js";
+import { readPlain, report as codeOrigin } from "./code-origin.js";
 import { stdinWarning } from "./warnings.js";
 import { unfinished } from "./stop.js";
 import { orderExpectation } from "./subagent.js";
@@ -2123,9 +2123,8 @@ export default {
               originShown.add(seen);
               let settled = null;
               try {
-                settled = JSON.parse(fs.readFileSync(
-                  path.join(ctx.location.directory, ".claude", "code-origin.json"),
-                  "utf8")).unmarked_after_ai;
+                settled = JSON.parse(readPlain(
+                  path.join(ctx.location.directory, ".claude", "code-origin.json"))).unmarked_after_ai;
               } catch (error) {
                 settled = null;
               }

@@ -8,7 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
-import { carryLines, commitOrigins, ranges, report } from "../owf/plugin/code-origin.js";
+import { carryLines, commitOrigins, MAX_READ, ranges, report } from "../owf/plugin/code-origin.js";
 import { gitHead } from "../owf/plugin/stale.js";
 
 function repo() {
@@ -124,6 +124,34 @@ test("a project's git config cannot start a program", () => {
     assert.equal(fs.existsSync(mark), true, name + ": the trap does not work, so it proves nothing");
     fs.rmSync(r.root, { recursive: true, force: true });
   }
+});
+
+// The report runs inside the server every session shares, so a read that never ends stops them all.
+// In a process of its own, because a hang could not be caught in this one.
+test("a link to a device, a pipe and a huge file are not read", () => {
+  const r = repo();
+  commit(r, "a.py", "a = 1\n", "first");
+  fs.symlinkSync("/dev/zero", path.join(r.root, "zero"));
+  r.git("add", "zero");
+  r.git("commit", "-qm", "a clone brings the link along");
+  commit(r, "pipe", "x\n", "third");
+  fs.rmSync(path.join(r.root, "pipe"));
+  execFileSync("mkfifo", [path.join(r.root, "pipe")]);
+  commit(r, "huge", "x\n", "fourth");
+  fs.truncateSync(path.join(r.root, "huge"), MAX_READ + 1);
+  const module = new URL("../owf/plugin/code-origin.js", import.meta.url).href;
+  const out = execFileSync(process.execPath, ["--input-type=module", "-e",
+    "import { readPlain, report } from " + JSON.stringify(module) + ";" +
+    "const at = process.argv[1]; console.log(JSON.stringify(['zero', 'pipe', 'huge', 'gone', 'a.py']" +
+    ".map((name) => [report(at, name, null) !== '', readPlain(at + '/' + name) !== null])));", r.root],
+    { encoding: "utf8", timeout: 20000 });
+  assert.deepEqual(JSON.parse(out), [[false, false], [false, false], [false, false], [false, false], [true, true]]);
+});
+
+test("a file of ten thousand lines gets its report", () => {
+  const r = repo();
+  commit(r, "long.py", "a = 1\n".repeat(10000), "first");
+  assert.match(report(r.root, "long.py", null), /10000 human lines/);
 });
 
 test("the plugin has one place that starts git", () => {
