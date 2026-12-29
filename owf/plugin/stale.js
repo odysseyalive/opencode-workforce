@@ -14,20 +14,15 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
+
+import { git } from "./git.js";
 
 import { SAFE_NAME } from "./heal.js";
 
 export const ENTRY_KEY = "owf.stale";
 
 export function gitHead(root) {
-  try {
-    return execFileSync("git", ["-C", root, "rev-parse", "HEAD"], {
-      encoding: "utf8", timeout: 2000, stdio: ["ignore", "pipe", "ignore"],
-    }).trim();
-  } catch (error) {
-    return "";
-  }
+  return (git(root, ["rev-parse", "HEAD"], 2000) || "").trim();
 }
 
 // The open handoffs that name a head other than `head`. Pure, so a test needs no git.

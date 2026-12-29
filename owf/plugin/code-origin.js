@@ -9,21 +9,13 @@
 // FAIL-OPEN: not a git repository, git missing, a timeout, a binary file: no report. Never
 // denies. A file not yet committed gets its report from the committed lines only.
 
-import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+
+import { git } from "./git.js";
 
 export const AI_MARK = /Co-Authored-By:\s*Claude|Claude-Session:|Generated with \[?Claude Code/i;
 export const NOTE = ".claude/code-origin.json";
-export const TIMEOUT_MS = 4000;
-
-export function git(root, args) {
-  try {
-    return execFileSync("git", ["-C", root].concat(args), {
-      encoding: "utf8", timeout: TIMEOUT_MS, stdio: ["ignore", "pipe", "ignore"],
-    });
-  } catch (error) {
-    return null;
-  }
-}
 
 // {sha: "ai" | "human" | "unknown"} for every commit, from one log. The cutoff is the
 // earliest commit carrying a Claude marker: before it the code is human, after it an
@@ -64,22 +56,79 @@ export function ranges(lines) {
   return shown.join(", ") + (spans.length > 8 ? ", +" + (spans.length - 8) + " more" : "");
 }
 
-// The report for one file, or "" when git holds nothing about it.
+// For each line of `now`, the index of the line of `then` it still is, or -1. The same start and end
+// first, then the lines that occur once on both sides and in the same order, each grown over its equal
+// neighbours. A line in doubt is -1: unknown is said, a wrong author is not.
+export function carryLines(then, now) {
+  const out = new Array(now.length).fill(-1);
+  let from = 0;
+  while (from < then.length && from < now.length && then[from] === now[from]) out[from] = from++;
+  let a = then.length;
+  let b = now.length;
+  while (a > from && b > from && then[a - 1] === now[b - 1]) out[--b] = --a;
+
+  const once = (lines, end) => {
+    const seen = new Map();
+    for (let at = from; at < end; at += 1) seen.set(lines[at], seen.has(lines[at]) ? -1 : at);
+    return seen;
+  };
+  const before = once(then, a);
+  // The longest run of pairs that rises on both sides, by patience sorting.
+  const piles = [];
+  for (const [line, at] of once(now, b)) {
+    const old = before.get(line);
+    if (at < 0 || old === undefined || old < 0) continue;
+    let low = 0;
+    let high = piles.length;
+    while (low < high) {
+      const mid = (low + high) >> 1;
+      if (piles[mid].old < old) low = mid + 1;
+      else high = mid;
+    }
+    piles[low] = { old, at, left: low ? piles[low - 1] : null };
+  }
+  for (let pair = piles[piles.length - 1]; pair; pair = pair.left) out[pair.at] = pair.old;
+  for (let at = from + 1; at < b; at += 1) {
+    const old = out[at - 1] + 1;
+    if (out[at] < 0 && old > 0 && old < a && then[old] === now[at]) out[at] = old;
+  }
+  for (let at = b - 2; at >= from; at -= 1) {
+    const old = out[at + 1] - 1;
+    if (out[at] < 0 && old >= from && then[old] === now[at]) out[at] = old;
+  }
+  return out;
+}
+
+function linesOf(text) {
+  const lines = String(text).split("\n").map((line) => line.replace(/\r$/, ""));
+  if (lines[lines.length - 1] === "") lines.pop();
+  return lines;
+}
+
+// The report for one file, or "" when git holds nothing about it. HEAD is blamed, not the file on
+// disk: git runs a project's filters over a working file even when it is unchanged.
 export function describeFile(root, rel, origins) {
-  const blame = git(root, ["blame", "--line-porcelain", "--", rel]);
+  const blame = git(root, ["blame", "--no-textconv", "--line-porcelain", "HEAD", "--", rel]);
   if (blame === null) return "";
-  const per = { human: [], ai: [], unknown: [] };
+  let disk = null;
+  try {
+    disk = linesOf(fs.readFileSync(path.join(root, rel), "utf8"));
+  } catch (error) {
+    return ""; // the edit removed it
+  }
+  const then = [];
+  const kinds = [];
   let sha = null;
-  let lineno = null;
   for (const line of blame.split("\n")) {
-    const match = /^([0-9a-f]{40}) \d+ (\d+)/.exec(line);
-    if (match) { sha = match[1]; lineno = Number(match[2]); continue; }
+    const match = /^([0-9a-f]{40,64}) \d+ \d+/.exec(line);
+    if (match) { sha = match[1]; continue; }
     if (line.charAt(0) === "\t" && sha) {
-      let kind = origins[sha] || "unknown";
-      if (sha.indexOf("0000000") === 0) kind = "unknown";
-      per[kind].push(lineno);
+      then.push(line.slice(1).replace(/\r$/, ""));
+      kinds.push(origins[sha] || "unknown");
     }
   }
+  const per = { human: [], ai: [], unknown: [] };
+  carryLines(then, disk).forEach((old, at) => per[old < 0 ? "unknown" : kinds[old]].push(at + 1));
   const total = per.human.length + per.ai.length + per.unknown.length;
   if (!total) return "";
   const parts = ["Where the code in " + rel + " came from, by git history: " +

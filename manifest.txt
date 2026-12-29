@@ -274,6 +274,7 @@ hook owf/plugin/turn-budget.js
 hook owf/plugin/guards.js
 hook owf/plugin/memory.js
 hook owf/plugin/code-origin.js
+hook owf/plugin/git.js
 hook owf/plugin/warnings.js
 hook owf/plugin/stop.js
 hook owf/plugin/subagent.js
