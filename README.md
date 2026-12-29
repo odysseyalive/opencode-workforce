@@ -2,6 +2,8 @@
 
 *A skill tells an AI what to do. An employee knows what to do, refuses to do anything else, and can prove it did the job.*
 
+> **ALSO AVAILABLE FOR:** [Claude Code](https://github.com/odysseyalive/claude-workforce) and [Pi](https://github.com/odysseyalive/pi-workforce).
+
 You use one AI assistant for everything. It writes the copy, debugs the build, reviews the design. It does all of it, and none of it well enough. You've probably noticed already: you switch models in the middle of a session without thinking about it, because the coder can't write and the writer can't debug.
 
 OpenCode Workforce turns that instinct into a company. One command reads your project, writes a handbook for every role, and gives you a team you talk to instead of a single assistant. Each employee stays inside a scope it won't leave and proves its work with a check that actually passes or fails. Not "looks good." Passes or fails.
