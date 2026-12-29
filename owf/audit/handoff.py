@@ -9,6 +9,7 @@ knows the work, into `items.json` beside JOB.md; picking up copies it row for ro
   owf handoff check <folder>                 is items.json complete and well formed
   owf handoff render <folder>                write JOB.md's three work sections from it
   owf handoff load <folder> --asks <file>    one row per entry onto this message's checklist
+  owf handoff origin <folder>                did a session here write it, as far as git can tell
 
 THE SHAPE is version 1, agreed with claude-workforce so a handoff reads the same in both:
 `{"version": 1, "items": [...]}`, unknown fields ignored. Every entry has `id`, `title` (one line,
@@ -26,11 +27,13 @@ that no entry `replaces`, so forgetting one takes ignoring a line that names it 
 LOADING TWICE ADDS NOTHING. A loaded row carries `from`, `<folder>#<id>`, and is looked for in the
 checklist and in the session's issue record, which also keeps the rows already finished.
 
-Exit 0 done, 1 the file is not valid, 2 usage or unreadable, 3 git tracks the handoff, so no session
-here wrote it and the user decides, 4 no items.json or a newer version: use the skill's prose step.
+Exit 0 done, 1 the file is not valid, 2 usage or unreadable, 3 git tracks the handoff or cannot say
+whether it does, so the user decides (`origin`), 4 no items.json or a newer version: use the
+skill's prose step.
 Python 3.6 floor (owf/platform.md): no f-strings, no capture_output=, no text=.
 """
 
+import errno
 import json
 import os
 import re
@@ -51,7 +54,8 @@ RESUME_BANNED = re.compile(
 ROW_MAX = 200
 SECTIONS = (("## Stopped at handoff", "resume"), ("## Open items", "open"),
             ("## Waiting on the user", "decision"))
-USAGE = "usage: owf handoff check|render <folder> | load <folder> --asks <file> [--tracked-ok]\n"
+USAGE = ("usage: owf handoff check|render|origin <folder> | "
+         "load <folder> --asks <file> [--tracked-ok]\n")
 
 
 def one_line(value):
@@ -215,15 +219,88 @@ def write(path, text):
     os.replace(tmp, path)
 
 
-def tracked(folder):
-    """True when git tracks the handoff: it came with the repository."""
+# These only say where the user's own config files are. Every other GIT_* variable is dropped before
+# git is asked: GIT_DIR, GIT_INDEX_FILE and the rest point it at another repository.
+GIT_ENV_KEPT = ("GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM", "GIT_CONFIG_NOSYSTEM")
+
+
+def project_of(folder):
+    """The project of `<project>/.opencode/workforce/jobs/<folder>`, else the one we run in."""
+    parts = os.path.abspath(folder).split(os.sep)
+    if parts[-4:-1] == [".opencode", "workforce", "jobs"]:
+        return os.sep.join(parts[:-4]) or os.sep
+    return os.environ.get("OWF_PROJECT_DIR") or os.getcwd()
+
+
+def git_holders(project, folder):
+    """Every folder from `folder` up that holds a `.git`, nearest first, ending with the project's
+    own repository. Found by name, because git asked from `folder` answers for the nearest
+    repository, and an archive or a clone can plant one there."""
+    top, at, found = os.path.realpath(project), os.path.realpath(folder), []
+    while True:
+        if os.path.lexists(os.path.join(at, ".git")):
+            found.append(at)
+            if (top + os.sep).startswith(at.rstrip(os.sep) + os.sep):
+                return found
+        if os.path.dirname(at) == at:
+            return found
+        at = os.path.dirname(at)
+
+
+def ask_git(root, args, env):
+    """(output, "") from git in the repository at `root`, or (None, why it could not answer)."""
+    # A repository's own config can name a program for git to run (core.fsmonitor), and a folder
+    # can be shaped like a bare repository without being one.
+    command = ["git", "-C", root, "-c", "core.fsmonitor=false",
+               "-c", "safe.bareRepository=explicit"] + args
     try:
-        with open(os.devnull, "r+") as null:
-            out = subprocess.check_output(["git", "-C", folder, "ls-files", "--", "JOB.md",
-                                           "items.json"], stdin=null, stderr=null)
-        return bool(out.strip())
-    except (OSError, subprocess.CalledProcessError):
-        return False
+        done = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, env=env, timeout=20)
+    except subprocess.TimeoutExpired:
+        return None, "git took over 20 seconds in %s" % root
+    except OSError as exc:
+        if exc.errno == errno.ENOENT:
+            return None, "git is not installed, and %s holds a .git" % root
+        return None, "git could not start: %s" % exc.strerror
+    if done.returncode == 0:
+        return done.stdout.decode("utf-8", "replace"), ""
+    said = done.stderr.decode("utf-8", "replace")
+    if "dubious ownership" in said:
+        return None, "git will not read the repository at %s, because another user owns it" % root
+    # Quoted as git's words: a planted `.git` file can put any text in them.
+    first = "".join(c for c in said.strip().split("\n")[0] if c.isprintable())[:160]
+    return None, "git in %s said \"%s\"" % (root, first.replace('"', "'"))
+
+
+def origin(folder):
+    """("here" | "tracked" | "unknown", why): did a session here write the handoff?
+
+    The defect: a git that failed, and a repository planted nearer than the project's own, both
+    read as "not tracked", so a cloned handoff was loaded with nobody asked. Every repository up to
+    the project's own is now asked about itself alone, and "here" means that each one answered and
+    none tracks it, or that there is none, where git can say nothing (claude-workforce 1.126.1)."""
+    real, tracked, unknown = os.path.realpath(folder), False, ""
+    for root in git_holders(project_of(folder), folder):
+        env = dict((k, v) for k, v in os.environ.items()
+                   if not k.startswith("GIT_") or k in GIT_ENV_KEPT)
+        # The ceiling makes a broken `.git` an error, never a walk up to another repository.
+        env.update(GIT_CEILING_DIRECTORIES=os.path.dirname(root), LC_ALL="C")
+        top, why = ask_git(root, ["rev-parse", "--show-toplevel"], env)
+        if top is not None and os.path.realpath(top.rstrip("\n")) != root:
+            top, why = None, "git at %s answers for another folder" % root
+        if top is not None:
+            # icase: a disk that ignores case reads a `job.md` as JOB.md.
+            names = [":(literal,icase)" + os.path.relpath(os.path.join(real, name), root)
+                     for name in ("JOB.md", "items.json")]
+            listed, why = ask_git(root, ["ls-files", "-z", "--"] + names, env)
+            tracked = tracked or bool(listed)
+        unknown = unknown or why
+    if tracked:
+        return "tracked", "git tracks this handoff, so no session here wrote it"
+    if unknown:
+        return "unknown", "git could not say whether this handoff came with the repository (%s)" \
+            % unknown
+    return "here", ""
 
 
 def loaded(asks_path, data):
@@ -286,11 +363,15 @@ def run(argv):
         at = args.index("--asks")
         asks = args[at + 1]
         del args[at:at + 2]
-    if len(args) != 2 or args[0] not in ("check", "render", "load") or \
+    if len(args) != 2 or args[0] not in ("check", "render", "load", "origin") or \
             (args[0] == "load") != bool(asks):
         sys.stderr.write(USAGE)
         return 2
     command, folder = args
+    if command == "origin":     # before items.json is read: an older handoff has none
+        state, why = origin(folder)
+        print("NOT FROM HERE: %s" % why if why else "HERE")
+        return 0 if state == "here" else 3
     items, wrong = read(folder)
     many = [] if wrong else bundled(items)
     if many and command != "load":
@@ -320,9 +401,10 @@ def run(argv):
             else:
                 print("handoff: every open row on this session's list is covered")
         else:
-            if tracked(folder) and "--tracked-ok" not in argv:
-                sys.stderr.write("owf handoff: git tracks this handoff, so no session here wrote "
-                                 "it. Ask the user, and load it with --tracked-ok on their yes\n")
+            why = origin(folder)[1]
+            if why and "--tracked-ok" not in argv:
+                sys.stderr.write("owf handoff: %s. Ask the user, and load it with --tracked-ok on "
+                                 "their yes\n" % why)
                 return 3
             added, there = load(folder, items, asks)
             print("handoff: %d row(s) added, %d already there" % (len(added), there))

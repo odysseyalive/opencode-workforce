@@ -196,5 +196,139 @@ class Handoff(unittest.TestCase):
                        "status": "superseded"}, self.get(self.asks)["carried"])
 
 
+class Origin(unittest.TestCase):
+    """The defect, measured on 0.7.0: a git that failed, or a repository planted nearer the handoff
+    than the project's own, read as "not tracked", and a cloned handoff loaded with nobody asked."""
+
+    def setUp(self):
+        self.tmp = os.path.realpath(tempfile.mkdtemp(prefix="owf-origin-"))
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.env = dict((k, v) for k, v in os.environ.items()
+                        if not k.startswith("GIT_") and k != "OWF_PROJECT_DIR")
+        self.env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_SYSTEM=os.devnull)
+        self.project = os.path.join(self.tmp, "project")
+        self.folder = os.path.join(self.project, ".opencode", "workforce", "jobs", "handoff-1")
+        shutil.copytree(FIXTURE, self.folder)
+
+    def git(self, *args):
+        subprocess.check_call(["git"] + list(args), env=self.env, stdin=subprocess.DEVNULL)
+
+    def commit(self):
+        self.git("init", "-q", self.project)
+        self.git("-C", self.project, "add", "-f", ".opencode")
+        self.git("-C", self.project, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x")
+
+    def put(self, name, text):
+        path = os.path.join(self.folder, name)
+        if not os.path.isdir(os.path.dirname(path)):
+            os.makedirs(os.path.dirname(path))
+        with open(path, "w") as handle:
+            handle.write(text)
+
+    def owf(self, *args, **env):
+        proc = subprocess.Popen([sys.executable, os.path.join(ROOT, "bin", "owf"), "handoff"]
+                                + list(args), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, universal_newlines=True, cwd=self.project,
+                                env=dict(self.env, **env))
+        out, err = proc.communicate()
+        return proc.returncode, out, err
+
+    def load(self, *more, **env):
+        asks = os.path.join(self.tmp, "ses_a.i1.json")
+        with open(asks, "w") as handle:
+            json.dump({"items": [], "carried": []}, handle)
+        code, _, err = self.owf("load", self.folder, "--asks", asks, *more, **env)
+        with open(asks) as handle:
+            return code, len(json.load(handle)["items"]), err
+
+    def refused(self, why, **env):
+        code, rows, err = self.load(**env)
+        self.assertEqual((3, 0), (code, rows), err)
+        self.assertIn(why, err)
+        self.assertEqual(3, self.owf("origin", self.folder, **env)[0])
+        self.assertEqual((0, 7), self.load("--tracked-ok", **env)[:2])
+
+    def test_a_tracked_handoff(self):
+        self.commit()
+        self.refused("git tracks this handoff")
+
+    def test_a_repository_inside_the_handoff_does_not_answer_for_the_project(self):
+        self.commit()
+        self.git("init", "-q", self.folder)
+        self.refused("git tracks this handoff")
+
+    def test_a_repository_between_the_two_does_not_either(self):
+        self.commit()
+        self.git("init", "-q", os.path.join(self.project, ".opencode"))
+        self.refused("git tracks this handoff")
+
+    def test_a_git_file_that_leads_nowhere(self):
+        self.commit()
+        self.put(".git", "gitdir: /nonexistent\n")
+        self.refused("git tracks this handoff")
+        self.git("-C", self.project, "rm", "-rq", "--cached", ".opencode")
+        self.refused("git could not say")
+
+    def test_a_folder_shaped_like_a_bare_repository_in_a_plain_clone(self):
+        self.put("HEAD", "ref: refs/heads/main\n")
+        self.put("objects/keep", "")
+        self.put("refs/keep", "")
+        self.commit()
+        source, self.project = self.project, os.path.join(self.tmp, "clone")
+        self.git("clone", "-q", source, self.project)
+        self.folder = self.folder.replace(source, self.project)
+        self.refused("git tracks this handoff")
+
+    def test_a_broken_index(self):
+        self.commit()
+        with open(os.path.join(self.project, ".git", "index"), "w") as handle:
+            handle.write("junk")
+        self.refused("git could not say")
+
+    def test_git_variables_that_name_another_repository(self):
+        self.commit()
+        other = os.path.join(self.tmp, "other")
+        self.git("init", "-q", other)
+        self.refused("git tracks this handoff", GIT_DIR=os.path.join(other, ".git"))
+        self.refused("git tracks this handoff", GIT_INDEX_FILE=os.path.join(other, "none"))
+
+    def test_git_is_not_installed(self):
+        self.commit()
+        self.refused("git is not installed", PATH=self.tmp)
+
+    def test_a_repository_another_user_owns(self):
+        # A stand-in git with git's own words: owning a file as someone else needs root.
+        self.commit()
+        fake = os.path.join(self.tmp, "bin")
+        os.makedirs(fake)
+        with open(os.path.join(fake, "git"), "w") as handle:
+            handle.write("#!/bin/sh\necho \"fatal: detected dubious ownership in repository\" >&2\n"
+                         "exit 128\n")
+        os.chmod(os.path.join(fake, "git"), 0o755)
+        self.refused("another user owns it", PATH=fake)
+
+    def test_a_git_that_answers_for_another_folder(self):
+        self.commit()
+        self.git("-C", self.project, "rm", "-rq", "--cached", ".opencode")
+        self.git("-C", self.project, "config", "core.worktree", self.tmp)
+        self.refused("answers for")
+
+    def test_the_repository_cannot_name_a_program_for_git_to_run(self):
+        self.commit()
+        ran = os.path.join(self.tmp, "ran")
+        self.git("-C", self.project, "config", "core.fsmonitor", "touch %s; false" % ran)
+        self.refused("git tracks this handoff")
+        self.assertFalse(os.path.exists(ran))
+
+    def test_what_a_session_here_wrote_still_loads(self):
+        self.git("init", "-q", self.project)
+        self.assertEqual((0, 7), self.load()[:2])
+        self.assertEqual(0, self.owf("origin", self.folder)[0])
+
+    def test_a_project_in_no_repository_still_loads_even_without_git(self):
+        self.assertEqual((0, 7), self.load()[:2])
+        self.assertEqual((0, 7), self.load(PATH=self.tmp)[:2])
+
+
 if __name__ == "__main__":
     unittest.main()

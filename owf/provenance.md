@@ -232,6 +232,12 @@ carried.
 | `wf-bg-watch` | the same reading for background commands the detector missed | yes, as `wf-heavy --watch`; the rest of the script is below |
 | `wf-task-tag` | hands the report over at the next message | no, the plugin does not wait for one. The seven kinds are unchanged |
 
+### Taken from 1.126.1 (`5f10ab24`) on 2026-12-29, without a re-pin
+
+| Source | Changed upstream | Carried |
+|---|---|---|
+| `wf-handoff-items` `origin`, `wf-task-tag` `git_holders` | a handoff counts as written here only when every repository that holds it answered and none tracks it | yes, in `owf/audit/handoff.py`, with `owf handoff origin` for the skill's own step. The other changes since the pin were not read, so the pin stays where it is |
+
 ### The re-pin of 2026-12-24, `e625472f` to `30a2aa3c` (1.121.0)
 
 | Source | Changed upstream | Carried |
