@@ -619,6 +619,9 @@ def cmd_jury(argv):
             print("  notes: %s" % _one_line(verdict.get("notes", "none")))
         else:
             print("  verdict: none")
+        if record.get("model"):
+            print("  model: asked for %s, ran on %s"
+                  % (record["model"], record.get("modelRan") or "(not known)"))
         tokens = record.get("tokens") or {}
         if tokens:
             print("  tokens: in %s  out %s  reasoning %s  cache read %s  cost %s"
@@ -855,7 +858,11 @@ def cmd_update(argv):
     that is the development checkout, and there is nothing to pull.
     """
     source = None
-    scope = "user"
+    # The copy this command was started from is the one it updates, unless a flag names the other. A
+    # source tree is no copy, and stands for the user one.
+    here = os.path.basename(ROOT) == ".opencode"
+    scope = "project" if here else "user"
+    project = os.path.dirname(ROOT) if here else os.getcwd()
     check = False
     dry = False
     while argv:
@@ -870,7 +877,7 @@ def cmd_update(argv):
         elif arg == "--dry-run":
             dry = True
         elif arg == "--project":
-            scope = "project"
+            scope, project = "project", os.getcwd()
         elif arg == "--user":
             scope = "user"
         elif arg in ("-h", "--help"):
@@ -905,14 +912,10 @@ def cmd_update(argv):
         return 2
 
     # Where the install lives, and never a path this project does not own.
-    if scope == "project":
-        install_root = os.path.join(os.getcwd(), ".opencode")
-    elif os.path.exists(os.path.join(ROOT, "manifest.txt")):
-        home = os.path.expanduser("~")
-        base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
-        install_root = os.path.join(base, "opencode")
-    else:
-        install_root = ROOT
+    # It is computed as `install` computes it, so what is printed is what is written.
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
+    user_root = os.path.join(base, "opencode")
+    install_root = os.path.join(project, ".opencode") if scope == "project" else user_root
 
     fresh = read_text(source_version_path).strip()
     installed_path = os.path.join(install_root, "VERSION")
@@ -920,6 +923,11 @@ def cmd_update(argv):
 
     print("source      %s (%s)" % (source, fresh))
     print("installed   %s (%s)" % (install_root, have or "not installed"))
+    beside = os.path.join(user_root, "plugins", "owf", "index.js")
+    if scope == "project" and os.path.isfile(beside):
+        # Measured on 2.6.7, 2026-12-29: with both installed, only the user copy's plugin started.
+        print("note        a user copy is installed too (%s), and the user copy's plugin runs"
+              % user_root)
 
     is_repo = (git(source, "rev-parse", "--is-inside-work-tree") or "").strip() == "true"
     remotes = []
@@ -934,7 +942,7 @@ def cmd_update(argv):
             print("update: %s -> %s available" % (have, fresh))
             return 1
         # The bytes can differ under an unchanged version. Ask the installer itself.
-        code, out = run_captured(["bash", install, "--" + scope, "--dry-run"])
+        code, out = run_captured(["bash", install, "--" + scope, "--dry-run"], project)
         if code != 0:
             print("update: the install's dry run failed (exit %d)" % code)
             return 2
@@ -953,7 +961,7 @@ def cmd_update(argv):
         else:
             print("would pull  %s (git pull --ff-only)" % remotes[0])
         print("would run   bash %s --%s --dry-run" % (install, scope))
-        return run_passthrough(["bash", install, "--" + scope, "--dry-run"])
+        return run_passthrough(["bash", install, "--" + scope, "--dry-run"], project)
 
     if is_repo and remotes:
         dirty = [l for l in (git(source, "status", "--porcelain") or "").splitlines()
@@ -978,26 +986,26 @@ def cmd_update(argv):
 
     fresh = read_text(source_version_path).strip()
     print("running     bash %s --%s" % (install, scope))
-    return run_passthrough(["bash", install, "--" + scope])
+    return run_passthrough(["bash", install, "--" + scope], project)
 
 
-def run_captured(argv):
+def run_captured(argv, cwd=None):
     """(exit code, combined output). A missing program is a nonzero result, never a crash."""
     sys.stdout.flush()
     try:
         proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                universal_newlines=True)
+                                universal_newlines=True, cwd=cwd)
         out, _ = proc.communicate(timeout=600)
     except OSError as exc:
         return 127, str(exc)
     return proc.returncode, out or ""
 
 
-def run_passthrough(argv):
+def run_passthrough(argv, cwd=None):
     """Run with the terminal attached, so the installer's own progress is the user's."""
     sys.stdout.flush()
     try:
-        return subprocess.call(argv)
+        return subprocess.call(argv, cwd=cwd)
     except OSError as exc:
         sys.stderr.write("owf update: cannot run %s (%s)\n" % (argv[0], exc))
         return 127

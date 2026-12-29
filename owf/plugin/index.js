@@ -26,7 +26,7 @@ import { applyZone, projectZone } from "./tz.js";
 import { classifyPrompt, loadTable } from "./classify.js";
 import { decide, blockingSenses, gateLine, planCheck, waitingOnParts } from "./gate.js";
 import { attachOutputs, collectTurn, composePrompt, incidentJurors, modelRef, runJuror,
-         verdictRecord, shouldContinue, continuationReason, juryRounds } from "./jury.js";
+         verdictRecord, shouldContinue, continuationReason, juryRounds, modelsRan } from "./jury.js";
 import { sessionRecord } from "./record.js";
 import { ENTRY_KEY as WORKLIST_KEY, render as renderWorkList } from "./worklist.js";
 import { absorbFile as absorbAsks, absorbCarried, carry as carryAsks,
@@ -969,6 +969,15 @@ export default {
       } finally {
         if (recordPath) fs.rmSync(recordPath, { force: true });
       }
+      let ran = "";
+      try {
+        if (result.session) ran = modelsRan(await ctx.session.context({ sessionID: result.session }));
+      } catch (error) {
+        // The juror's session cannot be read: the record says so with a null.
+      }
+      if (ran && ran !== result.model) {
+        console.error("owf.jury: asked for " + result.model + ", and " + ran + " answered");
+      }
       const record = verdictRecord({
         at: now(),
         sessionID: sessionID,
@@ -985,6 +994,8 @@ export default {
         cost: result.cost,
         diagnostic: result.diagnostic,
         promptChars: prompt.length,
+        model: result.model,
+        modelRan: ran,
       });
       appendJury(sessionID, record);
       state.jury = record;

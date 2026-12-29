@@ -20,6 +20,7 @@ import {
   continuationReason,
   juryRounds,
   modelRef,
+  modelsRan,
   parseEvents,
   parseVerdict,
   runJuror,
@@ -267,6 +268,18 @@ test("buildArgs refuses to run without a model", () => {
   );
 });
 
+test("the model that ran is read from the juror's own session, never from what was asked", async () => {
+  const reply = (id) => ({ type: "assistant", model: { providerID: "test", id, variant: "default" } });
+  assert.equal(modelsRan([{ type: "user" }, reply("a"), reply("a")]), "test/a");
+  assert.equal(modelsRan([reply("a"), reply("b")]), "test/a, test/b");
+  assert.equal(modelsRan([]), "");
+  const spawn = fakeSpawn({ stdout: JSON.stringify({ type: "error", sessionID: "ses_j",
+    error: { type: "provider.no-route", message: "Model unavailable: test/model-a" } }) + "\n", code: 1 });
+  const result = await runJuror({ prompt: "judge this", model: MODEL, spawn: spawn });
+  assert.equal(result.session, "ses_j");
+  assert.equal(result.diagnostic, "juror gave no verdict (exit 1): provider.no-route");
+});
+
 test("runJuror sets OWF_NESTED=1 and resolves the parsed verdict", async () => {
   let seen = null;
   const step = (input, output, reasoning, read, cost) => JSON.stringify({
@@ -398,7 +411,12 @@ test("verdictRecord writes the contract's shape and its seating evidence", () =>
     tokens: { input: 2866, output: 272, reasoning: 110, cacheRead: 2304, cacheWrite: 0 },
     cost: 0,
     promptChars: 453,
+    model: "test/model-a",
+    modelRan: "test/model-b",
   });
+  assert.equal(record.model, "test/model-a");
+  assert.equal(record.modelRan, "test/model-b");
+  assert.equal(verdictRecord({ model: "test/model-a" }).modelRan, null, "not known is not the same");
   assert.equal(record.record, "verdict");
   assert.equal(record.v, 1);
   assert.deepEqual(record.seats, ["sight", "taste"]);

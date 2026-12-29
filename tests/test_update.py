@@ -226,6 +226,58 @@ class Pull(Base):
                          "the install ran after a failed pull")
 
 
+class WhichCopy(Base):
+    """The defect, measured on 0.7.0: run from a project's copy, `owf update` printed that copy's
+    version as the installed one and then wrote the user copy."""
+
+    def setUp(self):
+        super(WhichCopy, self).setUp()
+        self.project = os.path.join(self.tmp, "project")
+        os.makedirs(self.project)
+        for scope in ("--project", "--user"):
+            code, out, err = run(["bash", INSTALL, scope, "--quiet"], env=self.env, cwd=self.project)
+            self.assertEqual(0, code, out + err)
+        self.copies = {"project": os.path.join(self.project, ".opencode"), "user": self.install_root}
+        for name, root in self.copies.items():
+            write(os.path.join(root, "VERSION"), "0.0.%d\n" % len(name))
+
+    def owf(self, copy, *args):
+        # From a third folder: where the command is run must not decide which copy is written.
+        return run([sys.executable, os.path.join(self.copies[copy], "bin", "owf"), "update",
+                    "--source", ROOT] + list(args), env=self.env, cwd=self.tmp)
+
+    def versions(self):
+        return dict((name, read(os.path.join(root, "VERSION")).strip())
+                    for name, root in self.copies.items())
+
+    def test_each_copy_checks_and_names_itself(self):
+        for name, root in self.copies.items():
+            code, out, _ = self.owf(name, "--check")
+            self.assertEqual(1, code)
+            self.assertIn("installed   %s (0.0.%d)" % (root, len(name)), out)
+            out = self.owf(name, "--dry-run")[1]
+            self.assertIn("would write  %s/VERSION" % root, out)
+            other = self.copies["user" if name == "project" else "project"]
+            self.assertNotIn("would write  %s/" % other, out)
+
+    def test_a_flag_chooses_the_other_copy(self):
+        self.assertIn("installed   %s (" % self.install_root, self.owf("project", "--user", "--check")[1])
+        out = run([sys.executable, os.path.join(self.install_root, "bin", "owf"), "update", "--source",
+                   ROOT, "--project", "--dry-run"], env=self.env, cwd=self.project)[1]
+        self.assertIn("would write  %s/VERSION" % self.copies["project"], out)
+
+    def test_a_project_copy_beside_a_user_copy_says_which_one_runs(self):
+        self.assertIn("the user copy's plugin runs", self.owf("project", "--check")[1])
+        self.assertNotIn("plugin runs", self.owf("user", "--check")[1])
+
+    def test_the_update_writes_the_copy_it_printed(self):
+        source = self.source_tree()
+        write(os.path.join(source, "install"), "#!/bin/sh\necho \"$1 $PWD\"\n")
+        out = run([sys.executable, os.path.join(self.copies["project"], "bin", "owf"), "update",
+                   "--source", source], env=self.env, cwd=self.tmp)[1]
+        self.assertIn("--project %s\n" % os.path.realpath(self.project), out)
+
+
 class Refusals(Base):
     def test_an_installed_host_needs_a_source(self):
         installed = os.path.join(self.tmp, "installed")

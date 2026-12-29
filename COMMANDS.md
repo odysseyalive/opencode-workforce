@@ -13,12 +13,12 @@ keeps working.
 | `/workforce` | The upstream name for the same entry, so `workforce update`, `workforce audit` and the rest work as typed in claude-workforce. It routes to `/owf` and does not hold a second copy of the procedure. With no arguments it lists what can be run. |
 | `owf version` | Shows the version installed here. |
 | `owf verify` | Checks that every manifest row is present and repairs a lost executable bit. On an installed host it reads the install record instead. |
-| `owf update [--check]` | Pulls the source tree (`--ff-only`) and runs its install again. `--check` compares the install with the tree and writes nothing, with exit 0 for up to date, 1 for differs and 2 for cannot check. `--source DIR` is required on an installed host. A dirty tree or a failed pull stops it before the install. |
+| `owf update [--check]` | Pulls the source tree (`--ff-only`) and runs its install again. It updates the copy it was started from, the project's or the user's; `--user` and `--project` choose. With both installed, the user copy's plugin is the one that runs. `--check` compares the install with the tree and writes nothing, with exit 0 for up to date, 1 for differs and 2 for cannot check. `--source DIR` is required on an installed host. A dirty tree or a failed pull stops it before the install. |
 | `bash install` | Refuses with exit 3 when Claude's workforce is installed beside this one and nothing excludes it, and prints `opencode service set env OPENCODE_DISABLE_CLAUDE_CODE 1`. A dry run reports the halt and still writes nothing. |
 | `owf doctor` | Shows the host version, discovery roots and duplicate skill IDs. |
 | `owf ledger [--session ID]` | Shows the last turn's tag, the four channel counts, the calls and what each call returned. |
 | `owf flags` | Lists the gate's flags, with the reason each was written. |
-| `owf jury --last` | Prints the last seated turn's verdict, reason and notes. The newest verdict is also said in the conversation once, on the following turn. |
+| `owf jury --last` | Prints the last seated turn's verdict, reason and notes, the model the juror was asked to run on and the one that ran. The newest verdict is also said in the conversation once, on the following turn. |
 | `owf issues [--session ID]` | Shows the issue record, with one ask per issue, the channels it still owes, and each spawn linked to the child it handed back from. |
 | `owf bridge` | Adopts a Claude project without modifying it. Review is the default, `--execute` writes under `.opencode/`, and it converts agents, commands, skills and `settings.json` permissions. |
 | `owf convert` | Does the same as `owf bridge` under the name of what it does. A project skill is copied file by file into `.opencode/skills/<id>/`, each file its own ownership-record row, so a host with `.claude` discovery disabled (F39) still has the skills. A copied script that names a Claude path is reported, never rewritten. |

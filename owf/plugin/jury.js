@@ -361,6 +361,21 @@ export function attachOutputs(evidence, recorded) {
       : Object.assign({}, entry, { output: pool.get(entry.id) })));
 }
 
+// The juror's own session id, from its first event: what the host recorded for that session is
+// what ran, while `--model` is only what was asked for.
+export function sessionFromEvents(events) {
+  const event = (events || []).find((row) => row && typeof row.sessionID === "string" && row.sessionID);
+  return event ? event.sessionID : "";
+}
+
+// Every model the session's replies name, once each, joined by a comma; "" when none does.
+export function modelsRan(messages) {
+  const refs = (Array.isArray(messages) ? messages : [])
+    .filter((message) => message && message.type === "assistant")
+    .map((message) => modelRef(message.model)).filter(Boolean);
+  return Array.from(new Set(refs)).join(", ");
+}
+
 // modelRef normalises a model record to the `provider/id` (or `provider/id#variant`) string
 // `opencode run --model` takes. The context hook's `event.model` is the resolved active model
 // on v2.6.6; `ctx.session.get` does not reliably carry it. An incomplete model returns "" so
@@ -466,6 +481,9 @@ export function verdictRecord(input) {
     exit: typeof source.exit === "number" ? source.exit : null,
     ms: typeof source.ms === "number" ? source.ms : null,
     promptChars: typeof source.promptChars === "number" ? source.promptChars : null,
+    // Asked for, and what the juror's own session says answered. `null` is not known, never "the same".
+    model: source.model || null,
+    modelRan: source.modelRan || null,
     tokens: source.tokens && typeof source.tokens === "object"
       ? {
         input: Number(source.tokens.input) || 0,
@@ -594,10 +612,15 @@ export function runJuror(options) {
       const events = parseEvents(stdout);
       const verdict = verdictFromEvents(events);
       const usage = usageFromEvents(events);
-      const tail = String(stderr || "").replace(/\s+/g, " ").trim();
+      // `opencode run` reports a refused model on stdout, as an event, and leaves stderr empty. Only
+      // the error's type is kept: a provider's message can quote the request.
+      const failed = events.find((row) => row && row.type === "error");
+      const tail = String(stderr || "").replace(/\s+/g, " ").trim() ||
+        String((failed && failed.error && failed.error.type) || "");
       finish({
         verdict: verdict,
         exit: code,
+        session: sessionFromEvents(events),
         stderr: clip(stderr, 2000),
         tokens: usage,
         cost: usage.cost,
