@@ -226,11 +226,12 @@ function promptAt(source, share) {
   }
   if (asks.length) {
     lines.push("asks:");
-    for (const item of asks.slice(0, ASK_ROWS)) {
-      lines.push(quote("- " + clip(jsonish(item), 500 * share)));
-    }
+    // The newest rows: what this turn was asked for stands at the end of the list.
     if (asks.length > ASK_ROWS) {
-      lines.push((asks.length - ASK_ROWS) + " more row(s) not shown: do not vote no over them.");
+      lines.push((asks.length - ASK_ROWS) + " earlier row(s) not shown: do not vote no over them");
+    }
+    for (const item of asks.slice(-ASK_ROWS)) {
+      lines.push(quote("- " + clip(jsonish(item), 500 * share)));
     }
   }
   return lines.join("\n");
@@ -343,11 +344,19 @@ export function usageFromEvents(events) {
 // and a shell that both completed, and a juror read that as "nothing ran" and failed a turn
 // on it. The plugin's own `execute.after` result does carry it (F7: `content`, `metadata`,
 // `output`), so the evidence is filled from the plugin's record, BY THE CALL'S ID. It went by tool
-// and order until 2026-12-29, and a failed call was shown the output of the one before it.
+// and order until 2026-12-29, and a failed call was shown the output of the one before it. The host
+// can use an id twice; then nobody can say whose output it is, and neither call gets it.
 export function attachOutputs(evidence, recorded) {
-  const pool = new Map((Array.isArray(recorded) ? recorded : [])
-    .filter((row) => row && row.id).map((row) => [row.id, row.text || ""]));
-  return (Array.isArray(evidence) ? evidence : []).map((entry) =>
+  const once = (rows) => {
+    const ids = rows.map((row) => (row && row.id) || "");
+    return new Set(ids.filter((id) => id && ids.indexOf(id) === ids.lastIndexOf(id)));
+  };
+  const calls = Array.isArray(evidence) ? evidence : [];
+  const rows = Array.isArray(recorded) ? recorded : [];
+  const [asked, held] = [once(calls), once(rows)];
+  const pool = new Map(rows.filter((row) => row && held.has(row.id) && asked.has(row.id))
+    .map((row) => [row.id, row.text || ""]));
+  return calls.map((entry) =>
     (!entry || entry.output || !pool.has(entry.id) ? entry
       : Object.assign({}, entry, { output: pool.get(entry.id) })));
 }

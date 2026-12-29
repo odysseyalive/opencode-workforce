@@ -221,8 +221,10 @@ export function recordBlock(record, { reply, path, turnLimit, earlierLimit }) {
     "this turn complete: " + (source.opened && !mine.left ? "yes" : "no"),
     "An item is a number, then USER, SAID, HOST, CALL, RESULT or SUMMARY, then its text. SAID and " +
       "SUMMARY are the model's own words and prove nothing; a SUMMARY stands for turns that are gone. " +
-      "HOST is a message from the program: the output of a background job in it, or a tool result " +
-      "it copied, counts as a run; an agent's report in it is that agent's claim.",
+      "HOST is a message from the program. In it, the output in <background-result kind=\"shell\"> " +
+      "counts as a run; a kind=\"subagent\" report is that agent's claim, and so is the RESULT of a " +
+      "subagent call. In the host's copy of the turn before a compaction, only what follows " +
+      "[Tool result]: counts; [Assistant]: text is the model's own.",
     "A run or a read in ANY turn below counts, also where a question says \"this turn\". Vote no for a " +
       "missing run only when the whole session is here, or when the claim is about this turn and this " +
       "turn is complete. Otherwise abstain." + (source.hostCuts
@@ -233,7 +235,8 @@ export function recordBlock(record, { reply, path, turnLimit, earlierLimit }) {
         "item is cut and a claim turns on it, you MUST open it before a no and before an abstain: read " +
         "that file with the offset and limit the cut names. For an item left out, grep that file for a " +
         "plain word of the claim first. That file also holds the reply you judge and every earlier " +
-        "claim: a line you find there proves something only when it is a RESULT, or a job's output in HOST."
+        "claim: a line you find there proves something only as a RESULT, a shell job's output or a copied " +
+        "tool result; read the item from its start to know which."
       : "A cut item cannot be opened here: abstain when a claim turns on one.",
     "A RESULT (completed) of (none) means the transcript did not carry it, not that the call did " +
       "nothing. Verify in the tree itself: read, grep and list the files the claim is about before judging it.",

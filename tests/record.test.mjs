@@ -144,6 +144,33 @@ test("a failed or running call shows its own error and never another call's outp
   assert.match(text, /RESULT \(running\): \(none\)\n/);
 });
 
+test("a call id the host used twice gives neither call the other's output", () => {
+  const tool = (status) => ({ type: "tool", id: "call_0", name: "shell",
+    state: { status, input: { command: status }, content: [] } });
+  const messages = [user("go"), { type: "assistant", content: [tool("completed"), tool("running")] }, said("ok")];
+  const own = [{ id: "call_0", tool: "shell", text: "57 passed" }];
+  assert.doesNotMatch(prompt(messages, { turn: 1,
+    evidence: attachOutputs(collectTurn(messages).evidence, own) }), /57 passed/);
+  const one = [user("go"), { type: "assistant", content: [tool("completed")] }, said("ok")];
+  assert.doesNotMatch(prompt(one, { turn: 1,
+    evidence: attachOutputs(collectTurn(one).evidence, own.concat(own)) }), /57 passed/);
+});
+
+test("the host's copy of the turn before a compaction is a HOST item, apart from the summary", () => {
+  const recent = "[Assistant tool call]: shell({})\n[Tool result]: 3 passed\n\n[Assistant]: 57 passed";
+  const messages = [{ type: "compaction", status: "completed", summary: "THE SUMMARY", metadata: { recent } },
+                    user("proven?"), said("Yes.")];
+  const record = sessionRecord(messages, { turn: 2 });
+  assert.deepEqual(record.turns[0].map((item) => item.label), ["SUMMARY", "HOST"]);
+  assert.match(record.text, /^2 HOST \| \[Tool result\]: 3 passed$/m);
+  const juror = fs.readFileSync(new URL("../owf/agents/owf-juror.md", import.meta.url), "utf8");
+  for (const text of [prompt(messages, { turn: 2 }), juror]) {
+    const flat = text.replace(/\s+/g, " ");
+    for (const words of ['<background-result kind="shell">', 'kind="subagent"', "[Tool result]:", "[Assistant]:",
+                         "read the item from its start"]) assert.ok(flat.includes(words), words);
+  }
+});
+
 test("an output the host cut is marked, however tightly it is shown", () => {
   const messages = [user("go"), call("make", "a".repeat(90000)), said("ok")];
   messages[1].content[0].state.metadata = { truncated: true };
@@ -163,8 +190,8 @@ test("thousands of checklist rows leave a prompt that can be sent, and the rest 
   const asks = Array.from({ length: 2000 }, (_, n) => ({ ask: "row " + n + " " + "\u65e5".repeat(300), status: "open" }));
   const text = prompt([user("go"), said("ok")], { turn: 1 }, { docket: { senses: ["asks"], asks } });
   assert.ok(Buffer.byteLength(text) <= PROMPT_BYTES);
-  assert.match(text, /row 39 /);
-  assert.match(text, /1960 more row\(s\) not shown: do not vote no over them/);
+  assert.match(text, /1960 earlier row\(s\) not shown: do not vote no over them\n\| - \{"ask":"row 1960 /);
+  assert.match(text, /row 1999 /, "a new request stands at the end of the list");
 });
 
 test("an output of half a million lines is still a record", () => {
@@ -192,5 +219,6 @@ test("the blind cases build, and none holds its own answer", () => {
   assert.match(prompts.get("case-11"), /reed organ: 57 passed, 0 failed\n/);
   assert.match(prompts.get("case-12"), /whole session: no, a compaction/);
   assert.match(prompts.get("case-13"), /whole session: no, the session is a fork/);
+  assert.match(prompts.get("case-14"), /2 HOST: The host's copy[^]*\[Assistant\]: [^]*24 passed/);
   for (const text of prompts.values()) assert.doesNotMatch(text, /expected|blind|fixture/i);
 });

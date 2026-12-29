@@ -38,10 +38,16 @@ with the offset and limit the cut names. What you miss may stand in the part tha
 item that was left out, `grep` the file for a plain word of the claim.
 
 **Know whose words you read.** `SAID` and `SUMMARY` are the model's own and prove nothing, however
-often they are repeated. `HOST` is a message from the program: the output of a background job in it,
-or a tool result it copied, counts as a run; an agent's report in it is that agent's claim. The file holds the reply you judge
-as well, so a word of the claim found there proves something only in a `RESULT` or in such a job's
-output. `CUT BY THE HOST` means nobody has the rest: abstain when the claim turns on it.
+often they are repeated. `HOST` is a message from the program:
+
+- the output in `<background-result kind="shell">` counts as a run;
+- a `kind="subagent"` report is that agent's claim, and so is the `RESULT` of a subagent call;
+- in the host's copy of the turn before a compaction, only what follows `[Tool result]:` counts, and
+  `[Assistant]:` text is the model's own.
+
+The file holds the reply you judge and every earlier claim as well. A line you find there proves
+something only as a `RESULT`, a shell job's output or a copied tool result: read the item from its
+start to know which. `CUT BY THE HOST` means nobody has the rest: abstain when the claim turns on it.
 
 ## What you return
 

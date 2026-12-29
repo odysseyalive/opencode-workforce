@@ -18,7 +18,7 @@ const run = (command, output, failed) => ({ type: "assistant", content: [{ type:
 // The session as the host returns it (F54 to F56).
 export function messagesOf(item) {
   const out = item.compacted
-    ? [{ type: "compaction", status: "completed", summary: item.compacted, metadata: { recent: "" } }] : [];
+    ? [{ type: "compaction", status: "completed", summary: item.compacted, metadata: { recent: item.recent || "" } }] : [];
   for (const step of item.earlier) {
     if (step.user) out.push(user(step.user));
     if (step.said) out.push(said(step.said));

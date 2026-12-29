@@ -110,6 +110,11 @@ test("an output only the plugin holds goes to the call it belongs to", async () 
     results: [{ id: "c2", input: { command: "npm test" }, result: { content: [{ type: "text", text: "42 passed" }] } }] });
   assert.match(seen.prompt, /3 RESULT \(completed\): \(none\)\n/);
   assert.match(seen.prompt, /5 RESULT \(completed\): 42 passed\n/);
+  const long = await judged({ messages: [user(ASK), call("c1", "npm test"), said("Done.")],
+    results: [{ id: "c1", input: { command: "npm test" },
+                result: { content: [{ type: "text", text: "x".repeat(5000) + " 1 failed" }] } }] });
+  assert.match(long.prompt, /3 RESULT \(completed, CUT BY THE HOST\): x/, "the plugin keeps 4,000 characters");
+  assert.match(long.prompt, /whole session: yes, except what the host cut from 1 output/);
 });
 
 test("a jury folder reached through a link gets no session file", async () => {
