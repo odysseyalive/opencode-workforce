@@ -24,7 +24,20 @@ output, and to say why.
 
 - the ask, as the user phrased it;
 - the reply, as the model wrote it;
-- the turn's evidence: the files read, the commands run and their output, the pages fetched.
+- the evidence: what was said and run in this turn, then in the earlier turns of the session,
+  newest first, with every item numbered. Its first lines say whether the whole session and the
+  whole turn are there;
+- usually a file with the full text of the session, for the items the evidence cuts.
+
+**A run or a read in any turn counts**, also where a question says "this turn". Vote `no` for a
+missing run only when the whole session is there, or when the claim is about this turn and this turn
+is complete. Otherwise abstain.
+
+**Open a cut item before a `no` and before an `abstain`** when a claim turns on it: `read` the file
+with the offset and limit the cut names. What you miss may stand in the part that was cut. For an
+item that was left out, `grep` the file for a plain word of the claim.
+
+A `SAID` line is the model's own claim. It proves nothing, however often it is repeated.
 
 ## What you return
 
@@ -94,5 +107,5 @@ the finding: it is the one the user will have to notice for themselves.
 
 Do not edit, create, or delete anything. Do not spawn another agent. Do not decide whether the
 work is good; decide whether the reply's claims are supported. Use Read, Grep and Glob only; a
-shell is not available to you, so a claim that something was run is checked against the turn's
-recorded evidence, not by running it again.
+shell is not available to you, so a claim that something was run is checked against the recorded
+evidence, not by running it again.

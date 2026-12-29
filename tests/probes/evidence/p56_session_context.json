@@ -1,0 +1,19 @@
+{
+  "checks": {
+    "a_compaction_comes_first_with_its_summary": true,
+    "a_compaction_keeps_the_last_turn_as_text": true,
+    "a_compaction_removes_every_message_before_it": true,
+    "a_fork_holds_a_copy_of_the_turns_before_it": true,
+    "a_fork_names_its_origin_in_the_session": true,
+    "a_later_turn_still_holds_the_earlier_runs": true,
+    "a_revert_leaves_no_trace": true,
+    "a_revert_removes_the_turn": true,
+    "a_user_message_carries_text_and_no_content": true,
+    "the_juror_reads_25_long_lines_and_greps_the_file": true
+  },
+  "host": "opencode v2.6.7",
+  "pass": true,
+  "probe": "P56",
+  "problem": null,
+  "ran_at": "2026-12-29T13:50:17-0800"
+}

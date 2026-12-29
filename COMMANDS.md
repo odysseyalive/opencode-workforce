@@ -83,4 +83,4 @@ session.
 | `doctrine-auditor` | Reads a project's rules and names the ones nothing enforces. |
 | `code-design-advisor` | Reviews a planned approach before code is written. Read-only. |
 | `deadcode-gardener` | Reviews a diff for dead code, duplication and complexity, with confidence tiers. |
-| `owf-juror` | Judges a claim against the evidence the turn produced, under the jury's prompt. Read-only, seated by the plugin. |
+| `owf-juror` | Judges a claim against what the session said and ran, earlier turns included, under the jury's prompt. Read-only, seated by the plugin. While it runs, the session's text is in a file under `.opencode/workforce/jury/`, and part of it in the juror's command line. |

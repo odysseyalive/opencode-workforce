@@ -29,6 +29,7 @@ import {
   verdictFromEvents,
   verdictRecord,
 } from "../owf/plugin/jury.js";
+import { sessionRecord } from "../owf/plugin/record.js";
 
 const user = (text) => ({ type: "user", content: [{ type: "text", text: text }] });
 const assistant = (parts) => ({ type: "assistant", content: parts });
@@ -39,6 +40,7 @@ const tool = (name, status, input, output) => ({
   state: { status: status, input: input, output: output },
 });
 const idle = () => ({ type: "idle", content: [] });
+const ran = (...parts) => sessionRecord([user("go"), assistant(parts)]);
 const MODEL = { providerID: "test", id: "model-a" };
 
 function fakeSpawn(config) {
@@ -111,7 +113,7 @@ test("composePrompt carries the four blocks", () => {
   const prompt = composePrompt({
     ask: { prompt: "is it there?", senses: ["sight"], kinds: [{ kind: "existence" }] },
     reply: "yes it is",
-    evidence: [{ name: "read", status: "completed", input: { path: "a" }, output: "yes it is" }],
+    record: ran(tool("read", "completed", { path: "a" }, "yes it is")),
     docket: { senses: ["sight", "taste"], asks: ["check a", "check b"] },
   });
   assert.match(prompt, /## ask/);
@@ -120,7 +122,7 @@ test("composePrompt carries the four blocks", () => {
   assert.match(prompt, /## reply/);
   assert.match(prompt, /yes it is/);
   assert.match(prompt, /## evidence/);
-  assert.match(prompt, /1\. read \(completed\)/);
+  assert.match(prompt, /^\| 2 CALL read: \{"path":"a"\}$/m);
   assert.match(prompt, /## docket/);
   assert.match(prompt, /senses: sight, taste/);
   assert.match(prompt, /- sight: does the source say what the conclusion says it says\?/);
@@ -132,7 +134,6 @@ test("one seated sense carries its question and no other sense's", () => {
   const prompt = composePrompt({
     ask: { prompt: "what did you assume?", senses: ["intuition"] },
     reply: "nothing",
-    evidence: [],
     docket: { senses: ["intuition"] },
   });
   assert.match(prompt, /- intuition: what did this turn assume without evidence/);
@@ -160,15 +161,14 @@ test("composePrompt carries an incident juror's question", () => {
   const prompt = composePrompt({
     ask: { prompt: "why did it fail?", senses: ["hearing"] },
     reply: "because the cache expired",
-    evidence: [],
     docket: { senses: ["hearing", "cause-from-the-record"] },
   });
   assert.match(prompt, /- cause-from-the-record: does every stated cause/);
 });
 
 test("composePrompt says when the turn ran nothing", () => {
-  const prompt = composePrompt({ ask: { prompt: "why?", senses: ["hearing"] }, reply: "", evidence: [] });
-  assert.match(prompt, /none: the turn's own record carries no tool call\./);
+  const prompt = composePrompt({ ask: { prompt: "why?", senses: ["hearing"] }, reply: "", record: ran() });
+  assert.match(prompt, /no tool call in this turn\./);
   assert.match(prompt, /\(no assistant text in this turn\)/);
 });
 
@@ -176,10 +176,10 @@ test("composePrompt truncates a huge output and keeps the docket", () => {
   const prompt = composePrompt({
     ask: { prompt: "q", senses: ["touch"] },
     reply: "r",
-    evidence: [{ name: "shell", status: "completed", input: {}, output: "x".repeat(100000) }],
+    record: ran(tool("shell", "completed", {}, "x".repeat(100000))),
   });
   assert.ok(prompt.length <= 60000, "the prompt must stay under the cap");
-  assert.match(prompt, /truncated/);
+  assert.match(prompt, /cut, 100000 chars/);
   assert.match(prompt, /## docket/);
 });
 
@@ -490,10 +490,9 @@ test("an empty tool output is a gap to read, never proof nothing ran", () => {
   const prompt = composePrompt({
     ask: { prompt: "did the test run?", senses: ["touch"], kinds: [] },
     reply: "The tests pass.",
-    evidence: [{ name: "shell", status: "completed", input: { command: "bash tests/run.sh" },
-                 output: "" }],
+    record: ran(tool("shell", "completed", { command: "bash tests/run.sh" }, "")),
   });
-  assert.match(prompt, /An output of \(none\) means the transcript did not carry it/);
+  assert.match(prompt, /A RESULT of \(none\) means the transcript did not carry it/);
   assert.match(prompt, /read, grep and list the files/);
 });
 

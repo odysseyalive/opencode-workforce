@@ -27,6 +27,7 @@ import { classifyPrompt, loadTable } from "./classify.js";
 import { decide, blockingSenses, gateLine, planCheck, waitingOnParts } from "./gate.js";
 import { attachOutputs, collectTurn, composePrompt, incidentJurors, modelRef, runJuror,
          verdictRecord, shouldContinue, continuationReason, juryRounds } from "./jury.js";
+import { sessionRecord } from "./record.js";
 import { ENTRY_KEY as WORKLIST_KEY, render as renderWorkList } from "./worklist.js";
 import { absorbFile as absorbAsks, absorbCarried, carry as carryAsks,
          ASKS_RULES, foreignCarried, headLine as asksHead, indexRows, openFile as openAsks,
@@ -745,6 +746,25 @@ export default {
       }
     }
 
+    // The session's full text for the juror to open cut items in, kept only while it runs. Inside
+    // the project, because the juror may read nothing else; readable by this account alone, and
+    // ignored by git. "" when it cannot be written: the prompt then says nothing can be opened.
+    function writeRecord(sessionID, text) {
+      try {
+        const root = juryRoot(ctx);
+        fs.mkdirSync(root, { recursive: true });
+        const ignore = path.join(root, ".gitignore");
+        if (!fs.existsSync(ignore)) fs.writeFileSync(ignore, "*.record.txt\n", { flag: "wx" });
+        const file = path.join(root, safeID(sessionID) + ".record.txt");
+        fs.rmSync(file, { force: true });
+        fs.writeFileSync(file, text, { flag: "wx", mode: 0o600 });
+        return file;
+      } catch (error) {
+        console.error("owf.jury: cannot write the session record: " + error);
+        return "";
+      }
+    }
+
     // 6.5: a turn waiting on a running child is not judged. The subagent tool is a tool
     // part marked running when the parent has not yet received its report, and a spawned
     // agent whose ledger row still says `running` has not handed back even when its launch
@@ -909,6 +929,10 @@ export default {
 
       const missing = blockingSenses(state.ask)
         .filter((sense) => !(state.counts && state.counts[sense] > 0));
+      const session = sessionRecord(messages, {
+        evidence: turn.evidence, turn: state.turn, fork: info && info.fork,
+      });
+      const recordPath = writeRecord(sessionID, session.text);
       const prompt = composePrompt({
         missing: missing,
         ask: {
@@ -918,7 +942,8 @@ export default {
           injected: Boolean(state.ask.injected),
         },
         reply: turn.reply,
-        evidence: turn.evidence,
+        record: session,
+        recordPath: recordPath,
         docket: { senses: decision.seats, asks: checklist },
       });
       const result = await runJuror({
@@ -931,6 +956,7 @@ export default {
         // `jurorTimeout` test proved the rule; this line is what lets the rule reach it.
         project: projectConfigs(ctx.location.directory)[0] || {},
       });
+      if (recordPath) fs.rmSync(recordPath, { force: true });
       const record = verdictRecord({
         at: now(),
         sessionID: sessionID,

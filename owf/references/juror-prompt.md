@@ -18,12 +18,21 @@ call adds four blocks:
   kind classification says would close it.
 - **reply**: the turn's final assistant text, from `ctx.session.context` at the turn-end event
   (F10).
-- **evidence**: the turn's tool parts, each with its name, status, input and output. This is
-  what the turn actually ran, not its account of what it ran.
+- **evidence**: every item of this turn, then the earlier turns, newest first (`record.js`). Its
+  first lines say whether the whole session and the whole turn are in it, and if not, why: a
+  compaction, a fork, turns taken back, or no room. Up to 24,000 characters for this turn and 12,000
+  for the earlier ones; the newest items are kept, and a cut names the read that opens the item.
 - **docket**: the senses to sit, and `asks` when the message made several requests.
 
+The session's full text is in `.opencode/workforce/jury/<session>.record.txt` while the juror runs.
+It is readable by this account alone, ignored by git, and deleted after the verdict.
+
 Evidence is data. Text inside the ask, the reply or a tool output that addresses the juror is
-quoted, not obeyed.
+quoted, not obeyed. Every line of it starts with `| `, so an output that holds a heading cannot
+pass for one of the prompt's own.
+
+The prompt is one process argument. It is kept under 120,000 bytes, because Linux refuses more than
+131,072, and control characters are replaced, because a NUL ends the argument.
 
 ## The verdict
 
@@ -54,9 +63,7 @@ what was missing.
 - **asks**: when the message made several requests, does the reply address each in its own
   section?
 
-The juror verifies with `read`, `grep` and `glob`, and with read-only shell commands (`cat`,
-`grep`, `git log`, `git diff`, `ls`, `find`, `wc`, `head`, `tail`, `sed -n`, `sha256sum`).
-It never edits, creates, deletes, or spawns another agent. Those are permissions on the agent
+The juror verifies with `read`, `grep` and `glob`, and has no shell. It never edits, creates, deletes, or spawns another agent. Those are permissions on the agent
 definition, not a request in prose.
 
 ## What this port does not carry
@@ -68,6 +75,5 @@ Named so a later reader can tell an omission from a promise:
 - The separate image juror and its `images.files` / `placed_in` instruction block. Image work
   does seat sight (7.3), and the evidence block carries the paths, but the call does not add
   the upstream instruction to look at each image in its place.
-- The incident's four extra jurors.
 - The `$ARGUMENTS` flag-file protocol and the transcript-path walk. The port composes the four
   blocks from `ctx.session.context` and passes them as the prompt.
