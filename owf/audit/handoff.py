@@ -27,9 +27,9 @@ that no entry `replaces`, so forgetting one takes ignoring a line that names it 
 LOADING TWICE ADDS NOTHING. A loaded row carries `from`, `<folder>#<id>`, and is looked for in the
 checklist and in the session's issue record, which also keeps the rows already finished.
 
-Exit 0 done, 1 the file is not valid, 2 usage or unreadable, 3 git tracks the handoff or cannot say
-whether it does, so the user decides (`origin`), 4 no items.json or a newer version: use the
-skill's prose step.
+Exit 0 done, 1 the file is not valid, 2 usage, unreadable or not a handoff folder, 3 git tracks the
+handoff or cannot say whether it does, so the user decides (`origin`), 4 no items.json or a newer
+version: use the skill's prose step.
 Python 3.6 floor (owf/platform.md): no f-strings, no capture_output=, no text=.
 """
 
@@ -90,7 +90,7 @@ def problems(items):
         if not isinstance(item, dict):
             out.append("item %d is not an object" % number)
             continue
-        name = "item %d (%s)" % (number, item.get("id") or "no id")
+        name = "item %d (%s)" % (number, printable(item.get("id") or "no id", 40))
 
         def need(ok, why):
             if not ok:
@@ -225,11 +225,20 @@ GIT_ENV_KEPT = ("GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM", "GIT_CONFIG_NOSYSTEM")
 
 
 def project_of(folder):
-    """The project of `<project>/.opencode/workforce/jobs/<folder>`, else the one we run in."""
-    parts = os.path.abspath(folder).split(os.sep)
-    if parts[-4:-1] == [".opencode", "workforce", "jobs"]:
-        return os.sep.join(parts[:-4]) or os.sep
-    return os.environ.get("OWF_PROJECT_DIR") or os.getcwd()
+    """The project of the job folder `<project>/.opencode/workforce/jobs/<folder>`, or None for
+    anything else. A file in it, or a path that does not exist, is tracked by nobody, and `origin`
+    answered HERE for it."""
+    path = os.path.abspath(folder)
+    parts = path.split(os.sep)
+    if not folder or parts[-4:-1] != [".opencode", "workforce", "jobs"] or \
+            os.path.islink(path) or not os.path.isdir(path):
+        return None
+    return os.sep.join(parts[:-4]) or os.sep
+
+
+def printable(text, limit=160):
+    """Words from a file or from git, on one line and short, so they cannot pass for ours."""
+    return "".join(c for c in str(text) if c.isprintable())[:limit]
 
 
 def git_holders(project, folder):
@@ -249,8 +258,11 @@ def git_holders(project, folder):
 
 def ask_git(root, args, env):
     """(output, "") from git in the repository at `root`, or (None, why it could not answer)."""
-    # A repository's own config can name a program for git to run (core.fsmonitor), and a folder
-    # can be shaped like a bare repository without being one.
+    # A repository's own config can name a program for git to run: core.fsmonitor, and in a partial
+    # clone the one that fetches a missing object. The fetch is turned off, and a git too old for
+    # that switch is allowed no protocol to fetch by; the environment outranks the config in both.
+    # A folder can also be shaped like a bare repository without being one.
+    env = dict(env, GIT_NO_LAZY_FETCH="1", GIT_ALLOW_PROTOCOL="none")
     command = ["git", "-C", root, "-c", "core.fsmonitor=false",
                "-c", "safe.bareRepository=explicit"] + args
     try:
@@ -262,14 +274,15 @@ def ask_git(root, args, env):
         if exc.errno == errno.ENOENT:
             return None, "git is not installed, and %s holds a .git" % root
         return None, "git could not start: %s" % exc.strerror
-    if done.returncode == 0:
-        return done.stdout.decode("utf-8", "replace"), ""
     said = done.stderr.decode("utf-8", "replace")
+    # Git can fail to read a part of the index, say so, and still exit 0.
+    if done.returncode == 0 and not re.search(r"(?m)^(?:error|fatal):", said):
+        return done.stdout.decode("utf-8", "replace"), ""
     if "dubious ownership" in said:
         return None, "git will not read the repository at %s, because another user owns it" % root
     # Quoted as git's words: a planted `.git` file can put any text in them.
-    first = "".join(c for c in said.strip().split("\n")[0] if c.isprintable())[:160]
-    return None, "git in %s said \"%s\"" % (root, first.replace('"', "'"))
+    first = printable(said.strip().split("\n")[0]).replace('"', "'")
+    return None, "git in %s said \"%s\"" % (root, first)
 
 
 def origin(folder):
@@ -289,17 +302,16 @@ def origin(folder):
         if top is not None and os.path.realpath(top.rstrip("\n")) != root:
             top, why = None, "git at %s answers for another folder" % root
         if top is not None:
-            # icase: a disk that ignores case reads a `job.md` as JOB.md.
-            names = [":(literal,icase)" + os.path.relpath(os.path.join(real, name), root)
-                     for name in ("JOB.md", "items.json")]
-            listed, why = ask_git(root, ["ls-files", "-z", "--"] + names, env)
+            # Any file in the folder counts. icase: a disk that ignores case reads job.md as JOB.md.
+            name = ":(literal,icase)" + os.path.relpath(real, root)
+            listed, why = ask_git(root, ["ls-files", "-z", "--", name], env)
             tracked = tracked or bool(listed)
         unknown = unknown or why
     if tracked:
         return "tracked", "git tracks this handoff, so no session here wrote it"
     if unknown:
         return "unknown", "git could not say whether this handoff came with the repository (%s)" \
-            % unknown
+            % printable(unknown, 600)
     return "here", ""
 
 
@@ -368,10 +380,19 @@ def run(argv):
         sys.stderr.write(USAGE)
         return 2
     command, folder = args
-    if command == "origin":     # before items.json is read: an older handoff has none
-        state, why = origin(folder)
+    if project_of(folder) is None:
+        sys.stderr.write("owf handoff: \"%s\" is not a handoff folder; name the folder itself, "
+                         "<project>/.opencode/workforce/jobs/<name>\n" % printable(folder))
+        return 2
+    # Asked before items.json is read, so nothing of a handoff that came with a repository is shown.
+    why = origin(folder)[1] if command in ("origin", "load") else ""
+    if command == "origin":
         print("NOT FROM HERE: %s" % why if why else "HERE")
-        return 0 if state == "here" else 3
+        return 3 if why else 0
+    if why and "--tracked-ok" not in argv:
+        sys.stderr.write("owf handoff: %s. Ask the user, and load it with --tracked-ok on their "
+                         "yes\n" % why)
+        return 3
     items, wrong = read(folder)
     many = [] if wrong else bundled(items)
     if many and command != "load":
@@ -401,11 +422,6 @@ def run(argv):
             else:
                 print("handoff: every open row on this session's list is covered")
         else:
-            why = origin(folder)[1]
-            if why and "--tracked-ok" not in argv:
-                sys.stderr.write("owf handoff: %s. Ask the user, and load it with --tracked-ok on "
-                                 "their yes\n" % why)
-                return 3
             added, there = load(folder, items, asks)
             print("handoff: %d row(s) added, %d already there" % (len(added), there))
             for row in added:

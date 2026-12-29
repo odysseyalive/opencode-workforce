@@ -16,6 +16,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
+import { SAFE_NAME } from "./heal.js";
+
 export const ENTRY_KEY = "owf.stale";
 
 export function gitHead(root) {
@@ -40,7 +42,7 @@ export function staleOpenHandoffs(root, head) {
     return [];
   }
   for (const name of names) {
-    if (!name.startsWith("handoff-")) continue;
+    if (!name.startsWith("handoff-") || !SAFE_NAME.test(name)) continue;
     const file = path.join(dir, name, "JOB.md");
     try {
       const text = fs.readFileSync(file, "utf8");
@@ -61,6 +63,7 @@ export function stateLine(root, head) {
   if (!stale.length) return "";
   const names = stale.map((row) => row.name + " at " + row.head).join(", ");
   return "State record stale: the open handoff " + names + " does not name HEAD " +
-    head.slice(0, 12) + ". Update that handoff (or fold it into a new one) before the state " +
-    "record is read as current.";
+    head.slice(0, 12) + ". When `owf handoff origin .opencode/workforce/jobs/<name>` prints " +
+    "HERE, update that handoff (or fold it into a new one) before the state record is read as " +
+    "current; otherwise ask the user first.";
 }

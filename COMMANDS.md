@@ -30,7 +30,7 @@ keeps working.
 | `owf lint` | Checks every generated agent's Verification command. |
 | `owf handoff check\|render <folder>` | Checks a handoff's `items.json`, or writes JOB.md's three work sections from it. |
 | `owf handoff load <folder> --asks <file>` | Puts one row per entry on this message's list. Loading twice adds nothing, and a handoff that git tracks, or that git cannot answer for, waits for your yes. |
-| `owf handoff origin <folder>` | Says whether a session here wrote the handoff: `HERE`, or `NOT FROM HERE` with the reason (exit 3). A project in no git repository always reads as `HERE`. |
+| `owf handoff origin <folder>` | Says whether a session here wrote the handoff: `HERE`, or `NOT FROM HERE` with the reason (exit 3). It wants the folder itself: for a file in it, or a path that does not exist, it gives no answer (exit 2). A project in no git repository always reads as `HERE`. |
 | `owf retire <role>` | Removes a role's agent file and its chart row, only while the ownership record still matches. `--dry-run` prints the plan. |
 | `owf preflight` | Refuses the config that fails silently before a run, including invalid JSON, a map-form `permissions` block the host drops (F13), a skill directory with no `SKILL.md`, and a chart with no audit marker. |
 | `owf checksums` | Re-hashes every provenance row against the pinned source and checks each carried file exists. Then names every upstream file added or changed since the last review that nobody has decided on (`UNREVIEWED`, exit 1). Takes `--upstream DIR` and `--json`. |

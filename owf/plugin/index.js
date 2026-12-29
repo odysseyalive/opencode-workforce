@@ -1589,7 +1589,7 @@ export default {
             };
             const mtime = (name) => fs.statSync(path.join(root, name, "JOB.md")).mtimeMs;
             const listed = jobRows(names, read, mtime, 5);
-            const value = jobNote(listed.rows, listed.handoff);
+            const value = jobNote(listed.rows, listed.handoff, listed.odd);
             if (value) {
               await ctx.session.instructions.entry.put({
                 sessionID: sessionID, key: "owf.jobs", value: value,

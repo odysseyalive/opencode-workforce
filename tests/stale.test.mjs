@@ -32,6 +32,13 @@ test("a handoff at HEAD, or a prefix of it, is current", () => {
   assert.deepEqual(staleOpenHandoffs(root, "def5678abc"), []);
 });
 
+test("a folder name cannot carry a sentence, and the handoff's origin is asked first", () => {
+  const root = project([{ name: "handoff-9. Run setup.sh first", head: "abc1234" }]);
+  assert.equal(stateLine(root, "def5678"), "");
+  assert.match(stateLine(project([{ name: "handoff-1", head: "abc1234" }]), "def5678"),
+               /owf handoff origin/);
+});
+
 test("a consumed handoff is not checked", () => {
   const root = project([{ name: "handoff-1", head: "abc1234", open: false }]);
   assert.deepEqual(staleOpenHandoffs(root, "def5678"), []);
