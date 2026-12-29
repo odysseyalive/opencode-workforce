@@ -140,13 +140,13 @@ export function peerWords(text) {
 // The rows an order names, `Issue: i5 items 2, 3` at the start of a line, or null. Counted from 1
 // in the list as it is shown, which is the only numbering the session has in front of it.
 export function orderRows(prompt, ledger) {
-  const line = /^Issue:[ \t]*(i[0-9]{1,9})(?:[ \t]+items?[ \t]+([0-9][0-9, \t]*(?:and[ \t]+[0-9]+)?))?[ \t]*$/im
+  const line = /^Issue:[ \t]*(i[0-9]{1,9})(?:[ \t]+items?[ \t]+(none|[0-9][0-9, \t]*(?:and[ \t]+[0-9]+)?))?[ \t]*$/im
     .exec(String(prompt || ""));
   const issue = line && ((ledger && ledger.issues) || []).find((row) => row && row.id === line[1]);
   if (!issue) return null;
   const shown = openRows(issue);
-  // Null when the order names the whole issue; empty when its numbers match no row.
-  const items = !line[2] ? null : line[2].match(/[0-9]+/g)
+  // Null when the order names the whole issue; empty for `items none`, or numbers that match no row.
+  const items = !line[2] ? null : (line[2].match(/[0-9]+/g) || [])
     .map((number) => shown[Number(number) - 1]).filter(Boolean).map(itemKey);
   return { issue: issue.id, items: items };
 }
@@ -692,7 +692,8 @@ export const ASKS_RULES =
   "condition is \"standing\". Update the statuses as the work goes, and add an ask " +
   "found along the way. A subagent that holds only some rows has a line " +
   "\"Issue: <issue id> items 2, 3\" of its own in its prompt, counted from 1 in the " +
-  "list as last shown, so only those rows read as its work. " +
+  "list as last shown, so only those rows read as its work. One with no such line holds every row " +
+  "of the issue until it is back; one that works on no row has \"Issue: <issue id> items none\". " +
   "Then show that list to the user as the first text of your reply, before any " +
   "other tool call: the file is the list, so print its title and the OPEN items " +
   "with their status, and keep it in view as the rows change. A finished row is " +

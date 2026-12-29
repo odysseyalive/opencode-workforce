@@ -125,7 +125,8 @@ never points at a deleted job.
   question that presents the user with a choice. A running agent does not stop it: the rows it holds
   (shown as `working (<agent>)`) are passed over, and the next row nobody holds is taken. When only
   held rows are left the turn ends, and the agent's report starts the next one. An order with no
-  `Issue:` line holds every row of the issue it is linked to, so name the rows it is for. The continuation cap (25 per user turn) does not
+  `Issue:` line holds every row of the issue it is linked to, so name the rows it is for,
+  or write `items none` for a helper that works on no row. The continuation cap (25 per user turn) does not
   stop it either: it sends one message that presents the choice to continue or stop.
 - A row that cannot close must be marked `standing`, `blocked` or `dropped`; leaving it `open` is what
   keeps the turn alive.

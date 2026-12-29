@@ -517,11 +517,11 @@ test("a finished spawn keeps the child's report, and the note leaves the system 
 
 // The defect, measured on 0.7.0: the continuation was told only HOW MANY agents ran, so it ordered
 // the first open row again, plan and work, while an agent held it: up to 25 paid turns a message.
-async function spawnFor(h, order) {
+async function spawnFor(h, order, n = 1) {
   await h.hooks.tool.find(([name]) => name === "execute.after")[1]({
-    sessionID: h.sessionID, tool: "subagent", id: "call_1", status: "completed",
+    sessionID: h.sessionID, tool: "subagent", id: "call_" + n, status: "completed",
     input: { agent: "general", description: "the job", prompt: order },
-    result: { metadata: { sessionID: "ses_kid0001", status: "running" }, output: {}, content: [] },
+    result: { metadata: { sessionID: "ses_kid000" + n, status: "running" }, output: {}, content: [] },
   });
 }
 
@@ -559,6 +559,38 @@ test("a row a running agent holds is passed over, and taken once the agent is ba
     await endTurn(h, 2);
     await endTurn(h, 3);
     assert.ok(h.synthetic.some((sent) => /port the first module/.test(sent.text)));
+  } finally {
+    h.dispose();
+  }
+});
+
+test("two agents with the same description each hold their own row", async () => {
+  const h = await boot();
+  try {
+    await prompt(h, WORK);
+    await twoRows(h);
+    await spawnFor(h, "Do it.\nIssue: i1 items 1", 1);
+    await spawnFor(h, "Do it.\nIssue: i1 items 2", 2);
+    const own = h.ctx.session.get;
+    h.ctx.session.get = async (arg) => (/^ses_kid/.test(arg.sessionID)
+      ? { id: arg.sessionID, agent: "general", parentID: h.sessionID } : own(arg));
+    push(h, "ses_kid0002");
+    await endTurn(h, 1);
+    assert.match(h.synthetic[0].text, /port the second module/);
+    assert.doesNotMatch(h.synthetic[0].text, /port the first module/);
+  } finally {
+    h.dispose();
+  }
+});
+
+test("a helper that says it works on no row holds none", async () => {
+  const h = await boot();
+  try {
+    await prompt(h, WORK);
+    await twoRows(h);
+    await spawnFor(h, "Look up where the reader lives.\nIssue: i1 items none");
+    await endTurn(h, 1);
+    assert.match(h.synthetic[0].text, /2 open item\(s\)/);
   } finally {
     h.dispose();
   }

@@ -16,7 +16,7 @@ import {
   emptyLedger,
   healEmpty,
   judgeIssue,
-  markStarted,
+  markReturned, markStarted,
   openIssue,
   ownIssue,
   readLedger,
@@ -351,12 +351,24 @@ test("a retried spawn of the same job updates the entry instead of opening a twi
   const ledger = emptyLedger("ses_1", "/p");
   const issue = opened(ledger, "a".repeat(64), 1).issue;
   recordSpawn(ledger, issue.id, { turn: 1, agent: "explore", job: "j", chars: 3,
-    child: "one", callID: "c1", status: "running", at: "x" });
+    callID: "c1", status: "running", at: "x" });
   recordSpawn(ledger, issue.id, { turn: 1, agent: "explore", job: "j", chars: 3,
     child: "two", callID: "c2", status: "completed", at: "y" });
   assert.equal(issue.agents.length, 1);
   assert.equal(issue.agents[0].agent_id, "two");
   assert.equal(issue.agents[0].state, "returned");
+});
+
+test("two children with the same job are two agents, whichever is back first", () => {
+  const ledger = emptyLedger("ses_1", "/p");
+  const issue = opened(ledger, "a".repeat(64), 1).issue;
+  for (const [child, callID] of [["one", "c1"], ["two", "c2"]]) {
+    recordSpawn(ledger, issue.id, { turn: 1, agent: "explore", job: "j", chars: 3,
+      child, callID, status: "running", at: "x" });
+  }
+  markReturned(ledger, "two", "completed", "y");
+  assert.deepEqual(issue.agents.map((agent) => [agent.agent_id, agent.state]),
+                   [["one", "running"], ["two", "returned"]]);
 });
 
 test("the spawn cap keeps running entries and drops the oldest returned ones", () => {

@@ -5,7 +5,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { orderRows, peerWords, render } from "../owf/plugin/asks.js";
+import { ASKS_RULES, orderRows, peerWords, render } from "../owf/plugin/asks.js";
 import { recordSpawn } from "../owf/plugin/issues.js";
 
 const HEAD = "[agent-msg from=cw-dev 18:16Z re=165cd29c/i1] ";
@@ -61,5 +61,7 @@ test("an order whose numbers match no row marks none; one that names none holds 
 test("an order with no numbers, or none at all, names no rows", () => {
   assert.deepEqual(orderRows("Issue: i1", ledger()), { issue: "i1", items: null });
   assert.equal(orderRows("Issue: i9 items 1", ledger()), null);
+  assert.deepEqual(orderRows("Issue: i1 items none", ledger()), { issue: "i1", items: [] });
+  assert.match(ASKS_RULES, /with no such line holds every row.*items none/);
   assert.equal(orderRows("see Issue: i1 items 1", ledger()), null);
 });

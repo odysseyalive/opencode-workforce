@@ -235,9 +235,13 @@ export function recordSpawn(ledger, issueID, spawn) {
   const job = spawn.job || null;
   let entry = spawn.callID
     ? issue.agents.find((agent) => agent.call_id === spawn.callID) : null;
+  // A retry of a launch that never got a child updates that entry. An entry with a child is an agent
+  // of its own: two with the same description were one entry, and the second's hand-back freed the
+  // row the first was still working on.
   if (!entry && job) {
     entry = issue.agents.find((agent) => agent.job === job &&
-      agent.agent_type === spawn.agent && agent.state === "running");
+      agent.agent_type === spawn.agent && agent.state === "running" &&
+      (agent.agent_id === spawn.child || agent.agent_id === agent.call_id || !agent.call_id));
   }
   if (!entry) {
     entry = {
