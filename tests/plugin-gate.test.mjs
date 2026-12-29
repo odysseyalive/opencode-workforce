@@ -515,6 +515,72 @@ test("a finished spawn keeps the child's report, and the note leaves the system 
   }
 });
 
+// The defect, measured on 0.7.0: the continuation was told only HOW MANY agents ran, so it ordered
+// the first open row again, plan and work, while an agent held it: up to 25 paid turns a message.
+async function spawnFor(h, order) {
+  await h.hooks.tool.find(([name]) => name === "execute.after")[1]({
+    sessionID: h.sessionID, tool: "subagent", id: "call_1", status: "completed",
+    input: { agent: "general", description: "the job", prompt: order },
+    result: { metadata: { sessionID: "ses_kid0001", status: "running" }, output: {}, content: [] },
+  });
+}
+
+function push(h, sessionID) {
+  h.bus.queue.push({ type: "session.execution.succeeded", data: { sessionID } });
+  if (h.bus.wake) { const wake = h.bus.wake; h.bus.wake = null; wake(); }
+}
+
+// Two rows of this message, on the file and on the record, as the session's own write lands them.
+async function twoRows(h) {
+  const file = asksFile(h);
+  fs.writeFileSync(file, checklist("i1", [{ ask: "port the first module", status: "open" },
+                                          { ask: "port the second module", status: "open" }]));
+  await h.hooks.tool.find(([name]) => name === "execute.after")[1]({
+    sessionID: h.sessionID, tool: "write", id: "call_0", status: "completed",
+    input: { path: file }, result: { content: [] },
+  });
+}
+
+test("a row a running agent holds is passed over, and taken once the agent is back", async () => {
+  const h = await boot();
+  try {
+    await prompt(h, WORK);
+    await twoRows(h);
+    await spawnFor(h, "Do it.\nIssue: i1 items 1");
+    await endTurn(h, 1);
+    assert.match(h.synthetic[0].text, /1 open item\(s\).*port the second module/s);
+    assert.doesNotMatch(h.synthetic[0].text, /port the first module/);
+
+    const own = h.ctx.session.get;
+    h.ctx.session.get = async (arg) => (arg.sessionID === "ses_kid0001"
+      ? { id: arg.sessionID, agent: "general", parentID: h.sessionID } : own(arg));
+    push(h, "ses_kid0001");
+    h.setReply("Plan: port the second module by reading its source and writing the port.");
+    await endTurn(h, 2);
+    await endTurn(h, 3);
+    assert.ok(h.synthetic.some((sent) => /port the first module/.test(sent.text)));
+  } finally {
+    h.dispose();
+  }
+});
+
+test("a later message does not order the rows an earlier message's agent holds", async () => {
+  const h = await boot();
+  try {
+    await prompt(h, WORK);
+    await twoRows(h);
+    await spawnFor(h, "Do it.\nIssue: i1 items 1, 2");
+    await prompt(h, "And please write the changelog entry for this release while that one runs.");
+    const written = JSON.parse(fs.readFileSync(asksFile(h), "utf8"));
+    assert.equal(written.carried.length, 2, "both held rows are carried");
+    push(h, h.sessionID);
+    await sleep(300);
+    assert.deepEqual(h.synthetic, [], "nothing is left to order, so no turn is paid for");
+  } finally {
+    h.dispose();
+  }
+});
+
 test("the answer to a gate block is not checked as the plan", async () => {
   const h = await boot();
   try {

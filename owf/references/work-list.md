@@ -122,8 +122,10 @@ never points at a deleted job.
   into the issue record and rewrites the file without it. The record keeps the finished row
   for the close-out; the list shows what is left. Do not print a finished row again.
 - The plugin continues the turn while session-written rows are open. The only stop is a
-  question that presents the user with a choice; a running child does not stop it (the next
-  row is taken, and the dependency named). The continuation cap (25 per user turn) does not
+  question that presents the user with a choice. A running agent does not stop it: the rows it holds
+  (shown as `working (<agent>)`) are passed over, and the next row nobody holds is taken. When only
+  held rows are left the turn ends, and the agent's report starts the next one. An order with no
+  `Issue:` line holds every row of the issue it is linked to, so name the rows it is for. The continuation cap (25 per user turn) does not
   stop it either: it sends one message that presents the choice to continue or stop.
 - A row that cannot close must be marked `standing`, `blocked` or `dropped`; leaving it `open` is what
   keeps the turn alive.

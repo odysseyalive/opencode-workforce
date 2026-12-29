@@ -10,8 +10,8 @@
 //   * only rows the SESSION wrote (never the fallback, never the gate's channel debt);
 //   * `standing` rows never count, because an open-ended instruction has no finish;
 //   * a reply that asks the user something is a handoff, not a stop, and is left alone;
-//   * a running child does NOT stop it: the next row that does not depend on the child is
-//     taken, and a row that does depend on it is named as the reason to present a choice;
+//   * a running child does NOT stop it: the caller leaves out the rows the child holds, and the
+//     next row is taken. A row that depends on the child is named as the reason for a choice;
 //   * at most `MAX_CONTINUES` messages per user turn. The cap does not silently stop: it
 //     sends one message that presents the user with the choice, which is the only thing the
 //     user allows a stop for.

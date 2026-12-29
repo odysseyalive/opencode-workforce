@@ -35,7 +35,8 @@ import { absorbFile as absorbAsks, absorbCarried, carry as carryAsks,
          staleRow,
          countAsks, sectionCount, asksLine,
          orderRows, peerFrom, peerWords, pathFor as asksPath, pruneFile, readFile as readAsksFile,
-         relatedIssue, reminderLine, restoreCarried, untitledIssues, wantsChecklist } from "./asks.js";
+         relatedIssue, reminderLine, restoreCarried, untitledIssues, wantsChecklist,
+         workingLabel } from "./asks.js";
 import { ENTRY_KEY as JURYLINE_KEY, parseLast, render as renderJuryLine } from "./juryline.js";
 import { ENTRY_KEY as WIDENLINE_KEY, render as renderWidenLine } from "./widenline.js";
 import { claimTrips, gateTrips, loadThresholds, sampleRate, seat } from "./seating.js";
@@ -1440,10 +1441,21 @@ export default {
         const found = issue && (issue.items || []).find((item) => item.ask === row.ask);
         return Boolean(found) && openRows({ items: [found] }).length === 0;
       }
+      // The label the user reads decides here too: a row shown as `working (<agent>)` is that
+      // agent's, whichever message started it. When it hands back, its report starts a new turn,
+      // and the row is ordinary work again.
+      function heldByAgent(row, issueID) {
+        const home = (ledger.issues || []).find((issue) => issue.id === issueID);
+        return Boolean(home) && home.state === "open" && workingLabel(home, row) !== "";
+      }
       const key = guardKey(sessionID, state);
       // THE PRE-WORK GATE, in the last stage so it reads the context the jury just read. A
       // `work` ask has no blocking docket; the work list sent the plan, and this checks it
       // before the work turn. A failed plan clears `plannedRow`, so the work list plans again.
+      if ((ledger.issues || []).some((issue) => (issue.items || []).some((row) =>
+        row.ask === state.plannedRow && heldByAgent(row, issue.id)))) {
+        state.plannedRow = ""; // handed to an agent in the plan turn, so there is nothing to check
+      }
       if (state.plannedRow) {
         const miss = planCheck(state.planReply || replyText(messages), state.plannedRow);
         if (miss) {
@@ -1458,7 +1470,9 @@ export default {
       // and an injected message opens no issue at all. So the list to continue on is the NEWEST
       // checklist file this session wrote that still has open rows; the ledger is the
       // fallback, not the authority.
-      let wlIssue = current;
+      let wlIssue = current && {
+        items: (current.items || []).filter((row) => !heldByAgent(row, current.id)),
+      };
       try {
         const dir = asksRoot(ctx);
         const prefix = safeID(sessionID) + ".";
@@ -1499,11 +1513,13 @@ export default {
           const carriedOpen = (written.carried || [])
             .filter((row) => {
               if (!row || typeof row.ask !== "string" || carriedHomeDone(row)) return false;
+              if ((row.session || sessionID) === sessionID && heldByAgent(row, row.issue)) return false;
               const status = newestCarried.has(row.ask) ? newestCarried.get(row.ask)
                 : row.status;
               return openRows({ items: [{ ask: row.ask, status: status }] }).length > 0;
             });
-          const live = { items: liveItems(written, record).concat(carriedOpen) };
+          const own = liveItems(written, record).filter((row) => !heldByAgent(row, written.issue));
+          const live = { items: own.concat(carriedOpen) };
           if (openRows(live).length) {
             wlIssue = live;
             break;
