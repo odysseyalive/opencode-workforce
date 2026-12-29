@@ -1,5 +1,6 @@
 {
   "checks": {
+    "a_call_has_one_id_in_the_hook_and_in_the_context": true,
     "a_compaction_comes_first_with_its_summary": true,
     "a_compaction_keeps_the_last_turn_as_text": true,
     "a_compaction_removes_every_message_before_it": true,
@@ -15,5 +16,5 @@
   "pass": true,
   "probe": "P56",
   "problem": null,
-  "ran_at": "2026-12-29T13:50:17-0800"
+  "ran_at": "2026-12-29T14:17:19-0800"
 }

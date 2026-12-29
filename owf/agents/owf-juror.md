@@ -37,7 +37,11 @@ is complete. Otherwise abstain.
 with the offset and limit the cut names. What you miss may stand in the part that was cut. For an
 item that was left out, `grep` the file for a plain word of the claim.
 
-A `SAID` line is the model's own claim. It proves nothing, however often it is repeated.
+**Know whose words you read.** `SAID` and `SUMMARY` are the model's own and prove nothing, however
+often they are repeated. `HOST` is a message from the program: the output of a background job in it,
+or a tool result it copied, counts as a run; an agent's report in it is that agent's claim. The file holds the reply you judge
+as well, so a word of the claim found there proves something only in a `RESULT` or in such a job's
+output. `CUT BY THE HOST` means nobody has the rest: abstain when the claim turns on it.
 
 ## What you return
 

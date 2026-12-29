@@ -84,6 +84,7 @@ test("collectTurn takes the reply and evidence from the measured context shape",
     status: "completed",
     input: { path: "README.md" },
     output: { output: "# X\n\nhello\n" },
+    id: "",
   });
   assert.equal(turn.evidence[1].name, "shell");
 });
@@ -492,7 +493,7 @@ test("an empty tool output is a gap to read, never proof nothing ran", () => {
     reply: "The tests pass.",
     record: ran(tool("shell", "completed", { command: "bash tests/run.sh" }, "")),
   });
-  assert.match(prompt, /A RESULT of \(none\) means the transcript did not carry it/);
+  assert.match(prompt, /A RESULT \(completed\) of \(none\) means the transcript did not carry it/);
   assert.match(prompt, /read, grep and list the files/);
 });
 
@@ -549,12 +550,12 @@ test("the juror's cap is configurable and defaults above the measured verdict ti
 test("an empty transcript output is filled from the plugin's recorded result", () => {
   // P5 logged `outputKeys: []`; the plugin's execute.after result is where the text is.
   const evidence = [
-    { name: "shell", status: "completed", input: { command: "bash tests/run.sh" }, output: "" },
-    { name: "read", status: "completed", input: { path: "a.md" }, output: "" },
+    { id: "a", name: "shell", status: "completed", input: { command: "bash tests/run.sh" }, output: "" },
+    { id: "b", name: "read", status: "completed", input: { path: "a.md" }, output: "" },
   ];
   const filled = attachOutputs(evidence, [
-    { tool: "shell", text: "OK: 45 passed" },
-    { tool: "read", text: "# Notes" },
+    { id: "b", tool: "read", text: "# Notes" },
+    { id: "a", tool: "shell", text: "OK: 45 passed" },
   ]);
   assert.equal(filled[0].output, "OK: 45 passed");
   assert.equal(filled[1].output, "# Notes");
@@ -562,14 +563,14 @@ test("an empty transcript output is filled from the plugin's recorded result", (
 
 test("a recorded output that is empty leaves the gap visible", () => {
   const filled = attachOutputs(
-    [{ name: "shell", status: "completed", input: {}, output: "" }],
-    [{ tool: "shell", text: "" }]);
+    [{ id: "a", name: "shell", status: "completed", input: {}, output: "" }],
+    [{ id: "a", tool: "shell", text: "" }]);
   assert.equal(filled[0].output, "");
 });
 
 test("a real transcript output is never overwritten", () => {
   const filled = attachOutputs(
-    [{ name: "shell", status: "completed", input: {}, output: "from the part" }],
-    [{ tool: "shell", text: "from the record" }]);
+    [{ id: "a", name: "shell", status: "completed", input: {}, output: "from the part" }],
+    [{ id: "a", tool: "shell", text: "from the record" }]);
   assert.equal(filled[0].output, "from the part");
 });

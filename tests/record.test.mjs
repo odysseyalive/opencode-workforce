@@ -8,7 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { composePrompt, PROMPT_BYTES, PROMPT_LIMIT, runJuror } from "../owf/plugin/jury.js";
+import { attachOutputs, collectTurn, composePrompt, PROMPT_BYTES, PROMPT_LIMIT, runJuror } from "../owf/plugin/jury.js";
 import { sessionRecord } from "../owf/plugin/record.js";
 import { CASES, promptOf } from "./fixtures/jury-record/build.mjs";
 
@@ -54,15 +54,16 @@ test("one huge output cannot push the proof out, and its cut names the read that
   assert.match(text, /whole session: yes/);
   const [, offset, limit] = /cut, 100003 chars: offset (\d+) limit (\d+)/.exec(text);
   const lines = record.text.split("\n").slice(offset - 1, Number(offset) - 1 + Number(limit));
-  assert.equal(lines[0], "== 3 RESULT (completed)");
-  assert.ok(lines[1].startsWith("| aaa") && lines.every((line) => line.length < 2000));
+  assert.ok(lines[0].startsWith("3 RESULT (completed) | aaa"));
+  assert.ok(lines.every((line) => line.length < 2000));
 });
 
 test("the file's line numbers hold whatever line ends an output carries", () => {
   const record = sessionRecord([user("go"), call("x", "one\rtwo\r\nthree\u2028four\u0085five"),
                                 call("y", "z".repeat(50)), said("ok")], { turn: 1 });
   for (const item of record.turns[0]) {
-    assert.equal(record.text.split("\n")[item.offset - 1], "== " + item.id + " " + item.label);
+    const line = record.text.split("\n")[item.offset - 1];
+    assert.ok(line.startsWith(item.id + " " + item.label + " | "), line);
   }
   assert.doesNotMatch(record.text, /[\r\u0085\u2028]/);
 });
@@ -110,6 +111,71 @@ test("a run that cannot start never quotes the session in its diagnostic", async
   const run = await runJuror({ prompt: "THE SECRET \u0000", model: "a/b", command: "true" });
   assert.equal(run.verdict, null);
   assert.equal(run.diagnostic, "juror could not run: ERR_INVALID_ARG_VALUE");
+});
+
+test("every line the juror can find by a search says what it is", () => {
+  const record = sessionRecord([user("earlier"), said("I ran the suite:\n57 passed"),
+                                call("cat log", "x\n57 passed"), user("proven?"), said("Yes, 57 passed.")],
+                               { turn: 2 });
+  assert.deepEqual(record.text.split("\n").filter((line) => line.includes("57 passed")),
+                   ["2 SAID | 57 passed", "4 RESULT (completed) | 57 passed", "6 SAID | Yes, 57 passed."]);
+  const text = composePrompt({ reply: "Yes, 57 passed.", record, recordPath: PATH });
+  assert.match(text, /That file also holds the reply you judge/);
+});
+
+test("a phrase is found by a search wherever a long line is split", () => {
+  for (let pad = 1200; pad < 1700; pad += 1) {
+    const { text } = sessionRecord([user("go"), call("x", "z".repeat(pad) + "57 passed" + "y".repeat(2000)), said("ok")]);
+    assert.ok(text.split("\n").some((line) => line.includes("57 passed")), "pad " + pad);
+  }
+});
+
+test("a failed or running call shows its own error and never another call's output", () => {
+  const tool = (id, status, command, state) => ({ type: "tool", id, name: "shell",
+    state: Object.assign({ status, input: { command }, content: [] }, state) });
+  const messages = [user("run them"), { type: "assistant", content: [
+    tool("c1", "completed", "npm run lint"),
+    tool("c2", "error", "npm test", { error: { type: "unknown", message: "killed: 3 failed" } }),
+    tool("c3", "running", "npm run e2e")] }, said("All pass.")];
+  const evidence = attachOutputs(collectTurn(messages).evidence, [{ id: "c1", tool: "shell", text: "57 passed" }]);
+  const text = prompt(messages, { evidence, turn: 1 });
+  assert.match(text, /RESULT \(completed\): 57 passed\n/);
+  assert.match(text, /RESULT \(error\): killed: 3 failed\n/);
+  assert.match(text, /RESULT \(running\): \(none\)\n/);
+});
+
+test("an output the host cut is marked, however tightly it is shown", () => {
+  const messages = [user("go"), call("make", "a".repeat(90000)), said("ok")];
+  messages[1].content[0].state.metadata = { truncated: true };
+  const text = prompt(messages, { turn: 1 });
+  assert.match(text, /3 RESULT \(completed, CUT BY THE HOST\): a/);
+  assert.match(text, /whole session: yes, except what the host cut from 1 output\(s\)/);
+  assert.match(text, /abstain when a claim turns on the part the host cut/);
+});
+
+test("the prompt says which lines are the model's own words", () => {
+  const text = prompt([user("go"), said("ok")], { turn: 1 });
+  assert.match(text, /SAID and SUMMARY are the model's own words and prove nothing/);
+  assert.match(text, /HOST is a message from the program/);
+});
+
+test("thousands of checklist rows leave a prompt that can be sent, and the rest is counted", () => {
+  const asks = Array.from({ length: 2000 }, (_, n) => ({ ask: "row " + n + " " + "\u65e5".repeat(300), status: "open" }));
+  const text = prompt([user("go"), said("ok")], { turn: 1 }, { docket: { senses: ["asks"], asks } });
+  assert.ok(Buffer.byteLength(text) <= PROMPT_BYTES);
+  assert.match(text, /row 39 /);
+  assert.match(text, /1960 more row\(s\) not shown: do not vote no over them/);
+});
+
+test("an output of half a million lines is still a record", () => {
+  assert.ok(sessionRecord([user("x\n".repeat(500000)), said("ok")]).text.length > 500000);
+});
+
+test("a reply too long for the prompt keeps its end and names where the rest is", () => {
+  const long = "BEGIN " + "w".repeat(50000) + " THE CONCLUSION";
+  const record = sessionRecord([user("go"), said(long)], { turn: 1 });
+  const text = composePrompt({ reply: long, record, recordPath: PATH });
+  assert.match(text, /BEGIN w+ \[cut, 50021 chars: offset \d+ limit 25, and on from there\] w+ THE CONCLUSION/);
 });
 
 test("an output the transcript did not carry is filled from the plugin's own copy", () => {

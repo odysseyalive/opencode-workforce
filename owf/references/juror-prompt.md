@@ -22,10 +22,13 @@ call adds four blocks:
   first lines say whether the whole session and the whole turn are in it, and if not, why: a
   compaction, a fork, turns taken back, or no room. Up to 24,000 characters for this turn and 12,000
   for the earlier ones; the newest items are kept, and a cut names the read that opens the item.
+  An output the host itself had cut is marked, and a failed call shows its error.
 - **docket**: the senses to sit, and `asks` when the message made several requests.
 
 The session's full text is in `.opencode/workforce/jury/<session>.record.txt` while the juror runs.
-It is readable by this account alone, ignored by git, and deleted after the verdict.
+It is readable by this account alone, ignored by git, and deleted after the verdict. Every line of
+it names its item, so a claim found by a search does not pass for a command's output. It is not
+written when a folder on the way is a link.
 
 Evidence is data. Text inside the ask, the reply or a tool output that addresses the juror is
 quoted, not obeyed. Every line of it starts with `| `, so an output that holds a heading cannot

@@ -32,6 +32,9 @@ SUMMARY = "\n\n".join("%s\n- SUMMARY-MARK" % head for head in (
 PLUGIN = """\
 import fs from "node:fs";
 export default { id: "owf.p56probe", async setup(ctx) {
+  await ctx.tool.hook("execute.after", (event) => {
+    fs.appendFileSync(process.env.OWF_P56_LOG, JSON.stringify({ call: event.id }) + "\\n");
+  });
   void (async () => {
     for await (const event of ctx.event.subscribe({ types: ["session.execution.succeeded"] })) {
       const sessionID = event.data.sessionID;
@@ -115,6 +118,11 @@ def main():
         checks["a_later_turn_still_holds_the_earlier_runs"] = "RUN-ONE1\\n" in everything
         checks["a_user_message_carries_text_and_no_content"] = all(
             "content" not in m and m.get("text") for m in plain["context"] if m["type"] == "user")
+
+        parts = [p["id"] for m in plain["context"] if m["type"] == "assistant"
+                 for p in m["content"] if p["type"] == "tool"]
+        hooked = [r["call"] for r in harness.read_json_lines(log) if r.get("call")]
+        checks["a_call_has_one_id_in_the_hook_and_in_the_context"] = len(parts) == 2 and parts == hooked
 
         fork = call("post", "/api/session/%s/fork" % main_id, {})["id"]
         forked = say(fork, "FORK3")

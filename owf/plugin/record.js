@@ -15,7 +15,9 @@
 // are counted against the turns the ledger recorded.
 
 // A line the host's read tool shows whole (it cuts at 2,000 characters), and what one read returns.
+// The next line of a split one repeats its end, or a search would miss a phrase the split falls in.
 const FILE_WIDTH = 1500;
+const FILE_REPEAT = 200;
 const FILE_LINES = 25;
 const CAPS = [20000, 8000, 3000, 1500, 700, 400, 200];
 
@@ -58,8 +60,10 @@ function itemsOf(message) {
   if (type === "user") return [{ label: "USER", text: said }];
   if (type === "synthetic") return said ? [{ label: "HOST", text: said }] : [];
   if (type === "compaction") {
-    return message.status === "completed" ? [{ label: "SUMMARY", text: String(message.summary || "") +
-      "\n" + String((message.metadata && message.metadata.recent) || "") }] : [];
+    if (message.status !== "completed") return [];
+    const recent = String((message.metadata && message.metadata.recent) || "");
+    return [{ label: "SUMMARY", text: String(message.summary || "") }].concat(recent
+      ? [{ label: "HOST", text: "The host's copy of the last turn before the compaction:\n" + recent }] : []);
   }
   // A command the user typed (`shell`) is not read: the host repeats it, with its output, in a
   // `synthetic` message before the next prompt.
@@ -72,19 +76,27 @@ function itemsOf(message) {
     if (!part || part.type !== "tool") continue;
     const state = part.state || {};
     const name = String(part.name || "tool");
+    const failed = state.error && (state.error.message || jsonish(state.error));
     out.push({ label: "CALL " + clean(name).replace(/\s+/g, " "), text: jsonish(state.input) });
+    // The label carries the host's own cut, because a tighter cut here could remove its marker.
     out.push({ label: "RESULT (" + clean(state.status || "unknown") + ")", result: true,
-               text: jsonish(state.output || contentText(state.content)) });
+               hostCut: Boolean(state.metadata && state.metadata.truncated),
+               text: [jsonish(state.output || contentText(state.content)), failed].filter(Boolean)
+                 .join("\n") });
   }
   return out;
 }
 
-function fileLines(text) {
+// EVERY line names its item: a search shows single lines, and one without a label made the model's
+// own claim, or the very reply under judgment, look like a command's output.
+function fileLines(item) {
   const out = [];
-  for (const line of clean(text).split("\n")) {
-    for (let at = 0; at === 0 || at < line.length; at += FILE_WIDTH) {
-      out.push("| " + line.slice(at, at + FILE_WIDTH));
+  for (const line of item.text.split("\n")) {
+    let at = 0;
+    for (; at + FILE_WIDTH < line.length; at += FILE_WIDTH - FILE_REPEAT) {
+      out.push(item.id + " " + item.label + " | " + line.slice(at, at + FILE_WIDTH));
     }
+    out.push(item.id + " " + item.label + " | " + line.slice(at));
   }
   return out;
 }
@@ -108,37 +120,55 @@ export function sessionRecord(messages, { evidence, turn, fork } = {}) {
 
   const results = (turns[turns.length - 1] || []).filter((item) => item.result);
   for (const [index, item] of results.entries()) {
-    if (!item.text && evidence && evidence[index]) item.text = jsonish(evidence[index].output);
+    if (!item.text && evidence && evidence[index]) {
+      item.text = jsonish(evidence[index].output);
+      item.hostCut = item.hostCut || item.text.endsWith(" ... (truncated)"); // `resultText`'s mark
+    }
   }
 
-  const lines = ["The session, oldest first. SAID is the model's own claim and proves nothing. The " +
-    "last SAID is the reply under judgment."];
+  const lines = ["The session, oldest first: item number, kind | text. SAID and SUMMARY are the " +
+    "model's own words and prove nothing; the last SAID is the reply under judgment. A line over " +
+    FILE_WIDTH + " characters goes on in the next one, which repeats its last " + FILE_REPEAT + "."];
   let id = 0;
+  let hostCuts = 0;
   for (const [index, items] of turns.entries()) {
     lines.push("== turn " + (index + 1) + (index === turns.length - 1 ? " (the one judged)" : ""));
     for (const item of items) {
       id += 1;
       item.id = id;
       item.text = clean(item.text).trimEnd() || "(none)";
-      const body = fileLines(item.text);
-      lines.push("== " + id + " " + item.label);
-      item.offset = lines.length;
-      item.lines = body.length + 1;
-      lines.push(...body);
+      if (item.hostCut) {
+        hostCuts += 1;
+        item.label = item.label.replace(/\)$/, ", CUT BY THE HOST)");
+      }
+      item.offset = lines.length + 1;
+      for (const line of fileLines(item)) lines.push(line); // a spread overflows on a huge item
+      item.lines = lines.length + 1 - item.offset;
     }
   }
-  return { turns: turns, gaps: gaps, opened: users > 0, text: lines.join("\n") + "\n" };
+  return { turns: turns, gaps: gaps, hostCuts: hostCuts, opened: users > 0,
+           text: lines.join("\n") + "\n" };
+}
+
+// The start and the end of a text, and between them where the item holds the rest.
+function cut(text, cap, item) {
+  if (text.length <= cap) return text;
+  const head = Math.ceil(cap * 0.6);
+  const where = item ? ": offset " + item.offset + " limit " + Math.min(item.lines, FILE_LINES) +
+    (item.lines > FILE_LINES ? ", and on from there" : "") : "";
+  return text.slice(0, head) + " [cut, " + text.length + " chars" + where + "] " +
+    text.slice(head - Math.floor(cap));
+}
+
+// The ask or the reply for the prompt, cut like any item, with the place of the item that holds it.
+export function quoteItem(text, cap, record, label) {
+  const value = clean(text).trim();
+  const last = record && record.turns.length ? record.turns[record.turns.length - 1] : [];
+  return quote(cut(value, cap, last.find((item) => item.label === label && item.text === value)));
 }
 
 function shown(item, cap) {
-  let text = item.text;
-  if (text.length > cap) {
-    const head = Math.ceil(cap * 0.6);
-    const more = item.lines > FILE_LINES ? ", and on from there" : "";
-    text = text.slice(0, head) + " [cut, " + text.length + " chars: offset " + item.offset +
-      " limit " + Math.min(item.lines, FILE_LINES) + more + "] " + text.slice(head - cap);
-  }
-  return quote(item.id + " " + item.label + ": " + text);
+  return quote(item.id + " " + item.label + ": " + cut(item.text, cap, item));
 }
 
 // The items in `limit` characters: the widest cut that holds them all, else the newest ones.
@@ -186,21 +216,27 @@ export function recordBlock(record, { reply, path, turnLimit, earlierLimit }) {
   if (outside) gaps.push(outside + " older item(s) did not fit here" + (path ? " and are in the file" : ""));
 
   const out = ["## evidence",
-    "whole session: " + (whole ? "yes" : "no, " + gaps.join("; ")),
+    "whole session: " + (whole ? "yes" : "no, " + gaps.join("; ")) + (source.hostCuts
+      ? ", except what the host cut from " + source.hostCuts + " output(s)" : ""),
     "this turn complete: " + (source.opened && !mine.left ? "yes" : "no"),
-    "A line is an item's number, then USER, SAID, HOST, CALL or RESULT, then its text. SAID is a " +
-      "claim of the model, not proof.",
+    "An item is a number, then USER, SAID, HOST, CALL, RESULT or SUMMARY, then its text. SAID and " +
+      "SUMMARY are the model's own words and prove nothing; a SUMMARY stands for turns that are gone. " +
+      "HOST is a message from the program: the output of a background job in it, or a tool result " +
+      "it copied, counts as a run; an agent's report in it is that agent's claim.",
     "A run or a read in ANY turn below counts, also where a question says \"this turn\". Vote no for a " +
       "missing run only when the whole session is here, or when the claim is about this turn and this " +
-      "turn is complete. Otherwise abstain.",
+      "turn is complete. Otherwise abstain." + (source.hostCuts
+        ? " RESULT ... CUT BY THE HOST is not whole anywhere: abstain when a claim turns on the part " +
+          "the host cut." : ""),
     path
       ? "The full text of every item is in the file " + clean(path).replace(/\n/g, " ") + " . Where an " +
         "item is cut and a claim turns on it, you MUST open it before a no and before an abstain: read " +
         "that file with the offset and limit the cut names. For an item left out, grep that file for a " +
-        "plain word of the claim first."
+        "plain word of the claim first. That file also holds the reply you judge and every earlier " +
+        "claim: a line you find there proves something only when it is a RESULT, or a job's output in HOST."
       : "A cut item cannot be opened here: abstain when a claim turns on one.",
-    "A RESULT of (none) means the transcript did not carry it, not that the call did nothing. Verify " +
-      "in the tree itself: read, grep and list the files the claim is about before judging it.",
+    "A RESULT (completed) of (none) means the transcript did not carry it, not that the call did " +
+      "nothing. Verify in the tree itself: read, grep and list the files the claim is about before judging it.",
     "", "### this turn"];
   if (!now.some((item) => item.label.startsWith("CALL"))) {
     out.push("no tool call" + (source.opened ? " in this turn." : " in what is left of this turn."));

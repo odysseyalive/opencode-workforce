@@ -749,9 +749,15 @@ export default {
     // The session's full text for the juror to open cut items in, kept only while it runs. Inside
     // the project, because the juror may read nothing else; readable by this account alone, and
     // ignored by git. "" when it cannot be written: the prompt then says nothing can be opened.
+    // A folder on the way that is a link is refused: a project can ship one, and the session's text
+    // would land wherever it points.
     function writeRecord(sessionID, text) {
       try {
         const root = juryRoot(ctx);
+        for (const at of [path.dirname(path.dirname(root)), path.dirname(root), root]) {
+          const found = fs.lstatSync(at, { throwIfNoEntry: false });
+          if (found && found.isSymbolicLink()) throw new Error(at + " is a link");
+        }
         fs.mkdirSync(root, { recursive: true });
         const ignore = path.join(root, ".gitignore");
         if (!fs.existsSync(ignore)) fs.writeFileSync(ignore, "*.record.txt\n", { flag: "wx" });
@@ -933,30 +939,35 @@ export default {
         evidence: turn.evidence, turn: state.turn, fork: info && info.fork,
       });
       const recordPath = writeRecord(sessionID, session.text);
-      const prompt = composePrompt({
-        missing: missing,
-        ask: {
-          prompt: state.prompt,
-          senses: docket,
-          kinds: state.ask.kinds || [],
-          injected: Boolean(state.ask.injected),
-        },
-        reply: turn.reply,
-        record: session,
-        recordPath: recordPath,
-        docket: { senses: decision.seats, asks: checklist },
-      });
-      const result = await runJuror({
-        prompt: prompt,
-        // Pin the juror to the session's active model; `runJuror` refuses rather than
-        // starting an unpinned run when no model was seen.
-        model: models.get(sessionID) || modelRef(info && info.model),
-        cwd: ctx.location.directory,
-        // The cap is read from the project config here, where the call is made. The isolated
-        // `jurorTimeout` test proved the rule; this line is what lets the rule reach it.
-        project: projectConfigs(ctx.location.directory)[0] || {},
-      });
-      if (recordPath) fs.rmSync(recordPath, { force: true });
+      let prompt = "";
+      let result = {};
+      try {
+        prompt = composePrompt({
+          missing: missing,
+          ask: {
+            prompt: state.prompt,
+            senses: docket,
+            kinds: state.ask.kinds || [],
+            injected: Boolean(state.ask.injected),
+          },
+          reply: turn.reply,
+          record: session,
+          recordPath: recordPath,
+          docket: { senses: decision.seats, asks: checklist },
+        });
+        result = await runJuror({
+          prompt: prompt,
+          // Pin the juror to the session's active model; `runJuror` refuses rather than
+          // starting an unpinned run when no model was seen.
+          model: models.get(sessionID) || modelRef(info && info.model),
+          cwd: ctx.location.directory,
+          // The cap is read from the project config here, where the call is made. The isolated
+          // `jurorTimeout` test proved the rule; this line is what lets the rule reach it.
+          project: projectConfigs(ctx.location.directory)[0] || {},
+        });
+      } finally {
+        if (recordPath) fs.rmSync(recordPath, { force: true });
+      }
       const record = verdictRecord({
         at: now(),
         sessionID: sessionID,
@@ -2012,7 +2023,7 @@ export default {
           addToCounts(state.counts, verdict);
           // The juror's evidence source: the transcript part has no output (P5), this does.
           state.outputs = state.outputs || [];
-          state.outputs.push({ tool: String(event.tool || ""),
+          state.outputs.push({ id: String(event.id || ""), tool: String(event.tool || ""),
                                text: resultText(event.result) });
         }
         // Source `wf-org-sync` (`PostToolUse`): a write under `.opencode/agents/` can add or
