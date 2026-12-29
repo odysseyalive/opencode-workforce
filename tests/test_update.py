@@ -270,6 +270,30 @@ class WhichCopy(Base):
         self.assertIn("the user copy's plugin runs", self.owf("project", "--check")[1])
         self.assertNotIn("plugin runs", self.owf("user", "--check")[1])
 
+    def test_a_project_whose_folder_is_a_link_updates_that_project(self):
+        shared = os.path.join(self.tmp, "shared-folder")
+        os.rename(self.copies["project"], shared)
+        os.symlink(shared, self.copies["project"])
+        code, out, _ = self.owf("project", "--check")
+        self.assertIn("installed   %s (0.0.7)" % self.copies["project"], out)
+        link = os.path.join(self.tmp, "owf-link")
+        os.symlink(os.path.join(self.copies["project"], "bin", "owf"), link)
+        out = run([sys.executable, link, "update", "--source", ROOT, "--check"], env=self.env,
+                  cwd=self.tmp)[1]
+        self.assertIn("installed   %s (0.0.7)" % self.copies["project"], out)
+
+    def test_a_user_folder_that_is_a_link_is_still_the_user_copy(self):
+        dotfiles = os.path.join(self.tmp, "dotfiles", ".opencode")
+        os.makedirs(os.path.dirname(dotfiles))
+        os.rename(self.install_root, dotfiles)
+        os.symlink(dotfiles, self.install_root)
+        self.assertIn("installed   %s (0.0.4)" % self.install_root, self.owf("user", "--check")[1])
+
+    def test_the_help_says_which_copy(self):
+        out = self.owf("user", "--help")[1]
+        self.assertIn("the copy this command was started from", out)
+        self.assertIn("current folder's .opencode", out)
+
     def test_the_update_writes_the_copy_it_printed(self):
         source = self.source_tree()
         write(os.path.join(source, "install"), "#!/bin/sh\necho \"$1 $PWD\"\n")

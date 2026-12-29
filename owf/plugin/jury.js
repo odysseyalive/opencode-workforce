@@ -368,10 +368,12 @@ export function sessionFromEvents(events) {
   return event ? event.sessionID : "";
 }
 
-// Every model the session's replies name, once each, joined by a comma; "" when none does.
+// Every model the session's replies name, once each, joined by a comma; "" when none does. A request
+// the provider refused leaves a message that names the model and holds nothing: none answered.
 export function modelsRan(messages) {
   const refs = (Array.isArray(messages) ? messages : [])
-    .filter((message) => message && message.type === "assistant")
+    .filter((message) => message && message.type === "assistant" &&
+      Array.isArray(message.content) && message.content.length)
     .map((message) => modelRef(message.model)).filter(Boolean);
   return Array.from(new Set(refs)).join(", ");
 }

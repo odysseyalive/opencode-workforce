@@ -269,9 +269,11 @@ test("buildArgs refuses to run without a model", () => {
 });
 
 test("the model that ran is read from the juror's own session, never from what was asked", async () => {
-  const reply = (id) => ({ type: "assistant", model: { providerID: "test", id, variant: "default" } });
+  const reply = (id) => ({ type: "assistant", content: [text("ok")],
+    model: { providerID: "test", id, variant: "default" } });
   assert.equal(modelsRan([{ type: "user" }, reply("a"), reply("a")]), "test/a");
   assert.equal(modelsRan([reply("a"), reply("b")]), "test/a, test/b");
+  assert.equal(modelsRan([Object.assign(reply("a"), { finish: "error", content: [] })]), "");
   assert.equal(modelsRan([]), "");
   const spawn = fakeSpawn({ stdout: JSON.stringify({ type: "error", sessionID: "ses_j",
     error: { type: "provider.no-route", message: "Model unavailable: test/model-a" } }) + "\n", code: 1 });

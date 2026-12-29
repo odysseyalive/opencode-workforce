@@ -860,9 +860,9 @@ def cmd_update(argv):
     source = None
     # The copy this command was started from is the one it updates, unless a flag names the other. A
     # source tree is no copy, and stands for the user one.
-    here = os.path.basename(ROOT) == ".opencode"
-    scope = "project" if here else "user"
-    project = os.path.dirname(ROOT) if here else os.getcwd()
+    project = started_from_project()
+    scope = "project" if project else "user"
+    project = project or os.getcwd()
     check = False
     dry = False
     while argv:
@@ -884,6 +884,8 @@ def cmd_update(argv):
             print("usage: owf update [--source DIR] [--check] [--dry-run] "
                   "[--user|--project]\n\n"
                   "Pulls the source tree (git pull --ff-only) and re-runs its install.\n"
+                  "It updates the copy this command was started from. --user updates the user\n"
+                  "copy instead, and --project the current folder's .opencode.\n"
                   "--check compares the install with the tree and writes nothing: exit 0 is\n"
                   "up to date, 1 differs or not installed, 2 cannot check. --source defaults\n"
                   "to this tree when this is a checkout, and is required on an installed host.\n")
@@ -987,6 +989,24 @@ def cmd_update(argv):
     fresh = read_text(source_version_path).strip()
     print("running     bash %s --%s" % (install, scope))
     return run_passthrough(["bash", install, "--" + scope], project)
+
+
+def started_from_project():
+    """The project whose `.opencode/bin/owf` this is, or None. ROOT cannot say, because it has every
+    link resolved: a project's `.opencode` may be a link to a folder of another name, and the user's
+    config folder a link to one of that name."""
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
+    if os.path.realpath(os.path.join(base, "opencode")) == ROOT:
+        return None
+    path = os.path.abspath(sys.argv[0])
+    for _ in range(40):
+        copy = os.path.dirname(os.path.dirname(path))
+        if os.path.basename(copy) == ".opencode":
+            return os.path.dirname(copy)
+        if not os.path.islink(path):
+            break
+        path = os.path.normpath(os.path.join(os.path.dirname(path), os.readlink(path)))
+    return os.path.dirname(ROOT) if os.path.basename(ROOT) == ".opencode" else None
 
 
 def run_captured(argv, cwd=None):
