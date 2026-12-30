@@ -30,7 +30,7 @@ the user to pick a scope or an account.
    and covers `jobs/` only, never `.opencode/` itself:
 
    ```bash
-   J="${OWF_PROJECT_DIR:-$PWD}/.opencode/workforce/jobs"; mkdir -p "$J/<job-id>"; [ -e "$J/.gitignore" ] || printf '*\n' > "$J/.gitignore"
+   J="${OWF_PROJECT_DIR:-$PWD}/.opencode/workforce/jobs"; for d in "${J%/*}" "$J" "$J/<job-id>"; do [ -L "$d" ] && { echo "STOP, a link: $d"; exit 1; }; done; mkdir -p "$J/<job-id>"; [ -e "$J/.gitignore" ] || [ -L "$J/.gitignore" ] || printf '*\n' > "$J/.gitignore"
    ```
 
 3. Write `$J/<job-id>/JOB.md` in this exact shape. The session start reads the four `key:` lines,

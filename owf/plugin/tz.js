@@ -9,21 +9,33 @@
 // A zone the host does not know is refused rather than passed through: `TZ=Nonsense/Zone`
 // makes `date` print UTC on glibc, which looks like a working setting and is not.
 
-import fs from "node:fs";
 import path from "node:path";
+
+import { readState } from "./files.js";
 
 export const ZONE_FILE = path.join(".opencode", "workforce", "timezone");
 export const ZONE = /^(?:UTC|[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)*)$/;
 
+// The pattern alone takes any single word, a key or a password too, and the zone goes into the
+// environment of every shell. So the name has to be one the runtime knows.
+function isZone(text) {
+  if (!ZONE.test(text)) return false;
+  try {
+    return Boolean(new Intl.DateTimeFormat("en", { timeZone: text }));
+  } catch (error) {
+    return false;
+  }
+}
+
 export function projectZone(root, readConfig) {
   try {
-    const text = fs.readFileSync(path.join(root, ZONE_FILE), "utf8").trim();
-    if (text && ZONE.test(text)) return text;
+    const text = readState(path.join(root, ZONE_FILE)).trim();
+    if (isZone(text)) return text;
   } catch (error) {
     // no file: fall through to the config
   }
   for (const config of readConfig(root) || []) {
-    if (config && typeof config.timezone === "string" && ZONE.test(config.timezone)) {
+    if (config && typeof config.timezone === "string" && isZone(config.timezone)) {
       return config.timezone;
     }
   }

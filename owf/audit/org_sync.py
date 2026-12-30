@@ -48,6 +48,8 @@ def write(path, text):
     try:
         with open(beside, "x", encoding="utf-8") as handle:
             handle.write(text)
+        if os.path.isfile(path):
+            os.chmod(beside, os.stat(path).st_mode & 0o777)
         os.replace(beside, path)
     finally:
         if os.path.lexists(beside):

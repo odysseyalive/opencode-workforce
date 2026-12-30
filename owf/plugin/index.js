@@ -42,7 +42,7 @@ import { ENTRY_KEY as WIDENLINE_KEY, render as renderWidenLine } from "./widenli
 import { claimTrips, gateTrips, loadThresholds, sampleRate, seat } from "./seating.js";
 import { fetchDenied, fetchReason } from "./guards.js";
 import { readPlain, report as codeOrigin } from "./code-origin.js";
-import { appendState, readState, stateFolder, takeRefusals, writeState } from "./files.js";
+import { appendState, readState, removeState, stateFolder, takeRefusals, writeState } from "./files.js";
 import { stdinWarning } from "./warnings.js";
 import { unfinished } from "./stop.js";
 import { orderExpectation } from "./subagent.js";
@@ -65,6 +65,7 @@ const VERSION = 1;
 // never drops the sentence that produced it.
 const ASKS_KEY = "owf.asks";
 const ASKS_RULES_KEY = "owf.asks.rules";
+const SESSION_ID = /^ses_[A-Za-z0-9_]{1,80}$/;
 const GATELINE_KEY = "owf.gateline";
 const QUESTION_KEY = "owf.question";
 const QUESTION_RULE = "When you need to ask the user a question or a choice from them, call " +
@@ -561,8 +562,12 @@ export default {
       // session prompted again. Recompute every row whose issue file is newer than the index.
       for (const id of Object.keys(index.sessions)) {
         if (id === safeID(sessionID)) continue;
+        if (!SESSION_ID.test(id)) {
+          delete index.sessions[id]; // no session of this host: a project can bring its own index
+          continue;
+        }
         const entry = index.sessions[id] || {};
-        const file = path.join(issuesRoot(ctx), path.basename(entry.file || id + ".json"));
+        const file = path.join(issuesRoot(ctx), id + ".json");
         let mtime = 0;
         try {
           mtime = fs.statSync(file).mtimeMs;
@@ -957,7 +962,7 @@ export default {
           project: projectConfigs(ctx.location.directory)[0] || {},
         });
       } finally {
-        if (recordPath) fs.rmSync(recordPath, { force: true });
+        if (recordPath) removeState(recordPath);
       }
       let ran = "";
       try {
@@ -1732,18 +1737,20 @@ export default {
           const carried = carryAsks(issues, { skip: opened.issue && opened.issue.id });
           const issueID = opened.issue ? opened.issue.id : "carry";
           const file = asksPath(asksRoot(ctx), sessionID, issueID);
-          writeAsks(file, opened.issue
+          const kept = writeAsks(file, opened.issue
             ? openAsks(opened.issue.id, words, carried)
             : carryFile(carried));
           try {
             // The rules never change, so they are their own entry: the host appends every
             // changed entry to the conversation for good, and the path changes each message.
-            if (opened.issue && !brief) {
+            if (kept && opened.issue && !brief) {
               await ctx.session.instructions.entry.put({
                 sessionID: sessionID, key: ASKS_RULES_KEY, value: ASKS_RULES,
               });
             }
-            const line = !opened.issue ? carryLine(file, carried.length)
+            const line = !kept ? "There is no checklist file for this message, because it could " +
+                "not be written. Do not write one yourself; keep the list of requests in the reply."
+              : !opened.issue ? carryLine(file, carried.length)
               : brief ? briefLine(file, opened.issue.id, carried.length)
                 : asksHead(file, {
                   issue: opened.issue.id,

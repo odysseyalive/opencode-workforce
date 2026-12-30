@@ -27,7 +27,7 @@ for its manager at a turn limit.
    in step 5's shape, keep its `created:` line, and add any heading or key line it lacks.
 
    ```bash
-   J="${OWF_PROJECT_DIR:-$PWD}/.opencode/workforce/jobs"; H="$J/handoff-$(date +%Y%m%d-%H%M%S)"; mkdir -p "$H"; [ -e "$J/.gitignore" ] || printf '*\n' > "$J/.gitignore"; echo "$H"
+   J="${OWF_PROJECT_DIR:-$PWD}/.opencode/workforce/jobs"; for d in "${J%/*}" "$J"; do [ -L "$d" ] && { echo "STOP, a link: $d"; exit 1; }; done; H="$J/handoff-$(date +%Y%m%d-%H%M%S)"; mkdir -p "$H"; [ -e "$J/.gitignore" ] || [ -L "$J/.gitignore" ] || printf '*\n' > "$J/.gitignore"; echo "$H"
    ```
 
 3. Fold in every other job folder a session here wrote, so this handoff is the only one of ours

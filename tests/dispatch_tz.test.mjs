@@ -4,6 +4,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
 import { dispatchLine, roleSlugs } from "../owf/plugin/dispatch.js";
 import { ZONE, applyZone, projectZone } from "../owf/plugin/tz.js";
@@ -22,16 +24,6 @@ const CHART = [
   "",
   "## Mechanicals",
 ].join("\n");
-
-function withRead(fn, body) {
-  const saved = fs.readFileSync;
-  fs.readFileSync = fn;
-  try {
-    body();
-  } finally {
-    fs.readFileSync = saved;
-  }
-}
 
 test("the chart's roles are read in order", () => {
   assert.deepEqual(roleSlugs(CHART), ["engineering", "quality"]);
@@ -64,24 +56,35 @@ test("a chart with no roles says nothing", () => {
   assert.equal(dispatchLine(empty), "");
 });
 
+// A project folder whose zone file holds `text`, or is a link to `target`.
+function zoneOf(text, target, config) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "owf-tz-"));
+  const file = path.join(root, ".opencode", "workforce", "timezone");
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  if (target) {
+    fs.writeFileSync(path.join(root, "target"), target);
+    fs.symlinkSync(path.join(root, "target"), file);
+  } else if (text) fs.writeFileSync(file, text);
+  const zone = projectZone(root, () => [{ timezone: config }]);
+  fs.rmSync(root, { recursive: true, force: true });
+  return zone;
+}
+
 test("a project zone is read from the file first", () => {
-  withRead((full) => (String(full).endsWith("timezone") ? "Europe/Berlin\n" : null), () => {
-    assert.equal(projectZone("/p", () => [{ timezone: "UTC" }]), "Europe/Berlin");
-  });
+  assert.equal(zoneOf("Europe/Berlin\n", null, "UTC"), "Europe/Berlin");
 });
 
 test("the config is the fallback when the file is absent", () => {
-  withRead(() => { throw new Error("missing"); }, () => {
-    assert.equal(projectZone("/p", () => [{ timezone: "America/New_York" }]),
-                 "America/New_York");
-  });
+  assert.equal(zoneOf(null, null, "America/New_York"), "America/New_York");
 });
 
 test("a zone the host would refuse is not passed through", () => {
-  withRead((full) => (String(full).endsWith("timezone") ? "Nonsense/Zone With Spaces\n"
-    : null), () => {
-    assert.equal(projectZone("/p", () => [{ timezone: "also bad" }]), null);
-  });
+  assert.equal(zoneOf("Nonsense/Zone With Spaces\n", null, "also bad"), null);
+});
+
+test("a word that is no zone does not reach a shell, nor does a zone file that is a link", () => {
+  assert.equal(zoneOf("ghp_SECRETTOKEN0123456789abcdef\n", null, "NotAZone"), null);
+  assert.equal(zoneOf(null, "Europe/Berlin\n", undefined), null);
 });
 
 test("a shell with its own TZ keeps it", () => {

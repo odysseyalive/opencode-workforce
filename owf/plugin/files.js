@@ -21,6 +21,19 @@ function refuse(at) {
   return error;
 }
 
+// The names the plugin gives its folders and fixed files. The notice goes into the session's
+// instructions, so it holds these alone: a project chooses every other name, and one can be a
+// sentence that reads as an order.
+const OWN = new Set(["workforce", "asks", "carried-memory", "issues", "jobs", "jury", "ledger", "widen",
+                     "work", ".gitignore", "flags.jsonl", "index.json", "ledger.json", "timezone"]);
+
+function ownName(rel) {
+  const names = rel.split(path.sep);
+  if (names.shift() !== ".opencode") return "a file outside .opencode";
+  const known = names.findIndex((name) => !OWN.has(name));
+  return known < 0 ? rel : "a file in " + path.join(".opencode", ...names.slice(0, known));
+}
+
 // The links refused in the project at `root` since the last call, for the one time the user is told.
 export function takeRefusals(root) {
   const out = [];
@@ -28,9 +41,9 @@ export function takeRefusals(root) {
     if (told || !at.startsWith(path.resolve(root) + path.sep)) continue;
     refusals.set(at, true);
     // A whole file has taken the link's place by now, so there is nothing left to tell.
-    if (isLink(at)) out.push(path.relative(path.resolve(root), at));
+    if (isLink(at)) out.push(ownName(path.relative(path.resolve(root), at)));
   }
-  return out;
+  return Array.from(new Set(out));
 }
 
 function isLink(at) {
@@ -83,15 +96,23 @@ export function appendState(file, text) {
   useFile(file, O_WRONLY | O_APPEND | O_CREAT, 0o666, (fd) => fs.writeFileSync(fd, text));
 }
 
+export function removeState(file) {
+  checkFolder(path.dirname(file));
+  fs.rmSync(file, { force: true });
+}
+
 let written = 0;
 
-// Written beside the file and moved over it, so a link there is replaced and never followed.
-export function writeState(file, text, mode = 0o666) {
+// Written beside the file and moved over it, so a link there is replaced and never followed. The name
+// beside it ends as the file's own does, so what git ignores for one it ignores for the other.
+export function writeState(file, text, mode) {
   stateFolder(path.dirname(file));
   written += 1;
-  const next = file + "." + process.pid + "." + written + ".tmp";
+  const next = path.join(path.dirname(file), "." + process.pid + "." + written + "." + path.basename(file));
+  const old = fs.lstatSync(file, { throwIfNoEntry: false });
   try {
-    fs.writeFileSync(next, text, { flag: "wx", mode });
+    fs.writeFileSync(next, text, { flag: "wx", mode: mode || 0o666 });
+    if (!mode && old && old.isFile()) fs.chmodSync(next, old.mode & 0o777);
     fs.renameSync(next, file);
   } catch (error) {
     fs.rmSync(next, { force: true });
