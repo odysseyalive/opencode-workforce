@@ -66,8 +66,8 @@ Then do the steps in order, and stop at any step that reports a problem.
      and the probe or test that proves the change. Delete a placeholder that has nothing to say. It is
      published: no name of another project, client or session in it. Name the version only in the
      heading. A note that is written already is copied as it is.
-   - `head`: all that stands in the `head` line of step 2, not a newer one: the hash, and the branch,
-     target and remote of the push.
+   - `head`: all that stands in the `head` line of step 2, not a newer one: the hash, and where the
+     push goes (branch, target, remote, repository).
    - `summary`: one line that says what the release brings. It is used where the last release named
      its commit with a summary.
    - `lines`: of the `says` lines of step 2, those that state this project's current version, one on
@@ -99,6 +99,7 @@ Then do the steps in order, and stop at any step that reports a problem.
    for OWF in bin/owf .opencode/bin/owf owf; do [ -x "$OWF" ] && break; done
    D=$(git rev-parse --git-path owf-wrap)
    "$OWF" release --bump <patch|minor|major> --draft "$D" || exit 1
+   OLD=$(git rev-parse HEAD)
    git add -f --pathspec-from-file="$D/files" &&
      git commit -F "$D/message" --pathspec-from-file="$D/files" || {
        git restore --source=HEAD --staged --worktree --pathspec-from-file="$D/made" &&
@@ -106,6 +107,9 @@ Then do the steps in order, and stop at any step that reports a problem.
          echo "Not committed: all files are as before."
        exit 1
      }
+   # What a hook put into the commit is not in the index yet; the next commit would undo it.
+   git reset -q --pathspec-from-file="$D/files" && git read-tree -i -m "$OLD" HEAD ||
+     echo "Committed. What git diff --cached shows now would undo a part of it: tell the user."
    ```
 
    When the commit is refused, tell the user why. `/wrap` then starts again with the same version.

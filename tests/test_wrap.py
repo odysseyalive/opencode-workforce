@@ -127,11 +127,10 @@ class WrapCase(unittest.TestCase):
 
     def shown(self, out=None):
         """The user is shown the report, here as it is now, and its `head` goes into the draft."""
-        head = re.search("^head +([0-9a-f]+ .+)$", out, re.M).group(1) if out else self.sh(
-            "echo $(git rev-parse HEAD; B=$(git symbolic-ref HEAD); echo ${B#refs/heads/}; "
-            "U=$(git for-each-ref --format='%(upstream:remoteref) %(upstream:remotename)' $B); "
-            "[ \"$U\" != ' ' ] || U=\"$B origin\"; echo ${U#refs/heads/})")
-        self.put(os.path.join(self.root, self.sh("git rev-parse --git-path owf-wrap"), "head"), head + "\n")
+        out = out or self.sh("'%s' '%s' release --state || true" % (sys.executable, OWF))
+        head = re.search("^head +([0-9a-f]+ .+)$", out, re.M)
+        self.put(os.path.join(self.root, self.sh("git rev-parse --git-path owf-wrap"), "head"),
+                 head.group(1) if head else self.sh("git rev-parse HEAD") + " main main origin ../t/origin")
 
     def write(self, ok=True, bump="patch", **draft):
         self.draft(**draft)
@@ -370,7 +369,7 @@ class Wrap(WrapCase):
         for number in range(15):
             self.commit("work %d" % number, "f%d.txt" % number)
         out = self.look()
-        self.assertIn("unpushed 19, in full: git log -p ", out)
+        self.assertIn("unpushed 19, in full: git ", out)
         self.assertRegex(out, r"oops\n +creds\.txt")
         for number in range(15):
             self.assertRegex(out, r"work %d\n +f%d\.txt" % (number, number))
@@ -539,7 +538,7 @@ class WrapFailures(WrapCase):
 
     def test_a_tag_that_was_there_before_stays_and_is_used(self):
         self.write()
-        self.sh("git tag -a 1.0.1 -m mine")
+        self.sh("git tag -a 1.0.1 -m 'release 1.0.1'")
         tag = self.sh("git rev-parse 1.0.1")
         self.hook(self.origin, "pre-receive")
         self.publish(ok=False)
@@ -547,6 +546,22 @@ class WrapFailures(WrapCase):
         self.hook(self.origin, "pre-receive", None)
         self.publish()
         self.assertEqual(tag, self.sh("git rev-parse 1.0.1", self.origin))
+        self.assert_published()
+
+    def test_a_local_tag_with_other_words_is_not_published(self):
+        self.write()
+        self.sh("git tag -a other -m 'release 1.0.1'")
+        for make in ("git tag -a 1.0.1 -m 'release 1.0.1' -m 'secret words'", "git tag -a 1.0.1 -m 'release 1.0.1' other"):
+            self.sh(make)
+            self.assertIn("the local tag 1.0.1 holds words that nobody was shown", self.publish(ok=False))
+            self.assert_nothing_online("1.0.1\nother")
+            self.sh(re.search("git tag -d 1.0.1", self.look(ok=False)).group(0))
+        # A signature is no words, and a tag without a message brings none.
+        self.sh("printf 'release 1.0.1\\n-----BEGIN SSH SIGNATURE-----\\nx\\n-----END SSH SIGNATURE-----\\n' | "
+                "git tag -a 1.0.1 -F -")
+        self.look()
+        self.sh("git tag -f 1.0.1")
+        self.publish()
         self.assert_published()
 
     def test_a_local_tag_on_another_commit_is_not_published(self):
@@ -759,6 +774,76 @@ class WrapPublishesWhatWasShown(WrapCase):
         self.write()
         self.more_in_the_release("changes/1.0.1.md")
 
+    def test_what_a_hook_changed_is_not_undone_by_the_next_commit(self):
+        """The index stayed behind the commit: `D  generated.txt`, or MM on the files of the release."""
+        names = ["generated.txt", "sp ace*.txt", "-dash", ":(top)x", "\u00fc\"q\".txt", "new\nline"]
+        self.commit("more", "sub/old.txt")
+        self.commit("the settings", "app/README.md", "Now: 1.0.0\n")
+        for name in ("staged.txt", "sp ace1.txt", "app/both.txt"):
+            self.put(name, "mine\n")
+            self.sh("git add '%s'" % name)
+        self.put("app/both.txt", "newer\n")
+        self.put("list", "\0".join(names))
+        self.sh("mv list .git/list")
+        hook = ("cd \"$(git rev-parse --show-toplevel)\"; echo >> changes/1.0.1.md; echo more >> app/README.md; "
+                "xargs -0 sh -c 'for f; do echo gen > \"./$f\"; done' x < .git/list; "
+                "git rm -q --cached sub/old.txt; rm -f sub/old.txt; git add changes app/README.md; "
+                "GIT_LITERAL_PATHSPECS=1 xargs -0 git add -- < .git/list")
+        self.hook(os.path.join(self.root, ".git"), "pre-commit", hook)
+        self.write(lines="app/README.md:1")
+        self.assertEqual("AM app/both.txt\nA  \"sp ace1.txt\"\nA  staged.txt",
+                         self.sh("git status --porcelain --untracked-files=all"))
+        self.assertEqual("mine", self.sh("git show :app/both.txt"))
+        self.hook(os.path.join(self.root, ".git"), "pre-commit", None)
+        self.sh("git commit -qm next")
+        self.assertEqual("app/both.txt\nsp ace1.txt\nstaged.txt", self.sh("git show --format= --name-only"))
+
+    def test_the_index_follows_a_hook_in_a_folder_of_the_repository(self):
+        self.sh("mkdir 'a pp' && git mv VERSION 'a pp' && git commit -qm move && git push -q origin HEAD")
+        self.sh("echo mine > staged.txt && git add staged.txt && git config diff.relative true")
+        self.hook(os.path.join(self.root, ".git"), "pre-commit",
+                  "cd \"$(git rev-parse --show-toplevel)\"; echo gen > generated.txt; git add generated.txt")
+        self.root = os.path.join(self.root, "a pp")
+        self.write()
+        self.assertEqual("A  staged.txt", self.sh("git status --porcelain --untracked-files=all"))
+
+    def test_a_commit_that_was_made_is_no_failure(self):
+        """What the user staged stays, also where the hook changed the same file."""
+        self.sh("echo mine > generated.txt && git add generated.txt && echo newer > generated.txt")
+        self.hook(os.path.join(self.root, ".git"), "pre-commit", "git add generated.txt")
+        self.assertIn("Committed. What git diff --cached shows now would undo a part of it", self.write())
+        self.assertEqual("release 1.0.1\nmine", self.sh("git log -1 --format=%s; git show :generated.txt"))
+
+    def test_a_commit_that_a_hook_adds_is_in_the_index_too(self):
+        self.sh("echo mine > staged.txt && git add staged.txt")
+        self.hook(os.path.join(self.root, ".git"), "pre-commit", "echo gen > generated.txt; git add generated.txt")
+        self.hook(os.path.join(self.root, ".git"), "post-commit", "[ -z \"$IN\" ] || exit 0; export IN=1\n"
+                  "echo 1 > build.txt; git add build.txt; git commit -qm build --no-verify -- build.txt")
+        self.write()
+        self.assertEqual("build", self.sh("git log -1 --format=%s"))
+        self.assertEqual("A  staged.txt", self.sh("git status --porcelain --untracked-files=all"))
+
+    def test_a_hook_that_adds_to_the_message(self):
+        """The words went online with the commit, and nobody was shown them."""
+        self.hook(os.path.join(self.root, ".git"), "commit-msg", "printf '\\nClient: ACME\\n' >> \"$1\"")
+        self.write()
+        self.assertRegex(self.look(), r"message of \w+:\n +release 1\.0\.1\n *\n +Client: ACME")
+        self.more_in_the_release("its message")
+        self.assertIn("Client: ACME", self.sh("git log -1 --format=%B 1.0.1", self.origin))
+
+    def test_another_repository_under_the_same_name(self):
+        self.sh("mkdir x && cp -r t x/t", self.top)
+        self.sh("git remote set-url origin ../x/t/origin.git")
+        self.write()
+        self.sh("git remote set-url origin ../t/origin.git")
+        self.assertRegex(self.publish(ok=False), r"did not name where this goes \(.*, repository\): main main origin \.\./t/origin\.")
+        self.assertEqual("", self.sh("git tag; git -C ../x/t/origin.git tag"))
+        out = self.look()
+        self.assertIn("UNTESTED    the last question did not name where this goes", out)
+        self.shown(out)
+        self.publish()
+        self.assert_published()
+
     def test_an_amended_release_commit(self):
         self.write()
         self.sh("echo x > extra.txt && git add extra.txt && git commit -q --amend --no-edit")
@@ -779,18 +864,127 @@ class WrapPublishesWhatWasShown(WrapCase):
     def test_another_branch_than_the_one_that_was_shown(self):
         self.draft()
         self.sh("git checkout -q -b feature")
-        self.assertIn("the push would go from feature feature origin", self.step("git commit -F", ok=False))
+        self.assertIn("a push would go from here to: feature feature origin", self.step("git commit -F", ok=False))
         self.sh("git checkout -q main")
         self.write()
         self.sh("git checkout -q feature && git reset -q --hard main")
-        self.assertIn("did not name this place for the push (branch, target, remote): feature feature origin",
+        self.assertIn("where this goes (branch, target, remote, repository): feature feature origin",
                       self.publish(ok=False))
         self.assertEqual((["refs/heads/main"], ""), (self.online(), self.sh("git tag")))
-        self.assertIn("UNTESTED    the last question did not name this place", self.look())
+        self.assertIn("UNTESTED    the last question did not name where this goes", self.look())
         self.sh("git checkout -q main")
         self.assertNotIn("UNTESTED", self.look())
         self.publish()
         self.assertEqual(["refs/heads/main", "refs/tags/1.0.1"], self.online())
+
+
+class WrapVersionOfAHook(WrapCase):
+    """A hook set VERSION to another number than the release has. The report said only that no release
+    waits, and each /wrap added a release commit that was never published."""
+    bump = 'v=$(cat VERSION); echo "${v%.*}.$((${v##*.}+1))" > VERSION; git add VERSION'
+
+    def stop(self, title, version):
+        for out in (self.look(ok=False), self.publish(ok=False)):
+            self.assertEqual(1, out.count("STOP "), out)
+            for part in ("holds %s in VERSION, not %s: a commit hook probably changed it." % (version, title),
+                         "No release can be made while a hook changes VERSION, so stop that first."):
+                self.assertIn(part, out)
+        self.assertEqual("", self.sh("git tag"))
+        return out
+
+    def advice(self, out):
+        return re.search(r"take the commit back with: (git .*?)(?: \(what|\.$)", out, re.M).group(1)
+
+    def test_it_is_named_and_the_advice_leads_to_a_release(self):
+        before = self.sh("git rev-parse HEAD")
+        for later, lost in ((False, False), (False, True), (True, False)):
+            self.hook(os.path.join(self.root, ".git"), "pre-commit", self.bump)
+            self.write()
+            if lost:
+                self.sh("rm -r .git/owf-wrap")
+            out = self.stop("1.0.1", "1.0.2")
+            self.hook(os.path.join(self.root, ".git"), "pre-commit", None)
+            if later:
+                self.commit("later", "later.txt")
+                out = self.stop("1.0.1", "1.0.2")
+            self.sh(self.advice(out))
+            self.assertEqual("1.0.0", self.sh("cat VERSION; git status --porcelain"))
+            self.assertEqual(not later, before == self.sh("git rev-parse HEAD"))
+            self.assertNotIn("UNFINISHED", self.look())
+        self.write()
+        self.publish()
+        self.assert_published()
+
+    def test_one_that_is_online_stays(self):
+        self.hook(os.path.join(self.root, ".git"), "pre-commit", self.bump)
+        self.write()
+        self.hook(os.path.join(self.root, ".git"), "pre-commit", None)
+        self.sh("git push -q origin HEAD")
+        out = self.stop("1.0.1", "1.0.2")
+        self.assertIn("The commit is online and stays: commit VERSION again", out)
+        self.assertNotRegex(out, "git (reset|revert)")
+        self.sh("echo 1.0.0 > VERSION && git commit -qam 'VERSION says what is out'")
+        self.look()
+
+    def test_what_else_was_in_the_commit_stays(self):
+        self.sh("echo mine > staged.txt && git add staged.txt")
+        self.hook(os.path.join(self.root, ".git"), "pre-commit", self.bump + "; echo gen > generated.txt; git add generated.txt")
+        self.write()
+        self.sh(self.advice(self.stop("1.0.1", "1.0.2")))
+        self.assertEqual("1.0.0\nA  generated.txt\nA  staged.txt", self.sh("cat VERSION; git status --porcelain"))
+
+    def titled(self, title, last, stops):
+        """`title` on a commit that holds 1.0.2, after a release named `last`."""
+        self.sh("git reset -q --hard && git checkout -q -B main origin/main && echo 1.0.1 > VERSION")
+        self.sh("git commit -qam \"$T\" && echo 1.0.2 > VERSION && git commit -qam \"$U\""
+                .replace("$T", last).replace("$U", title))
+        out = self.look(ok=not stops)
+        self.assertEqual(stops, "STOP     the commit" in out, (title, last, out))
+
+    def test_each_form_of_a_title(self):
+        for title, last in (("release 1.0.3", "release 1.0.1"), ("Release v1.0.3: words", "release 1.0.1"),
+                            ("release 1.0.3 - not 1.0.2", "start"), ("v1.0.3", "v1.0.1 - words"),
+                            ("1.0.3", "v1.0.1"), ("Thing v1.0.3 words", "Thing v1.0.1 other words"),
+                            ("chore(release): 1.0.3", "chore(release): 1.0.1")):
+            self.titled(title, last, True)
+
+    def test_a_title_that_names_no_release_is_no_stop(self):
+        for title in ("the next version", "release 1.0.2", "Release v1.0.2: after 1.0.1", "fix: work with node 18.0.0",
+                      "Bump the parser to 3.1.0: faster", "release 1.0.3 of the parser is needed",
+                      "release 1.0.3-rc1", "release 1.0.3.4", "Revert 'release 1.0.3'"):
+            self.titled(title, "release 1.0.1", False)
+
+    def test_an_old_one_below_a_good_release_or_one_that_is_out_is_no_stop(self):
+        self.sh("echo 1.0.2 > VERSION && git commit -qam 'release 1.0.1' && git tag 1.0.2 && "
+                "git push -q origin HEAD 1.0.2")
+        self.put("../releases/1.0.2", '{"name": "1.0.2", "tagName": "1.0.2", "url": "u"}')
+        self.assertIn("online   the tag 1.0.2", self.look())
+        self.sh("git push -q origin :refs/tags/1.0.2 && git tag -d 1.0.2")
+        self.stop("1.0.1", "1.0.2")
+        self.commit("a note", "changes/1.0.3.md", "# 1.0.3\n\nA thing works.\n")
+        self.sh("echo 1.0.3 > VERSION && git commit -qam 'release 1.0.3'")
+        self.assertIn("UNFINISHED  1.0.3", self.look())
+
+
+class WrapLogins(WrapCase):
+    def test_no_login_of_an_address_is_printed_or_stored(self):
+        self.put("../stubs/git", "#!/bin/sh\nfor a; do shift; [ \"$a\" = origin ] && [ -n \"$LS\" ] && a=../t/origin.git; "
+                 "[ \"$a\" != ls-remote ] || LS=1; set -- \"$@\" \"$a\"; done\nexec '%s' \"$@\"\n" % shutil.which("git"))
+        self.sh("chmod +x ../stubs/git")
+        for address in ("https://user:SECRET@SECRET@example.com/t/origin.git", "https://SECRET@example.com/t/origin.git",
+                        "https://example.com/t/origin.git?private_token=SECRET", "ssh://SECRET@example.com/t/origin"):
+            self.sh("git remote set-url origin '%s'" % address)
+            self.draft()
+            out = self.sh("owf release --state || true") + read(os.path.join(self.root, ".git", "owf-wrap", "head"))
+            if "?" not in address:  # gh knows no such address, and that is a stop
+                self.assertEqual(2, (out + "\n").count(" main main origin example.com/t/origin\n"), out)
+            self.assertNotIn("SECRET", out)
+            self.sh("git config branch.main.remote '%s'; git config branch.main.merge refs/heads/main" % address)
+            self.assertNotIn("SECRET", self.sh("owf release --state || true"))
+            self.sh("git config --remove-section branch.main")
+        self.sh("rm ../stubs/git && git remote set-url origin 'https://user:p@SECRET@127.0.0.1:1/t/origin.git'")
+        self.env["GIT_ALLOW_PROTOCOL"] = "https"
+        self.assertRegex(self.look(ok=False), "origin does not answer: .*https://127.0.0.1:1/t/origin")
 
 
 class WrapWithSettingsOfTheUser(WrapCase):
@@ -829,7 +1023,29 @@ class WrapWithSettingsOfTheUser(WrapCase):
     def test_the_first_commit_is_listed_with_its_files(self):
         self.sh("git push -q origin :main 2>/dev/null; git -C ../t/origin.git update-ref -d refs/heads/main; "
                 "git update-ref -d refs/remotes/origin/main; git config log.showRoot false")
-        self.assertRegex(self.look(), r"start\n +VERSION")
+        out = self.look()
+        self.assertRegex(out, r"start\n +VERSION")
+        self.assertIn("+1.0.0", self.sh(re.search("in full: (.*)", out).group(1)))
+
+    def test_what_is_online_is_all_in_the_list_and_in_the_command(self):
+        """Settings, a merge and a replaced commit hid what a push sends."""
+        self.sh("git checkout -q -b side HEAD~1")
+        self.commit("side", "side.txt")
+        self.sh("git checkout -q main && git merge -q --no-commit side && echo INMERGE > merge.txt && git add . && "
+                "git commit -qm merge")
+        self.commit("outside\n\nINBODY", "top.txt", "INFILE\n")
+        self.commit("replaced", "other.txt", "INREPLACED\n")
+        self.sh("git replace HEAD $(git commit-tree -p HEAD~1 -m harmless 'HEAD~1^{tree}')")
+        self.sh("mkdir app && git mv VERSION app && git commit -qm move")
+        for name, value in (("diff.relative", "true"), ("format.pretty", "oneline"), ("log.showRoot", "false"),
+                            ("diff.ignoreSubmodules", "all")):
+            self.sh("git config %s %s" % (name, value))
+        out = self.sh("owf release --state", os.path.join(self.root, "app"))
+        for name in ("merge.txt", "top.txt", "other.txt", "replaced"):
+            self.assertIn(name, out)
+        shown = self.sh(re.search("in full: (.*)", out).group(1), os.path.join(self.root, "app"))
+        for word in ("INMERGE", "INBODY", "INFILE", "INREPLACED"):
+            self.assertIn(word, shown)
 
     def test_a_setting_in_the_environment_counts_for_the_look_too(self):
         """It was read by the push alone, which went to a repository nobody had asked."""
@@ -1018,6 +1234,7 @@ class WrapWhereAPushGoes(WrapCase):
         self.addCleanup(sys.path.remove, sys.path[0])
         from owf.audit.publish import place
         same = {place(text) for text in ("https://github.com/Own/thing.git", "https://token@github.com/own/thing/",
+                                         "https://me:p@ss@github.com/own/thing", "https://github.com/own/thing?token=x",
                                          "git@github.com:own/thing.git", "ssh://git@github.com/own/thing")}
         self.assertEqual({"github.com/own/thing"}, same)
         for other in ("https://gitlab.com/own/thing", "git@github.com:own/thing2", "http://github.com:81/own/thing"):
@@ -1061,6 +1278,9 @@ class WrapInZsh(WrapCase):
         self.hook(self.origin, "pre-receive", None)
         self.publish()
         self.assert_published()
+
+    test_a_hook = WrapPublishesWhatWasShown.test_what_a_hook_changed_is_not_undone_by_the_next_commit
+    test_in_a_folder = WrapPublishesWhatWasShown.test_the_index_follows_a_hook_in_a_folder_of_the_repository
 
 
 class Elsewhere(WrapCase):
