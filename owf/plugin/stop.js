@@ -30,6 +30,10 @@ export const HANDOFF = new RegExp(
   "\\?|\\byour call\\b|\\bunless you\\b|\\bsay the word\\b|\\blet me know\\b|\\bwant me to\\b" +
   "|\\bwhich (?:one|way)\\b|\\bdo you want\\b|\\bshould i\\b", "i");
 
+// "I'll do the deploy once you say go": a promise that only the user's word can call in. It is
+// read only while the list has work he holds, because "tell me if you see more" says nothing of it.
+export const HIS_GO = /\b(?:when|once|after|as soon as|if|until|unless)\s+you\b|\byour\s+(?:go|word|ok|okay|signal)\b/i;
+
 export const WAITING = new RegExp(
   "\\b(?:holding|hold)\\b[^.\\n]{0,40}\\b(?:for|until|on)\\b" +
   "|\\bwaiting (?:on|for)\\b|\\bblocked on\\b[^.\\n]{0,60}" +
@@ -87,6 +91,7 @@ export function unfinished(reply, options) {
   if (declaredHold(text, options)) return null;
   const tail = text.slice(-TAIL);
   if (HANDOFF.test(tail) || CONDITIONAL.test(tail)) return null;
+  if (options && options.held && HIS_GO.test(tail)) return null;
   const match = new RegExp(PROMISE.source, "i").exec(tail);
   return match ? match[0].replace(/^[\s.\n]+|[\s.\n]+$/g, "") : null;
 }

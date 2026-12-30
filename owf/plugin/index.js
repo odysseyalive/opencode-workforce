@@ -35,8 +35,8 @@ import { absorbFile as absorbAsks, absorbCarried, carry as carryAsks,
          staleRow,
          countAsks, sectionCount, asksLine,
          orderRows, peerFrom, peerWords, pathFor as asksPath, pruneFile, readFile as readAsksFile,
-         relatedIssue, reminderLine, restoreCarried, untitledIssues, wantsChecklist,
-         workingLabel } from "./asks.js";
+         relatedIssue, reminderLine, restoreCarried, syncHolds, untitledIssues, wantsChecklist,
+         itemHeld, workingLabel } from "./asks.js";
 import { ENTRY_KEY as JURYLINE_KEY, parseLast, render as renderJuryLine } from "./juryline.js";
 import { ENTRY_KEY as WIDENLINE_KEY, render as renderWidenLine } from "./widenline.js";
 import { claimTrips, gateTrips, loadThresholds, sampleRate, seat } from "./seating.js";
@@ -53,7 +53,7 @@ import { continuationState, turnEnd } from "./turn-end.js";
 import { listInstruments, unusedInstruments, usedNames } from "./instruments.js";
 import { stateLine as staleLine, gitHead } from "./stale.js";
 import { effectiveIssue, liveItems, openRows, shouldContinue as worklistContinue,
-         MAX_CONTINUES } from "./worklist-continue.js";
+         waitsForUser, MAX_CONTINUES } from "./worklist-continue.js";
 import { memoryFiles, note as memoryNote, readLedger as readMemoryLedger,
          uncarried } from "./memory.js";
 import { absorb, carriedDocket, closeFinished, currentIssue, emptyLedger, healEmpty,
@@ -506,7 +506,7 @@ export default {
     // (`absorbCarried` skips foreign rows). The row came from the project index, so the mark
     // goes back to the record it names. A session with no file is skipped: there is no record
     // to correct, and inventing one would be a new ledger for a session that is not here.
-    function landForeignCarried(rows, currentSession) {
+    function landForeignCarried(rows, currentSession, written) {
       const groups = foreignCarried(rows, currentSession);
       for (const session of Object.keys(groups)) {
         try {
@@ -514,7 +514,7 @@ export default {
           if (!fs.existsSync(file)) continue;
           const target = readLedger(readState(file), session,
                                     ctx.location.directory, now());
-          if (!absorbCarried(target, groups[session], { at: now() })) continue;
+          if (!absorbCarried(target, groups[session], { at: now(), written: written })) continue;
           writeState(file, toJSON(target));
           refreshIndex(session, target);
         } catch (error) {
@@ -611,11 +611,13 @@ export default {
     // and the carried rows: that file is what the session fills in, and its write is what
     // triggers the display.
     const asksSeen = new Map(); // checklist file -> digest of what it held when last read
+    const asksRows = new Map(); // checklist file -> the rows its writer last gave it
     function writeAsks(file, data) {
       try {
         const text = JSON.stringify(data, null, 2) + "\n";
         writeState(file, text);
         asksSeen.set(file, digest(text));
+        asksRows.set(file, data.items.concat(data.carried));
         return true;
       } catch (error) {
         if (!error.again) console.error("owf.asks: cannot write " + file + ": " + error);
@@ -711,13 +713,16 @@ export default {
         const prefix = safeID(sessionID) + ".";
         for (const name of fs.readdirSync(dir)) {
           if (!name.startsWith(prefix) || !name.endsWith(".json")) continue;
-          const asFile = readAsksFile(readState(path.join(dir, name)));
+          const at = path.join(dir, name);
+          const time = fs.statSync(at).mtimeMs;
+          const asFile = readAsksFile(readState(at));
           if (!asFile) continue;
           if (asFile.items.length && (!current || asFile.issue === current.id)) {
             written = true;
           }
-          landAsks(ledger, asFile.issue, asFile, { turn: state ? state.turn : 0, at: now() });
-          landForeignCarried(asFile.carried, sessionID);
+          landAsks(ledger, asFile.issue, asFile,
+                   { turn: state ? state.turn : 0, at: now(), written: time });
+          landForeignCarried(asFile.carried, sessionID, time);
           landed = true;
         }
       } catch (error) {
@@ -937,7 +942,8 @@ export default {
       }
       const issue = currentIssue(loadIssues(sessionID));
       const checklist = issue && Array.isArray(issue.items)
-        ? issue.items.map((row) => ({ ask: row.ask, status: row.status || "open" }))
+        ? issue.items.map((row) => ({ ask: row.ask, status: itemHeld(row)
+          ? "held: the user said to wait with it" : row.status || "open" }))
         : [];
       const decision = seat({
         ask: Object.assign({}, state.ask, { senses: docket }),
@@ -1205,7 +1211,9 @@ export default {
       // Source `wf-widen` § THE SECOND TRIGGER: the reply promised work and the turn ended.
       // It is not the sense gate and does not switch off with it.
       if (!blockedBefore) {
-        const promise = unfinished(replyText(messages), { running: running });
+        const held = (ledger.issues || []).some((issue) => issue.state === "open" &&
+          (issue.items || []).some(itemHeld));
+        const promise = unfinished(replyText(messages), { running: running, held: held });
         if (promise) {
           await fireContinuation(sessionID, state, key,
             "You said you would " + promise + ", and the turn ended. Do it now, or present " +
@@ -1478,8 +1486,9 @@ export default {
       // `work` ask has no blocking docket; the work list sent the plan, and this checks it
       // before the work turn. A failed plan clears `plannedRow`, so the work list plans again.
       if ((ledger.issues || []).some((issue) => (issue.items || []).some((row) =>
-        row.ask === state.plannedRow && heldByAgent(row, issue.id)))) {
-        state.plannedRow = ""; // handed to an agent in the plan turn, so there is nothing to check
+        row.ask === state.plannedRow && (waitsForUser(row) || heldByAgent(row, issue.id))))) {
+        // Handed to an agent in the plan turn, or the user said to wait: there is nothing to check.
+        state.plannedRow = "";
       }
       if (state.plannedRow) {
         const miss = planCheck(state.planReply || replyText(messages), state.plannedRow);
@@ -1724,13 +1733,17 @@ export default {
           const prefix = safeID(sessionID) + ".";
           const files = fs.readdirSync(dir)
             .filter((name) => name.startsWith(prefix) && name.endsWith(".json"))
-            .map((name) => readAsksFile(readState(path.join(dir, name))))
+            .map((name) => {
+              const time = fs.statSync(path.join(dir, name)).mtimeMs;
+              const file = readAsksFile(readState(path.join(dir, name)));
+              return file && Object.assign(file, { written: time });
+            })
             .filter((file) => file && (!opened.issue || file.issue !== opened.issue.id));
           // A file whose rows never landed is the primary record and is absorbed whole; one
           // already on the record takes only its forward marks (`landFile`).
           for (const file of files) {
-            landAsks(issues, file.issue, file, { turn: turn, at: now() });
-            landForeignCarried(file.carried, sessionID);
+            landAsks(issues, file.issue, file, { turn: turn, at: now(), written: file.written });
+            landForeignCarried(file.carried, sessionID, file.written);
           }
         } catch (error) {
           // No asks directory yet: nothing to carry late.
@@ -1759,6 +1772,7 @@ export default {
         // what shows the full list (F33). An empty display clears a stale entry.
         if (!WORKLIST_OFF && !configOff(ctx.location.directory, "worklist")) {
           const carried = carryAsks(issues, { skip: opened.issue && opened.issue.id });
+          const held = carried.filter(itemHeld).length;
           const issueID = opened.issue ? opened.issue.id : "carry";
           const file = asksPath(asksRoot(ctx), sessionID, issueID);
           const kept = writeAsks(file, opened.issue
@@ -1774,8 +1788,8 @@ export default {
             }
             const line = !kept ? "There is no checklist file for this message, because it could " +
                 "not be written. Do not write one yourself; keep the list of requests in the reply."
-              : !opened.issue ? carryLine(file, carried.length)
-              : brief ? briefLine(file, opened.issue.id, carried.length)
+              : !opened.issue ? carryLine(file, carried.length - held, held)
+              : brief ? briefLine(file, opened.issue.id, carried.length - held, held)
                 : asksHead(file, {
                   issue: opened.issue.id,
                   rules: false,
@@ -2220,6 +2234,7 @@ export default {
             const text = readState(written);
             asksSeen.set(written, digest(text));
             const asFile = readAsksFile(text);
+            const last = asksRows.get(written);
             const target = asFile && asFile.issue
               ? ledger.issues.find((item) => item.id === asFile.issue) : current;
             // A write that dropped the carried rows is repaired before it is read, and the
@@ -2236,8 +2251,9 @@ export default {
                 });
               }
             }
+            const given = asFile && asFile.items.concat(asFile.carried).map((row) => Object.assign({}, row));
             if (target && asFile && absorbAsks(ledger, target.id, asFile,
-                                               { turn: turn, at: now() })) {
+                                               { turn: turn, at: now(), last: last })) {
               saveIssues(sessionID);
               refreshIndex(sessionID, ledger);
             }
@@ -2245,8 +2261,9 @@ export default {
             // The file is the list the session prints: drop the rows it just finished, so
             // the next print shows what is left. The record keeps them for closure.
             if (written) {
+              const synced = target && asFile && syncHolds(ledger, target.id, asFile);
               const pruned = pruneFile(asFile);
-              if (pruned !== asFile) {
+              if (pruned !== asFile || synced) {
                 writeAsks(written, {
                   version: 1, issue: target ? target.id : asFile.issue,
                   prompt: asFile.prompt, title: asFile.title, items: pruned.items,
@@ -2254,6 +2271,7 @@ export default {
                 });
               }
             }
+            if (given) asksRows.set(written, given);
             // The list rides the next request of this turn (F35), which is where the source's
             // PostToolUse `additionalContext` lands.
             if (target) {

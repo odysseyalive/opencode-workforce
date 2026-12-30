@@ -45,6 +45,26 @@ rows in place, and absorbs whatever the session writes back.
   question; a withdrawn row is `dropped`; an open-ended instruction with no finish condition is
   `standing`; a row whose next step is a fact the project cannot measure is `blocked`, and it
   keeps its reason in the row so the list shows why it waits.
+- Two kinds of row wait for the user. `held`: he told you to wait with it (see below).
+  `waiting: user`: you asked him something; set the row to `open` when he has answered. The plugin
+  orders neither. It reads `on hold` and `not yet` as `held`, and `waiting` and `decision` as
+  `waiting: user`, so a row that waits for an agent of yours stays `open`. A word it does not know
+  counts as `open`.
+
+## A held row
+
+"Wait with the deploy until I say go" makes the deploy a row with the status `held`. The plugin never
+plans it, orders it or counts it as open: not at the end of a turn, after a later message, when an
+agent hands back or after a restart. It stays on the list as `held (type "go" to start it)`.
+
+You free it, not the plugin: set the row to `open` when the user says go for it or orders it again. For
+a row of an earlier message, do that under `carried`. A bare "go" is for every held row, unless it answers
+a question of yours or is for other work. A question, "thanks", "not yet", another agent's message, a
+finished agent or a continuation leaves the row held.
+
+A held row that is done or that he withdrew is marked as such at any time. An older checklist file that
+still says `open` does not free a row, nor does a rewrite that leaves its old `open` as it was. A handoff keeps the hold when its entry names the row in
+`replaces`: `owf handoff render` writes `held` with his words on the entry, and `load` makes it a held row again.
 
 ## What closes a request
 
@@ -130,5 +150,5 @@ never points at a deleted job.
   `Issue:` line holds every row of the issue it is linked to, so name the rows it is for,
   or write `items none` for a helper that works on no row. The continuation cap (25 per user turn) does not
   stop it either: it sends one message that presents the choice to continue or stop.
-- A row that cannot close must be marked `standing`, `blocked` or `dropped`; leaving it `open` is what
+- A row that cannot close must be marked `standing`, `blocked`, `held` or `dropped`; leaving it `open` is what
   keeps the turn alive.

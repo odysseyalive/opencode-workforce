@@ -34,7 +34,7 @@ Then work the current stage's open items in order, stopping at any human gate be
   re-reads the file as it goes, so the edit changes the running program and the proof dies mid-file.
   Copy it, or wait for the run to finish.
 - **The work list is data, printed by the script.** Every task carries its `status` on the
-  issue record (`open`, `working`, `blocked`, `standing`, or a closed word), and the
+  issue record (`open`, `working`, `held`, `blocked`, `standing`, or a closed word), and the
   renderer (`owf/plugin/asks.js` `render`) prints every non-closed row, one per line, with
   its label. The reply relays that output verbatim. Do not carry the display's rules in
   prose or in memory: a rule can be forgotten, the row and the renderer cannot.

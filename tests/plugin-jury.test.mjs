@@ -42,7 +42,7 @@ const call = (id, command, output) => ({ type: "assistant", content: [{ type: "t
            content: output ? [{ type: "text", text: output }] : [] } }] });
 
 // One judged turn after `prompts` admitted prompts. `prepare` gets the project folder first.
-async function judged({ messages, info, prompts, results, prepare }) {
+async function judged({ messages, info, prompts, results, prepare, rows }) {
   fs.rmSync(SEEN, { force: true });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "owf-jury-"));
   if (prepare) prepare(dir);
@@ -68,6 +68,10 @@ async function judged({ messages, info, prompts, results, prepare }) {
   try {
     for (const text of prompts || [ASK]) {
       for (const [name, fn] of hooks) if (name === "prompt") await fn({ sessionID, prompt: { text } });
+    }
+    if (rows) {
+      fs.writeFileSync(path.join(dir, ".opencode", "workforce", "asks", sessionID + ".i1.json"),
+                       JSON.stringify({ version: 1, issue: "i1", items: rows, carried: [] }));
     }
     for (const row of results || []) {
       for (const [name, fn] of hooks) {
@@ -118,6 +122,13 @@ test("an output only the plugin holds goes to the call it belongs to", async () 
                 result: { content: [{ type: "text", text: "x".repeat(5000) + " 1 failed" }] } }] });
   assert.match(long.prompt, /3 RESULT \(completed, CUT BY THE HOST\): x/, "the plugin keeps 4,000 characters");
   assert.match(long.prompt, /whole session: yes, except what the host cut from 1 output/);
+});
+
+test("the juror is told that a held row waits for the user", async () => {
+  const seen = await judged({ messages: [user(ASK), said("The port is in. The deploy waits for your go.")],
+    rows: [{ ask: "port it", status: "open" }, { ask: "deploy it", status: "held" }] });
+  assert.match(seen.prompt, /deploy it.*held: the user said to wait with it/);
+  assert.match(seen.prompt, /port it.*"open"/);
 });
 
 test("a jury folder reached through a link gets no session file", async () => {

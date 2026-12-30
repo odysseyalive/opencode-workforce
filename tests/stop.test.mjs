@@ -35,3 +35,12 @@ test("waiting words alone, with nothing running, do not excuse the stop", () => 
   assert.equal(declaredHold(reply, { running: 0 }), null);
   assert.match(unfinished(reply, { running: 0 }), /I'll fix/);
 });
+
+test("a promise that waits for the user's go is no stop while he holds work", () => {
+  for (const reply of ["I'll do the deploy once you say go.", "I'll run it on your go.",
+                       "I'll start the deploy when you tell me to."]) {
+    assert.equal(unfinished(reply, { held: true }), null, reply);
+    assert.match(unfinished(reply, {}), /I'll/, "without held work it is judged as before");
+  }
+  assert.match(unfinished("I'll fix the parser next.", { held: true }), /I'll fix/);
+});

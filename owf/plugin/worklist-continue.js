@@ -9,12 +9,15 @@
 // THE GUARDS ARE THE MECHANISM:
 //   * only rows the SESSION wrote (never the fallback, never the gate's channel debt);
 //   * `standing` rows never count, because an open-ended instruction has no finish;
+//   * a row the user holds, or that waits for his answer, never counts;
 //   * a reply that asks the user something is a handoff, not a stop, and is left alone;
 //   * a running child does NOT stop it: the caller leaves out the rows the child holds, and the
 //     next row is taken. A row that depends on the child is named as the reason for a choice;
 //   * at most `MAX_CONTINUES` messages per user turn. The cap does not silently stop: it
 //     sends one message that presents the user with the choice, which is the only thing the
 //     user allows a stop for.
+
+import { WAITING_WORDS, itemHeld, statusWord } from "./asks.js";
 
 export const MAX_CONTINUES = 25;
 
@@ -28,14 +31,19 @@ export function itemDone(item) {
   return FINISHED.indexOf(word) !== -1;
 }
 
-// The rows that owe work: session-written, unfinished, and not standing.
+// Whether a row waits for the user: he holds it, or it is a question to him.
+export function waitsForUser(item) {
+  return itemHeld(item) || WAITING_WORDS.indexOf(statusWord(item)) !== -1;
+}
+
+// The rows that owe work: session-written, unfinished, not standing and not waiting for the user.
 export function openRows(issue) {
   const items = issue && Array.isArray(issue.items) ? issue.items : [];
   return items.filter((item) => item && !item.channel && item.fallback !== true &&
     typeof item.ask === "string" && item.ask.trim() &&
     // A carried message nobody split (`TRACKED` in asks.js) gets one reminder, never a turn.
     item.status !== "tracked" &&
-    !itemDone(item) &&
+    !itemDone(item) && !waitsForUser(item) &&
     ["standing", "blocked"].indexOf(String(item.status || "").trim().toLowerCase()) === -1);
 }
 
@@ -57,7 +65,7 @@ export function effectiveIssue(issue, file) {
 // older file keeps saying `open`. The Stop scan then reads the stale file and sends a
 // continuation for work already done (measured in this repository on 2026-12-12: the i1 rows
 // were answered and done in the ledger while the i1 file still said open). The ledger is the
-// record, so a file row whose ask is finished there takes the ledger's word. Only a finished
+// record, so a file row whose ask is finished or held there takes the ledger's word. No other
 // match moves: an open ledger row never reopens a row the file already closed, and an ask the
 // ledger does not hold is left exactly as written.
 export function liveItems(file, issue) {
@@ -65,7 +73,7 @@ export function liveItems(file, issue) {
   const record = issue && Array.isArray(issue.items) ? issue.items : [];
   return rows.map((row) => {
     const match = record.find((item) => item && item.ask === row.ask);
-    if (!match || !itemDone(match)) return row;
+    if (!match || !(itemDone(match) || itemHeld(match))) return row;
     return Object.assign({}, row, { status: match.status });
   });
 }

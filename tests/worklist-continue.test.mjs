@@ -129,3 +129,21 @@ test("a finished file row is never reopened by an open ledger row", () => {
   assert.equal(liveItems(file, { items: [{ ask: "wire the gate", status: "open" }] })[0].status,
                "done");
 });
+
+test("a row the user holds or has to answer is not worked, and an unknown word still is", () => {
+  for (const status of ["held", "on hold", "not yet", "waiting", "waiting: user", "decision"]) {
+    assert.equal(shouldContinue({ issue: issue([{ ask: "deploy", status }]), reply: "" }).continue,
+                 false, status);
+  }
+  for (const status of ["open", "working", "later", "waiting on ci"]) {
+    assert.equal(openRows(issue([{ ask: "deploy", status }])).length, 1, status);
+  }
+  const both = shouldContinue({ issue: issue([{ ask: "deploy", status: "held" }, OPEN]), reply: "", done: 25 });
+  assert.deepEqual(both.rows, ["wire the gate"], "the choice at the cap leaves it out too");
+});
+
+test("a row the ledger holds is held, whatever an older file says", () => {
+  const rows = liveItems({ items: [{ ask: "deploy", status: "open" }] },
+                         issue([{ ask: "deploy", status: "held" }]));
+  assert.equal(openRows({ items: rows }).length, 0);
+});

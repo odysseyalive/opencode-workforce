@@ -50,6 +50,13 @@ export const STANDING = "standing";
 // 2026-12-12 direction names. The row moves when the fact is measured or the behaviour is
 // accepted, not by being retried.
 export const BLOCKED = "blocked";
+// HELD IS WORK THE USER SAID TO WAIT WITH. No status meant that, so the row stayed `open` and the
+// plugin planned it and then ordered it ("wait with the deploy until I say go", 2026-12-30). It
+// stays on the list and is never planned, ordered or counted as open; the session sets it back
+// to `open` on his word. The other two are what sessions wrote for it before.
+export const HELD_WORDS = ["held", "on hold", "not yet"];
+// Words for a row that waits for the user's answer. Like `blocked`, they owe no continuation.
+export const WAITING_WORDS = ["waiting", "waiting: user", "decision"];
 // The word a message is carried and shown under while only its fallback row holds it.
 export const TRACKED = "tracked";
 
@@ -69,6 +76,10 @@ export function statusWord(item) {
 
 export function itemDone(item) {
   return DONE_STATUSES.indexOf(statusWord(item)) !== -1;
+}
+
+export function itemHeld(item) {
+  return HELD_WORDS.indexOf(statusWord(item)) !== -1;
 }
 
 // Source `item_key` and `stamp_item`: WHEN an item was done, filed on the issue under a
@@ -194,6 +205,53 @@ export function itemOpen(item) {
   // A row written before status words landed carries `state`; read it the old way rather
   // than treat an empty status as open forever.
   return String(item.state || "open") === "open";
+}
+
+// An open item that can be worked now: the user holds no part of it back.
+export function itemOwed(item) {
+  return itemOpen(item) && !itemHeld(item);
+}
+
+// Whether all that is left of an issue is work the user holds.
+export function onlyHeld(issue) {
+  const items = ((issue && issue.items) || []).filter((item) => item && !item.channel);
+  return items.some(itemHeld) && !items.some(itemOwed);
+}
+
+// When the hold on a row was last set or lifted. `staleHold` reads it.
+function markHold(item, status, at) {
+  if (itemHeld(item) !== itemHeld({ status: status })) item.hold_at = at || null;
+}
+
+// Every list this session wrote is read again at each turn end and prompt (`opts.written` is the
+// file's time), and an old one still says `open` for a row held since, or `held` for one freed
+// since. A copy read again sets or lifts a hold only when it is newer than the last such change.
+// In a list the session has just written, a row it left as the file had it (`opts.last`) is no word
+// either: it ticked another row, and the hold was set in another message's list meanwhile.
+function staleHold(item, row, opts) {
+  if (itemDone(row) || itemHeld(item) === itemHeld(row)) return false;
+  if ((opts.last || []).some((old) => old.ask === row.ask && old.status === row.status &&
+      (old.issue || "") === (row.issue || ""))) return true;
+  if (opts.written === undefined) return false;
+  const since = Date.parse(item.hold_at);
+  const written = Math.floor(opts.written);
+  return itemHeld(item) ? !(since < written) : since >= written;
+}
+
+// After a write was absorbed: a copy that `staleHold` left aside gets the record's status, or the
+// file, newer than the hold now, would lift it when it is read again. True when one was changed.
+export function syncHolds(ledger, issueID, file) {
+  let changed = false;
+  for (const row of file.items.concat(file.carried)) {
+    if (row.session && row.session !== ledger.sessionID) continue;
+    const id = file.items.indexOf(row) !== -1 ? issueID : row.issue;
+    const issue = (ledger.issues || []).find((entry) => entry && entry.id === id);
+    const item = ((issue && issue.items) || []).find((entry) => !entry.channel && entry.ask === row.ask);
+    if (!item || itemDone(item) || itemDone(row) || itemHeld(item) === itemHeld(row)) continue;
+    row.status = item.status;
+    changed = true;
+  }
+  return changed;
 }
 
 export function issueOpen(issue) {
@@ -335,7 +393,8 @@ export function absorbFile(ledger, issueID, file, options) {
         // On a closed issue an unfinished status for a finished row is older than the mark
         // that finished it, so it is not taken.
         const older = issue.state === "closed" && itemDone(prior) && !itemDone(row);
-        if (prior.status !== row.status && !older) {
+        if (prior.status !== row.status && !older && !staleHold(prior, row, opts)) {
+          markHold(prior, row.status, opts.at);
           prior.status = row.status;
           changed = true;
         }
@@ -344,6 +403,7 @@ export function absorbFile(ledger, issueID, file, options) {
       }
       const entry = { ask: row.ask, status: row.status };
       if (row.from) entry.from = row.from;
+      if (itemHeld(entry)) entry.hold_at = opts.at || null;
       if (row.fallback === true && fallbacks.has(row.ask)) entry.fallback = true;
       if (row.issue && row.issue !== issueID && known.has(row.issue)) {
         entry.continues = row.issue;
@@ -388,8 +448,9 @@ export function absorbCarried(ledger, rows, opts) {
       !(entry.fallback === true && statusWord(row) === TRACKED) && entry.ask === row.ask &&
       statusWord(entry) !== statusWord(row) &&
       (itemDone(row) || !itemDone(entry)));
-    if (!item) continue;
+    if (!item || staleHold(item, row, opts)) continue;
     if (item.fallback === true && !itemDone(row)) delete item.fallback;
+    markHold(item, row.status, opts.at);
     item.status = row.status;
     stampItem(issue, item, opts.at);
     issue.updated = opts.at || issue.updated;
@@ -518,7 +579,7 @@ export function indexRows(ledger, at, sessionID) {
         title: issue.title || "",
         ask: askCut(issue.prompt || issue.ask).slice(0, 120),
         state: issue.state,
-        items_open: open.length,
+        items_open: open.filter((item) => !itemHeld(item)).length,
         agents_running: running.length,
         items: open.slice(0, DISPLAY_MAX).map((item) => ({
           ask: item.ask, status: item.fallback === true ? TRACKED : item.status || "open",
@@ -579,9 +640,16 @@ export function carryFile(carried) {
   return { version: 1, issue: "", prompt: "", title: "", items: [], carried: carried || [] };
 }
 
-export function carryLine(filePath, count) {
-  return "Asks checklist for this message: " + filePath + ". It carries " + count +
-    " still-open item(s) from this session's earlier issues and opens none of its own. " +
+// "2 still-open item(s)", "2 still-open and 1 held item(s)" or "1 held item(s)".
+function countWords(open, held) {
+  const parts = open || !held ? [open + " still-open"] : [];
+  if (held) parts.push(held + " held");
+  return parts.join(" and ") + " item(s)";
+}
+
+export function carryLine(filePath, open, held) {
+  return "Asks checklist for this message: " + filePath + ". It carries " + countWords(open, held) +
+    " from this session's earlier issues and opens none of its own. " +
     "Mark one done, answered or dropped when this turn finishes it, and leave the rest.";
 }
 
@@ -589,21 +657,24 @@ export function carryLine(filePath, count) {
 // already there. A list written after its turn ended may hold a finished status for an item
 // the ledger still has open, and nothing reads a list again after its own turn. An item
 // already finished is never touched (a stale list cannot reopen it), an unfinished status is
-// ignored (a list cannot hold an item open either), nothing is appended, and a closed issue is
-// never written. The source's measured defect: i31's and i33's asks were marked done in their
-// own files after their Stops, and the ledger kept both issues open over finished work.
+// ignored (a list cannot hold an item open either) unless it sets or lifts a hold, nothing is
+// appended, and a closed issue is never written. The source's measured defect: i31's and i33's
+// asks were marked done in their own files after their Stops, and the ledger kept both issues open
+// over finished work.
 export function lateItems(ledger, issueID, rows, options) {
   const opts = options || {};
   const issue = (ledger.issues || []).find((row) => row && row.id === issueID);
   if (!issue || issue.state === "closed") return 0;
   let landed = 0;
   for (const row of (Array.isArray(rows) ? rows : [])) {
-    if (!row || !itemDone(row)) continue;
+    if (!row || !(itemDone(row) || opts.written !== undefined)) continue;
     const want = String(row.status || "").trim().slice(0, 40);
     for (const item of issue.items || []) {
       if (!item || item.channel || item.fallback === true || itemDone(item)) continue;
       if (String(item.ask || "").slice(0, CARRY_ASK) !==
           String(row.ask || "").slice(0, CARRY_ASK)) continue;
+      if (!itemDone(row) && itemHeld(row) === itemHeld(item) || staleHold(item, row, opts)) continue;
+      markHold(item, want, opts.at);
       item.status = want;
       stampItem(issue, item, opts.at);
       landed += 1;
@@ -721,7 +792,11 @@ export function askWords(ledger, issueID) {
   // The issue stores the user's words in `ask` (`openIssue` cuts them there); `prompt` is not
   // a field on the record. Reading `prompt` returned "" for every issue, so the note that
   // should carry the user's own words carried nothing.
-  return issue ? askCut(issue.ask || issue.prompt || "") : "";
+  // What the user holds is not handed out as his words.
+  if (!issue || onlyHeld(issue)) return "";
+  const held = (issue.items || []).filter(itemHeld).map((item) => item.ask);
+  return askCut(issue.ask || issue.prompt || "") +
+    (held.length ? " (held until he says go: " + held.join("; ") + ")" : "");
 }
 
 // How the checklist file is filled in and shown. The same words for every message, so the
@@ -733,9 +808,10 @@ export const ASKS_RULES =
   "\"open\"}. Give the issue a short \"title\" of a few words. A finished item is " +
   "\"done\", or \"answered\" when the work was answering it; one the user withdrew " +
   "or sent by mistake is \"dropped\". An open-ended instruction with no finish " +
-  "condition is \"standing\". Update the statuses as the work goes, and add an ask " +
-  "found along the way. A subagent that holds only some rows has a line " +
-  "\"Issue: <issue id> items 2, 3\" of its own in its prompt, counted from 1 in the " +
+  "condition is \"standing\". Work the user said to wait with is \"held\"; set it back to " +
+  "\"open\" only when he says go for it or orders it again. Update the statuses " +
+  "as the work goes, and add an ask found along the way. A subagent that holds only some rows " +
+  "has a line \"Issue: <issue id> items 2, 3\" of its own in its prompt, counted from 1 in the " +
   "list as last shown, so only those rows read as its work. One with no such line holds every row " +
   "of the issue until it is back; one that works on no row has \"Issue: <issue id> items none\". " +
   "Then show that list to the user as the first text of your reply, before any " +
@@ -752,14 +828,17 @@ export function headLine(filePath, options) {
   parts.push("Asks checklist for this message: " + filePath + ". Its issue is \"" +
              (opts.issue || "i1") + "\"; write it first.");
   if (opts.rules !== false) parts.push(ASKS_RULES);
-  if (opts.carried && opts.carried.length) {
-    parts.push("\"carried\" holds " + opts.carried.length + " still-open item(s) from this " +
+  const held = (opts.carried || []).filter(itemHeld).length;
+  const open = (opts.carried || []).length - held;
+  if (open || held) {
+    parts.push("\"carried\" holds " + countWords(open, held) + " from this " +
                "session's earlier issues, each naming its own issue id. Mark one done, " +
                "answered or dropped when this turn finishes or withdraws it and leave the " +
                "rest as they are; a carried row's status is written back onto the issue it " +
                "names.");
   }
-  if (opts.carried && opts.carried.filter((row) => row.status !== TRACKED).length >= 3) {
+  if (opts.carried && opts.carried.filter((row) => row.status !== TRACKED &&
+      !itemHeld(row)).length >= 3) {
     // One agent for one part of the project, not for one file (user, 2026-12-29: "if it's already
     // pulling that system into context and is working with it, why give all of those a separate
     // agent? It just takes longer and you're wasting tokens").
@@ -779,12 +858,14 @@ export function headLine(filePath, options) {
 }
 
 // The line a short message gets in place of `headLine` and `ASKS_RULES`.
-export function briefLine(filePath, issueID, count) {
+export function briefLine(filePath, issueID, open, held) {
   return "Asks checklist for this message: " + filePath + ". It is recorded as \"" + issueID +
     "\". When this turn settles it, add {\"ask\": <the ask>, \"status\": \"answered\"} (or " +
-    "\"done\", \"dropped\") to \"items\"; if it asks for work, add one \"open\" item per ask." +
-    (count ? " \"carried\" holds " + count + " still-open item(s) from earlier messages: mark " +
-      "the ones this turn settles." : "");
+    "\"done\", \"dropped\") to \"items\"; if it asks for work, add one \"open\" item per ask, " +
+    "\"held\" if he said to wait with it." +
+    (open || held ? " \"carried\" holds " + countWords(open, held) + " from earlier messages: mark " +
+      "the ones this turn settles." : "") +
+    (held ? " Set a held one to \"open\" only on his go." : "");
 }
 
 // The one reminder a message gets when its turn ended with no status written. `reminder` is set
@@ -821,7 +902,7 @@ export function render(ledger, options) {
   const verdicts = opts.verdicts || {};
   if (current) {
     const rows = rowsFor(current, budget);
-    const status = current.state === "open" ? "working" : "answered";
+    const status = current.state !== "open" ? "answered" : onlyHeld(current) ? "held" : "working";
     const verdict = verdicts[current.id] ? "  " + verdicts[current.id] : "";
     const see = current.see && current.see.issue
       ? "  see " + current.see.session + " " + current.see.issue : "";
@@ -976,6 +1057,7 @@ export function statusOf(item, issue) {
   }
   if (item.channel) return itemDone(item) ? "done" : (statusWord(item) || "open");
   if (item.fallback === true) return itemDone(item) ? (statusWord(item) || "done") : TRACKED;
+  if (itemHeld(item)) return "held (type \"go\" to start it)";
   if (item.status === STANDING) return "standing";
   if (item.status === BLOCKED) return "blocked";
   // A row being worked KEEPS ITS WORD (user direction, 2026-12-13): `working` is a status, not

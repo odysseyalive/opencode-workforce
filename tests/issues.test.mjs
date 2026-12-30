@@ -446,3 +446,23 @@ test("the child's own start stamps its spawn row", () => {
   assert.equal(opened.issue.agents[0].started_at, "2026-12-13T12:00:00Z");
   assert.equal(markStarted(led, "ses_other", "2026-12-13T12:00:01Z"), false);
 });
+
+test("held work keeps its issue open, and is neither owed, current nor on the docket", () => {
+  const ledger = emptyLedger("ses_1", "/p");
+  const one = opened(ledger, "a".repeat(64), 1).issue;
+  one.items = [{ ask: "add it", status: "open" }];
+  one.senses = ["taste"];
+  const two = opened(ledger, "b".repeat(64), 2).issue;
+  two.items = [{ ask: "add that", status: "done" }, { ask: "deploy", status: "held" }];
+  two.senses = ["touch"];
+  assert.equal(currentIssue(ledger).id, one.id);
+  assert.deepEqual(carriedDocket(ledger), ["taste"]);
+  assert.equal(summarise(ledger).items, 1);
+  absorb(ledger, two.id, { turn: 2, opened: [], missing: [], at: null });
+  assert.equal(two.state, "open");
+  assert.deepEqual(judgeIssue(two), ["held", "1 of 2 wait for the user's go"]);
+  two.agents = [{ agent_id: "child", agent_type: "explore", state: "handoff" }];
+  assert.equal(judgeIssue(two)[0], "held", "a cut agent is not sent back for it");
+  two.items[0].status = "open";
+  assert.match(judgeIssue(two)[1], /1 of 2 items still open: add that$/);
+});

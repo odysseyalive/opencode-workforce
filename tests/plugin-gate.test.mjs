@@ -644,3 +644,232 @@ test("every prompt publishes the question-chooser rule", async () => {
     h.dispose();
   }
 });
+
+// HELD WORK (2026-12-30): "wait with the deploy until I say go". No status meant "wait", so the row
+// stayed open and the plugin planned the deploy and then ordered it, with no further message.
+const DEPLOY = "Deploy the server";
+const ENDPOINT = "Add a health endpoint";
+const HOLD = "Please add a health endpoint to the server. Wait with the deploy until I say go.";
+const WAITS = "The endpoint is in. The deploy waits for your go.";
+
+// The session writes a checklist with its write tool, as `twoRows` does.
+async function writes(h, file, issue, items, carried = []) {
+  fs.writeFileSync(file, JSON.stringify({ version: 1, issue, prompt: "", title: "t", items, carried }));
+  await h.hooks.tool.find(([name]) => name === "execute.after")[1]({
+    sessionID: h.sessionID, tool: "write", id: "call_w", status: "completed",
+    input: { path: file }, result: { content: [] },
+  });
+}
+
+function saved(h, id) {
+  const file = path.join(h.dir, ".opencode", "workforce", "issues", h.sessionID + ".json");
+  return JSON.parse(fs.readFileSync(file, "utf8")).issues.find((issue) => issue.id === id);
+}
+
+// A turn end after which nothing may be sent. The record is written first, so its time says when
+// the end was handled, and the wait after it is for the work list, which runs last.
+async function quietEnd(h, why = "nothing may be sent") {
+  const before = h.synthetic.length;
+  push(h, h.sessionID);
+  await sleep(150);
+  assert.deepEqual(h.synthetic.slice(before).map((sent) => sent.text), [], why);
+}
+
+async function heldDeploy(status = "held") {
+  const h = await boot();
+  await prompt(h, HOLD);
+  await writes(h, asksFile(h), "i1", [{ ask: ENDPOINT, status: "done" }, { ask: DEPLOY, status }]);
+  h.setReply(WAITS);
+  return h;
+}
+
+test("a deploy the user holds is not planned or ordered at the turn end, or after a restart", async () => {
+  const h = await heldDeploy();
+  try {
+    await quietEnd(h, "the held deploy was handed out");
+    assert.equal(saved(h, "i1").state, "open", "the row stays on the list");
+    h.dispose();
+    const mod = await import(ENTRY);
+    h.dispose = await mod.default.setup(h.ctx);
+    await quietEnd(h, "a restart handed it out");
+  } finally {
+    h.dispose();
+  }
+});
+
+test("the words a session uses for a wait order nothing; a word nobody knows stays open work", async () => {
+  for (const status of ["on hold", "not yet", "waiting", "waiting: user", "decision", "Held."]) {
+    const h = await heldDeploy(status);
+    try {
+      await quietEnd(h, status);
+    } finally {
+      h.dispose();
+    }
+  }
+  const h = await heldDeploy("later");
+  try {
+    await endTurn(h, 1);
+    assert.match(h.synthetic[0].text, /PLAN THIS ASK.*Deploy the server/s);
+  } finally {
+    h.dispose();
+  }
+});
+
+test("a later message leaves held work alone, and counts none of it as open", async () => {
+  const h = await heldDeploy();
+  try {
+    await quietEnd(h);
+    await prompt(h, "what time is it?");
+    assert.match(h.entries["owf.asks"], /"carried" holds 1 held item\(s\)/);
+    assert.match(h.entries["owf.worklist"], /i1 .* held\n +held \(type "go" to start it\) {2}Deploy the server/);
+    h.setReply("It is noon.");
+    await quietEnd(h, "an unrelated message handed it out");
+    const index = JSON.parse(fs.readFileSync(path.join(h.dir, ".opencode", "workforce", "issues",
+                                                       "index.json"), "utf8"));
+    const row = index.sessions[h.sessionID].open.find((issue) => issue.id === "i1");
+    assert.equal(row.items_open, 0);
+    assert.deepEqual(row.items, [{ ask: DEPLOY, status: "held" }], "still named as held");
+  } finally {
+    h.dispose();
+  }
+});
+
+test("open rows beside a held one are planned and worked as before, and the held one is not next", async () => {
+  const h = await boot();
+  try {
+    await prompt(h, HOLD);
+    await writes(h, asksFile(h), "i1", [{ ask: DEPLOY, status: "held" }, { ask: ENDPOINT, status: "open" }]);
+    await endTurn(h, 1);
+    assert.match(h.synthetic[0].text, /1 open item\(s\)\. PLAN THIS ASK.*Add a health endpoint/s);
+    h.setReply("Plan: add the health endpoint to the server file.");
+    await endTurn(h, 2);
+    assert.match(h.synthetic[1].text, /The ask you planned is: Add a health endpoint/);
+    await writes(h, asksFile(h), "i1", [{ ask: DEPLOY, status: "held" }, { ask: ENDPOINT, status: "done" }]);
+    h.setReply(WAITS);
+    await quietEnd(h, "the batch moved on to the held row");
+  } finally {
+    h.dispose();
+  }
+});
+
+test("a row marked held in its own plan turn is not planned again", async () => {
+  const h = await boot();
+  try {
+    await prompt(h, WORK);
+    await writes(h, asksFile(h), "i1", [{ ask: DEPLOY, status: "open" }]);
+    await endTurn(h, 1);
+    await writes(h, asksFile(h), "i1", [{ ask: DEPLOY, status: "held" }]);
+    h.setReply("That one waits.");
+    await quietEnd(h, "the plan check asked for the plan of a held row");
+  } finally {
+    h.dispose();
+  }
+});
+
+test("no older copy of the list lifts a hold", async () => {
+  const h = await boot();
+  try {
+    await prompt(h, WORK);
+    const first = asksFile(h);
+    await writes(h, first, "i1", [{ ask: DEPLOY, status: "open" }]);
+    await endTurn(h, 1);
+    await prompt(h, "Oh, and please wait with the deploy of the server until I say go.");
+    // The second message's list carries the row as `open`; the session marks the first one.
+    await writes(h, first, "i1", [{ ask: DEPLOY, status: "held" }]);
+    await prompt(h, "thanks");
+    const { carried } = JSON.parse(fs.readFileSync(asksFile(h), "utf8"));
+    assert.equal(carried.find((row) => row.ask === DEPLOY).status, "held", "nor at the next message");
+    h.setReply("Fine.");
+    await quietEnd(h, "the older copy or the old plan handed it out");
+    assert.equal(saved(h, "i1").items.find((row) => row.ask === DEPLOY).status, "held");
+  } finally {
+    h.dispose();
+  }
+});
+
+test("a list rewritten with the open copy it had does not lift a hold set in another list", async () => {
+  const h = await boot();
+  try {
+    await prompt(h, WORK);
+    const first = asksFile(h);
+    const rows = (done, deploy) => [{ ask: ENDPOINT, status: done }, { ask: DEPLOY, status: deploy }];
+    await writes(h, first, "i1", rows("open", "open"));
+    await prompt(h, "Oh, and please wait with the deploy of the server until I say go.");
+    const copy = (status) => [{ issue: "i1", ask: ENDPOINT, status: "open" }, { issue: "i1", ask: DEPLOY, status }];
+    const own = [{ ask: "wait with the deploy", status: "answered" }];
+    const status = () => saved(h, "i1").items.find((row) => row.ask === DEPLOY).status;
+    await writes(h, first, "i1", rows("open", "held"));
+    await writes(h, asksFile(h), "i2", own, copy("open")); // the new message's list, with its old copy
+    assert.equal(status(), "held");
+    await writes(h, asksFile(h), "i2", own, copy("held"));
+    await writes(h, asksFile(h), "i2", own, copy("open")); // the session takes its own mark back
+    assert.equal(status(), "open");
+    await writes(h, first, "i1", rows("open", "open"));
+    await writes(h, asksFile(h), "i2", own, copy("held"));
+    await writes(h, first, "i1", rows("done", "open")); // it ticks the endpoint in the older list
+    assert.equal(status(), "held");
+    assert.equal(saved(h, "i1").items.find((row) => row.ask === ENDPOINT).status, "done");
+    await sleep(5); // the older list is newer than the hold now
+    await writes(h, first, "i1", [{ ask: DEPLOY, status: "open" }]); // and is written again, ticking nothing
+    h.setReply(WAITS);
+    await quietEnd(h);
+    assert.equal(status(), "held");
+    h.dispose();
+    const mod = await import(ENTRY);
+    h.dispose = await mod.default.setup(h.ctx);
+    await quietEnd(h, "a restart read the old copy again");
+    assert.equal(status(), "held");
+  } finally {
+    h.dispose();
+  }
+});
+
+test("the session frees a held row on the user's go, and an older held copy does not take it back", async () => {
+  const h = await heldDeploy();
+  try {
+    await quietEnd(h);
+    await prompt(h, "go");
+    assert.match(h.entries["owf.asks"], /Set a held one to "open" only on his go/);
+    await writes(h, asksFile(h), "i2", [{ ask: "go", status: "answered" }],
+                 [{ issue: "i1", ask: DEPLOY, status: "open" }]);
+    h.setReply("On it.");
+    await endTurn(h, 1);
+    assert.match(h.synthetic[0].text, /PLAN THIS ASK.*Deploy the server/s);
+    await prompt(h, "thanks");
+    const row = JSON.parse(fs.readFileSync(asksFile(h), "utf8")).carried.find((item) => item.ask === DEPLOY);
+    assert.equal(row.status, "open");
+  } finally {
+    h.dispose();
+  }
+});
+
+test("an agent that hands back brings no held work with it", async () => {
+  const h = await heldDeploy();
+  try {
+    await spawnFor(h, "Look up the region.\nIssue: i1 items none");
+    const own = h.ctx.session.get;
+    h.ctx.session.get = async (arg) => (arg.sessionID === "ses_kid0001"
+      ? { id: arg.sessionID, agent: "general", parentID: h.sessionID } : own(arg));
+    push(h, "ses_kid0001");
+    await sleep(100);
+    await prompt(h, "<task-notification>agent done</task-notification>");
+    assert.equal(h.entries["owf.askwords"], "", "the held request was given as the user's words");
+    h.setReply("The agent found the region.");
+    await quietEnd(h, "the hand-back handed it out");
+  } finally {
+    h.dispose();
+  }
+});
+
+test("a promise to do held work on the user's go is not called in", async () => {
+  const h = await heldDeploy();
+  try {
+    h.setReply("The endpoint is in. I'll do the deploy once you say go.");
+    await quietEnd(h, "the promise was ordered");
+    h.setReply("I'll fix the log line now.");
+    await endTurn(h, 1);
+    assert.match(h.synthetic[0].text, /You said you would/, "another promise still is");
+  } finally {
+    h.dispose();
+  }
+});

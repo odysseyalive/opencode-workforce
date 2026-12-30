@@ -153,7 +153,9 @@ user's, and the steps below move and delete.
    or the repository. Kind `decision` also has two or more `options`. No two entries share a title. Optional: `after`, the ids it waits on, and
    `replaces`, `[{"session", "issue", "ask"}]`, for the row already on a work list that this entry
    takes over. Loading closes that row, so an entry names one row, or several only when they say the
-   same words; `check` refuses anything else.
+   same words; `check` refuses anything else. A row the user holds stays held: name it in
+   `replaces` of an `open` entry, and `render` writes `"held": "<his words, or until the user says go>"`
+   on it and puts it under `## Waiting on the user`. It loads as `held`. The `next:` line never names it.
 
    Then write `$H/JOB.md` in exactly this shape, with the headings `## Stopped at handoff`,
    `## Open items` and `## Waiting on the user` left empty. The last command writes those three

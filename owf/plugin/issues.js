@@ -29,7 +29,8 @@
 
 // The issue's rows and closure rules live with the checklist, because the session's own
 // rows and the gate's channel rows share one list.
-import { askCut, fromAgent, isInjected, itemDone, itemOpen, stampItem, statusWord } from "./asks.js";
+import { askCut, fromAgent, isInjected, itemDone, itemHeld, itemOpen, itemOwed, stampItem,
+         statusWord } from "./asks.js";
 
 export const VERSION = 1;
 export const MAX_ISSUES = 40;
@@ -319,7 +320,7 @@ export function carriedDocket(ledger) {
   const senses = [];
   for (const issue of ledger.issues || []) {
     if (issue.state !== "open") continue;
-    if (!sessionItems(issue).some(itemOpen)) continue;
+    if (!sessionItems(issue).some(itemOwed)) continue;
     for (const sense of issue.senses || []) {
       if (senses.indexOf(sense) === -1) senses.push(sense);
     }
@@ -332,7 +333,7 @@ export function carriedDocket(ledger) {
 export function currentIssue(ledger) {
   const opened = ledger.issues.filter((issue) => issue && issue.state === "open");
   for (let index = opened.length - 1; index >= 0; index -= 1) {
-    if (sessionItems(opened[index]).some(itemOpen)) return opened[index];
+    if (sessionItems(opened[index]).some(itemOwed)) return opened[index];
   }
   return opened.length ? opened[opened.length - 1] : null;
 }
@@ -360,7 +361,7 @@ export function judgeIssue(issue) {
       : waiting.length + " agents working"];
   }
   const items = sessionItems(issue);
-  const undone = items.filter((item) => !itemDone(item));
+  const undone = items.filter((item) => !itemDone(item) && !itemHeld(item));
   const cut = agents.filter((agent) => agent.state === "handoff");
   if (cut.length && (undone.length || !items.length)) {
     const who = cut.map(agentLabel).join(", ");
@@ -380,6 +381,8 @@ export function judgeIssue(issue) {
     return ["kickback", undone.length + " of " + items.length + " unaddressed: " +
             undone.map((item) => String(item.ask).slice(0, 80)).join("; ")];
   }
+  const held = items.filter(itemHeld).length;
+  if (held) return ["held", held + " of " + items.length + " wait for the user's go"];
   const fallback = (issue.items || []).filter((item) => item && item.ask && !item.channel);
   const tracked = !items.length && fallback.some((item) => !itemDone(item));
   // An agent handing back does not answer a message the user typed; it does finish an order.
@@ -486,7 +489,7 @@ export function summarise(ledger) {
     sessionID: ledger.sessionID,
     issues: ledger.issues.length,
     open: open.length,
-    items: open.reduce((count, issue) => count + issue.items.filter(itemOpen).length, 0),
+    items: open.reduce((count, issue) => count + issue.items.filter(itemOwed).length, 0),
   };
 }
 

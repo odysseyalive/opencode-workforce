@@ -157,6 +157,66 @@ class Handoff(unittest.TestCase):
         for word in ("covered\n", "finished", "rule", "the message"):
             self.assertNotIn(word, out)
 
+    def test_a_row_the_user_holds_is_held_after_a_handoff(self):
+        rows = [{"ask": "deploy", "status": "held"}, {"ask": "announce it", "status": "On hold."},
+                {"ask": "test it", "status": "open"}]
+        self.put(os.path.join(self.tmp, "issues", "ses_fixture.json"),
+                 {"issues": [{"id": "i2", "state": "open", "items": rows}]})
+        out = self.owf("render", self.folder)[1]
+        self.assertIn("  i2  deploy (held)\n  i2  announce it (held)\n  i2  test it\n", out)
+        items = self.get(os.path.join(self.folder, "items.json"))["items"]
+        opened = [n for n, i in enumerate(items) if i["kind"] == "open"][:2]
+        for number, ask in zip(opened, ("deploy", "test it")):
+            self.edit(lambda d: d["items"][number].update(
+                replaces=[{"session": "ses_fixture", "issue": "i2", "ask": ask}]))
+        self.edit(lambda d: d.update(note="kept"))
+        self.assertEqual(self.owf("render", self.folder)[0], 0)
+        data = self.get(os.path.join(self.folder, "items.json"))
+        self.assertEqual(data["note"], "kept")
+        self.assertEqual([n for n, i in enumerate(data["items"]) if "held" in i], opened[:1])
+        self.assertEqual(data["items"][opened[0]]["held"], "until the user says go")
+        with open(os.path.join(self.folder, "JOB.md")) as handle:
+            waiting = handle.read().split("## Waiting on the user")[1]
+        self.assertEqual(waiting.count("Held: until the user says go."), 1)
+        self.assertEqual(self.load()[0], 0)
+        status = dict((r["from"].split("#")[1], r["status"]) for r in self.get(self.asks)["items"])
+        self.assertEqual([status[items[n]["id"]] for n in opened], ["held", "open"])
+
+    def test_held_is_a_line_of_text_or_true_on_an_open_item(self):
+        items = self.get(os.path.join(self.folder, "items.json"))["items"]
+        at = dict((i["kind"], n) for n, i in enumerate(items))
+        for kind, held, code in (("open", True, 0), ("open", "wait until Monday", 0),
+                                 ("resume", "wait until Monday", 0), ("resume", True, 1),
+                                 ("decision", True, 1), ("open", False, 1), ("open", "a\nb", 1)):
+            self.edit(lambda d: d["items"][at[kind]].update(held=held))
+            self.assertEqual(self.owf("check", self.folder)[0], code, (kind, held))
+            self.edit(lambda d: d["items"][at[kind]].pop("held"))
+        self.edit(lambda d: d["items"][at["resume"]].update(held="wait until Monday"))
+        self.assertEqual(self.load()[0], 0)
+        rows = dict((r["from"].split("#")[1], r["status"]) for r in self.get(self.asks)["items"])
+        self.assertEqual(rows[items[at["resume"]]["id"]], "held")
+        self.assertEqual(rows[items[at["open"]]["id"]], "open", "without the field it loads as before")
+
+    def test_held_carries_the_users_words_when_the_list_has_them(self):
+        ask = "Add an endpoint. Wait with the deploy until I say go. Thanks."
+        for issue, row, words in (
+                ({"ask": ask}, "deploy", "Wait with the deploy until I say go."),
+                ({"ask": ask}, "deploy, but not yet", "deploy, but not yet"),
+                ({"ask": ask, "peer": {"from": "dev"}}, "deploy", handoff.HELD_TEXT),
+                ({"ask": "Retry until it passes, then deploy"}, "deploy", handoff.HELD_TEXT),
+                ({"ask": "Don't deploy it yet"}, "deploy", "Don't deploy it yet"),
+                ({"ask": "Wait with " + "x" * 300}, "deploy", ("Wait with " + "x" * 300)[:120])):
+            self.assertEqual(handoff.hold_words(issue, {"ask": row}), words)
+
+    def test_a_stopped_job_the_user_holds_is_written_as_an_open_item(self):
+        self.put(os.path.join(self.tmp, "issues", "ses_fixture.json"), {"issues": [
+            {"id": "i2", "state": "open", "items": [{"ask": "import", "status": "held"}]}]})
+        self.edit(lambda d: next(i for i in d["items"] if i["kind"] == "resume").update(
+            replaces=[{"session": "ses_fixture", "issue": "i2", "ask": "import"}]))
+        code, _out, err = self.owf("render", self.folder)
+        self.assertEqual(code, 2)
+        self.assertIn("its kind must be open", err)
+
     def test_render_names_a_message_held_only_by_its_fallback(self):
         rows = [{"ask": "move them", "status": "open", "fallback": True}]
         self.put(os.path.join(self.tmp, "issues", "ses_fixture.json"), {"issues": [

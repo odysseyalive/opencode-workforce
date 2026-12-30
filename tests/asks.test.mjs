@@ -20,10 +20,13 @@ import {
   carryFile,
   carryLine,
   carry,
+  render,
   foreignCarried,
   headLine,
+  ASKS_RULES,
   indexRows,
   itemDone,
+  itemHeld,
   itemOpen,
   issueOpen,
   openFile,
@@ -599,4 +602,73 @@ test("the index is never written longer than it can be read, and the oldest sess
   }
   assert.equal(indexText(index, "ses_own", 50), null);
   assert.ok(indexText({ version: 1, sessions: { ses_a: null, ses_b: { open: 3 } } }, "ses_c", 120));
+});
+
+// HELD WORK (2026-12-30): the user said to wait with it.
+test("a held row is shown with what starts it, and an agent on its issue does not change that", () => {
+  for (const word of ["held", "On hold.", "not yet"]) {
+    const one = issue("i1", "open", [row("Deploy", word)], { title: "t", agents: [
+      { agent_id: "ses_a", agent_type: "coder", state: "running" }] });
+    assert.equal(itemHeld(one.items[0]), true, word);
+    assert.equal(statusOf(one.items[0], one), "held (type \"go\" to start it)", word);
+    assert.match(render(ledger([one]), { current: "i1" }), /WORK LIST {2}i1 {2}t {2}held\n/);
+  }
+  for (const word of ["waiting", "waiting: user", "decision", "blocked", "later"]) {
+    assert.equal(itemHeld(row("x", word)), false, word);
+    assert.equal(statusOf(row("x", word)), word, "shown as written, as before");
+  }
+});
+
+test("held rows are carried and named apart from open ones, and make no batch", () => {
+  const rows = [row("a"), row("b"), row("c", "held")];
+  assert.deepEqual(carry(ledger([issue("i1", "open", rows)]), {}).map((r) => r.status),
+                   ["open", "open", "held"]);
+  const text = headLine("/p/x.json", { carried: rows });
+  assert.match(text, /"carried" holds 2 still-open and 1 held item\(s\) from this session's/);
+  assert.doesNotMatch(text, /group them by/);
+  assert.match(carryLine("/p/x.json", 0, 2), /It carries 2 held item\(s\) from/);
+  assert.match(carryLine("/p/x.json", 0, 0), /It carries 0 still-open item\(s\) from/);
+  assert.match(briefLine("/p/x.json", "i8", 0, 1), /holds 1 held item\(s\).*only on his go\.$/);
+  assert.doesNotMatch(briefLine("/p/x.json", "i8", 2, 0), /only on his go/);
+});
+
+test("the rule for held work is one short sentence", () => {
+  const rule = /Work the user said to wait with.*?orders it again\. /.exec(ASKS_RULES)[0];
+  assert.ok(rule.length <= 200, rule.length + " characters");
+});
+
+test("held work is not given out as the user's words", () => {
+  const words = (items) => askWords(ledger([issue("i1", "open", items, { ask: "Add it and deploy" })]), "i1");
+  assert.equal(words([row("Add it", "done"), row("Deploy", "held")]), "");
+  assert.equal(words([row("Add it"), row("Deploy", "held")]),
+               "Add it and deploy (held until he says go: Deploy)");
+  assert.equal(words([row("Add it")]), "Add it and deploy");
+});
+
+test("a list read again sets or lifts a hold only when it is newer than the last such change", () => {
+  const at = "2026-12-30T10:00:00.000Z";
+  const then = Date.parse(at);
+  const led = (status, extra) => ledger([issue("i1", "open", [row("Deploy", status, extra)])]);
+  const reads = (book, status, written, own) => {
+    const rows = [{ issue: "i1", ask: "Deploy", status }];
+    lateMarks(book, [own ? { issue: "i1", items: rows, carried: [], titles: {} }
+      : { issue: "i2", items: [], carried: rows, titles: {} }], { at: at, written: written });
+    return book.issues[0].items[0].status;
+  };
+  for (const own of [false, true]) {
+    assert.equal(reads(led("held", { hold_at: at }), "open", then - 5, own), "held");
+    assert.equal(reads(led("held"), "open", then + 5, own), "held", "no time: the hold stands");
+    assert.equal(reads(led("held", { hold_at: at }), "open", then + 5, own), "open");
+    assert.equal(reads(led("open", { hold_at: at }), "held", then - 5, own), "open");
+    assert.equal(reads(led("open"), "held", then + 5, own), "held");
+    assert.equal(reads(led("held", { hold_at: at }), "done", then - 5, own), "done");
+  }
+  const fresh = ledger([issue("i1", "open", [])]);
+  absorbFile(fresh, "i1", { issue: "i1", items: [{ ask: "Deploy", status: "held" }], carried: [], titles: {} },
+             { at: at });
+  assert.equal(reads(fresh, "open", then + 5, true), "open", "a row that arrives held has a time too");
+  const live = led("held", { hold_at: "2026-12-30T09:00:00.000Z" });
+  absorbCarried(live, [{ issue: "i1", ask: "Deploy", status: "open" }], { at: at });
+  assert.equal(live.issues[0].items[0].status, "open", "the session's own write is its word");
+  assert.equal(live.issues[0].items[0].hold_at, at);
 });

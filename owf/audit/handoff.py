@@ -15,7 +15,12 @@ THE SHAPE is version 1, agreed with claude-workforce so a handoff reads the same
 `{"version": 1, "items": [...]}`, unknown fields ignored. Every entry has `id`, `title` (one line,
 60 characters), `ask` (one line), `kind` and `done_when`. Kind `resume` also has `resume`, kind
 `decision` also has `options`. Optional: `after` (ids) and `replaces` (`[{session, issue, ask}]`,
-rows already on a list).
+rows already on a list) and `held` (one line: the user said to wait with it).
+
+A HELD ROW STAYS HELD. Its entry loaded as `open`, and the plugin then ordered work the user had told
+the session to wait with. `render` puts `held` on the entry that replaces such a row, and an entry
+with `held` loads as `held`. The field is shared with claude-workforce and pi-workforce: the user's
+words where the list has them, else `HELD_TEXT`. Pi 1.6.0 refuses anything but text. `true` is read too.
 
 A DECISION LOADS AS `blocked`: an open row here makes the plugin continue the turn by itself, and
 nothing can continue a choice only the user can make.
@@ -56,6 +61,13 @@ RESUME_BANNED = re.compile(
     r"(?:\.claude|\.config/opencode|\.local/share/opencode)(?:/|\b)")
 # `CARRY_ASK` in owf/plugin/asks.js: a longer row is cut there, so it is never written longer.
 ROW_MAX = 200
+# `HELD_WORDS` in owf/plugin/asks.js.
+HELD_WORDS = ("held", "on hold", "not yet")
+HELD_TEXT = "until the user says go"
+HELD_MAX = 120
+# The sentence with which a user asks to wait.
+HOLD_RX = re.compile(r"\b(?:wait (?:with|until|till|for|before)|hold off|on hold|not yet|(?:until|till) i\b"
+                     r"|(?:do not|don['\u2019]?t)\b.*\byet)\b", re.I)
 SECTIONS = (("## Stopped at handoff", "resume"), ("## Open items", "open"),
             ("## Waiting on the user", "decision"))
 USAGE = ("usage: owf handoff check|render|origin <folder> | "
@@ -121,6 +133,9 @@ def problems(items):
             options = item.get("options")
             need(isinstance(options, list) and len(options) > 1
                  and all(one_line(o) for o in options), "a decision needs options, two or more")
+        need("held" not in item or one_line(item["held"])
+             or (item["held"] is True and item.get("kind") == "open"),
+             "held must be one line, the user's words, or true on an open item")
         after = item.get("after", [])
         need(isinstance(after, list) and all(a in ids and a != item.get("id") for a in after),
              "after must list ids of other items")
@@ -172,6 +187,8 @@ def bullet(item):
         parts.append("Resume: %s" % " ".join(item["resume"].split()))
     if item["kind"] == "decision":
         parts.append("Options: %s" % " / ".join(item["options"]))
+    if item.get("held"):
+        parts.append("Held: %s" % (HELD_TEXT if item["held"] is True else item["held"].strip()))
     if item.get("after"):
         parts.append("After: %s" % ", ".join(item["after"]))
     return " ".join(part if part.endswith((".", "?", "!")) else part + "." for part in parts)
@@ -183,7 +200,8 @@ def render(folder, items):
     path = os.path.join(folder, "JOB.md")
     text = text_of(path)
     for heading, kind in SECTIONS:
-        body = "\n".join(bullet(i) for i in in_order(items) if i["kind"] == kind) or "- none"
+        body = "\n".join(bullet(i) for i in in_order(items)
+                         if ("decision" if i.get("held") else i["kind"]) == kind) or "- none"
         rx = re.compile(r"(?ms)^%s[ \t]*$.*?(?=^## |\Z)" % re.escape(heading))
         if len(rx.findall(text)) != 1:
             raise ValueError("JOB.md needs exactly one `%s` heading" % heading)
@@ -191,16 +209,58 @@ def render(folder, items):
     write(path, text.rstrip("\n") + "\n")
 
 
-def uncovered(folder, items):
-    """The rows still open on the writing session's list that no entry replaces, as (issue, ask),
-    or None when JOB.md names no session with a record in this project."""
+def writer_issues(folder):
+    """The issues of the session that JOB.md names, or None without a record in this project."""
     found = re.search(r"(?m)^session:[ \t]*([A-Za-z0-9_-]+)[ \t]*$",
                       text_of(os.path.join(folder, "JOB.md")))
     record = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(folder))), "issues",
                           "%s.json" % (found.group(1) if found else ""))
     try:
-        issues = json.loads(text_of(record))["issues"]
+        return json.loads(text_of(record))["issues"]
     except (IOError, ValueError, KeyError, TypeError):
+        return None
+
+
+def status_word(row):
+    return str(row.get("status")).strip(". ").lower()
+
+
+def hold_words(issue, row):
+    """The user's words that hold the row, from the row or from the message he typed, one line."""
+    typed = "" if issue.get("peer") or issue.get("child") else issue.get("ask")
+    for text in (row.get("ask"), typed):
+        for sentence in re.split(r"(?<=[.!?;])\s+", " ".join(str(text or "").split())):
+            if HOLD_RX.search(sentence):
+                return sentence[:HELD_MAX].strip()
+    return HELD_TEXT
+
+
+def keep_holds(folder, items):
+    """Mark every entry that replaces a held row as held, in items.json too. A decision is not
+    marked: it loads as `blocked`, which is not worked either."""
+    rows = dict(((issue.get("id"), str(row.get("ask"))[:ROW_MAX]), hold_words(issue, row))
+                for issue in writer_issues(folder) or [] for row in issue.get("items") or []
+                if status_word(row) in HELD_WORDS)
+    marked = [(i, rows[key]) for i in items if not i.get("held") and i["kind"] != "decision"
+              for key in ((r.get("issue"), str(r.get("ask"))[:ROW_MAX]) for r in i.get("replaces", []))
+              if key in rows]
+    for item, words in marked:
+        if item["kind"] != "open":
+            raise ValueError("%s: the user holds the row it replaces, so its kind must be open"
+                             % item["id"])
+        item["held"] = words
+    if marked:
+        path = os.path.join(folder, "items.json")
+        data = json.loads(text_of(path))
+        data["items"] = items
+        write(path, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+
+
+def uncovered(folder, items):
+    """The rows still open on the writing session's list that no entry replaces, as (issue, ask),
+    or None when JOB.md names no session with a record in this project."""
+    issues = writer_issues(folder)
+    if issues is None:
         return None
     named = set((r.get("issue"), str(r.get("ask"))[:ROW_MAX]) for i in items
                 for r in i.get("replaces", []))
@@ -211,9 +271,10 @@ def uncovered(folder, items):
         rows = [r for r in issue.get("items") or [] if r.get("ask") and not r.get("channel")]
         own = [r for r in rows if not r.get("fallback")]
         return own if own or issue.get("peer") or issue.get("child") else rows
-    return [(issue.get("id"), row["ask"]) for issue in issues if issue.get("state") == "open"
+    return [(issue.get("id"), row["ask"] + (" (held)" if status_word(row) in HELD_WORDS else ""))
+            for issue in issues if issue.get("state") == "open"
             for row in held(issue)
-            if str(row.get("status")).strip(". ").lower() not in closed
+            if status_word(row) not in closed
             and (issue.get("id"), row["ask"][:ROW_MAX]) not in named]
 
 
@@ -359,7 +420,8 @@ def load(folder, items, asks_path):
             there += 1
             continue
         added.append({"ask": row_text(item), "from": source,
-                      "status": "blocked" if item["kind"] == "decision" else "open"})
+                      "status": "held" if item.get("held")
+                      else "blocked" if item["kind"] == "decision" else "open"})
         for old in [] if item in many else item.get("replaces", []):
             supersede(data, old, session)
     data["items"] = (data.get("items") or []) + added
@@ -431,6 +493,7 @@ def run(argv):
             print("handoff: %d item(s): %s" % (len(items), ", ".join(
                 "%d %s" % (sum(i["kind"] == k for i in items), k) for k in KINDS)))
         elif command == "render":
+            keep_holds(folder, items)
             render(folder, items)
             print("handoff: JOB.md written from %d item(s)" % len(items))
             left = uncovered(folder, items)
