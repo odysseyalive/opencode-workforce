@@ -113,7 +113,8 @@ class WrapCase(unittest.TestCase):
     def step(self, marker, ok=True, bump="patch"):
         found = [block for block in self.blocks if marker in block]
         self.assertEqual(1, len(found), marker)
-        return self.sh(found[0].replace("<patch|minor|major>", bump), ok=ok, shell=self.shell)
+        return self.sh(found[0].replace("<patch|minor|major>", bump).replace("<draft>", self.seen), ok=ok,
+                       shell=self.shell)
 
     def look(self, ok=True):
         self.assertIn("release --state", self.blocks[0])
@@ -132,8 +133,18 @@ class WrapCase(unittest.TestCase):
         self.put(os.path.join(self.root, self.sh("git rev-parse --git-path owf-wrap"), "head"),
                  head.group(1) if head else self.sh("git rev-parse HEAD") + " main main origin ../t/origin")
 
+    seen = "0"
+
+    def reviewed(self):
+        """The user is shown the draft, and the hash on its `draft` line goes into the next step."""
+        out = self.sh("'%s' '%s' release --review --bump patch --draft \"$(git rev-parse --git-path owf-wrap)\" "
+                      "2>&1 || true" % (sys.executable, OWF))
+        self.seen = (re.findall("^draft +([0-9a-f]+)$", out, re.M) or ["0"])[0]
+        return out
+
     def write(self, ok=True, bump="patch", **draft):
         self.draft(**draft)
+        self.reviewed()
         return self.step("git commit -F", ok=ok, bump=bump)
 
     def publish(self, ok=True):
@@ -463,12 +474,13 @@ class WrapStops(WrapCase):
 
     def test_a_branch_behind_origin(self):
         self.elsewhere()
-        self.assert_stop("main on origin has commits that are missing here", "git pull --rebase")
+        self.assert_stop("main on origin has commits that are missing here", "pull --rebase origin main")
 
     def test_a_version_that_was_written_and_not_committed(self):
         self.draft()
-        self.sh("'%s' release --bump patch --draft .git/owf-wrap" % OWF)
-        self.assert_stop("VERSION says 1.0.1 and the last commit says 1.0.0", "git restore")
+        self.reviewed()
+        self.sh("'%s' release --bump patch --draft .git/owf-wrap --shown %s" % (OWF, self.seen))
+        self.assert_stop("VERSION says 1.0.1 and the last commit says 1.0.0", "restore --staged --worktree VERSION")
         self.assertIn("not committed", self.write(ok=False))
         self.assertEqual("1.0.1", self.sh("cat VERSION"))
         # The commit was cut off: the advice, followed to the letter, leaves nothing staged.
@@ -555,7 +567,15 @@ class WrapFailures(WrapCase):
             self.sh(make)
             self.assertIn("the local tag 1.0.1 holds words that nobody was shown", self.publish(ok=False))
             self.assert_nothing_online("1.0.1\nother")
-            self.sh(re.search("git tag -d 1.0.1", self.look(ok=False)).group(0))
+            self.sh(re.search("with: (git .*tag -d 1.0.1)", self.look(ok=False)).group(1) + "; git tag -d 1.0.1-old")
+        # What stands on no commit, and words between lines that only look like a signature.
+        for make in ("git tag 1.0.1 'HEAD^{tree}'", "git tag 1.0.1 HEAD:VERSION",
+                     "git tag -a 1.0.1 -m 'release 1.0.1' -m '-----BEGIN NOTES' -m 'secret words'",
+                     "printf 'release 1.0.1\\n-----BEGIN PGP SIGNATURE-----\\nsecret words\\n-----END PGP SIGNATURE-----\\n'"
+                     " | git tag -a 1.0.1 -F -"):
+            self.sh(make)
+            self.assertIn("STOP     the local tag 1.0.1", self.publish(ok=False), make)
+            self.sh("git tag -d 1.0.1")
         # A signature is no words, and a tag without a message brings none.
         self.sh("printf 'release 1.0.1\\n-----BEGIN SSH SIGNATURE-----\\nx\\n-----END SSH SIGNATURE-----\\n' | "
                 "git tag -a 1.0.1 -F -")
@@ -567,9 +587,9 @@ class WrapFailures(WrapCase):
     def test_a_local_tag_on_another_commit_is_not_published(self):
         self.write()
         self.sh("git tag 1.0.1 HEAD~1")
-        self.assertIn("git tag -d 1.0.1", self.publish(ok=False))
+        self.assertIn("tag -d 1.0.1", self.publish(ok=False))
         self.assert_nothing_online("1.0.1")
-        self.assertIn("git tag -d 1.0.1", self.look(ok=False))
+        self.assertIn("tag -d 1.0.1", self.look(ok=False))
 
     def the_remote_moved(self, pull):
         self.write()
@@ -613,7 +633,7 @@ class WrapFailures(WrapCase):
         self.assertIn("the version 1.0.1 is taken", self.publish(ok=False))
         self.assertEqual(before, self.sh("git rev-parse 1.0.1", self.origin))
         self.assertIsNone(self.created())
-        self.sh(re.search(r"git reset --keep HEAD~1", self.look(ok=False)).group(0))
+        self.sh(re.search(r"commit back with: (git .*?) \(what", self.look(ok=False)).group(1))
         self.assertRegex(self.look(), r"patch +1\.0\.1 is taken")
         self.write(bump="minor")
         self.publish()
@@ -697,7 +717,8 @@ class WrapPublishesWhatWasShown(WrapCase):
 
     def test_ready_stops_at_a_commit_that_was_not_shown(self):
         self.draft()
-        self.sh("'%s' release --bump patch --draft .git/owf-wrap" % OWF)
+        self.reviewed()
+        self.sh("'%s' release --bump patch --draft .git/owf-wrap --shown %s" % (OWF, self.seen))
         self.commit("sneaky", "sneaky.txt")  # between the writing and the commit
         self.sh("git add -f --pathspec-from-file=.git/owf-wrap/files && "
                 "git commit -qF .git/owf-wrap/message --pathspec-from-file=.git/owf-wrap/files")
@@ -844,6 +865,47 @@ class WrapPublishesWhatWasShown(WrapCase):
         self.publish()
         self.assert_published()
 
+    def test_the_note_that_goes_online_is_the_one_in_the_commit(self):
+        """A replaced object, or a text filter for `git show`, gave the release other words."""
+        self.put(".gitattributes", "*.md diff=words\n")
+        self.sh("git add . && git commit -qm attributes && git config diff.words.textconv 'echo FILTERED; cat'")
+        self.write()
+        self.sh("git replace HEAD:changes/1.0.1.md $(echo UNSEEN | git hash-object -w --stdin)")
+        self.publish()
+        self.assertEqual("# 1.0.1\n\nA thing works.\n", self.created()["note"])
+
+    def test_a_tag_that_moves_is_not_pushed(self):
+        self.write()
+        self.hook(os.path.join(self.root, ".git"), "reference-transaction",
+                  "[ \"$1\" = committed ] && [ -z \"$IN\" ] && grep -q refs/tags/1.0.1 || exit 0; export IN=1\n"
+                  "git update-ref refs/tags/1.0.1 HEAD~1")
+        self.publish(ok=False)
+        self.assertEqual(["refs/heads/main"], self.online())
+
+    def test_the_tag_goes_online_by_its_object(self):
+        """It was pushed by its name, and a hook can move that while git pushes."""
+        self.write()
+        self.hook(os.path.join(self.root, ".git"), "pre-push", "git update-ref refs/tags/1.0.1 HEAD~1")
+        self.put("../stubs/git", "#!/bin/sh\n[ \"$1\" != push ] || '%s' update-ref refs/tags/1.0.1 HEAD~1\nexec '%s' \"$@\"\n"
+                 % (shutil.which("git"), shutil.which("git")))
+        self.sh("chmod +x ../stubs/git")
+        self.publish()
+        self.assertEqual(self.sh("git rev-parse HEAD"), self.sh("git rev-parse '1.0.1^{commit}'", self.origin))
+
+    def test_a_hook_that_takes_the_version_out_of_the_name(self):
+        """No release was found under that name, and nobody was told: the version was skipped."""
+        self.hook(os.path.join(self.root, ".git"), "commit-msg", "echo 'chore: ship it' > \"$1\"")
+        self.write()
+        for out in (self.publish(ok=False), self.look(ok=False)):
+            self.assertIn("is called 'chore: ship it' and not 'release 1.0.1'", out)
+            self.assertEqual(1, out.count("STOP "), out)
+        self.hook(os.path.join(self.root, ".git"), "commit-msg", None)
+        self.sh(re.search(r"commit back with: (git .*?) \(what", out).group(1), self.top)
+        self.assertEqual("1.0.0", self.sh("cat VERSION; git status --porcelain"))
+        self.write()
+        self.publish()
+        self.assert_published()
+
     def test_an_amended_release_commit(self):
         self.write()
         self.sh("echo x > extra.txt && git add extra.txt && git commit -q --amend --no-edit")
@@ -893,7 +955,7 @@ class WrapVersionOfAHook(WrapCase):
         return out
 
     def advice(self, out):
-        return re.search(r"take the commit back with: (git .*?)(?: \(what|\.$)", out, re.M).group(1)
+        return re.search(r"[Tt]ake (?:the|that) commit back with: (git .*?)(?: \(what|\.$)", out, re.M).group(1)
 
     def test_it_is_named_and_the_advice_leads_to_a_release(self):
         before = self.sh("git rev-parse HEAD")
@@ -908,7 +970,9 @@ class WrapVersionOfAHook(WrapCase):
                 self.commit("later", "later.txt")
                 out = self.stop("1.0.1", "1.0.2")
             self.sh(self.advice(out))
-            self.assertEqual("1.0.0", self.sh("cat VERSION; git status --porcelain"))
+            # Without the record of what the release wrote, its note stays.
+            self.assertEqual("1.0.0" + "\nA  changes/1.0.1.md" * lost, self.sh("cat VERSION; git status --porcelain"))
+            self.sh("git rm -qf --ignore-unmatch changes/1.0.1.md")
             self.assertEqual(not later, before == self.sh("git rev-parse HEAD"))
             self.assertNotIn("UNFINISHED", self.look())
         self.write()
@@ -964,6 +1028,274 @@ class WrapVersionOfAHook(WrapCase):
         self.commit("a note", "changes/1.0.3.md", "# 1.0.3\n\nA thing works.\n")
         self.sh("echo 1.0.3 > VERSION && git commit -qam 'release 1.0.3'")
         self.assertIn("UNFINISHED  1.0.3", self.look())
+
+
+class WrapWayBack(WrapCase):
+    """What the report tells the user to type took work of his that was in no commit."""
+
+    def files(self):
+        """Every file with its staged and its present text, and what git says of it."""
+        return self.sh("git status --porcelain --untracked-files=all; git ls-files -s; "
+                       "git ls-files -z -c -o | sort -z | xargs -0 tail -vn +1 2>/dev/null; true", self.repository)
+
+    def setUp(self):
+        super(WrapWayBack, self).setUp()
+        self.repository = self.root
+
+    def busy(self):
+        """Work of the user in each state that git knows."""
+        for name in ("p.txt", "q.txt", "gone.txt"):
+            self.put(os.path.join(self.repository, name), "1\n")
+        self.sh("git add p.txt q.txt gone.txt && git commit -qm work && git push -q origin HEAD", self.repository)
+        self.sh("echo staged > p.txt && git add p.txt && echo newer > p.txt && echo unstaged > q.txt && "
+                "git rm -q --cached gone.txt && echo new > new.txt && echo added > added.txt && git add added.txt",
+                self.repository)
+
+    def command(self, out):
+        """The command that takes the commit back, typed in a folder that has nothing to do with it."""
+        found = re.search(r"[Tt]ake (?:the|that|the release) commit back with: (git .*?)(?: \(what| - then|\.? ?$)", out, re.M)
+        self.assertTrue(found, out)
+        return found.group(1)
+
+    def taken(self):
+        """The version 1.0.1 is out on another commit."""
+        self.write()
+        self.sh("git tag 1.0.1 HEAD~1 && git push -q origin 1.0.1 && git tag -d 1.0.1")
+
+    def test_a_taken_version_keeps_the_work_of_the_user(self):
+        self.busy()
+        before = self.files()
+        self.taken()
+        self.sh(self.command(self.look(ok=False)), self.top)
+        self.assertEqual(before, self.files())
+        self.assertRegex(self.look(), r"patch +1\.0\.1 is taken")
+
+    def test_the_same_in_a_folder_of_the_repository(self):
+        self.sh("mkdir 'a pp' && git mv VERSION 'a pp' && git commit -qm move && git push -q origin HEAD")
+        self.busy()
+        before = self.files()
+        self.root = os.path.join(self.root, "a pp")
+        self.taken()
+        self.sh(self.command(self.look(ok=False)), self.repository)
+        self.assertEqual(before, self.files())
+
+    def test_later_edits_in_a_file_of_the_release_stay(self):
+        self.commit("Say the version", "README.md", "Now: 1.0.0\n")
+        self.hook(os.path.join(self.root, ".git"), "pre-commit", WrapVersionOfAHook.bump)
+        for edit in ("echo later >> README.md", "echo later >> README.md; git add README.md",
+                     "echo later >> README.md; git add README.md; git show HEAD:README.md > README.md",
+                     "echo later >> changes/1.0.1.md"):
+            self.write(lines="README.md:1")
+            command = self.command(self.look(ok=False))
+            self.sh(edit)
+            name = "changes/1.0.1.md" if "changes" in edit else "README.md"
+            before = self.files()
+            out = self.look(ok=False)
+            self.assertIn("first commit or stash %s." % name, out)
+            self.assertNotIn("git -C", out)
+            # The command of a look before the edit does no harm either, and changes nothing by halves.
+            self.sh(command, self.top, ok=False)
+            self.assertEqual(before, self.files())
+            self.sh("git stash -q")
+            self.sh(self.command(self.look(ok=False)), self.top)
+            self.assertEqual("1.0.0 Now: 1.0.0", self.sh("echo $(cat VERSION README.md)"))
+            self.sh("git stash drop -q; git reset -q --hard")
+
+    def test_what_the_release_did_not_write_stays(self):
+        """`git add -A` in a hook, and an amend, put work of the user into the commit."""
+        self.commit("Say the version", "README.md", "Now: 1.0.0\n")
+        self.put("mine.txt", "mine\n")
+        self.hook(os.path.join(self.root, ".git"), "pre-commit", WrapVersionOfAHook.bump + "; git add -A")
+        self.write(lines="README.md:1")
+        self.sh("echo 'by hand' >> README.md && git commit -qa --amend --no-edit --no-verify")
+        self.sh(self.command(self.look(ok=False)), self.top)
+        self.assertEqual("M  README.md\nA  mine.txt", self.sh("git status --porcelain --untracked-files=all"))
+        self.assertIn("by hand", self.sh("cat README.md mine.txt VERSION"))
+
+    def test_a_command_from_before_a_commit_does_nothing(self):
+        self.taken()
+        command = self.command(self.look(ok=False))
+        self.commit("later", "later.txt")
+        before = self.files() + self.sh("git rev-parse HEAD")
+        self.sh(command, self.top, ok=False)
+        self.assertEqual(before, self.files() + self.sh("git rev-parse HEAD"))
+
+    def test_one_below_later_commits(self):
+        self.hook(os.path.join(self.root, ".git"), "pre-commit", WrapVersionOfAHook.bump)
+        self.write()
+        self.hook(os.path.join(self.root, ".git"), "pre-commit", None)
+        self.commit("later", "later.txt")
+        self.put("later.txt", "staged\n")
+        self.sh("git add later.txt")
+        self.assertIn("first commit or stash later.txt.", self.look(ok=False))
+        self.sh("git reset -q")
+        self.sh(self.command(self.look(ok=False)), self.top)
+        self.assertEqual("1.0.0\n M later.txt", self.sh("cat VERSION; git status --porcelain"))
+
+    def test_what_was_taken_back_is_in_the_next_release(self):
+        """The census counted from the commit that put VERSION back, and called it nothing to release."""
+        for online in (False, True):
+            self.commit("fix: of round %s" % online, "%s.txt" % online)
+            self.hook(os.path.join(self.root, ".git"), "pre-commit", WrapVersionOfAHook.bump)
+            self.write()
+            self.hook(os.path.join(self.root, ".git"), "pre-commit", None)
+            if online:
+                self.sh("git push -q origin HEAD")
+                self.assertIn("commit VERSION again", self.look(ok=False))
+                self.sh("echo 1.0.0 > VERSION && git commit -qam 'VERSION says what is out'")
+            else:
+                self.commit("later", "later.txt")
+                self.sh(self.command(self.look(ok=False)))
+            out = self.step("--bump patch && ")
+            for subject in ("fix: a thing", "fix: of round False", "later")[:3 if online else 2]:
+                self.assertIn("- " + subject, out)
+        self.sh("rm -f changes/1.0.1.md; git add -A; git diff --cached --quiet || git commit -qm 'the note goes'")
+        self.write()
+        self.publish()
+        self.assert_published()
+        self.assertIn("commits  0", self.step("--bump patch && "))
+
+    def test_the_first_commit_of_a_repository_has_no_way_back(self):
+        self.sh("rm -rf .git changes && git init -q && mkdir changes && echo '# 1.0.0' > changes/1.0.0.md && git add . && "
+                "git commit -qm 'release 1.0.0' && git remote add origin ../t/origin.git && git init -q --bare ../n/origin.git"
+                " && git remote set-url origin ../n/origin.git && echo t/origin > ../repo")
+        self.sh("git remote set-url origin ../t/origin.git; git -C ../t/origin.git update-ref -d refs/heads/main; "
+                "git clone -q ../t/origin.git ../else 2>/dev/null; cd ../else; git commit -q --allow-empty -m x; "
+                "git tag 1.0.0; git push -q origin 1.0.0")
+        out = self.look(ok=False)
+        self.assertIn("The commit stays: commit VERSION again", out)
+        self.assertNotIn("HEAD~1", out)
+
+    def test_commits_that_are_missing_here(self):
+        """`git pull --rebase` fails on any change, and `git stash` with nothing to keep makes no stash."""
+        self.sh("echo old > a.txt && git stash -q")  # an older one of the user
+        self.elsewhere()
+        advice = r"Get them with: (git .*?)(?: \(|, look)"
+        clean = re.search(advice, self.look(ok=False)).group(1)
+        self.assertNotIn("stash", clean)
+        self.put("new.txt", "new\n")
+        self.assertEqual(clean, re.search(advice, self.look(ok=False)).group(1))
+        self.sh("echo staged > a.txt && git add a.txt && echo newer > a.txt")
+        self.sh(re.search(advice, self.look(ok=False)).group(1), self.top)
+        self.assertEqual("MM a.txt\n?? new.txt", self.sh("git status --porcelain"))
+        self.assertEqual("staged\nnewer\nb", self.sh("git show :a.txt; cat a.txt b.txt"))
+        self.assertEqual("1", self.sh("git stash list | wc -l"))
+        self.look()
+
+    def test_a_merge_of_the_user_is_not_flattened(self):
+        """A rebase drops what was put into the merge commit itself."""
+        self.sh("git checkout -q -b side HEAD~1")
+        self.commit("side", "side.txt")
+        self.sh("git checkout -q main && git merge -q --no-commit side && echo m > merge.txt && git add . && "
+                "git commit -qm merge")
+        self.elsewhere()
+        self.sh(re.search("Get them with: (git .*?), look", self.look(ok=False)).group(1), self.top)
+        self.assertEqual("m\nb", self.sh("cat merge.txt b.txt"))
+        self.look()
+
+    def test_an_edit_while_a_hook_runs(self):
+        self.commit("Say the version", "README.md", "Now: 1.0.0\n")
+        self.hook(os.path.join(self.root, ".git"), "pre-commit", "echo mine >> README.md; exit 1")
+        self.assertIn("so none was put back: tell the user", self.write(ok=False, lines="README.md:1"))
+        self.assertEqual("Now: 1.0.1\nmine", self.sh("cat README.md"))
+
+    def test_a_tag_in_the_way_is_kept_under_another_name(self):
+        """The commit that a tag alone holds is lost with the tag."""
+        self.write()
+        for make in ("git tag 1.0.1 $(git commit-tree -m only 'HEAD^{tree}')", "git tag -a 1.0.1 -m 'other words'"):
+            self.sh(make)
+            tag = self.sh("git rev-parse 1.0.1")
+            self.sh(re.search("with: (git .*tag -d 1.0.1)", self.look(ok=False)).group(1), self.top)
+            self.assertEqual(tag, self.sh("git rev-parse 1.0.1-old"))
+            self.assertIn("UNFINISHED", self.look())
+            self.sh("git tag -d 1.0.1-old")
+
+    def test_a_note_that_is_staged_and_changed_again(self):
+        self.put("changes/1.0.1.md", "# 1.0.1\n\nFirst.\n")
+        self.sh("git add changes")
+        self.put("changes/1.0.1.md", "# 1.0.1\n\nBy hand.\n")
+        before = self.files()
+        self.assertIn("changes/1.0.1.md is staged and was changed after that", self.write(ok=False, note="# 1.0.1\n\nBy hand.\n"))
+        self.assertEqual(before, self.files())
+        self.put("VERSION", "1.0.1\n")
+        self.sh(re.search(r"Take it back with: (.*?) \(", self.look(ok=False)).group(1), self.top)
+        self.assertEqual(before, self.files())
+
+    def test_a_staged_version(self):
+        self.sh("echo 3.0.0 > VERSION && git add VERSION && echo 1.0.0 > VERSION")
+        before = self.files()
+        self.assertIn("VERSION is a link or has changes that are not committed", self.write(ok=False))
+        self.assertEqual(before, self.files())
+        self.put("VERSION", "1.0.1\n")
+        out = self.look(ok=False)
+        self.assertIn("commit or stash VERSION first", out)
+        self.assertNotIn("git -C", out)
+
+
+class WrapRunsInOneCheckout(WrapCase):
+    def test_a_draft_of_another_run_is_not_released(self):
+        self.draft(note="# 1.0.1\n\nNote of A.\n")
+        self.assertIn("Note of A.", self.reviewed())
+        for name in ("note.md", "summary", "lines"):
+            self.draft(note="# 1.0.1\n\nNote of A.\n")
+            self.put(".git/owf-wrap/" + name, "# 1.0.1\n\nNote of B.\n" if name == "note.md" else "\n")
+            before = self.tree()
+            self.assertIn("is not the draft that was shown", self.step("git commit -F", ok=False))
+            self.assertEqual(before, self.tree())
+        self.draft(note="# 1.0.1\n\nNote of A.\n")
+        self.step("git commit -F")
+
+    def test_it_does_not_go_without_the_hash(self):
+        self.draft()
+        self.assertIn("--shown", self.sh("'%s' release --bump patch --draft .git/owf-wrap" % OWF, ok=False))
+        self.assertEqual("1.0.0", self.sh("cat VERSION"))
+
+
+class WrapFalseAlarms(WrapCase):
+    def message(self, *lines):
+        self.hook(os.path.join(self.root, ".git"), "commit-msg", "printf '\\n%s\\n' >> \"$1\"" % "\\n".join(lines))
+
+    def test_the_trailers_that_tools_add(self):
+        self.message("Signed-off-by: t <t@example.com>", "Change-Id: I" + "0123456789" * 4)
+        self.write()
+        self.assertNotIn("UNTESTED", self.look())
+        self.publish()
+        self.assert_published()
+
+    def test_any_other_line_is_shown(self):
+        for line in ("Signed-off-by: x <x@example.com>", "Signed-off-by: t <t@example.com> for ACME",
+                     "Change-Id: ACME", "Change-Id: I%s\\nChange-Id: I%s" % ("0" * 40, "1" * 40), "Client: ACME"):
+            self.message(line)
+            self.write()
+            self.assertIn("did not write: its message.", self.look(), line)
+            self.sh("git reset -q --hard HEAD~1")
+
+    def test_a_fixer_of_the_end_of_a_file(self):
+        self.hook(os.path.join(self.root, ".git"), "pre-commit",
+                  "f=changes/1.0.1.md; printf '%s\\n' \"$(cat $f)\" > $f; git add $f")
+        for note in ("# 1.0.1\n\nNo end.", "# 1.0.1\n\nTwo ends.\n\n"):
+            self.write(note=note)
+            self.assertNotIn("UNTESTED", self.look())
+            self.sh("git reset -q --hard HEAD~1")
+
+    def test_line_endings_that_git_insists_on(self):
+        self.commit("Say the version", "README.md", "Now: 1.0.0\n")
+        self.sh("git config core.autocrlf true && git config core.safecrlf true && rm VERSION README.md && git restore .")
+        self.write(lines="README.md:1")
+        self.assertEqual("", self.sh("git status --porcelain"))
+        self.publish()
+        self.assert_published()
+        self.assertEqual("# 1.0.1\n\nA thing works.\n", self.created()["note"])
+
+    def test_a_git_that_fails_is_not_taken_for_an_answer(self):
+        for question, wrong in (("show HEAD:VERSION", "not committed"), ("symbolic-ref", "no branch is checked out"),
+                                ("rev-parse --show-prefix", "in no git repository")):
+            self.put("../stubs/git", "#!/bin/sh\ncase \"$*\" in *'%s'*|*ls-tree*) echo 'fatal: too big' >&2; exit 128;; esac\n"
+                     "exec '%s' \"$@\"\n" % (question, shutil.which("git")))
+            self.sh("chmod +x ../stubs/git")
+            out = self.look(ok=False)
+            self.assertIn("fatal: too big", out)
+            self.assertNotIn(wrong, out)
 
 
 class WrapLogins(WrapCase):
@@ -1080,6 +1412,15 @@ class WrapWritesAllOrNothing(WrapCase):
         self.assertIn("git cannot add the files of the release", out)
         self.assertIn("All files are as before", out)
         self.assertEqual(before, self.tree())
+
+
+    def test_a_note_outside_of_a_sparse_checkout(self):
+        self.commit("the settings", "conf/a.txt")
+        self.sh("git sparse-checkout set conf")
+        out = self.write(ok=False)
+        self.assertIn("git cannot add the files of the release (git add: ", out)
+        self.assertIn("All files are as before", out)
+        self.assertEqual("1.0.0", self.sh("cat VERSION; git status --porcelain --untracked-files=all"))
 
 
 class WrapKeepsTheUsersNote(WrapCase):

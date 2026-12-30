@@ -11,6 +11,7 @@ summary and the version lines from files. Nothing here commits, tags or pushes.
 Ported from pi-workforce 207d167 (pwf/bin/release_engine.py). `release.py` beside this file is
 something else, the release state of a handbook. Python 3.6 floor (owf/platform.md).
 """
+import hashlib
 import json
 import os
 import re
@@ -23,11 +24,15 @@ import tempfile
 from owf.audit import gitsafe, ledger
 
 NUMBER = r"\d+\.\d+\.\d+"
+STAGED_AND_CHANGED = "[AMRC][MD]"  # the two letters of git status
 BUMPS = ("patch", "minor", "major")
 LIMIT = 90  # seconds for one question to git or gh
 REMOTE_LIMIT = 20  # for a question of `owf update --check`, which /owf asks at every status
 # A remote's address can name a program of its own; only these may carry a question to it.
 PROTOCOLS = "file:git:http:https:ssh"
+# The signature at the end of a tag. Its lines have no room for words.
+SIGNATURE = re.compile(r"^-----BEGIN ((?:PGP|SSH) SIGNATURE|PGP MESSAGE|SIGNED MESSAGE)-----\n"
+                       r"(?:Version: GnuPG v[\d.]+\n)?(?:[A-Za-z0-9+/=]*\n)*-----END \1-----\s*\Z", re.M)
 # How the user reads the commits. The settings that leave a part out are outranked here, as in `commits`.
 SHOW = ("git --no-replace-objects -c log.showRoot=true -c diff.relative=false log -p -c --pretty=fuller "
         "--no-ext-diff --no-textconv --ignore-submodules=none")
@@ -191,10 +196,10 @@ class Project(object):
 
     def __init__(self, root):
         self.root = os.path.realpath(root)
-        code, out, _ = ask_git(self.root, ["rev-parse", "--show-prefix"])
+        code, out, error = ask_git(self.root, ["rev-parse", "--show-prefix"])
         # The path of this folder inside its repository, or None when it is in none.
         self.prefix = out.strip() if code == 0 else None
-        self.error = ""
+        self.error = error
         self.stops, self.warnings = [], []
 
     def git(self, *args):
@@ -209,6 +214,15 @@ class Project(object):
     def path(self, name):
         return self.prefix + name
 
+    def at(self, *args):
+        """A git command for the user to type, which means this folder wherever it is typed."""
+        return " ".join(shlex.quote(word) for word in ("git", "-C", self.root) + args)
+
+    def changed(self, name):
+        """The two letters of git status for a file of this folder, or "" when it is as committed."""
+        found = self.git("status", "--porcelain", "--", name)
+        return "??" if found is None else found[:2]
+
     def before(self, older, newer):
         return self.git("merge-base", "--is-ancestor", older, newer) is not None
 
@@ -216,7 +230,8 @@ class Project(object):
         """The committed version, or None with the reason in `stops`."""
         path = os.path.join(self.root, "VERSION")
         if self.prefix is None:
-            self.stops.append("this folder is in no git repository.")
+            self.stops.append("this folder is in no git repository." if "not a git repository" in self.error else
+                              "git cannot read the repository here: %s" % plain(self.error))
         elif os.path.islink(path):
             self.stops.append("VERSION is a link. A release writes and commits a plain file: put one with the "
                               "version in its place and commit it.")
@@ -228,16 +243,27 @@ class Project(object):
             with open(path, "rb") as handle:
                 now = plain(handle.read().decode("utf-8", "replace"))
             head = self.git("show", "HEAD:" + self.path("VERSION"))
+            why = self.error
             if not re.match(NUMBER + r"\Z", now):
                 self.stops.append("VERSION says %r, and a release needs N.N.N, such as 1.4.0." % now[:40])
+            elif head is None and self.git("ls-tree", "HEAD", "--", "VERSION") is None and \
+                    self.git("rev-list", "-n", "1", "--all") != "":
+                self.stops.append("git cannot read VERSION in the last commit: %s" % plain(why))
             elif head is None:
                 self.stops.append("VERSION is not committed yet. Commit it first.")
             elif head.strip() != now:
+                note = "changes/%s.md" % now
+                back = "Take it back with: " + self.at("restore", "--staged", "--worktree", "VERSION")
+                # What is staged and was changed after that is in no other place.
+                if re.match(r"[AM] \Z", self.changed(note)):
+                    back += " && " + self.at("reset", "-q", "--", note)
+                if re.match(STAGED_AND_CHANGED, self.changed("VERSION")):
+                    back = "It is staged with another text: commit or stash VERSION first"
                 self.stops.append(
                     "VERSION says %s and the last commit says %s: an earlier release was written and not "
-                    "committed. Take it back with: git reset -q -- VERSION changes/%s.md && git restore VERSION "
-                    "(remove that note when the release made it; git status shows other lines it changed)."
-                    % (now, plain(head)[:40], now))
+                    "committed. %s "
+                    "(remove the note %s when the release made it; git status shows other lines it changed)."
+                    % (now, plain(head)[:40], back, note))
             else:
                 return now
         return None
@@ -247,7 +273,9 @@ class Project(object):
         all of it as words in self.goes. False with the reason in `stops`."""
         self.branch = (self.git("symbolic-ref", "--short", "HEAD") or "").strip()
         if not self.branch:
-            self.stops.append("no branch is checked out here. Switch to the branch of the release.")
+            self.stops.append("no branch is checked out here. Switch to the branch of the release."
+                              if "not a symbolic ref" in self.error else
+                              "git cannot say which branch is checked out here: %s" % plain(self.error))
             return False
         told = self.git("for-each-ref", "--format=%(upstream:remotename)%00%(upstream:remoteref)%00"
                         "%(push:remotename)", "refs/heads/" + self.branch) or "\0\0"
@@ -295,8 +323,17 @@ class Project(object):
         self.head = (self.git("rev-parse", "HEAD") or "").strip()
         there = self.online.get("refs/heads/" + self.target)
         if there and not self.before(there, "HEAD"):
-            self.stops.append("%s on %s has commits that are missing here: someone else pushed. Get them with "
-                              "git pull --rebase, look at them, then run /wrap again." % (self.target, self.remote))
+            # A rebase leaves out what was changed in a merge commit itself.
+            merged = self.git("rev-list", "-n", "1", "--merges", "HEAD", "--not", "--remotes") != ""
+            how = ["--no-rebase", "--no-edit"] if merged else ["--rebase"]
+            pull, kept = self.at("pull", *(how + [self.remote, self.target])), ""
+            # Asked as git stash asks it: with nothing to keep it makes no stash, and the pop would then
+            # take an older one of the user.
+            if self.git("status", "--porcelain", "--untracked-files=no", "--ignore-submodules=all") != "":
+                pull = " && ".join([self.at("stash"), pull, self.at("stash", "pop", "--index")])
+                kept = " (your changes are stashed meanwhile: when the pull stops, finish it, then do the last part)"
+            self.stops.append("%s on %s has commits that are missing here: someone else pushed. Get them with: "
+                              "%s%s, look at them, then run /wrap again." % (self.target, self.remote, pull, kept))
         if self.default and self.target != self.default:
             self.warnings.append("this publishes from the branch %s. The default branch on %s is %s, and it "
                                  "will not have this release." % (self.target, self.remote, self.default))
@@ -382,24 +419,82 @@ class Project(object):
         words = [re.sub(r"\bv\Z", "", before.lower()) for before in (name[0], self.form[0], "release ")]
         if words[0] not in words[1:] or not (name[1].strip() or name[1] in ("", self.form[1])):
             return ""
-        way = "Then take the commit back with: git revert --no-edit " + self.commit[:12]
-        if self.base and self.before(self.commit, self.base):
-            way = "The commit is online and stays: commit VERSION again with the version that is out now, under a " \
-                  "title that names no version"
-        elif self.head == self.commit:
-            way = "Then take the commit back with: git reset --keep HEAD~1"
-            if noted(folder, "message").partition("\n")[0] == self.subject and noted(folder, "made"):
-                way = "Then take the commit back with: %s (what else was in it stays, staged)" % self.back(folder)
         return ("the commit %s is called %r and holds %s in VERSION, not %s: a commit hook probably changed it. No "
-                "release can be made while a hook changes VERSION, so stop that first. %s."
-                % (self.commit[:7], self.subject[:80], version, found.group(), way))
+                "release can be made while a hook changes VERSION, so stop that first. %s"
+                % (self.commit[:7], self.subject[:80], version, found.group(), self.way_back(folder)))
 
-    @staticmethod
-    def back(folder):
-        """The command that undoes a release commit on top and keeps what else came into it."""
-        made, files = [shlex.quote(os.path.join(folder, name)) for name in ("made", "files")]
-        return ("git reset -q --soft HEAD~1 && git restore --source=HEAD --staged --worktree --pathspec-from-file=%s "
-                "&& git reset -q --pathspec-from-file=%s" % (made, files))
+    def renamed(self, version, folder):
+        """What to say when the commit that `owf release --bump` prepared has lost the version in its name,
+        or "". Nothing finds such a release again."""
+        seen, _ = self.shown(folder)
+        wrote = self.git("show", "%s:%s" % (noted(folder, "tree"), self.path("VERSION"))) or ""
+        if not seen or self.git("rev-parse", self.commit + "^") != seen + "\n" or wrote.strip() != version:
+            return ""
+        return ("the release commit %s is called %r and not %r: a commit hook or an amend changed it. No release "
+                "is found without its version in that name, so let the hook leave it there. %s"
+                % (self.commit[:7], self.subject[:80], noted(folder, "message")[:80], self.way_back(folder)))
+
+    def way_back(self, folder):
+        """How to undo the release commit, in a sentence. A command is given only when it loses nothing now,
+        and only one that git refuses as a whole when it would lose something by the time it is typed."""
+        parents = (self.git("rev-list", "--parents", "-n", "1", self.commit) or "").split()[1:]
+        pushed = self.base and self.before(self.commit, self.base)
+        if pushed or len(parents) != 1:
+            return ("The commit %sstays: commit VERSION again with the version that is out now, under a title that "
+                    "names no version." % ("is online and " if pushed else ""))
+        if self.head == self.commit:
+            names = self.written(folder)
+            tree, why = self.tree_without(names, parents[0])
+            if why:
+                return "Git cannot say how to take that commit back: %s." % why
+            unsaved = [name for name in names if self.changed(name)]
+            # The first part holds only while this is the last commit. The second changes the files that the
+            # release wrote, and stops before the first of them when one was changed since.
+            command = " && ".join([self.at("merge-base", "--is-ancestor", "HEAD", self.commit),
+                                   self.at("read-tree", "-m", "-u", self.commit, tree),
+                                   self.at("update-ref", "HEAD", parents[0], self.commit)])
+            command += " (what else was in it stays, staged)"
+        else:
+            unsaved = self.in_the_way()
+            command = self.at("revert", "--no-edit", self.commit) + " (what else was in it goes too, and git keeps it in %s)" \
+                % self.commit[:7]
+        if unsaved:
+            return ("To take that commit back, first commit or stash %s. Then run /wrap again: it gives the command."
+                    % ", ".join(plain(name) for name in unsaved))
+        return "Take that commit back with: %s." % command
+
+    def written(self, folder):
+        """VERSION, and the files of the release commit that are still as the release wrote them. A hook or
+        an amend can have put work of the user into the others."""
+        names = [line.replace(":(literal)", "", 1) for line in noted(folder, "made").splitlines()]
+        blobs = [[self.git("rev-parse", "-q", "--verify", "%s:%s" % (tree, self.path(name)))
+                  for tree in (noted(folder, "tree"), self.commit)] for name in names]
+        return ["VERSION"] + [name for name, (wrote, holds) in zip(names, blobs)
+                              if name != "VERSION" and wrote and wrote == holds]
+
+    def tree_without(self, names, older):
+        """(the tree of the release commit with these files as in the commit `older`, "") or ("", why not)."""
+        calls = []
+        for name in names:
+            found = self.git("ls-tree", "-z", older, "--", name)
+            if found is None:
+                return "", plain(self.error)
+            entry = found.partition("\t")[0].split()
+            calls.append(["update-index", "--add", "--cacheinfo", "%s,%s,%s" % (entry[0], entry[2], self.path(name))]
+                         if entry else ["update-index", "--force-remove", "--", name])
+        return tree_from(self.root, self.commit, calls)
+
+    def in_the_way(self):
+        """The changed files that stop a revert of the release commit: all that is staged, and its own."""
+        own = (self.git("diff-tree", "-r", "-z", "--name-only", self.commit + "^", self.commit) or "").split("\0")
+        rows = iter((self.git("status", "--porcelain", "-z", "--untracked-files=no") or "").split("\0"))
+        found = []
+        for row in rows:
+            if row[:1] in ("R", "C"):
+                next(rows)      # the old name
+            if row and (row[0] != " " or row[3:] in own):
+                found.append(row[3:])
+        return found
 
     def last(self, version):
         """The release commit of the version, and what is missing of it online."""
@@ -423,13 +518,15 @@ class Project(object):
             return
         if not token(version).search(subject) or \
                 self.git("cat-file", "-e", "%s:%s" % (self.commit, self.path("changes/%s.md" % version))) is None:
+            other = "" if ours or token(version).search(subject) else self.renamed(version, folder)
+            self.stops += [other] if other else []
             return  # a version that this command did not release
         if there and not ours:
             text = "the tag %s is online on another commit, so the version %s is taken." % (self.tag, version)
             pushed = self.base and self.before(self.commit, self.base)
             if self.head == self.commit and not pushed:
-                self.stops.append(text + " Take the release commit back with: git reset --keep HEAD~1 "
-                                  "- then run /wrap again and choose another version.")
+                self.stops.append("%s %s After that, run /wrap again and choose another version."
+                                  % (text, self.way_back(folder)))
             else:
                 self.warnings.append(text)
         elif ours and self.release.get("isDraft"):
@@ -441,13 +538,14 @@ class Project(object):
                 self.stops.append("GitHub has a release %s already, a draft or one whose tag is gone. Look at it "
                                   "with: gh release view %s. When nobody needs it: gh release delete %s"
                                   % (self.tag, self.tag, self.tag))
-            local = self.git("rev-parse", "-q", "--verify", "refs/tags/%s^{commit}" % self.tag)
-            if local and not ours and local.strip() != self.commit:
-                self.stops.append("the local tag %s is not on the release commit %s. When nobody needs it, remove "
-                                  "it with: git tag -d %s" % (self.tag, self.commit[:7], self.tag))
+            local = self.git("rev-parse", "-q", "--verify", "refs/tags/" + self.tag)
+            if local and not ours and self.git("rev-parse", "-q", "--verify", "refs/tags/%s^{commit}" % self.tag) \
+                    != self.commit + "\n":
+                self.stops.append("the local tag %s is not on the release commit %s. %s"
+                                  % (self.tag, self.commit[:7], self.tag_away()))
             elif local and not ours and not self.plain_tag(named(self.message, version, self.summary(version))):
-                self.stops.append("the local tag %s holds words that nobody was shown. When nobody needs it, "
-                                  "remove it with: git tag -d %s" % (self.tag, self.tag))
+                self.stops.append("the local tag %s holds words that nobody was shown. %s"
+                                  % (self.tag, self.tag_away()))
             self.push = [] if ours else ["refs/tags/" + self.tag]
             branch, tip = self.online.get("refs/heads/" + self.target), self.commit
             if not (branch and self.before(self.commit, branch)):
@@ -474,16 +572,34 @@ class Project(object):
         """The words after the version in the name of the release commit."""
         return self.subject.partition(version + self.form[1])[2] if self.form[1] else ""
 
+    def tag_away(self):
+        """A tag can be all that holds a commit, so it gets another name and is not lost."""
+        old = self.tag + "-old"
+        while old in [name for name, _ in self.tags]:
+            old += "-old"
+        return "Give it another name with: %s && %s" % (self.at("tag", old, self.tag), self.at("tag", "-d", self.tag))
+
     def plain_tag(self, message):
         """True when the local tag brings nothing but the commit and this message."""
         if self.git("cat-file", "-t", "refs/tags/" + self.tag) == "commit\n":
             return True
         head, _, words = (self.git("cat-file", "tag", "refs/tags/" + self.tag) or "").partition("\n\n")
-        return "\ntype commit\n" in head and re.split("(?m)^-----BEGIN ", words)[0].strip() == message.strip()
+        return "\ntype commit\n" in head and SIGNATURE.sub("", words).strip() == message.strip()
 
     def said(self):
         """The whole message of the release commit."""
         return (self.git("log", "-1", "--format=%B", self.commit) or "").strip()
+
+    def plain_message(self, wrote):
+        """True when the message is the one that was written, but for the two lines that tools add and that
+        say nothing new: a Change-Id, and a sign-off of the committer, whom the commit names anyway."""
+        said = self.said()
+        if not wrote or said == wrote:
+            return bool(wrote)
+        own = "Signed-off-by: " + (self.git("log", "-1", "--format=%cn <%ce>", self.commit) or "").strip()
+        added = [line for line in said[len(wrote):].split("\n") if line]
+        return said.startswith(wrote + "\n") and len({line.partition(":")[0] for line in added}) == len(added) and \
+            all(line == own or re.match(r"Change-Id: I[0-9a-f]{40}\Z", line) for line in added)
 
     def shown(self, folder):
         """(the commit, where the push goes) that the file `head` of a draft names, or (None, "")."""
@@ -494,8 +610,7 @@ class Project(object):
     def unknown(self, folder):
         """What the release commit holds that `owf release --bump` did not write, or "". A hook or an
         amend can put more into it."""
-        said = self.said()
-        more = [] if said and said == noted(folder, "message") else ["its message"]
+        more = [] if self.plain_message(noted(folder, "message")) else ["its message"]
         wrote, have = noted(folder, "tree"), self.commit + "^{tree}"
         if not wrote or wrote + "\n" != self.git("rev-parse", have):
             for older in ([wrote] if re.match(r"[0-9a-f]{40,64}\Z", wrote) else []) + [self.commit + "^"]:
@@ -630,7 +745,7 @@ def ready(root):
 
 
 def draft(root, folder, version):
-    """(note, commit message, {file: new lines}) from the draft, or a text that says what is wrong."""
+    """(note, commit message, {file: new lines}, hash of the draft), or a text that says what is wrong."""
     project = Project(root)
     current = project.version()
     if current is None:
@@ -646,7 +761,7 @@ def draft(root, folder, version):
                 "the `head` line that was shown, and it says: %s. Run /wrap again" % (project.goes, plain(goes) or "nothing"))
     project.online = {}
     project.forms(current)
-    texts = {}
+    texts = {"head": noted(folder, "head")}
     for name in ("note.md", "summary", "lines"):
         try:
             with open(os.path.join(folder, name), "rb") as handle:
@@ -658,11 +773,18 @@ def draft(root, folder, version):
     note = re.sub(r"\A(# v?)" + NUMBER, lambda found: found.group(1) + version, texts["note.md"])
     if not note.strip() or "Not derivable from commit" in note:
         return "note.md is empty or still holds a placeholder"
-    kept = os.path.join(project.root, "changes", version + ".md")
+    note = note.rstrip() + "\n"    # as a hook that looks after the end of a file leaves it
+    path = "changes/%s.md" % version
+    kept = os.path.join(project.root, path)
     if os.path.exists(kept):
         with open(kept, "rb") as handle:
-            if handle.read().decode("utf-8", "replace").strip() != note.strip():
-                return "changes/%s.md is written already and says something else than the draft" % version
+            if handle.read().decode("utf-8", "replace").replace("\r\n", "\n").strip() != note.strip():
+                return "%s is written already and says something else than the draft" % path
+        if re.match(STAGED_AND_CHANGED, project.changed(path)):
+            return "%s is staged and was changed after that, and the staged text would be lost. Stage all of it" % path
+    for name in ["VERSION"] + ([] if os.path.exists(kept) else [path]):
+        if project.changed(name):
+            return "%s is a link or has changes that are not committed" % name
     summary = texts["summary"].strip()
     if summary != plain(summary) or (project.form[1] and not summary):
         return "the file summary must hold one line: %s" % named(project.form, version, "<summary>")
@@ -701,7 +823,8 @@ def draft(root, folder, version):
             return ("%s is marked so that git status hides its changes, and they would be published. Look at them "
                     "after git update-index --no-%s -- %s"
                     % (name, "skip-worktree" if mark in "sS" else "assume-unchanged", shlex.quote(name)))
-    return note, named(project.form, version, summary), files
+    shown = hashlib.sha256(json.dumps(texts, sort_keys=True).encode("utf-8")).hexdigest()[:12]
+    return note, named(project.form, version, summary), files, shown
 
 
 def unwritable(root, path, drafted):
@@ -719,11 +842,20 @@ def unwritable(root, path, drafted):
 
 
 def tree_with(root, names):
-    """(the tree of HEAD with these files as they are now, "") or ("", why there is none). Made by git
-    in an index of its own, so that line endings and filters count as in the commit that follows."""
+    """`tree_from` for HEAD with these files as they are now. Also ("", why) when `git add` refuses one, as
+    it does outside of a sparse checkout."""
+    code, _, error = ask(["git", "-C", root, "add", "--dry-run", "--force", "--"] + names, root)
+    if code:
+        return "", "git add: " + plain(error)
+    return tree_from(root, "HEAD", [["update-index", "--add", "--"] + names])
+
+
+def tree_from(root, commit, calls):
+    """(the tree of the commit after these calls, "") or ("", why there is none). Made by git in an index
+    of its own, so that line endings and filters count as in the commit that follows."""
     with tempfile.TemporaryDirectory(prefix="owf-index-") as folder:
         env = dict(os.environ, GIT_INDEX_FILE=os.path.join(folder, "index"))
-        for args in (["read-tree", "HEAD"], ["update-index", "--add", "--"] + names, ["write-tree"]):
+        for args in [["read-tree", commit]] + calls + [["write-tree"]]:
             code, out, error = ask(["git", "-C", root] + args, root, env)
             if code:
                 return "", plain(error) or "git %s failed" % args[0]
@@ -762,7 +894,7 @@ def put_back(root, done):
 
 
 USAGE = ("usage: owf release [<version> | --bump patch|minor|major] [--root DIR] [--review] "
-         "[--draft DIR]\n"
+         "[--draft DIR [--shown HASH]]\n"
          "       owf release --state | --ready [--root DIR]")
 
 
@@ -778,6 +910,7 @@ def run(argv, in_repository):
     bump = None
     dry = False
     folder = None
+    shown = None
     report_only = None
     args = list(argv)
     while args:
@@ -791,6 +924,11 @@ def run(argv, in_repository):
                 sys.stderr.write("owf release: --draft needs a directory\n")
                 return 2
             folder = args.pop(0)
+        elif arg == "--shown":
+            if not args:
+                sys.stderr.write("owf release: --shown needs the hash of the draft\n")
+                return 2
+            shown = args.pop(0)
         elif arg == "--root":
             if not args:
                 sys.stderr.write("owf release: --root needs a directory\n")
@@ -812,8 +950,10 @@ def run(argv, in_repository):
                   "note (note.md), the summary for the commit (summary) and the lines that state\n"
                   "the version (lines, path:number or path:number: new line) from DIR, stops when\n"
                   "HEAD is not the commit in the file head there, and leaves the commit message\n"
-                  "and the lists of files there. --state reports the last release, what is not\n"
-                  "pushed yet and what is in the way; --ready prints what /wrap needs to publish.\n"
+                  "and the lists of files there. Its review prints a hash on the `draft` line, and\n"
+                  "only the draft of the hash given with --shown is written. --state reports the\n"
+                  "last release, what is not pushed yet and what is in the way; --ready prints\n"
+                  "what /wrap needs to publish.\n"
                   "Both only read, and ask the remote and gh. Nothing here commits, tags or pushes.")
             return 0
         elif arg.startswith("-"):
@@ -826,7 +966,7 @@ def run(argv, in_repository):
             return 2
 
     if report_only:
-        if version or bump or dry or folder:
+        if version or bump or dry or folder or shown:
             sys.stderr.write("owf release: --state and --ready stand alone\n")
             return 2
         return report_only(root)
@@ -841,8 +981,11 @@ def run(argv, in_repository):
     if not os.path.isfile(version_path):
         sys.stderr.write("owf release: no VERSION under %s\n" % root)
         return 2
-    with open(version_path, "r") as handle:
-        current = handle.read().strip()
+    with open(version_path, "rb") as handle:
+        current = handle.read().decode("utf-8", "replace")
+    # What is written ends its lines as VERSION does: with core.safecrlf git refuses another ending.
+    ending = "\r\n" if "\r\n" in current else "\n"
+    current = current.strip()
     if not re.match(r"^\d+\.\d+\.\d+$", current):
         sys.stderr.write("owf release: VERSION is not N.N.N: %r\n" % current)
         return 2
@@ -853,9 +996,13 @@ def run(argv, in_repository):
         return 2
 
     # The census: what this release would roll up, derived from git rather than remembered.
-    base = git(root, "log", "-1", "--format=%H", "--", "VERSION")
+    base = git(root, "log", "-20", "--format=%H", "--", "VERSION")
     failed = base is None
-    base = (base or "").strip()
+    # The oldest of them with the version of now. A later one put it back after a release that was none,
+    # and what came before that is not released yet.
+    changes = (base or "").split()
+    base = ([one for one in changes if (git(root, "show", one + ":./VERSION") or "").strip() == current] or
+            changes[:1] or [""])[-1]
     if base:
         subjects = git(root, "log", "--format=%s", base + "..HEAD")
     else:
@@ -892,8 +1039,14 @@ def run(argv, in_repository):
     if isinstance(drafted, str):
         sys.stderr.write("owf release: %s. Nothing was written.\n" % drafted)
         return 2
+    if drafted and not dry and shown != drafted[3]:
+        sys.stderr.write("owf release: this is not the draft that was shown. It changed since, for example by another "
+                         "/wrap in this folder. Show it again with --review, and give the hash of its `draft` line "
+                         "with --shown. Nothing was written.\n")
+        return 2
     if drafted:
         print("commit   %s" % drafted[1])
+        print("draft    %s" % drafted[3])
         if note is not None:
             note = drafted[0]
     if not dry:
@@ -920,9 +1073,9 @@ def run(argv, in_repository):
         return 0
     written = "changes/%s.md" % version
     files = [(os.path.join(root, name), b"\n".join(drafted[2][name])) for name in drafted[2]] if drafted else []
-    files.append((version_path, (version + "\n").encode("utf-8")))
+    files.append((version_path, (version + ending).encode("utf-8")))
     if note is not None:
-        files.append((note_path, note.encode("utf-8")))
+        files.append((note_path, note.replace("\r\n", "\n").replace("\n", ending).encode("utf-8")))
     done = []
     try:
         if drafted:

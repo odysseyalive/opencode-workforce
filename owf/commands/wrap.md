@@ -92,19 +92,22 @@ Then do the steps in order, and stop at any step that reports a problem.
    Only patch, minor or major is a yes. Anything else ends the wrap here, with no version written:
    the last choice, any other words, a cancelled question, or no answer.
 
-5. **Write the release** with the answer. This commits `VERSION`, `changes/<version>.md` and the
-   version lines, nothing else, named as the last release was:
+5. **Write the release** with the answer, and with the hash of the `draft` line of step 4 in the place of
+   `<draft>`. This commits `VERSION`, `changes/<version>.md` and the version lines, nothing else, named as
+   the last release was:
 
    ```bash
    for OWF in bin/owf .opencode/bin/owf owf; do [ -x "$OWF" ] && break; done
    D=$(git rev-parse --git-path owf-wrap)
-   "$OWF" release --bump <patch|minor|major> --draft "$D" || exit 1
+   "$OWF" release --bump <patch|minor|major> --draft "$D" --shown <draft> || exit 1
    OLD=$(git rev-parse HEAD)
    git add -f --pathspec-from-file="$D/files" &&
      git commit -F "$D/message" --pathspec-from-file="$D/files" || {
-       git restore --source=HEAD --staged --worktree --pathspec-from-file="$D/made" &&
+       tr '\n' '\0' < "$D/made" | xargs -0 git diff --quiet --no-ext-diff "$(cat "$D/tree")" -- &&
+         git restore --source=HEAD --staged --worktree --pathspec-from-file="$D/made" &&
          git reset -q --pathspec-from-file="$D/files" &&
-         echo "Not committed: all files are as before."
+         echo "Not committed: all files are as before." ||
+         echo "Not committed. A file of the release changed meanwhile, so none was put back: tell the user."
        exit 1
      }
    # What a hook put into the commit is not in the index yet; the next commit would undo it.
@@ -124,7 +127,11 @@ Then do the steps in order, and stop at any step that reports a problem.
    MADE=
    case "$PUSH" in *refs/tags/*)
      git rev-parse -q --verify "refs/tags/$T" ||
-       { git tag -a "$T" -m "$MESSAGE" "$C" && MADE=1; } || exit 1 ;;
+       { git tag -a "$T" -m "$MESSAGE" "$C" && MADE=1; } || exit 1
+     # By its object: a hook can move the name.
+     O=$(git rev-parse "refs/tags/$T")
+     [ "$(git rev-parse "$O^{commit}")" = "$C" ] || { echo "The tag $T was moved: nothing was pushed."; exit 1; }
+     PUSH="${PUSH%refs/tags/*}${O}:refs/tags/$T" ;;
    esac
    [ -z "$PUSH" ] || printf '%s' "$PUSH" | tr ' ' '\0' |
      xargs -0 git push --atomic --no-follow-tags --recurse-submodules=check "$REMOTE" || {
@@ -132,7 +139,7 @@ Then do the steps in order, and stop at any step that reports a problem.
        echo "The push was refused: no release was created."
        exit 1
      }
-   git show "$NOTE" | gh release create "$T" --verify-tag --title "$TITLE" --notes-file -
+   git --no-replace-objects cat-file blob "$NOTE" | gh release create "$T" --verify-tag --title "$TITLE" --notes-file -
    ```
 
    When something is refused, tell the user why, what has to happen first (get the missing commits,
