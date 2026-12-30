@@ -262,14 +262,73 @@ class NewerRelease(Base):
                                 ("pushed", ["push", "-u", "origin", "HEAD:side"])):
                 self.git(self.work, *there)
                 code, out, _err = self.check()
-                if name == "pushed" and not known:
-                    continue  # which branch holds the releases is not known here
                 advice = re.search("Run (git -C .* switch .*), then `owf update`", out)
                 self.assertEqual((1, True), (code, bool(advice)), out)
             code, out, err = run(["sh", "-c", advice.group(1)], env=self.env)
             self.assertEqual(0, code, err)
             self.assertIn("the source has 0.9.0; run `owf update`", self.check()[1])
         self.assertEqual("0.10.0\n", self.pulled())
+
+    def advised(self):
+        """Do what the report says, as it is written, and see that the update then brings the release."""
+        out = self.check()[1]
+        advice = re.search("Run (git -C .*), then `owf update`", out)
+        self.assertTrue(advice, out)
+        code, _out, err = run(["sh", "-c", advice.group(1)], env=self.env)
+        self.assertEqual(0, code, (advice.group(1), err))
+        self.assertEqual("0.10.0\n", self.pulled())
+        self.git(self.work, "reset", "--hard", "HEAD~1")
+        write(os.path.join(self.work, "install"), "#!/bin/sh\nexit 0\n")
+        write(os.path.join(self.install_root, "VERSION"), "0.9.0\n")
+        return advice.group(1)
+
+    def released(self):
+        """0.10.0 is out on the default branch of origin. Returns that branch."""
+        self.push_version(self.bare, "0.10.0")
+        self.git(os.path.join(self.tmp, "other"), "push", "origin", "HEAD:refs/tags/0.10.0")
+        return self.git(self.work, "symbolic-ref", "--short", "HEAD").strip()
+
+    def test_the_right_branch_that_follows_nothing(self):
+        """It said to switch to a placeholder, or to the branch that was checked out already."""
+        main = self.released()
+        follow = "git -C %s branch --set-upstream-to=origin/%s" % (os.path.realpath(self.work), main)
+        for known in (False, True):
+            if known:
+                self.git(self.work, "remote", "set-head", "origin", main)
+            self.git(self.work, "branch", "--unset-upstream")
+            self.assertEqual(follow, self.advised())
+            self.git(self.work, "branch", "--unset-upstream")
+            self.git(self.work, "checkout", "-B", "side")
+            self.assertEqual("git -C %s switch %s && %s" % (os.path.realpath(self.work), main, follow), self.advised())
+
+    def test_a_branch_that_follows_another_one_there(self):
+        """Without origin/HEAD it said to run `owf update`, which pulls origin/side for ever."""
+        main = self.released()
+        self.git(self.work, "checkout", "-b", "side")
+        self.git(self.work, "push", "-u", "origin", "side")
+        self.assertTrue(self.advised().endswith(" switch " + main))
+        self.git(self.work, "checkout", "side")
+        self.git(self.work, "branch", "-D", main)
+        self.git(self.work, "remote", "add", "second", self.bare)
+        self.git(self.work, "fetch", "second")
+        self.assertTrue(self.advised().endswith(" switch -c %s --track origin/%s" % (main, main)))
+        self.git(self.work, "checkout", "side")
+        self.git(self.work, "branch", "-D", main)
+        self.git(self.work, "update-ref", "-d", "refs/remotes/origin/" + main)
+        self.assertIn("Fetch the branch %s of origin, switch to it, then `owf update`" % main, self.check()[1])
+
+    def test_a_right_branch_that_nobody_names_is_said_to_be_unknown(self):
+        self.released()
+        for name in ("none", "-x", "a\x1b[31m"):
+            write(os.path.join(self.bare, "HEAD"), "ref: refs/heads/%s\n" % name)
+            for there, says in ((["checkout", "-B", "side"], "what is checked out follows none"),
+                                (["push", "-u", "origin", "side"], "`owf update` pulls only side")):
+                self.git(self.work, *there)
+                code, out, err = self.check()
+                self.assertEqual(1, code, out + err)
+                self.assertIn("which branch of origin has it is not known here, and " + says, out)
+                self.assertNotRegex(out, "<|git -C|\x1b")
+            self.git(self.work, "branch", "--unset-upstream")
 
     def pulled(self):
         self.git(self.work, "checkout", "--", "install")
@@ -288,6 +347,11 @@ class NewerRelease(Base):
             write(os.path.join(self.install_root, "VERSION"), "0.8.0\n")
             code, out, _err = self.check()
             self.assertEqual((1, True), (code, "local checkout only: " + why in out), out)
+
+    def test_its_answer_holds_no_login(self):
+        self.git(self.work, "remote", "set-url", "origin", "https://user:p@SECRET@127.0.0.1:1/x.git")
+        self.env["GIT_ALLOW_PROTOCOL"] = "https"
+        self.assertRegex(self.check()[1], "origin gave no answer .*https://127.0.0.1:1/x")
 
     def test_a_remote_that_keeps_silent_is_not_waited_for(self):
         self.fake_git("*' ls-remote '*) sleep 30")

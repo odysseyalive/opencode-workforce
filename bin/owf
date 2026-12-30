@@ -830,13 +830,10 @@ def cmd_update(argv):
             print("update: git cannot read the repository of %s, so whether a newer release is out is "
                   "not known" % source)
             return 1 if differs else 2
-        release, remote, unknown, switch = newer_release(source, remotes, fresh)
+        release, remote, unknown, first = newer_release(source, remotes, fresh)
         if release:
             print("update: release %s is out on %s, and the source has %s; %s"
-                  % (release, remote, fresh, "run `owf update`" if switch is None else
-                     "a pull from what is checked out there does not bring it. Run git -C %s switch %s, "
-                     "then `owf update`" % (shlex.quote(source), shlex.quote(switch) if switch else
-                                            "<the branch of the releases>")))
+                  % (release, remote, fresh, first or "run `owf update`"))
         elif not differs:
             print("update: up to date")
         if unknown:

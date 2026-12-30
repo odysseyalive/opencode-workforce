@@ -25,7 +25,7 @@ from owf.audit import gitsafe, ledger
 NUMBER = r"\d+\.\d+\.\d+"
 BUMPS = ("patch", "minor", "major")
 LIMIT = 90  # seconds for one question to git or gh
-REMOTE_LIMIT = 20  # for the one question of `owf update --check`, which /owf asks at every status
+REMOTE_LIMIT = 20  # for a question of `owf update --check`, which /owf asks at every status
 # A remote's address can name a program of its own; only these may carry a question to it.
 PROTOCOLS = "file:git:http:https:ssh"
 # How the user reads the commits. The settings that leave a part out are outranked here, as in `commits`.
@@ -95,31 +95,58 @@ def git(root, *args):
 
 def newer(root, remotes, version):
     """(the newest N.N.N tag above `version` on the remote `root` pulls from, or None; that remote;
-    why it is not known, or ""; the branch to switch to before a pull can bring it, "" when none is
-    known, or None when the branch here will do). For `owf update --check`."""
+    why it is not known, or ""; what `first` says about that release). For `owf update --check`."""
     if not remotes:
         return None, "", "there is no git remote to ask", None
     branch = (git(root, "symbolic-ref", "-q", "HEAD") or "").strip()
-    follow = [line.split("\0") for line in (git(root, "for-each-ref", "--format=%(refname)%00%(upstream:remotename)"
-                                                "%00%(upstream)", "refs/heads") or "").splitlines()]
-    here = next((row for row in follow if row[0] == branch), ["", "", ""])
-    remote = next((name for name in (here[1], "origin") if name in remotes), remotes[0])
-    main = (git(root, "symbolic-ref", "-q", "refs/remotes/%s/HEAD" % remote) or "").strip()
-    switch = None
-    if here[1] != remote or main and here[2] != main:
-        switch = main.replace("refs/remotes/%s/" % remote, "", 1) or next(
-            (row[0].replace("refs/heads/", "", 1) for row in follow if row[1] == remote), "")
+    follow = {row[0]: row[1:] for row in (line.split("\0") for line in (git(
+        root, "for-each-ref", "--format=%(refname)%00%(upstream:remotename)%00%(upstream:remoteref)",
+        "refs/heads") or "").splitlines())}
+    remote = next((name for name in (follow.get(branch, [""])[0], "origin") if name in remotes), remotes[0])
     if not re.match(NUMBER + r"\Z", version):
-        return None, remote, "VERSION there is not N.N.N", switch
+        return None, remote, "VERSION there is not N.N.N", None
     code, out, error = ask_git(root, ["ls-remote", "--refs", "--tags", "--", remote], REMOTE_LIMIT)
     if code:
-        return None, remote, "%s gave no answer (%s)" % (remote, plain(error)[:200] or "exit %d" % code), switch
+        why = without_login(plain(error))[:200] or "exit %d" % code
+        return None, remote, "%s gave no answer (%s)" % (remote, why), None
     # A tag of the remote is a stranger's text: only short numbers are read.
     tags = [tuple(int(part) for part in found) for found in
             re.findall(r"\trefs/tags/([0-9]{1,9})\.([0-9]{1,9})\.([0-9]{1,9})$", out, re.M)]
     last = max(tags or [(0, 0, 0)])
-    known = tuple(int(part) for part in version.split("."))
-    return "%d.%d.%d" % last if last > known else None, remote, "", switch
+    if last <= tuple(int(part) for part in version.split(".")):
+        return None, remote, "", None
+    return "%d.%d.%d" % last, remote, "", first(root, remote, branch, follow)
+
+
+def first(root, remote, branch, follow):
+    """What has to come before `owf update`, whose pull brings only the branch that is followed here,
+    or None when that is the remote's default branch. `follow`: {local branch: [remote, branch there]}."""
+    known = "refs/remotes/%s/" % remote
+    name = (git(root, "symbolic-ref", "-q", known + "HEAD") or "").strip().replace(known, "", 1)
+    if not name:
+        # Only a clone writes that down. The name is a stranger's text and goes into a command.
+        out = ask_git(root, ["ls-remote", "--symref", "--", remote, "HEAD"], REMOTE_LIMIT)[1]
+        found = re.search(r"^ref: refs/heads/((?!-)[^\x00-\x20\x7f-\x9f]+)\tHEAD$", out, re.M)
+        name = found.group(1) if found else ""
+    here = follow.get(branch, ["", ""])
+    if not name:
+        return "which branch of %s has it is not known here, and %s. Switch the source to a branch that follows " \
+               "the right one, then run `owf update`" % (remote, "`owf update` pulls only %s"
+                                                         % here[1].replace("refs/heads/", "", 1)
+                                                         if here[0] == remote else "what is checked out follows none")
+    local, right = "refs/heads/" + name, [remote, "refs/heads/" + name]
+    if here == right:
+        return None
+    steps = []
+    if branch != local:
+        steps.append(["switch", name] if local in follow else ["switch", "-c", name, "--track", remote + "/" + name])
+    if local in follow and follow[local] != right:
+        steps.append(["branch", "--set-upstream-to=%s/%s" % (remote, name)])
+    if follow.get(local) != right and git(root, "rev-parse", "-q", "--verify", known + name) is None:
+        return "a pull from what is checked out there does not bring it. Fetch the branch %s of %s, switch to it, " \
+               "then `owf update`" % (name, remote)
+    return "a pull from what is checked out there does not bring it. Run %s, then `owf update`" % " && ".join(
+        " ".join(shlex.quote(word) for word in ["git", "-C", root] + step) for step in steps)
 
 
 def plain(text):
