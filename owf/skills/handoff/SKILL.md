@@ -20,7 +20,7 @@ user's, and the steps below move and delete.
 
    ```bash
    git branch --show-current; git rev-parse HEAD; git log --oneline -15; git status --short
-   cat "${OWF_PROJECT_DIR:-$PWD}/.opencode/workforce/issues/index.json" 2>/dev/null
+   I="${OWF_PROJECT_DIR:-$PWD}/.opencode/workforce/issues/index.json"; [ -L "$I" ] || [ -L "${I%/*}" ] || cat "$I" 2>/dev/null
    echo "${XDG_CONFIG_HOME:-$HOME/.config}/opencode"   # the account writing it
    ```
 
@@ -28,7 +28,8 @@ user's, and the steps below move and delete.
    facts. What is running and what waits on the user come from this session's own context.
 2. Make the folder. When the user asks to update an open handoff, or one this session wrote
    still reads `handoff: open`, set `H` to its folder instead of making one: rewrite its JOB.md
-   in step 5's shape, keep its `created:` line, and add any heading or key line it lacks.
+   in step 5's shape, keep its `created:` line, and add any heading or key line it lacks. Run
+   `owf handoff origin "$H"` before you write there, and stop when it names a link.
 
    ```bash
    J="${OWF_PROJECT_DIR:-$PWD}/.opencode/workforce/jobs"; for d in "${J%/*/*}" "${J%/*}" "$J"; do [ -L "$d" ] && { echo "STOP, a link: $d"; exit 1; }; done; H="$J/handoff-$(date +%Y%m%d-%H%M%S)"; mkdir -p "$H"; [ -e "$J/.gitignore" ] || [ -L "$J/.gitignore" ] || printf '*\n' > "$J/.gitignore"; echo "$H"

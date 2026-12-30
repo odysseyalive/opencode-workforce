@@ -69,8 +69,9 @@ WF="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/bin"
 2. **Stamp on a clean pass, and only then.** A review with any outstanding HIGH-tier finding does
    not stamp. The stamp is the review's receipt; a stamp without a clean review is a forged one.
    `wf-code-eval` never runs a project's gate. When the gate carries its own `--stamp`, or when the
-   project's git config names a program, it records nothing, exits 1 and prints the command the user
-   can run. Give the user that command and what it runs. Do not run it yourself unless they say so.
+   project's git config may start a program, it records nothing, exits 1 and says which one. Where
+   there is a command for the user, it is the last line. Give the user that command and name what it
+   starts. Do not run it yourself unless they say so.
 3. **Before-write direction.** If a before-write gate blocks, consult the `code-design-advisor`,
    then `touch .opencode/.code-eval-advised` and retry. A clean stamp clears it.
 

@@ -9,7 +9,7 @@ import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-import { appendState, MAX_OWN, MAX_STATE, readProject, readState, readStateEnd, stateFolder, takeRefusals, takeReplaced, writeState } from "../owf/plugin/files.js";
+import { appendState, MAX_OWN, MAX_STATE, readProject, readState, readKept, readStateEnd, stateFolder, takeAside, takeRefusals, takeReplaced, writeState } from "../owf/plugin/files.js";
 import { oneTurn } from "./fixtures/one-turn.mjs";
 
 const PLUGIN = new URL("../owf/plugin/", import.meta.url);
@@ -320,4 +320,37 @@ test("a small repository cannot unpack into all the memory at a prompt", async (
   const start = Date.now();
   assert.equal((await turn(q.root, 1)).sent, 1);
   assert.ok(Date.now() - start < 5000, "took " + (Date.now() - start) + " ms");
+});
+
+test("notes that cannot be read are set aside, never written over, and told once", async () => {
+  const p = project();
+  fs.mkdirSync(p.at("issues"));
+  const big = (rows) => JSON.stringify({ version: 1, sessions: {}, issues: rows, pad: "KEEPME ".repeat(MAX_STATE / 6) });
+  // The turn helper names its session after the count of the project.
+  const own = p.at("issues", "ses_link000" + count + ".json");
+  fs.writeFileSync(own, big([{ id: "i1", ask: "KEEPME" }]));
+  fs.writeFileSync(p.at("issues", "index.json"), "{ torn KEEPME");
+  const ends = await turn(p.root, 2);
+  const names = fs.readdirSync(p.at("issues"));
+  const kept = names.filter((name) => name.includes(".unread-"));
+  assert.equal(kept.length, 2, names.join());
+  for (const name of kept) assert.match(fs.readFileSync(p.at("issues", name), "utf8"), /KEEPME/);
+  assert.equal(JSON.parse(readState(own)).version, 1);
+  const said = ends.said.filter(Boolean).join("\n");
+  assert.equal(said.split("could not read a file of its own notes").length, 2, said);
+
+  for (const text of ["[]", "null", "{", "x", '{"a":' + "[".repeat(900000) + "]".repeat(900000) + "}"]) {
+    const file = p.at("one.json");
+    fs.writeFileSync(file, text);
+    assert.throws(() => readKept(file, (data) => data && !Array.isArray(data)));
+    assert.equal(fs.existsSync(file), false, text.slice(0, 9));
+    await new Promise((resolve) => setTimeout(resolve, 2)); // the name holds the time
+  }
+  assert.equal(takeAside(p.root).length, 1, "one name for a file of a project's own name");
+  fs.writeFileSync(p.at("ask.json"), JSON.stringify({ ask: "\\\"" + "[{".repeat(500) }));
+  assert.match(readKept(p.at("ask.json"), Boolean).ask, /\[\{$/, "brackets in the user's words are no depth");
+  link(p.mine, p.at("two.json"));
+  assert.throws(() => readKept(p.at("two.json"), () => true));
+  assert.equal(fs.lstatSync(p.at("two.json")).isSymbolicLink(), true);
+  assert.throws(() => readKept(p.at("none.json"), () => true), { code: "ENOENT" });
 });

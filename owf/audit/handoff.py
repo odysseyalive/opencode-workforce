@@ -220,9 +220,9 @@ def uncovered(folder, items):
 def linked(folder, asks):
     """The first link between the project's folder and what a handoff holds, or "".
 
-    The defect, tried on 0.8.1: with `jobs` a link to a folder outside the project, `origin` said HERE
-    for every folder there, and the skill moves from and deletes a folder that is HERE. The project's
-    own folder may be a link; `.opencode` may not, unlike for the plugin's notes, because nothing is
+    The skill moves from and deletes a folder that `origin` calls HERE, so no folder outside the
+    project may pass for one. The project's own folder may be a link; `.opencode` may not, unlike for
+    the plugin's notes, because nothing is
     deleted there."""
     jobs = os.path.dirname(folder)
     ours = [os.path.dirname(os.path.dirname(jobs)), os.path.dirname(jobs), jobs, folder,

@@ -16,8 +16,8 @@ import path from "node:path";
 
 const { O_APPEND, O_CREAT, O_NOCTTY, O_NOFOLLOW, O_NONBLOCK, O_RDONLY, O_WRONLY } = fs.constants;
 
-// The caps are for what the text becomes, not for its bytes: parsed, 16 MiB of `{},` took 550 MB and
-// 60 MB of it ended the server. The largest real file of each kind was under a twentieth of its cap.
+// The caps are for what a text becomes when it is parsed, which can be thirty times its bytes. The
+// largest real JOB.md was a quarter of its cap, the largest chart a sixth, the rest far less.
 export const MAX_OWN = 1024 * 1024; // what a person writes: a config, a chart
 export const MAX_JOB = MAX_OWN / 4; // a JOB.md: there can be many, and each prompt reads them all
 export const MAX_STATE = 2 * MAX_OWN; // a JSON file of the plugin's
@@ -60,10 +60,14 @@ const replaced = new Map(); // the file that took a link's place -> whether it w
 
 // The links in the project at `root` that a file of the plugin's took the place of, told once each.
 export function takeReplaced(root) {
+  return takeNew(replaced, root);
+}
+
+function takeNew(from, root) {
   const out = [];
-  for (const [at, told] of replaced) {
+  for (const [at, told] of from) {
     if (told || !at.startsWith(path.resolve(root) + path.sep)) continue;
-    replaced.set(at, true);
+    from.set(at, true);
     out.push(ownName(path.relative(path.resolve(root), at)));
   }
   return Array.from(new Set(out));
@@ -141,6 +145,56 @@ export function readState(file, cap = MAX_STATE) {
 export function readStateEnd(file, cap = MAX_OWN) {
   checkFolder(path.dirname(file));
   return useFile(file, O_RDONLY, 0, (fd) => take(fd, file, cap, "utf8", true));
+}
+
+// The plugin's own files nest under ten deep. They are written with an indent, so one of a million
+// levels would become more text than fits in memory.
+function tooDeep(text) {
+  let depth = 0;
+  let quoted = false;
+  for (let at = 0; at < text.length; at += 1) {
+    const char = text[at];
+    if (quoted) {
+      if (char === "\\") at += 1;
+      else if (char === '"') quoted = false;
+    } else if (char === '"') quoted = true;
+    else if (char === "{" || char === "[") {
+      depth += 1;
+      if (depth > 100) return true;
+    } else if (char === "}" || char === "]") depth -= 1;
+  }
+  return false;
+}
+
+const aside = new Map(); // the file that was set aside -> whether it was told
+
+// What a JSON file of the plugin's holds, when it passes `good`. Throws when there is none, and when it
+// cannot be read. Its caller then starts an empty one and writes it, so a file nobody could read is
+// moved out of the way first: a session record over the cap was replaced by an empty one, unsaid.
+export function readKept(file, good, cap = MAX_STATE) {
+  try {
+    const text = readState(file, cap);
+    if (!tooDeep(text)) {
+      const data = JSON.parse(text);
+      if (good(data)) return data;
+    }
+  } catch (error) {
+    if (error.code === "ENOENT") throw error;
+  }
+  const found = fs.lstatSync(file, { throwIfNoEntry: false });
+  // A link, a pipe or a device holds nothing of the plugin's, and `writeState` replaces it.
+  if (found && found.isFile() && found.size) {
+    const place = file + ".unread-" + Date.now();
+    if (fs.lstatSync(place, { throwIfNoEntry: false })) throw new Error(place + " exists");
+    fs.renameSync(file, place);
+    aside.set(path.resolve(place), false);
+  }
+  throw new Error(file + " could not be read");
+}
+
+// The files set aside in the project at `root` since the last call.
+export function takeAside(root) {
+  return takeNew(aside, root);
 }
 
 // A file that is not the plugin's own. People do keep a config behind a link, so one is followed

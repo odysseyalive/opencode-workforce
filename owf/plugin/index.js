@@ -42,8 +42,8 @@ import { ENTRY_KEY as WIDENLINE_KEY, render as renderWidenLine } from "./widenli
 import { claimTrips, gateTrips, loadThresholds, sampleRate, seat } from "./seating.js";
 import { fetchDenied, fetchReason } from "./guards.js";
 import { readPlain, report as codeOrigin } from "./code-origin.js";
-import { appendState, MAX_JOB, MAX_STATE, readProject, readState, readStateEnd, removeState,
-         stateFolder, takeRefusals, takeReplaced, writeState } from "./files.js";
+import { appendState, MAX_JOB, MAX_STATE, readProject, readKept, readState, readStateEnd, removeState,
+         stateFolder, takeAside, takeRefusals, takeReplaced, writeState } from "./files.js";
 import { stdinWarning } from "./warnings.js";
 import { unfinished } from "./stop.js";
 import { orderExpectation } from "./subagent.js";
@@ -475,8 +475,8 @@ export default {
       let ledger = emptyLedger(sessionID, ctx.location.directory, now());
       try {
         const file = path.join(issuesRoot(ctx), safeID(sessionID) + ".json");
-        ledger = readLedger(readState(file), sessionID,
-                            ctx.location.directory, now());
+        const kept = readKept(file, (data) => data && Array.isArray(data.issues));
+        ledger = readLedger(JSON.stringify(kept), sessionID, ctx.location.directory, now());
         // First read in this process: a child does not outlive its server, so a row still
         // `running` on disk lost its end event. A live child's next event corrects it.
         for (const issue of ledger.issues) {
@@ -485,7 +485,7 @@ export default {
           }
         }
       } catch (error) {
-        // No file yet, or an unreadable one: start empty rather than fail the turn.
+        // No file yet, or an unreadable one, now set aside: start empty rather than fail the turn.
       }
       issueLedgers.set(sessionID, ledger);
       return ledger;
@@ -533,12 +533,11 @@ export default {
 
     function readIndex() {
       try {
-        const data = JSON.parse(readState(indexFile()));
-        if (data && typeof data === "object" && data.sessions && typeof data.sessions === "object") {
-          return data;
-        }
+        const data = readKept(indexFile(), (index) => index && index.sessions &&
+          typeof index.sessions === "object");
+        return { version: 1, updated: data.updated || null, sessions: data.sessions };
       } catch (error) {
-        // No index yet, or one this plugin cannot read: start from empty.
+        // No index yet, or one this plugin cannot read, now set aside: start from empty.
       }
       return { version: 1, updated: null, sessions: {} };
     }
@@ -1870,6 +1869,7 @@ export default {
         // Last, so it names what this prompt itself was refused. Told once, then taken back.
         const links = takeRefusals(ctx.location.directory);
         const gone = takeReplaced(ctx.location.directory);
+        const unread = takeAside(ctx.location.directory);
         const notice = [];
         if (links.length) {
           notice.push("The workforce cannot keep its own notes in this project: " + links.join(", ") +
@@ -1881,6 +1881,11 @@ export default {
           notice.push("A file of the workforce's own took the place of a link in this project: " +
             gone.join(", ") + ". What the link led to was neither read nor changed. Tell the user in " +
             "one line, in case they made the link.");
+        }
+        if (unread.length) {
+          notice.push("The workforce could not read a file of its own notes: " + unread.join(", ") +
+            ". It was kept beside its place, with .unread in its name, and a new one was started, so " +
+            "work listed there may be missing. Tell the user in one line.");
         }
         if (notice.length || linksShown.delete(sessionID)) {
           if (notice.length) linksShown.add(sessionID);

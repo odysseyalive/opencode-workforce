@@ -19,7 +19,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { readProject, readState, writeState } from "./files.js";
+import { readKept, readProject, writeState } from "./files.js";
 
 export const LEDGER = path.join(".opencode", "workforce", "carried-memory", "ledger.json");
 export const INDEX = "MEMORY.md";
@@ -96,7 +96,7 @@ export function uncarried(files, ledger) {
 
 export function readLedger(projectDir) {
   try {
-    return JSON.parse(readState(path.join(projectDir, LEDGER))) || {};
+    return readKept(path.join(projectDir, LEDGER), (data) => data && typeof data === "object");
   } catch (error) {
     return {};
   }

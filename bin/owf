@@ -782,6 +782,9 @@ def cmd_release(argv):
     commits = [line.strip() for line in (subjects or "").splitlines() if line.strip()]
     commits = [line for line in commits if not line.startswith("release ")]
     status = git(root, "status", "--porcelain")
+    if status is None and os.path.lexists(os.path.join(root, ".git")):
+        sys.stderr.write("owf release: git cannot say whether the tree is clean\n")
+        return 1
     dirty = len([line for line in (status or "").splitlines() if line.strip()])
 
     note_path = os.path.join(root, "changes", version + ".md")
@@ -966,8 +969,12 @@ def cmd_update(argv):
         return run_passthrough(["bash", install, "--" + scope, "--dry-run"], project)
 
     if is_repo and remotes:
-        dirty = [l for l in (git(source, "status", "--porcelain") or "").splitlines()
-                 if l.strip()]
+        status = git(source, "status", "--porcelain")
+        if status is None:
+            sys.stderr.write("owf update: git cannot say whether %s is clean; the install was not "
+                             "touched\n" % source)
+            return 1
+        dirty = [l for l in status.splitlines() if l.strip()]
         if dirty:
             sys.stderr.write(
                 "owf update: %s has %d uncommitted change(s); commit or stash them first.\n"

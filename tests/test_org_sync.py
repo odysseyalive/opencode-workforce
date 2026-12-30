@@ -190,7 +190,7 @@ class Sync(unittest.TestCase):
         self.assertEqual(0, done.returncode, done.stderr[-300:])
         self.assertIn("editor (ADOPTED)", org_sync.read(self.chart))
         done = self.command("import resource, sys; from owf.audit import org; sys.argv = ['x'];"
-                            "org.run(['--sync']); print(resource.getrlimit(resource.RLIMIT_AS)[0])")
+                            "org.run(['--sync']); print(resource.getrlimit(resource.RLIMIT_DATA)[0])")
         self.assertLessEqual(int(done.stdout.split()[-1]), 1 << 30, done.stderr[-300:])
 
     def test_a_sync_that_hangs_ends_itself(self):

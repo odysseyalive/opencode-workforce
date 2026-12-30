@@ -1,11 +1,12 @@
 """gitsafe: git in a repository a stranger may have prepared. The Python side of owf/plugin/git.js.
 
-The defects: a `.git` a project comes with can name programs for git to start (a file monitor, the
-fetch of a missing object), and a link to /dev/zero at its alternates, commondir or grafts makes git
-take all the memory there is.
+The defects: a `.git` a project comes with can name programs for git to start, and can make git take
+all the memory there is.
 
-No switch turns off a content filter, which `git diff` and `git status` run over changed files. A
-call that makes git read the working tree asks `programs` first.
+The switches turn off what a switch can. The rest cannot be listed: a content filter, a hook named in
+the config and an extension of the user's own filter were each found after the list seemed complete.
+So `programs` accepts the settings known to be harmless and refuses every other one, and a call that
+makes git read the working tree asks it first.
 Python 3.6 floor (owf/platform.md): no f-strings, no capture_output=, no text=.
 """
 
@@ -27,16 +28,32 @@ SWITCHES = ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=" + os.devnull,
             # An empty graft file makes git print a hint, which would be shown as an error's reason.
             "-c", "advice.graftFileDeprecated=false", "-c", "mailmap.file=",
             "-c", "core.packedGitWindowSize=32m", "-c", "core.packedGitLimit=256m"]
-STARTS = re.compile(r"filter\..*\.(?:clean|smudge|process)\Z|diff\.external\Z"
-                    r"|diff\..*\.(?:command|textconv)\Z", re.I | re.S)
+# Settings of a project that start nothing in a `diff` or a `status`, or that SWITCHES override.
+HARMLESS = re.compile(
+    r"(?:(?:remote|branch|user|author|committer|pull|push|fetch|merge|rebase|color|commit|tag|gc|gpg|init"
+    r"|advice|url|http|credential|alias|include|includeif|submodule|rerere|maintenance|log|extensions)"
+    r"\..*"
+    r"|core\.(?:repositoryformatversion|filemode|bare|logallrefupdates|ignorecase|precomposeunicode"
+    r"|symlinks|autocrlf|eol|safecrlf|fsync|fsyncmethod|hookspath|fsmonitor|untrackedcache|longpaths"
+    r"|sharedrepository|abbrev|quotepath|compression|sparsecheckout|sparsecheckoutcone|editor|pager"
+    r"|excludesfile|attributesfile|preloadindex|commitgraph|fscache|splitindex|checkstat|trustctime"
+    r"|sshcommand|whitespace)"
+    r"|diff\.(?:algorithm|renames|renamelimit|mnemonicprefix|noprefix|colormoved|colormovedws|context"
+    r"|interhunkcontext|indentheuristic|wserrorhighlight|submodule|ignoresubmodules|tool|guitool)"
+    r"|hook\..*\.event"    # alone it starts nothing; its `command` is refused
+    r"|status\.(?:showuntrackedfiles|short|branch|renames|relativepaths|showstash|aheadbehind)"
+    r"|lfs\.(?:.*\.)?(?:repositoryformatversion|url|access|locksverify))\Z", re.I | re.S)
 
 
 def limit_memory():
-    """Of this process, and of git when run before it starts. macOS refuses the limit."""
+    """Of this process and what it starts, or of git when run before it starts. macOS ignores it.
+
+    The data, not the addresses: a filter of the user's own runs under it too, and git-lfs and node
+    reserve far more addresses than they use."""
     try:
-        hard = resource.getrlimit(resource.RLIMIT_AS)[1]
+        hard = resource.getrlimit(resource.RLIMIT_DATA)[1]
         most = MEMORY if hard == resource.RLIM_INFINITY else min(MEMORY, hard)
-        resource.setrlimit(resource.RLIMIT_AS, (most, most))
+        resource.setrlimit(resource.RLIMIT_DATA, (most, most))
     except (AttributeError, ValueError, OSError):
         pass
 
@@ -54,20 +71,29 @@ def run(root, args, more=None, timeout=30):
                           preexec_fn=limit_memory if resource else None)
 
 
+def plain(text):
+    """A project chooses these words, and they could be a sentence that reads as an order."""
+    return bool(re.match(r"[\w./@+=:%*-]{1,160}\Z", text))
+
+
 def programs(root):
     """Why git may start a program of the project's when it reads the working tree, or "". What the
     user's own config names is theirs."""
-    listed = run(root, ["config", "--list", "--name-only", "--show-scope", "-z"])
+    listed = run(root, ["config", "--list", "--show-scope", "-z"])
     if listed.returncode != 0:
         return "git cannot list its config here"
     words = listed.stdout.decode("utf-8", "replace").split("\0")
-    for scope, name in zip(words[::2], words[1::2]):
-        if scope not in ("system", "global", "command") and STARTS.match(name):
-            return "the project's own git config names a program for git to start"
+    for scope, entry in zip(words[::2], words[1::2]):
+        name, _, value = entry.partition("\n")
+        if scope in ("system", "global", "command") or HARMLESS.match(name):
+            continue
+        return "the project's own git config sets %s%s, which may start a program" % (
+            name if plain(name) else "something with an unusual name",
+            " to " + value if plain(value) else "")
     # Git asks each submodule in a process that reads that one's config.
     files = run(root, ["ls-files", "-s", "-z"])
     if files.returncode != 0:
         return "git cannot list the files here"
     if any(row.startswith(b"160000 ") for row in files.stdout.split(b"\0")):
-        return "the project has submodules, each with a git config of its own"
+        return "the project has submodules, and git starts what the config of each one names"
     return ""

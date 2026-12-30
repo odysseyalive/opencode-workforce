@@ -180,7 +180,7 @@ function watched(run) {
   const bin = fs.mkdtempSync(path.join(os.tmpdir(), "owf-git-"));
   const real = execFileSync("/bin/sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
   fs.writeFileSync(path.join(bin, "git"), "#!/bin/sh\nulimit -v 3000000 2>/dev/null\n" +
-    "ulimit -v >> '" + bin + "/log'\nexec '" + real + "' \"$@\"\n", { mode: 0o755 });
+    "ulimit -d >> '" + bin + "/log'\nexec '" + real + "' \"$@\"\n", { mode: 0o755 });
   const before = process.env.PATH;
   process.env.PATH = bin + path.delimiter + before;
   try {

@@ -101,8 +101,9 @@ def refuse_write(root, path, what):
     every call that needed one crashed from 0.4.0 to 0.8.1."""
     real, top = os.path.realpath(path), os.path.realpath(root)
     why = ""
-    if os.path.islink(path):
-        why = "%s is a link" % path
+    link = next((at for at in (os.path.dirname(path), path) if os.path.islink(at)), "")
+    if link:
+        why = "%s is a link" % link
     elif not real.startswith(top.rstrip(os.sep) + os.sep):
         why = "%s resolves outside the project (%s)" % (path, real)
     elif os.path.exists(path) and os.stat(path).st_nlink > 1:
@@ -189,30 +190,33 @@ BY_HAND = ("{ git diff HEAD; git status --porcelain; } | sha256sum | cut -d' ' -
 
 
 def canonical_hash(root):
-    """(hash, "") as the enforcer gate computes it: `{ git diff HEAD; git status --porcelain; } |
-    sha256sum`; or (None, why not).
+    """(hash, "", False) as the enforcer gate computes it: `{ git diff HEAD; git status --porcelain; } |
+    sha256sum`; or (None, why not, whether the user can do it by hand).
 
-    BYTES, never decoded text, because the gate hashes the raw stream."""
+    BYTES, never decoded text, because the gate hashes the raw stream. A git that failed is no empty
+    answer: the hash of nothing was once recorded for one."""
     try:
         if gitsafe.run(root, ["rev-parse", "--is-inside-work-tree"]).returncode != 0:
-            return None, "%s is not a git work tree, or git cannot read it" % root
+            return None, "this is not a git work tree, or git cannot read it", False
         why = gitsafe.programs(root)
         if why:
-            return None, "%s, so git is not asked. If you trust it, run in the project: %s" % (
-                why, BY_HAND)
-        both = [gitsafe.run(root, args) for args in (["diff", "HEAD"], ["status", "--porcelain"])]
+            return None, why, not why.startswith("git cannot")
+        # A repository can stand where a tracked file was, and the user's own diff.submodule would
+        # have git start another git in it.
+        both = [gitsafe.run(root, args) for args in (["diff", "--submodule=short", "HEAD"],
+                                                     ["status", "--porcelain"])]
     except (OSError, subprocess.SubprocessError) as exc:
-        return None, "git could not finish: %s" % exc
+        return None, "git could not finish: %s" % exc, False
     if any(done.returncode for done in both):
-        return None, "git could not compare the work tree"
-    return hashlib.sha256(both[0].stdout + both[1].stdout).hexdigest(), ""
+        return None, "git could not compare the work tree", False
+    return hashlib.sha256(both[0].stdout + both[1].stdout).hexdigest(), "", False
 
 
 def shown(root, script):
     """The script's path, when it is a plain one. A project chooses it, and it could be a sentence
     that reads as an order to whoever runs this."""
     name = os.path.relpath(script, root)
-    return name if re.match(r"[\w./@+-]{1,200}\Z", name) else "(a script with an unusual name, in %s)" % (
+    return name if gitsafe.plain(name) else "(a script with an unusual name, in %s)" % (
         "the hooks of settings.json")
 
 
@@ -221,6 +225,10 @@ def stamp(root, found):
     if not live:
         print("code-eval stamp: no commit gate reading %s is wired here — nothing to stamp" % MARKER)
         return 0
+    marker = os.path.join(root, ".opencode", MARKER)
+    # Before anything is printed: a command run by hand would write through a link as well.
+    if refuse_write(root, marker, "stamp"):
+        return 1
     # A gate that HANDLES `--stamp` (SELF_STAMP_RX), never one that only mentions it.
     own = [g for g in live if g["self_stamps"]]
     if own:
@@ -229,12 +237,12 @@ def stamp(root, found):
                   "project's, so it is not run from here: %s\nThe user can read it and, if they trust "
                   "it, run it in the project with --stamp" % name, file=sys.stderr)
         return 1
-    h, why = canonical_hash(root)
+    h, why, by_hand = canonical_hash(root)
     if not h:
-        print("code-eval stamp: %s; nothing recorded" % why, file=sys.stderr)
-        return 1
-    marker = os.path.join(root, ".opencode", MARKER)
-    if refuse_write(root, marker, "stamp"):
+        print("code-eval stamp: nothing recorded: %s." % why, file=sys.stderr)
+        if by_hand:
+            print("The command below makes git start it. Only the user decides that, after reading what "
+                  "it is. In the project folder:\n\n" + BY_HAND, file=sys.stderr)
         return 1
     try:
         with open(marker, "w", encoding="utf-8") as fh:
@@ -273,6 +281,7 @@ def active(root, state):
 
 
 def main():
+    gitsafe.limit_memory()
     ap = argparse.ArgumentParser(add_help=True)
     ap.add_argument("--root", default=os.environ.get("OWF_PROJECT_DIR") or os.getcwd())
     ap.add_argument("--json", action="store_true")

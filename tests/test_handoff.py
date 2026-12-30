@@ -475,7 +475,7 @@ class Origin(unittest.TestCase):
         bin_, log = os.path.join(self.tmp, "bin"), os.path.join(self.tmp, "limits")
         os.makedirs(bin_)
         with open(os.path.join(bin_, "git"), "w") as handle:
-            handle.write("#!/bin/sh\nulimit -v 3000000 2>/dev/null\nulimit -v >> %s\n"
+            handle.write("#!/bin/sh\nulimit -v 3000000 2>/dev/null\nulimit -d >> %s\n"
                          "exec %s \"$@\"\n" % (log, shutil.which("git")))
         os.chmod(os.path.join(bin_, "git"), 0o755)
         path = bin_ + os.pathsep + os.environ["PATH"]

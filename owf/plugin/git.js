@@ -7,11 +7,9 @@
 // The environment and `-c` outrank a repository's config. No switch turns a clean filter off, so a
 // call made through here must not make git read a file of the working tree.
 //
-// The second defect, measured on 2026-12-29 with git 2.56: a prepared `.git` can also make git take
-// all the memory there is, by a link to /dev/zero at its grafts, alternates, commondir or branch, or
-// as blame.ignoreRevsFile. No list of such files is complete, so the process gets a limit, and the
-// switches only keep the report for the traps they cure. An honest repository of 4,400 commits needs
-// 17 MB. macOS has no such limit, and there only the time runs out.
+// The second defect: a prepared `.git` can also make git take all the memory there is. The process gets
+// a limit, and the switches keep the report where one is enough. An honest repository of 4,400 commits
+// needs 17 MB. macOS has no such limit, and there only the time runs out.
 
 import { execFileSync } from "node:child_process";
 
@@ -19,7 +17,7 @@ export const TIMEOUT_MS = 4000;
 export const MEMORY_KB = 1024 * 1024;
 export const REST_MS = 10 * 60 * 1000;
 
-const LIMITED = "ulimit -v " + MEMORY_KB + " 2>/dev/null; exec git \"$@\"";
+const LIMITED = "ulimit -d " + MEMORY_KB + " 2>/dev/null; exec git \"$@\"";
 
 const SAFE = ["-c", "core.fsmonitor=false", "-c", "safe.bareRepository=explicit",
               "-c", "log.showSignature=false", "-c", "mailmap.file=",

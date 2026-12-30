@@ -33,7 +33,7 @@ which link it is. A project can bring one that leads to a folder of the user's.
    and covers `jobs/` only, never `.opencode/` itself:
 
    ```bash
-   J="${OWF_PROJECT_DIR:-$PWD}/.opencode/workforce/jobs"; for d in "${J%/*/*}" "${J%/*}" "$J" "$J/<job-id>"; do [ -L "$d" ] && { echo "STOP, a link: $d"; exit 1; }; done; mkdir -p "$J/<job-id>"; [ -e "$J/.gitignore" ] || [ -L "$J/.gitignore" ] || printf '*\n' > "$J/.gitignore"
+   J="${OWF_PROJECT_DIR:-$PWD}/.opencode/workforce/jobs"; for d in "${J%/*/*}" "${J%/*}" "$J" "$J/<job-id>" "$J/<job-id>/JOB.md"; do [ -L "$d" ] && { echo "STOP, a link: $d"; exit 1; }; done; mkdir -p "$J/<job-id>"; [ -e "$J/.gitignore" ] || [ -L "$J/.gitignore" ] || printf '*\n' > "$J/.gitignore"
    ```
 
 3. Write `$J/<job-id>/JOB.md` in this exact shape. The session start reads the four `key:` lines,

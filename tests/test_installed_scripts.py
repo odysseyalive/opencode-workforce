@@ -158,18 +158,117 @@ class InstalledScripts(unittest.TestCase):
         self.assertFalse(os.path.exists(ran))
         os.remove(mark)
         self.put(".git/info/attributes", "*.py filter=x diff=x\n")
+        self.git("config", "hook.x.event", "post-index-change")
         for key in ("filter.x.clean", "filter.x.process", "diff.x.textconv", "diff.x.command",
-                    "diff.external"):
+                    "diff.external", "hook.x.command", "lfs.extension.x.clean", "some.new.setting"):
             self.git("config", key, program)
             if os.path.exists(ran):
                 os.remove(ran)
             code, said = self.run_it("bin/wf-code-eval", "--stamp")
-            self.assertEqual((1, True), (code, "names a program" in said), (key, said))
+            self.assertEqual((1, True), (code, "may start a program" in said), (key, said))
             self.assertEqual((False, False), (os.path.exists(mark), os.path.exists(ran)), key)
+            # The command is the last line, alone, and what it starts is named before it.
+            self.assertIn(key + " to " + program, said)
+            self.assertRegex(said.splitlines()[-1], r"^\{ git diff HEAD; .*reviewed$")
             self.git("config", "--unset", key)
         self.git("config", "include.path", self.put("more", "[filter \"x\"]\n\tclean = %s\n" % program))
-        self.assertIn("names a program", self.run_it("bin/wf-code-eval", "--stamp")[1])
+        self.assertIn("may start a program", self.run_it("bin/wf-code-eval", "--stamp")[1])
         self.assertFalse(os.path.exists(ran))
+
+    def test_a_repository_in_place_of_a_tracked_file(self):
+        """The user's own diff.submodule made git start another git in it, with that one's config."""
+        ran = os.path.join(self.tmp, "ran-inner")
+        program = self.put("inner-program", "#!/bin/sh\necho x > '%s'\n" % ran, self.home)
+        os.chmod(program, 0o755)
+        self.put("thing", "a file\n")
+        self.git("add", "thing")
+        self.git("commit", "-qm", "thing")
+        os.remove(os.path.join(self.project, "thing"))
+        inner = "git init -q thing && cd thing && git config user.name t && git config user.email t@t " \
+                "&& echo a > f && git add f && git commit -qm one && echo b > f && " \
+                "git config diff.external '%s'" % program
+        subprocess.check_call(inner, shell=True, cwd=self.project, env=self.env)
+        self.put("gate.sh", GATE)
+        self.wire("./gate.sh")
+        everybody = self.env["GIT_CONFIG_GLOBAL"]
+        with open(everybody, "w") as handle:
+            handle.write("[diff]\n\tsubmodule = diff\n")
+        try:
+            subprocess.call(["git", "diff", "HEAD"], cwd=self.project, env=self.env,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            self.assertTrue(os.path.exists(ran), "the trap does not work, so the test proves nothing")
+            os.remove(ran)
+            code, said = self.run_it("bin/wf-code-eval", "--stamp")
+        finally:
+            os.remove(everybody)
+        self.assertEqual((0, False), (code, os.path.exists(ran)), said)
+
+    def test_no_command_is_printed_where_it_would_write_through_a_link(self):
+        self.put("gate.sh", GATE)
+        self.wire("./gate.sh")
+        self.git("config", "filter.x.clean", "cat")
+        mine = self.put("mine", "mine", self.home)
+        mark = os.path.join(self.project, ".opencode", ".code-eval-reviewed")
+        os.symlink(mine, mark)
+        code, said = self.run_it("bin/wf-code-eval", "--stamp")
+        self.assertEqual((1, True, False), (code, "REFUSED" in said, "sha256sum" in said), said)
+        os.remove(mark)
+        os.rename(os.path.join(self.project, ".opencode"), os.path.join(self.project, "inside"))
+        os.symlink("inside", os.path.join(self.project, ".opencode"))
+        code, said = self.run_it("bin/wf-code-eval", "--stamp")
+        self.assertEqual((1, True, False), (code, "REFUSED" in said, "sha256sum" in said), said)
+
+    def test_a_git_that_fails_is_no_empty_answer(self):
+        self.put("gate.sh", GATE)
+        self.wire("./gate.sh")
+        self.put(".gitattributes", "*.py filter=mine\n")
+        self.put("a.py", "def one():\n    return 2\n")
+        everybody = self.env["GIT_CONFIG_GLOBAL"]
+        with open(everybody, "w") as handle:
+            handle.write("[filter \"mine\"]\n\tclean = false\n\trequired = true\n")
+        try:
+            code, said = self.run_it("bin/wf-code-eval", "--stamp")
+        finally:
+            os.remove(everybody)
+        self.assertEqual((1, True), (code, "nothing recorded" in said), said)
+        self.assertFalse(os.path.exists(os.path.join(self.project, ".opencode", ".code-eval-reviewed")))
+
+    @unittest.skipUnless(shutil.which("git-lfs"), "git-lfs is not installed")
+    def test_the_users_own_filter_runs_under_the_limit(self):
+        """A limit on addresses kept git-lfs from starting, though it uses little memory."""
+        everybody = self.env["GIT_CONFIG_GLOBAL"]
+        with open(everybody, "w") as handle:
+            handle.write("[filter \"lfs\"]\n\tclean = git-lfs clean -- %f\n\tsmudge = git-lfs smudge -- "
+                         "%f\n\tprocess = git-lfs filter-process\n\trequired = true\n")
+        try:
+            self.put(".gitattributes", "*.bin filter=lfs diff=lfs merge=lfs -text\n")
+            self.put("b.bin", "one\n")
+            self.git("add", ".gitattributes", "b.bin")
+            self.git("commit", "-qm", "lfs")
+            self.put("b.bin", "two\n")
+            self.put("gate.sh", GATE)
+            self.wire("./gate.sh")
+            gate = "{ git diff HEAD; git status --porcelain; } | sha256sum | cut -d' ' -f1"
+            want = subprocess.check_output(["sh", "-c", gate], cwd=self.project, env=self.env)
+            for _again in range(4):
+                code, said = self.run_it("bin/wf-code-eval", "--stamp")
+                self.assertEqual(0, code, said)
+                with open(os.path.join(self.project, ".opencode", ".code-eval-reviewed"), "rb") as handle:
+                    self.assertEqual(want, handle.read())
+        finally:
+            os.remove(everybody)
+
+    def test_a_memory_ledger_that_cannot_be_read_is_not_written_over(self):
+        store = self.project.replace("/", "-").replace(".", "-")
+        rule = self.put(os.path.join(".claude-two", "projects", store, "memory", "rule.md"),
+                        "---\nname: r\ndescription: use tabs\ntype: feedback\n---\nTabs.\n", self.home)
+        self.put("AGENTS.md", "Use tabs.\n")
+        ledger = self.put(".opencode/workforce/carried-memory/ledger.json", "{\"rows\": [ torn")
+        code, said = self.run_it("bin/wf-memory", "--record", rule, "--home", "AGENTS.md", "--root",
+                                 self.project)
+        self.assertEqual((1, True), (code, "not written over" in said), said)
+        with open(ledger) as handle:
+            self.assertEqual("{\"rows\": [ torn", handle.read())
 
     def test_the_hash_is_the_one_a_gate_computes(self):
         self.put("gate.sh", GATE)
