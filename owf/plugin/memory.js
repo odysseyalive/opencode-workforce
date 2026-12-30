@@ -19,7 +19,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { readState, writeState } from "./files.js";
+import { readProject, readState, writeState } from "./files.js";
 
 export const LEDGER = path.join(".opencode", "workforce", "carried-memory", "ledger.json");
 export const INDEX = "MEMORY.md";
@@ -79,7 +79,7 @@ export function uncarried(files, ledger) {
   for (const file of files) {
     let text = "";
     try {
-      text = fs.readFileSync(file, "utf8");
+      text = readProject(file);
     } catch (error) {
       continue;
     }

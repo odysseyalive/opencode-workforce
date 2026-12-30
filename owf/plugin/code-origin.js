@@ -9,9 +9,9 @@
 // FAIL-OPEN: not a git repository, git missing, a timeout, a binary file: no report. Never
 // denies. A file not yet committed gets its report from the committed lines only.
 
-import fs from "node:fs";
 import path from "node:path";
 
+import { readProject } from "./files.js";
 import { git } from "./git.js";
 
 // A trailer on a line of its own. A subject that talks about the trailer, and a person whose name is
@@ -27,8 +27,7 @@ export const MAX_READ = 5 * 1024 * 1024;
 // never ends, and this runs inside the server every session shares.
 export function readPlain(file, encoding) {
   try {
-    const found = fs.lstatSync(file);
-    return found.isFile() && found.size <= MAX_READ ? fs.readFileSync(file, encoding || "utf8") : null;
+    return readProject(file, MAX_READ, false, encoding);
   } catch (error) {
     return null; // the edit removed it, or it is not ours to read
   }

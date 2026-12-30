@@ -13,8 +13,9 @@
 // whose file arrives through a tool that carries no patch. A guard that cannot see the
 // change says nothing rather than pretending.
 
-import fs from "node:fs";
 import path from "node:path";
+
+import { MAX_STATE, readProject } from "./files.js";
 
 export const OPEN = /^<!--\s*origin:\s*user\b[^>]*immutable:\s*true[^>]*-->$/;
 export const CLOSE = /^<!--\s*\/origin\s*-->$/;
@@ -117,7 +118,8 @@ export function decide(files, root, read) {
 
 export function readFile(full) {
   try {
-    return fs.readFileSync(full, "utf8");
+    // The larger cap: a file this does not read is one whose blocks it does not guard.
+    return readProject(full, MAX_STATE);
   } catch (error) {
     return null;
   }

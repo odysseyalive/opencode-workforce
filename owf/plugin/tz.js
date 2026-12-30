@@ -11,7 +11,7 @@
 
 import path from "node:path";
 
-import { readState } from "./files.js";
+import { MAX_OWN, readState } from "./files.js";
 
 export const ZONE_FILE = path.join(".opencode", "workforce", "timezone");
 export const ZONE = /^(?:UTC|[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)*)$/;
@@ -29,7 +29,7 @@ function isZone(text) {
 
 export function projectZone(root, readConfig) {
   try {
-    const text = readState(path.join(root, ZONE_FILE)).trim();
+    const text = readState(path.join(root, ZONE_FILE), MAX_OWN).trim();
     if (isZone(text)) return text;
   } catch (error) {
     // no file: fall through to the config

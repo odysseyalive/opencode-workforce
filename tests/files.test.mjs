@@ -6,9 +6,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
-import { appendState, readState, stateFolder, takeRefusals, writeState } from "../owf/plugin/files.js";
+import { appendState, MAX_OWN, readProject, readState, stateFolder, takeRefusals, writeState } from "../owf/plugin/files.js";
+import { oneTurn } from "./fixtures/one-turn.mjs";
 
 const PLUGIN = new URL("../owf/plugin/", import.meta.url);
 const HOME = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "owf-files-")));
@@ -18,6 +20,7 @@ const { default: plugin } = await import("../owf/plugin/index.js");
 test.after(() => fs.rmSync(HOME, { recursive: true, force: true }));
 
 let count = 0;
+const turn = (root, prompts) => oneTurn(plugin, root, "ses_link000" + count, prompts);
 function project() {
   count += 1;
   const root = path.join(HOME, "p" + count);
@@ -95,7 +98,9 @@ test("a refusal is said once, to the project it is in", () => {
 // What the plugin may do with a file outside files.js: look and read. A module may import `fs` only
 // whole and by that name, and `child_process` only for the calls listed here, so an alias, a named
 // import, `fs/promises`, `fs["..."]` or a shell cannot write behind this test's back.
-const LOOKS = "existsSync|statSync|lstatSync|readdirSync|readFileSync|realpathSync";
+const LOOKS = "existsSync|statSync|lstatSync|readdirSync|realpathSync";
+// Read whole without a guard: files the install itself put there, and the machine's own job queue.
+const READS = { "classify.js": 1, "precall.js": 2, "seating.js": 1 };
 const STARTS = { "git.js": ['execFileSync("/bin/sh",'], "index.js": ["spawn(bin,"], "jury.js": ["spawnFn(command,"],
                  "precall.js": ['spawn("python3",', 'spawn("python3",'] };
 
@@ -111,13 +116,15 @@ function offences(name, source) {
   }
   const body = text.replace(/^import\s+[^;]*;/gm, "");
   found.push(...(body.match(/\bimport\s*\(|\brequire\b|\bprocess\.(?:binding|getBuiltinModule)|\bBun\b|\bDeno\b/g) || []));
-  found.push(...(body.match(new RegExp("(?<![\\w.])fs\\b(?!\\.(?:" + LOOKS + ")\\b)", "g")) || []));
+  found.push(...(body.match(new RegExp("(?<![\\w.])fs\\b(?!\\.(?:" + LOOKS + "|readFileSync)\\b)", "g")) || []));
+  const reads = body.match(/(?<![\w.])fs\.readFileSync\b/g) || [];
+  if (reads.length !== (READS[name] || 0)) found.push(...reads, "reads");
   const starts = body.match(/(?<![\w.])(?:spawn|spawnFn|execFileSync)\([^,]*,/g) || [];
   if (JSON.stringify(starts) !== JSON.stringify(STARTS[name] || [])) found.push(...starts, "starts");
   return found;
 }
 
-test("no other file of the plugin writes", () => {
+test("no other file of the plugin writes, or reads a file of a project", () => {
   const files = fs.readdirSync(PLUGIN, { recursive: true }).map(String).filter((file) => /\.[cm]?[jt]s$/.test(file));
   assert.ok(files.length > 20);
   for (const name of files.filter((file) => file !== "files.js")) {
@@ -128,46 +135,11 @@ test("no other file of the plugin writes", () => {
     'import fs from "node:fs";\nconst disk = fs;', 'import fs from "node:fs";\nfs["write" + "FileSync"](a, b);',
     'import fs from "node:fs";\nfs.rmSync(a);', 'import fs from "node:fs";\nfs.unlinkSync(a);',
     'import fs from "node:fs";\nfs.promises.writeFile(a, b);', 'const { writeFileSync } = await import("node:fs");',
-    'import { execSync } from "node:child_process";', 'import { spawn } from "node:child_process";\nspawn("sh", ["-c", a]);',
+    'import fs from "node:fs";\nfs.readFileSync(a);', 'import { execSync } from "node:child_process";', 'import { spawn } from "node:child_process";\nspawn("sh", ["-c", a]);',
     'import { createRequire } from "node:module";', 'process.getBuiltinModule("fs").writeFileSync(a, b);']) {
     assert.notDeepEqual(offences("other.js", way + "\n"), [], way);
   }
 });
-
-// One prompt and one turn end in `root`, through the plugin's own entry.
-async function turn(root, prompts = 1) {
-  const hooks = [];
-  const on = (name, fn) => hooks.push([name, fn]);
-  const sessionID = "ses_link000" + count;
-  const said = [];
-  const all = {};
-  let sent = 0;
-  let wake = null;
-  const stop = await plugin.setup({
-    location: { directory: root }, storage: { get: async () => null, set: async () => {} },
-    shell: { hook: on }, permission: { hook: on }, tool: { hook: on }, skill: { list: async () => [] },
-    session: { hook: on, synthetic: async () => { sent += 1; }, get: async () => ({ id: sessionID, agent: "build" }),
-               context: async () => [{ type: "user", text: "x" },
-                                     { type: "assistant", content: [{ type: "text", text: "It was removed." }] }],
-               instructions: { entry: { put: async (entry) => { all[entry.key] = entry.value; if (entry.key === "owf.links") said.push(entry.value); } } } },
-    event: { subscribe: async function* ({ signal }) {
-      await new Promise((resolve) => { wake = resolve; signal.addEventListener("abort", resolve); });
-      if (!signal.aborted) yield { type: "session.execution.succeeded", data: { sessionID } };
-    } },
-  });
-  try {
-    for (let n = 0; n < prompts; n += 1) {
-      for (const [name, fn] of hooks) {
-        if (name === "prompt") await fn({ sessionID, prompt: { text: "Why was the passages module removed from this project after the port landed?" } });
-      }
-    }
-    wake();
-    for (let tries = 0; !sent && tries < 300; tries += 1) await new Promise((resolve) => setTimeout(resolve, 10));
-  } finally {
-    stop();
-  }
-  return { sent, said, told: all };
-}
 
 test("a clone's links lose the user no file, do not stop the turn, and are told once", async () => {
   const p = project();
@@ -224,4 +196,74 @@ test("a replaced file keeps its mode, and a private file's temporary name is ign
   fs.renameSync = (from, to) => { names.push(path.basename(from)); return real(from, to); };
   try { writeState(p.at("jury", "s.record.txt"), "x", 0o600); } finally { fs.renameSync = real; }
   assert.match(names[0], /\.record\.txt$/);
+});
+
+// Every place where the plugin reads a file of the project at a prompt, a shell or a turn end.
+const READ = [".opencode/workforce/jobs/handoff-20260101-000000/JOB.md", ".opencode/workforce/asks/SID.i1.json",
+  ".opencode/workforce/asks/ses_other.i1.json", ".opencode/workforce/issues/SID.json",
+  ".opencode/workforce/issues/index.json", ".opencode/workforce/ledger/SID.jsonl", ".opencode/workforce/flags.jsonl",
+  ".opencode/workforce/jury/SID.jsonl", ".opencode/workforce/widen/SID.jsonl",
+  ".opencode/workforce/carried-memory/ledger.json", ".opencode/workforce/timezone",
+  ".opencode/workforce/org-chart.md", "opencode.json", "opencode.jsonc", ".opencode/opencode.json",
+  ".opencode/opencode.jsonc", ".claude/code-origin.json"];
+
+// In a process of its own, because a hang could not be caught in this one, and under a memory cap,
+// because without the guard a link to /dev/zero takes all the memory there is.
+function capped(...args) {
+  const ran = spawnSync("bash", ["-c", 'ulimit -v 3000000 2>/dev/null; exec "$@"', "sh", process.execPath, ...args],
+    { encoding: "utf8", timeout: 20000, stdio: ["ignore", "pipe", "pipe"], killSignal: "SIGKILL" });
+  return ran.status === 0 ? ran.stdout.trim() : "ended by " + (ran.signal || ran.status);
+}
+
+const TRAPS = { device: (at) => fs.symlinkSync("/dev/zero", at), pipe: (at) => execFileSync("mkfifo", [at]) };
+
+test("a device or a pipe at any place the plugin reads holds neither a prompt nor a turn end", () => {
+  const runner = fileURLToPath(new URL("./fixtures/one-turn.mjs", import.meta.url));
+  const held = [];
+  for (const [kind, plant] of Object.entries(TRAPS)) {
+    for (const places of process.env.OWF_TRAP_EACH ? READ.map((name) => [name]) : [READ]) {
+      const p = project();
+      for (const args of [["init", "-q"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "one"]]) {
+        execFileSync("git", ["-C", p.root].concat(args));
+      }
+      for (const name of places) {
+        const at = path.join(p.root, name.replace("SID", "ses_trap0001"));
+        fs.mkdirSync(path.dirname(at), { recursive: true });
+        plant(at);
+      }
+      const said = capped(runner, p.root, "ses_trap0001");
+      if (said !== "judged 1") held.push([kind, places.length === 1 ? places[0] : "all places", said]);
+    }
+  }
+  assert.deepEqual(held, []);
+});
+
+test("the readers a prompt does not reach take a regular file only", () => {
+  const p = project();
+  for (const [name, plant] of Object.entries(TRAPS)) plant(path.join(p.root, name));
+  fs.writeFileSync(path.join(p.root, "plain"), "x\n");
+  const from = (name) => JSON.stringify(new URL(name, PLUGIN).href);
+  for (const [name, want] of [["device", "null 0"], ["pipe", "null 0"], ["plain", '"x\\n" 1']]) {
+    assert.equal(capped("--input-type=module", "-e", "import { readFile } from " + from("directives.js") + ";" +
+      "import { uncarried } from " + from("memory.js") + "; const at = process.argv[1];" +
+      "console.log(JSON.stringify(readFile(at)), uncarried([at], {}).length);", path.join(p.root, name)), want, name);
+  }
+});
+
+test("a person's own file is read through a link, up to a cap, and a state file has a cap too", () => {
+  const p = project();
+  const config = path.join(p.root, "opencode.json");
+  link(p.mine, config);
+  assert.equal(readProject(config), "MINE");
+  assert.throws(() => readProject(config, 3), /over 3 bytes/);
+  assert.equal(readProject(config, 4), "MINE");
+  assert.throws(() => readProject(config, 4, false));
+  assert.throws(() => readProject(path.join(p.root, "gone")), /ENOENT/);
+  fs.writeFileSync(p.at("timezone"), "UTC");
+  fs.truncateSync(p.at("timezone"), MAX_OWN + 1);
+  assert.throws(() => readState(p.at("timezone"), MAX_OWN), /over/);
+  assert.equal(readState(p.at("timezone")).length, MAX_OWN + 1);
+  const words = "\u00e9\u4e16".repeat(40000); // a character across the edge of a piece is whole
+  writeState(p.at("asks", "x.json"), words);
+  assert.equal(readState(p.at("asks", "x.json")), words);
 });

@@ -6,11 +6,18 @@
 //
 // A state file that is a link is not read either: what the user keeps at its end would come back
 // into the project with the next write.
+//
+// The other files of a project are read here too, through `readProject`. The defect, up to 0.8.1: a
+// clone can bring a pipe or a link to a device at the name of one, and a plain read of it held the
+// server that every session shares, or filled the memory.
 
 import fs from "node:fs";
 import path from "node:path";
 
-const { O_APPEND, O_CREAT, O_NOFOLLOW, O_NONBLOCK, O_RDONLY, O_WRONLY } = fs.constants;
+const { O_APPEND, O_CREAT, O_NOCTTY, O_NOFOLLOW, O_NONBLOCK, O_RDONLY, O_WRONLY } = fs.constants;
+
+export const MAX_OWN = 1024 * 1024; // what a person writes: a config, a chart, a JOB.md
+export const MAX_STATE = 64 * MAX_OWN; // what the plugin writes, which grows with the work
 
 const refusals = new Map(); // the link -> whether it was told
 
@@ -70,13 +77,9 @@ export function stateFolder(folder) {
   fs.mkdirSync(folder, { recursive: true });
 }
 
-function useFile(file, flags, mode, use) {
-  let fd = null;
-  try {
-    fd = fs.openSync(file, flags | O_NOFOLLOW | O_NONBLOCK, mode);
-  } catch (error) {
-    throw error.code === "ELOOP" ? refuse(path.resolve(file)) : error;
-  }
+// The type is asked of the open file, so nothing can take its place in between.
+function useRegular(file, flags, mode, use) {
+  const fd = fs.openSync(file, flags | O_NONBLOCK | O_NOCTTY, mode);
   try {
     if (!fs.fstatSync(fd).isFile()) throw new Error(file + " is not a regular file");
     return use(fd);
@@ -85,10 +88,40 @@ function useFile(file, flags, mode, use) {
   }
 }
 
-// Throws for a missing file, as `readFileSync` does, and for a link.
-export function readState(file) {
+function useFile(file, flags, mode, use) {
+  try {
+    return useRegular(file, flags | O_NOFOLLOW, mode, use);
+  } catch (error) {
+    throw error.code === "ELOOP" ? refuse(path.resolve(file)) : error;
+  }
+}
+
+// Read in pieces, because the size a file states is not always what comes out of it.
+function take(fd, file, cap, encoding) {
+  const parts = [];
+  let total = 0;
+  if (fs.fstatSync(fd).size > cap) total = cap + 1;
+  while (total <= cap) {
+    const piece = Buffer.alloc(Math.min(64 * 1024, cap + 1 - total));
+    const got = fs.readSync(fd, piece, 0, piece.length, null);
+    if (!got) return Buffer.concat(parts, total).toString(encoding || "utf8");
+    parts.push(piece.subarray(0, got));
+    total += got;
+  }
+  throw new Error(file + " is over " + cap + " bytes");
+}
+
+// Throws for a missing file, as `readFileSync` does, for a link, and for a file over the cap.
+export function readState(file, cap = MAX_STATE) {
   checkFolder(path.dirname(file));
-  return useFile(file, O_RDONLY, 0, (fd) => fs.readFileSync(fd, "utf8"));
+  return useFile(file, O_RDONLY, 0, (fd) => take(fd, file, cap));
+}
+
+// A file that is not the plugin's own. People do keep a config behind a link, so one is followed
+// unless `links` is false. Throws as `readState` does.
+export function readProject(file, cap = MAX_OWN, links = true, encoding) {
+  return useRegular(file, O_RDONLY | (links ? 0 : O_NOFOLLOW), 0,
+    (fd) => take(fd, file, cap, encoding));
 }
 
 export function appendState(file, text) {

@@ -42,7 +42,8 @@ import { ENTRY_KEY as WIDENLINE_KEY, render as renderWidenLine } from "./widenli
 import { claimTrips, gateTrips, loadThresholds, sampleRate, seat } from "./seating.js";
 import { fetchDenied, fetchReason } from "./guards.js";
 import { readPlain, report as codeOrigin } from "./code-origin.js";
-import { appendState, readState, removeState, stateFolder, takeRefusals, writeState } from "./files.js";
+import { appendState, MAX_OWN, readProject, readState, removeState, stateFolder, takeRefusals,
+         writeState } from "./files.js";
 import { stdinWarning } from "./warnings.js";
 import { unfinished } from "./stop.js";
 import { orderExpectation } from "./subagent.js";
@@ -127,7 +128,7 @@ function projectConfigs(root) {
     const file = path.join(root, name);
     if (!fs.existsSync(file)) continue;
     try {
-      const text = fs.readFileSync(file, "utf8")
+      const text = readProject(file)
         .split("\n").filter((line) => !line.trim().startsWith("//")).join("\n");
       out.push(JSON.parse(text));
     } catch (error) {
@@ -1641,8 +1642,11 @@ export default {
             const root = path.join(ctx.location.directory, ".opencode", "workforce", "jobs");
             const names = fs.readdirSync(root);
             const read = (name) => {
-              const file = path.join(root, name, "JOB.md");
-              return fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null;
+              try {
+                return readState(path.join(root, name, "JOB.md"), MAX_OWN);
+              } catch (error) {
+                return null; // one folder that cannot be read does not hide the others
+              }
             };
             const mtime = (name) => fs.statSync(path.join(root, name, "JOB.md")).mtimeMs;
             const listed = jobRows(names, read, mtime, 5);
@@ -1664,7 +1668,7 @@ export default {
           try {
             const globalFile = path.join(process.env.XDG_CONFIG_HOME ||
               path.join(os.homedir(), ".config"), "opencode", "opencode.json");
-            const configs = [JSON.parse(fs.readFileSync(globalFile, "utf8"))]
+            const configs = [JSON.parse(readProject(globalFile))]
               .concat(projectConfigs(ctx.location.directory));
             const target = fetchDenied(configs);
             if (target) {
