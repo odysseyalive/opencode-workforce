@@ -124,7 +124,10 @@ export function describeFile(root, rel, origins) {
   const text = readPlain(path.join(root, rel));
   if (text === null) return "";
   const disk = linesOf(text);
-  const blame = git(root, ["blame", "--no-textconv", "--line-porcelain", "HEAD", "--", rel]);
+  // The project's blame.ignoreRevsFile gives a line to an earlier author. Only this switch empties
+  // the list before git reads the file; `-c blame.ignoreRevsFile=` does neither.
+  const blame = git(root, ["blame", "--no-ignore-revs-file", "--no-textconv", "--line-porcelain",
+    "HEAD", "--", rel]);
   if (blame === null) return "";
   const then = [];
   const kinds = [];

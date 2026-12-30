@@ -40,6 +40,11 @@ import re
 import subprocess
 import sys
 
+try:
+    import resource
+except ImportError:     # Windows
+    resource = None
+
 VERSION = 1
 KINDS = ("open", "resume", "decision")
 ID_RX = re.compile(r"[a-z0-9][a-z0-9-]{0,39}\Z")
@@ -256,18 +261,37 @@ def git_holders(project, folder):
         at = os.path.dirname(at)
 
 
+# As in owf/plugin/git.js: a prepared `.git` can make git take all the memory there is, by a link to
+# /dev/zero at its alternates, commondir or grafts.
+GIT_MEMORY = 1024 * 1024 * 1024
+
+
+def limit_memory():
+    """Run in git's process before git starts. macOS refuses the limit; the timeout is left there."""
+    try:
+        hard = resource.getrlimit(resource.RLIMIT_AS)[1]
+        most = GIT_MEMORY if hard == resource.RLIM_INFINITY else min(GIT_MEMORY, hard)
+        resource.setrlimit(resource.RLIMIT_AS, (most, most))
+    except (AttributeError, ValueError, OSError):
+        pass
+
+
 def ask_git(root, args, env):
     """(output, "") from git in the repository at `root`, or (None, why it could not answer)."""
     # A repository's own config can name a program for git to run: core.fsmonitor, and in a partial
     # clone the one that fetches a missing object. The fetch is turned off, and a git too old for
     # that switch is allowed no protocol to fetch by; the environment outranks the config in both.
     # A folder can also be shaped like a bare repository without being one.
-    env = dict(env, GIT_NO_LAZY_FETCH="1", GIT_ALLOW_PROTOCOL="none")
+    env = dict(env, GIT_NO_LAZY_FETCH="1", GIT_ALLOW_PROTOCOL="none",
+               GIT_GRAFT_FILE=os.devnull)
+    # An empty graft file makes git print a hint, which would be shown as the reason.
     command = ["git", "-C", root, "-c", "core.fsmonitor=false",
-               "-c", "safe.bareRepository=explicit"] + args
+               "-c", "safe.bareRepository=explicit", "-c", "advice.graftFileDeprecated=false",
+               "-c", "core.packedGitWindowSize=32m", "-c", "core.packedGitLimit=256m"] + args
     try:
         done = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                              stderr=subprocess.PIPE, env=env, timeout=20)
+                              stderr=subprocess.PIPE, env=env, timeout=20,
+                              preexec_fn=limit_memory if resource else None)
     except subprocess.TimeoutExpired:
         return None, "git took over 20 seconds in %s" % root
     except OSError as exc:

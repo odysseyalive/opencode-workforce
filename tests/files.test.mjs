@@ -96,7 +96,7 @@ test("a refusal is said once, to the project it is in", () => {
 // whole and by that name, and `child_process` only for the calls listed here, so an alias, a named
 // import, `fs/promises`, `fs["..."]` or a shell cannot write behind this test's back.
 const LOOKS = "existsSync|statSync|lstatSync|readdirSync|readFileSync|realpathSync";
-const STARTS = { "git.js": ['execFileSync("git",'], "index.js": ["spawn(bin,"], "jury.js": ["spawnFn(command,"],
+const STARTS = { "git.js": ['execFileSync("/bin/sh",'], "index.js": ["spawn(bin,"], "jury.js": ["spawnFn(command,"],
                  "precall.js": ['spawn("python3",', 'spawn("python3",'] };
 
 function offences(name, source) {

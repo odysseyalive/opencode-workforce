@@ -389,6 +389,28 @@ class Origin(unittest.TestCase):
                         stderr=subprocess.DEVNULL)
         self.assertTrue(os.path.exists(ran), "the trap does not work, so the test proves nothing")
 
+    @unittest.skipUnless(sys.platform.startswith("linux"), "no limit on a process's memory here")
+    def test_a_prepared_git_folder_cannot_fill_the_memory(self):
+        """The wrapper caps git at 3 GB, so a broken limit cannot fill this machine, and logs the
+        limit git was given: a lower one set before it stays."""
+        bin_, log = os.path.join(self.tmp, "bin"), os.path.join(self.tmp, "limits")
+        os.makedirs(bin_)
+        with open(os.path.join(bin_, "git"), "w") as handle:
+            handle.write("#!/bin/sh\nulimit -v 3000000 2>/dev/null\nulimit -v >> %s\n"
+                         "exec %s \"$@\"\n" % (log, shutil.which("git")))
+        os.chmod(os.path.join(bin_, "git"), 0o755)
+        path = bin_ + os.pathsep + os.environ["PATH"]
+        self.commit()
+        for name in ("commondir", os.path.join("objects", "info", "alternates")):
+            trap = os.path.join(self.project, ".git", name)
+            os.symlink("/dev/zero", trap)
+            self.refused("git could not say", PATH=path)
+            os.remove(trap)
+        with open(log) as handle:
+            limits = [int(line) for line in handle]
+        self.assertTrue(limits)
+        self.assertLessEqual(max(limits), handoff.GIT_MEMORY // 1024)
+
     def test_any_tracked_file_in_the_folder_counts(self):
         self.put("from-x/notes.md", "x")
         self.git("init", "-q", self.project)

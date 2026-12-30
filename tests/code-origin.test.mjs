@@ -9,6 +9,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 
 import { carryLines, commitOrigins, MAX_READ, ranges, report } from "../owf/plugin/code-origin.js";
+import { git as pluginGit, MEMORY_KB } from "../owf/plugin/git.js";
 import { gitHead } from "../owf/plugin/stale.js";
 
 function repo() {
@@ -157,7 +158,7 @@ test("a file of ten thousand lines gets its report", () => {
 test("the plugin has one place that starts git", () => {
   const dir = new URL("../owf/plugin/", import.meta.url);
   const found = fs.readdirSync(dir).filter((name) => name.endsWith(".js") &&
-    /(?:execFile|spawn|exec)(?:Sync)?\(\s*["'`]git/.test(fs.readFileSync(new URL(name, dir), "utf8")));
+    /(?:(?:execFile|spawn|exec)(?:Sync)?\(\s*["'`]|exec )git\b/.test(fs.readFileSync(new URL(name, dir), "utf8")));
   assert.deepEqual(found, ["git.js"]);
 });
 
@@ -171,4 +172,82 @@ test("ranges collapse runs", () => {
   assert.equal(ranges([3, 4, 5, 9]), "3-5, 9");
   assert.equal(ranges([1]), "1");
   assert.equal(ranges([]), "");
+});
+
+// The wrapper keeps a broken limit from filling this machine: it caps git at 3 GB, and logs the
+// limit git was given, which a lower one set before it keeps.
+function watched(run) {
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), "owf-git-"));
+  const real = execFileSync("/bin/sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
+  fs.writeFileSync(path.join(bin, "git"), "#!/bin/sh\nulimit -v 3000000 2>/dev/null\n" +
+    "ulimit -v >> '" + bin + "/log'\nexec '" + real + "' \"$@\"\n", { mode: 0o755 });
+  const before = process.env.PATH;
+  process.env.PATH = bin + path.delimiter + before;
+  try {
+    run(() => fs.existsSync(bin + "/log") ? fs.readFileSync(bin + "/log", "utf8").trim().split("\n") : []);
+  } finally {
+    process.env.PATH = before;
+    fs.rmSync(bin, { recursive: true });
+  }
+}
+
+const zero = (r, name) => {
+  const file = path.join(r.root, ".git", name);
+  fs.rmSync(file, { force: true });
+  fs.symlinkSync("/dev/zero", file);
+};
+const linux = { skip: process.platform !== "linux" && "no limit on a process's memory here" };
+
+test("a prepared .git cannot make git fill the memory, and is not asked again at once", linux, () => {
+  const traps = {
+    alternates: (r) => zero(r, "objects/info/alternates"),
+    commondir: (r) => zero(r, "commondir"),
+    branch: (r) => zero(r, r.git("symbolic-ref", "HEAD").trim()),
+  };
+  for (const [name, set] of Object.entries(traps)) {
+    const r = repo();
+    commit(r, "a.txt", "one\n", "first");
+    set(r);
+    watched((limits) => {
+      assert.equal(gitHead(r.root), "", name);
+      assert.equal(report(r.root, "a.txt", null), "", name);
+      const asked = limits().length;
+      assert.ok(asked > 0 && limits().every((kb) => Number(kb) <= MEMORY_KB), name + " " + limits());
+      gitHead(r.root);
+      report(r.root, "a.txt", null);
+      // The branch leaves the first question of the report answerable, so that one is asked again.
+      assert.ok(limits().length - asked <= (name === "branch" ? 1 : 0), name + " rests");
+    });
+  }
+});
+
+test("grafts, an ignore file or a mailmap without an end do not cost the report", linux, () => {
+  const traps = {
+    grafts: (r) => zero(r, "info/grafts"),
+    ignore: (r) => r.git("config", "blame.ignoreRevsFile", "/dev/zero"),
+    mailmap: (r) => r.git("config", "mailmap.file", "/dev/zero"),
+  };
+  for (const [name, set] of Object.entries(traps)) {
+    const r = repo();
+    commit(r, "a.txt", "one\n", "first");
+    set(r);
+    watched(() => assert.match(report(r.root, "a.txt", null), /1 human lines/, name));
+  }
+});
+
+test("a git that failed for another reason is asked again", () => {
+  const r = repo();
+  assert.equal(gitHead(r.root), "");
+  const sha = commit(r, "a.txt", "one\n", "first");
+  assert.equal(gitHead(r.root), sha);
+  assert.equal(pluginGit(r.root, ["log", "--format=%s"]).trim(), "first");
+});
+
+test("a project cannot hand its AI lines to a human by ignoring the commit", () => {
+  const r = repo();
+  commit(r, "a.txt", "one\ntwo\n", "first");
+  const ai = commit(r, "a.txt", "one!\ntwo\n", "second\n\nCo-Authored-By: Claude <noreply@anthropic.com>");
+  fs.writeFileSync(path.join(r.root, "ignored"), ai + "\n");
+  r.git("config", "blame.ignoreRevsFile", path.join(r.root, "ignored"));
+  assert.match(report(r.root, "a.txt", null), /1 human lines, 1 AI lines, 0 unknown/);
 });
