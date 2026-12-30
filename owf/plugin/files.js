@@ -16,8 +16,11 @@ import path from "node:path";
 
 const { O_APPEND, O_CREAT, O_NOCTTY, O_NOFOLLOW, O_NONBLOCK, O_RDONLY, O_WRONLY } = fs.constants;
 
-export const MAX_OWN = 1024 * 1024; // what a person writes: a config, a chart, a JOB.md
-export const MAX_STATE = 64 * MAX_OWN; // what the plugin writes, which grows with the work
+// The caps are for what the text becomes, not for its bytes: parsed, 16 MiB of `{},` took 550 MB and
+// 60 MB of it ended the server. The largest real file of each kind was under a twentieth of its cap.
+export const MAX_OWN = 1024 * 1024; // what a person writes: a config, a chart
+export const MAX_JOB = MAX_OWN / 4; // a JOB.md: there can be many, and each prompt reads them all
+export const MAX_STATE = 2 * MAX_OWN; // a JSON file of the plugin's
 
 const refusals = new Map(); // the link -> whether it was told
 
@@ -110,13 +113,16 @@ function useFile(file, flags, mode, use) {
 }
 
 // Read in pieces, because the size a file states is not always what comes out of it.
-function take(fd, file, cap, encoding) {
+function take(fd, file, cap, encoding, tail) {
   const parts = [];
   let total = 0;
-  if (fs.fstatSync(fd).size > cap) total = cap + 1;
+  const size = fs.fstatSync(fd).size;
+  let at = tail && size > cap ? size - cap : null;
+  if (size > cap && at === null) total = cap + 1;
   while (total <= cap) {
-    const piece = Buffer.alloc(Math.min(64 * 1024, cap + 1 - total));
-    const got = fs.readSync(fd, piece, 0, piece.length, null);
+    const piece = Buffer.alloc(Math.min(64 * 1024, cap + (tail ? 0 : 1) - total));
+    const got = piece.length && fs.readSync(fd, piece, 0, piece.length, at);
+    if (at !== null) at += got;
     if (!got) return Buffer.concat(parts, total).toString(encoding || "utf8");
     parts.push(piece.subarray(0, got));
     total += got;
@@ -128,6 +134,13 @@ function take(fd, file, cap, encoding) {
 export function readState(file, cap = MAX_STATE) {
   checkFolder(path.dirname(file));
   return useFile(file, O_RDONLY, 0, (fd) => take(fd, file, cap));
+}
+
+// The end of a file that only grows, one record a line. Its readers want the newest and step over a
+// line that does not parse, as the first one here may not.
+export function readStateEnd(file, cap = MAX_OWN) {
+  checkFolder(path.dirname(file));
+  return useFile(file, O_RDONLY, 0, (fd) => take(fd, file, cap, "utf8", true));
 }
 
 // A file that is not the plugin's own. People do keep a config behind a link, so one is followed

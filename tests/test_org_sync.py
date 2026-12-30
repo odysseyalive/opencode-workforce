@@ -181,6 +181,18 @@ class Sync(unittest.TestCase):
         self.assertNotIn("pipe", text)
         self.assertNotIn("zero", text)
 
+    def test_a_small_repository_cannot_unpack_into_all_the_memory(self):
+        """A file of 67 million newlines is under 1 MB in git; split into lines it took 2.8 GB."""
+        write(os.path.join(self.root, ".opencode", "agents", "editor.md"), "# editor\n")
+        path = os.path.join(self.root, ".opencode", "workforce", "installed.tsv")
+        write(path, "\n" * 67000000)
+        done = self.command()
+        self.assertEqual(0, done.returncode, done.stderr[-300:])
+        self.assertIn("editor (ADOPTED)", org_sync.read(self.chart))
+        done = self.command("import resource, sys; from owf.audit import org; sys.argv = ['x'];"
+                            "org.run(['--sync']); print(resource.getrlimit(resource.RLIMIT_AS)[0])")
+        self.assertLessEqual(int(done.stdout.split()[-1]), 1 << 30, done.stderr[-300:])
+
     def test_a_sync_that_hangs_ends_itself(self):
         """The plugin starts it and looks away, so nobody else would: not the server, which may be
         gone by then."""

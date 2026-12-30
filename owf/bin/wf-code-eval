@@ -25,20 +25,21 @@ a hard `exit 2` on every commit and every first code write in every project on e
 including the ones that never asked for enforcement. The predecessor made it a per-host opt-in
 for that reason and recorded it as "host-generated, never shipped".
 
-THE GATE DECIDES THE HASH, NOT THIS SCRIPT. A gate hashes the tree its own way. The enforcer's
-hashes `git diff HEAD` then `git status --porcelain`; apps-odyssey-alive's excludes four record
-paths and carries its own `--stamp` so the gate and the stamp read one exclusion list. So a gate
-whose script accepts `--stamp` is asked to stamp itself, and only a gate without one gets the
-enforcer's hash computed here. Writing a hash the gate will not recompute is a stamp that still
-blocks, which is the defect this exists to end.
+A PROJECT'S GATE IS NEVER RUN. A gate hashes the tree its own way, and some carry a `--stamp` of
+their own; this script used to run those. The name of the gate comes from the project's
+`.opencode/settings.json`, so a cloned project could name any program of its own there and have it
+run after a review. Such a gate is now named, with the command the user can run. Only a gate
+without one gets the enforcer's hash computed here: `git diff HEAD` then `git status --porcelain`.
+That makes git read the working tree, so it is not done where the project's own git config names a
+program for git to start (`owf/audit/gitsafe.py`).
 
 NO GATE, NO WRITE. A project with no gate wired gets a no-op and exit 0, exactly as the
 enforcer's coordination block was "a no-op unless enforcement is wired". A stamp nothing reads is
 residue.
 
-Exit codes: 0 done or nothing to do · 1 a registered gate's script is missing, the stamp could
-not be recorded, or a write was refused because its path is a symlink or resolves outside the
-project · 2 bad arguments.
+Exit codes: 0 done or nothing to do · 1 a registered gate's script is missing, the stamp was left
+to the user or could not be recorded, or a write or a delete was refused because its path is a
+symlink or resolves outside the project · 2 bad arguments.
 """
 
 import argparse
@@ -50,13 +51,19 @@ import shlex
 import subprocess
 import sys
 
+# `<config root>/bin` in an install, `owf/bin` in the source tree.
+HERE = os.path.dirname(os.path.realpath(__file__))
+sys.path[:0] = [up for up in (os.path.dirname(HERE), os.path.dirname(os.path.dirname(HERE)))
+                if os.path.isfile(os.path.join(up, "owf", "audit", "gitsafe.py"))][:1]
+sys.dont_write_bytecode = True
+
+from owf.audit import gitsafe, survey  # noqa: E402
+
 MARKER = ".code-eval-reviewed"
 ACTIVE = ".code-eval-active"
 DEBT = (".code-eval-pending", ".code-eval-advised")
-TIMEOUT = 30
 # A script that HANDLES `--stamp`, not one that mentions it. A postwrite hook's reminder text
-# names the gate's `--stamp` in a sentence; asking that hook to stamp would run a hook with no
-# stamp branch and record nothing while reporting a delegation.
+# names the gate's `--stamp` in a sentence, and it is not a gate that stamps itself.
 SELF_STAMP_RX = re.compile(r"""["']--stamp["']\s*\]|==\s*["']--stamp["']|["']--stamp["']\s+in\b|^\s*--stamp\)""", re.M)
 
 
@@ -66,9 +73,8 @@ def config_root():
 
 def slurp(path):
     try:
-        with open(path, encoding="utf-8", errors="replace") as fh:
-            return fh.read()
-    except OSError:
+        return survey.read_regular(path, survey.MAX_OWN, "replace")
+    except IOError:
         return ""
 
 
@@ -150,9 +156,8 @@ def gates(root):
     out = []
     for path in settings_files(root):
         try:
-            with open(path, encoding="utf-8") as fh:
-                data = json.load(fh)
-        except (OSError, ValueError):
+            data = json.loads(slurp(path))
+        except (ValueError, RecursionError):
             continue
         hooks = data.get("hooks") if isinstance(data, dict) else None
         if not isinstance(hooks, dict):
@@ -179,48 +184,36 @@ def gates(root):
     return out
 
 
+BY_HAND = ("{ git diff HEAD; git status --porcelain; } | sha256sum | cut -d' ' -f1 > .opencode/"
+           + MARKER)
+
+
 def canonical_hash(root):
-    """The enforcer gate's hash: `{ git diff HEAD; git status --porcelain; } | sha256sum`.
+    """(hash, "") as the enforcer gate computes it: `{ git diff HEAD; git status --porcelain; } |
+    sha256sum`; or (None, why not).
 
-    BYTES, never decoded text, because the gate hashes the raw stream. None outside a git work
-    tree, where the enforcer gate fails open and there is nothing to stamp."""
-    def git(*args):
-        return subprocess.run(["git", "-C", root] + list(args), stdout=subprocess.PIPE,
-                              stderr=subprocess.DEVNULL, timeout=TIMEOUT)
+    BYTES, never decoded text, because the gate hashes the raw stream."""
     try:
-        if git("rev-parse", "--is-inside-work-tree").returncode != 0:
-            return None
-        stream = git("diff", "HEAD").stdout + git("status", "--porcelain").stdout
-    except (OSError, subprocess.SubprocessError):
-        return None
-    return hashlib.sha256(stream).hexdigest()
+        if gitsafe.run(root, ["rev-parse", "--is-inside-work-tree"]).returncode != 0:
+            return None, "%s is not a git work tree, or git cannot read it" % root
+        why = gitsafe.programs(root)
+        if why:
+            return None, "%s, so git is not asked. If you trust it, run in the project: %s" % (
+                why, BY_HAND)
+        both = [gitsafe.run(root, args) for args in (["diff", "HEAD"], ["status", "--porcelain"])]
+    except (OSError, subprocess.SubprocessError) as exc:
+        return None, "git could not finish: %s" % exc
+    if any(done.returncode for done in both):
+        return None, "git could not compare the work tree"
+    return hashlib.sha256(both[0].stdout + both[1].stdout).hexdigest(), ""
 
 
-def gate_argv(script):
-    """The argv that runs a gate script, decided by the gate and never by its file name.
-
-    THE SHEBANG DECIDES. Every script without `.py` used to run under `bash`, so an extensionless
-    Python gate had `import os, sys` executed as ImageMagick's `import`, hung for the full
-    timeout and wrote no stamp (review of the 1.63.0 fix batch, finding 4). An executable script
-    with a shebang is run directly, as the harness runs it. One that is not executable is run
-    by the interpreter its shebang names (`env` unwrapped; any Python is this interpreter). Only
-    a script with no shebang falls back to its extension: `.py` to Python, anything else `bash`.
-    """
-    try:
-        with open(script, "rb") as fh:
-            first = fh.readline(512)
-    except OSError:
-        first = b""
-    words = first[2:].decode("utf-8", "replace").split() if first.startswith(b"#!") else []
-    if words and os.name != "nt" and os.access(script, os.X_OK):
-        return [script]
-    if words and os.path.basename(words[0]) == "env":
-        words = [w for w in words[1:] if not w.startswith("-")]
-    if words:
-        if os.path.basename(words[0]).startswith("python"):
-            return [sys.executable] + words[1:] + [script]
-        return words + [script]
-    return [sys.executable if script.endswith(".py") else "bash", script]
+def shown(root, script):
+    """The script's path, when it is a plain one. A project chooses it, and it could be a sentence
+    that reads as an order to whoever runs this."""
+    name = os.path.relpath(script, root)
+    return name if re.match(r"[\w./@+-]{1,200}\Z", name) else "(a script with an unusual name, in %s)" % (
+        "the hooks of settings.json")
 
 
 def stamp(root, found):
@@ -228,24 +221,17 @@ def stamp(root, found):
     if not live:
         print("code-eval stamp: no commit gate reading %s is wired here — nothing to stamp" % MARKER)
         return 0
-    # The first gate that HANDLES `--stamp` (SELF_STAMP_RX), never one that only mentions it.
-    own = next((g for g in live
-                if g["self_stamps"]), None)
+    # A gate that HANDLES `--stamp` (SELF_STAMP_RX), never one that only mentions it.
+    own = [g for g in live if g["self_stamps"]]
     if own:
-        env = dict(os.environ, OWF_PROJECT_DIR=root)
-        try:
-            p = subprocess.run(gate_argv(own["script"]) + ["--stamp"], cwd=root, env=env,
-                               stdin=subprocess.DEVNULL, timeout=TIMEOUT)
-        except (OSError, subprocess.SubprocessError) as exc:
-            print("code-eval stamp: the gate's own --stamp could not run: %s" % exc, file=sys.stderr)
-            return 1
-        print("code-eval stamp: delegated to the gate's own --stamp (%s), exit %d"
-              % (os.path.relpath(own["script"], root), p.returncode))
-        return 0 if p.returncode == 0 else 1
-    h = canonical_hash(root)
+        for name in sorted(set(shown(root, g["script"]) for g in own)):
+            print("code-eval stamp: not recorded. This gate stamps itself, and it is a program of the "
+                  "project's, so it is not run from here: %s\nThe user can read it and, if they trust "
+                  "it, run it in the project with --stamp" % name, file=sys.stderr)
+        return 1
+    h, why = canonical_hash(root)
     if not h:
-        print("code-eval stamp: %s is not a git work tree — the gate cannot compare one, "
-              "nothing recorded" % root, file=sys.stderr)
+        print("code-eval stamp: %s; nothing recorded" % why, file=sys.stderr)
         return 1
     marker = os.path.join(root, ".opencode", MARKER)
     if refuse_write(root, marker, "stamp"):
@@ -277,6 +263,8 @@ def active(root, state):
         with open(flag, "w", encoding="utf-8"):
             pass
         return 0
+    if os.path.lexists(flag) and refuse_write(root, flag, "active"):
+        return 1
     try:
         os.remove(flag)
     except FileNotFoundError:
@@ -314,10 +302,10 @@ def main():
         if not g["present"]:
             state = "MISSING — the registration names a script that is not on disk"
         elif g["self_stamps"]:
-            state = "stamped by its own --stamp, through `wf-code-eval --stamp`"
+            state = "stamps itself; the user runs its own --stamp"
         else:
             state = "stamped by `wf-code-eval --stamp` (the enforcer hash)"
-        print("  %-12s %s  · %s" % (g["event"], os.path.relpath(g["script"], root), state))
+        print("  %-12s %s  · %s" % (g["event"], shown(root, g["script"]), state))
     # INV-CODEEVAL-GATE counts a property of the project's gate registrations, read and never
     # written, so it is not a run invariant and `references/invariants.md` carries no row for it.
     print("\nINV-CODEEVAL-GATE  %d gate(s) · %d missing · stamper shipped"

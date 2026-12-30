@@ -16,9 +16,13 @@ import { git } from "./git.js";
 
 // A trailer on a line of its own. A subject that talks about the trailer, and a person whose name is
 // Claude, counted as AI and moved the date of the first AI commit.
-export const AI_MARK = new RegExp("^(?:Co-Authored-By:[ \\t]*Claude\\b(?:[^<\\n]*<noreply@anthropic\\.com>" +
-  "|(?: Code)?(?: (?:Opus|Sonnet|Haiku|Fable|Instant|[0-9.]+))+(?: \\([^)\\n]*\\))?(?: <[^>\\n]*>)?)[ \\t]*$" +
-  "|Claude-Session:[ \\t]*https://claude\\.ai/|(?:\\S{1,4} )?Generated with \\[Claude Code\\])", "im");
+export const AI_MARK = new RegExp("^(?:Co-Authored-By:[ \\t]*Claude\\b(?:[^<\\n\\r\\u2028\\u2029]*<noreply@anthropic\\.com>" +
+  "|(?: Code)?(?: (?:Opus|Sonnet|Haiku|Fable|Instant|[0-9.]+))+(?: \\([^)\\n\\r\\u2028\\u2029]*\\))?" +
+  "(?: <[^>\\n\\r\\u2028\\u2029]*>)?)[ \\t]*$|Claude-Session:[ \\t]*https://claude\\.ai/" +
+  "|(?:[^\\w\\s]{1,4} )?Generated with \\[Claude Code\\](?:\\(|[ \\t]*$))", "im");
+// Trailers stand at the end. One message of 1.5 MB held the server for 72 seconds: `^` also matches
+// after \r and U+2028, and a part of the pattern ran on past them.
+const MAX_MESSAGE = 64 * 1024;
 export const NOTE = ".claude/code-origin.json";
 
 export const MAX_READ = 5 * 1024 * 1024;
@@ -40,10 +44,14 @@ export function commitOrigins(root, note) {
   const log = git(root, ["log", "--format=%x1e%H%x1f%ct%x1f%B"]);
   if (log === null) return null;
   const commits = [];
-  for (const record of log.split("\x1e").slice(1)) {
-    const parts = record.split("\x1f");
-    if (parts.length < 3) continue;
-    commits.push([parts[0], Number(parts[1]) || 0, AI_MARK.test(parts[2])]);
+  const head = /\x1e([0-9a-f]{40,64})\x1f(\d+)\x1f/g;
+  for (let found = head.exec(log); found;) {
+    const start = head.lastIndex;
+    const next = head.exec(log);
+    const end = next ? next.index : log.length;
+    const message = log.slice(Math.max(start, end - MAX_MESSAGE), end);
+    commits.push([found[1], Number(found[2]), AI_MARK.test(message)]);
+    found = next;
   }
   const marked = commits.filter((row) => row[2]).map((row) => row[1]);
   const cutoff = marked.length ? Math.min.apply(null, marked) : null;

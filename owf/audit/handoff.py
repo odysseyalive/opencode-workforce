@@ -40,10 +40,8 @@ import re
 import subprocess
 import sys
 
-try:
-    import resource
-except ImportError:     # Windows
-    resource = None
+from owf.audit import gitsafe
+from owf.audit.survey import MAX_STATE, read_regular
 
 VERSION = 1
 KINDS = ("open", "resume", "decision")
@@ -63,6 +61,10 @@ USAGE = ("usage: owf handoff check|render|origin <folder> | "
          "load <folder> --asks <file> [--tracked-ok]\n")
 
 
+def text_of(path):
+    return read_regular(path, MAX_STATE)
+
+
 def one_line(value):
     return isinstance(value, str) and bool(value.strip()) and "\n" not in value
 
@@ -73,8 +75,7 @@ def read(folder):
     if not os.path.isfile(path) or os.path.islink(path):
         return None, (4, "no items.json in %s" % folder)
     try:
-        with open(path, encoding="utf-8") as handle:
-            data = json.load(handle)
+        data = json.loads(text_of(path))
     except (IOError, ValueError) as exc:
         return None, (1, "items.json cannot be read: %s" % exc)
     version = data.get("version") if isinstance(data, dict) else None
@@ -179,8 +180,7 @@ def render(folder, items):
     """JOB.md with its three work sections written from the entries. The headings must be there:
     the skill says never to drop one, and guessing where one belongs could overwrite prose."""
     path = os.path.join(folder, "JOB.md")
-    with open(path, encoding="utf-8") as handle:
-        text = handle.read()
+    text = text_of(path)
     for heading, kind in SECTIONS:
         body = "\n".join(bullet(i) for i in in_order(items) if i["kind"] == kind) or "- none"
         rx = re.compile(r"(?ms)^%s[ \t]*$.*?(?=^## |\Z)" % re.escape(heading))
@@ -193,13 +193,12 @@ def render(folder, items):
 def uncovered(folder, items):
     """The rows still open on the writing session's list that no entry replaces, as (issue, ask),
     or None when JOB.md names no session with a record in this project."""
-    with open(os.path.join(folder, "JOB.md"), encoding="utf-8") as handle:
-        found = re.search(r"(?m)^session:[ \t]*([A-Za-z0-9_-]+)[ \t]*$", handle.read())
+    found = re.search(r"(?m)^session:[ \t]*([A-Za-z0-9_-]+)[ \t]*$",
+                      text_of(os.path.join(folder, "JOB.md")))
     record = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(folder))), "issues",
                           "%s.json" % (found.group(1) if found else ""))
     try:
-        with open(record, encoding="utf-8") as handle:
-            issues = json.load(handle)["issues"]
+        issues = json.loads(text_of(record))["issues"]
     except (IOError, ValueError, KeyError, TypeError):
         return None
     named = set((r.get("issue"), str(r.get("ask"))[:ROW_MAX]) for i in items
@@ -246,11 +245,6 @@ def write(path, text):
         raise
 
 
-# These only say where the user's own config files are. Every other GIT_* variable is dropped before
-# git is asked: GIT_DIR, GIT_INDEX_FILE and the rest point it at another repository.
-GIT_ENV_KEPT = ("GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM", "GIT_CONFIG_NOSYSTEM")
-
-
 def project_of(folder):
     """The project of the job folder `<project>/.opencode/workforce/jobs/<folder>`, or None for
     anything else. A file in it, or a path that does not exist, is tracked by nobody, and `origin`
@@ -283,37 +277,10 @@ def git_holders(project, folder):
         at = os.path.dirname(at)
 
 
-# As in owf/plugin/git.js: a prepared `.git` can make git take all the memory there is, by a link to
-# /dev/zero at its alternates, commondir or grafts.
-GIT_MEMORY = 1024 * 1024 * 1024
-
-
-def limit_memory():
-    """Run in git's process before git starts. macOS refuses the limit; the timeout is left there."""
-    try:
-        hard = resource.getrlimit(resource.RLIMIT_AS)[1]
-        most = GIT_MEMORY if hard == resource.RLIM_INFINITY else min(GIT_MEMORY, hard)
-        resource.setrlimit(resource.RLIMIT_AS, (most, most))
-    except (AttributeError, ValueError, OSError):
-        pass
-
-
 def ask_git(root, args, env):
     """(output, "") from git in the repository at `root`, or (None, why it could not answer)."""
-    # A repository's own config can name a program for git to run: core.fsmonitor, and in a partial
-    # clone the one that fetches a missing object. The fetch is turned off, and a git too old for
-    # that switch is allowed no protocol to fetch by; the environment outranks the config in both.
-    # A folder can also be shaped like a bare repository without being one.
-    env = dict(env, GIT_NO_LAZY_FETCH="1", GIT_ALLOW_PROTOCOL="none",
-               GIT_GRAFT_FILE=os.devnull)
-    # An empty graft file makes git print a hint, which would be shown as the reason.
-    command = ["git", "-C", root, "-c", "core.fsmonitor=false",
-               "-c", "safe.bareRepository=explicit", "-c", "advice.graftFileDeprecated=false",
-               "-c", "core.packedGitWindowSize=32m", "-c", "core.packedGitLimit=256m"] + args
     try:
-        done = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                              stderr=subprocess.PIPE, env=env, timeout=20,
-                              preexec_fn=limit_memory if resource else None)
+        done = gitsafe.run(root, args, env, 20)
     except subprocess.TimeoutExpired:
         return None, "git took over 20 seconds in %s" % root
     except OSError as exc:
@@ -343,10 +310,8 @@ def origin(folder):
     none tracks it, or that there is none, where git can say nothing (claude-workforce 1.126.1)."""
     real, tracked, unknown = os.path.realpath(folder), False, ""
     for root in git_holders(project_of(folder), folder):
-        env = dict((k, v) for k, v in os.environ.items()
-                   if not k.startswith("GIT_") or k in GIT_ENV_KEPT)
         # The ceiling makes a broken `.git` an error, never a walk up to another repository.
-        env.update(GIT_CEILING_DIRECTORIES=os.path.dirname(root), LC_ALL="C")
+        env = {"GIT_CEILING_DIRECTORIES": os.path.dirname(root)}
         top, why = ask_git(root, ["rev-parse", "--show-toplevel"], env)
         if top is not None and os.path.realpath(top.rstrip("\n")) != root:
             top, why = None, "git at %s answers for another folder" % root
@@ -371,9 +336,8 @@ def loaded(asks_path, data):
     record = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(asks_path))), "issues",
                           session + ".json")
     try:
-        with open(record, encoding="utf-8") as handle:
-            for issue in json.load(handle).get("issues") or []:
-                rows += issue.get("items") or []
+        for issue in json.loads(text_of(record)).get("issues") or []:
+            rows += issue.get("items") or []
     except (IOError, ValueError, AttributeError):
         pass    # no record yet: the checklist is all there is
     return set(row.get("from") for row in rows if isinstance(row, dict)), session
@@ -381,8 +345,7 @@ def loaded(asks_path, data):
 
 def load(folder, items, asks_path):
     """Put one row per entry on the checklist. Returns (rows added, rows already there)."""
-    with open(asks_path, encoding="utf-8") as handle:
-        data = json.load(handle)
+    data = json.loads(text_of(asks_path))
     have, session = loaded(asks_path, data)
     name, added, there = os.path.basename(os.path.abspath(folder)), [], 0
     many = bundled(items)

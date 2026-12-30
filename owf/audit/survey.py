@@ -581,7 +581,7 @@ def git_info(root):
 
 
 MAX_OWN = 1024 * 1024           # what a person writes; as in owf/plugin/files.js
-MAX_STATE = 64 * MAX_OWN        # what this project's own tools write
+MAX_STATE = 2 * MAX_OWN         # what this project's own tools write
 
 
 def read_regular(path, cap, errors="strict"):
@@ -613,7 +613,7 @@ def shipped_files(root):
     """
     try:
         text = read_regular(os.path.join(root, ".opencode", "workforce", "installed.tsv"),
-                            MAX_STATE, "replace")
+                            MAX_OWN, "replace")
     except IOError:
         return frozenset()
     rows = [line.split("\t") for line in text.split("\n")]

@@ -42,8 +42,8 @@ import { ENTRY_KEY as WIDENLINE_KEY, render as renderWidenLine } from "./widenli
 import { claimTrips, gateTrips, loadThresholds, sampleRate, seat } from "./seating.js";
 import { fetchDenied, fetchReason } from "./guards.js";
 import { readPlain, report as codeOrigin } from "./code-origin.js";
-import { appendState, MAX_OWN, readProject, readState, removeState, stateFolder, takeRefusals,
-         takeReplaced, writeState } from "./files.js";
+import { appendState, MAX_JOB, MAX_STATE, readProject, readState, readStateEnd, removeState,
+         stateFolder, takeRefusals, takeReplaced, writeState } from "./files.js";
 import { stdinWarning } from "./warnings.js";
 import { unfinished } from "./stop.js";
 import { orderExpectation } from "./subagent.js";
@@ -251,7 +251,7 @@ export default {
       if (turns.has(sessionID)) return turns.get(sessionID);
       let turn = 0;
       try {
-        const text = readState(fileFor(sessionID));
+        const text = readStateEnd(fileFor(sessionID));
         for (const line of text.split("\n")) {
           if (!line.trim()) continue;
           try {
@@ -292,7 +292,7 @@ export default {
     // reported as this turn's work, so only the previous turn's record counts.
     function lastFlag(sessionID, turn) {
       try {
-        const lines = readState(flagPath(ctx))
+        const lines = readStateEnd(flagPath(ctx))
           .split("\n").filter((line) => line.trim());
         for (let index = lines.length - 1; index >= 0; index -= 1) {
           try {
@@ -561,6 +561,7 @@ export default {
       // open item in their issue file while index.json said items_open 0). Only the writing
       // session refreshed its own row, so any later mark left the index behind until that
       // session prompted again. Recompute every row whose issue file is newer than the index.
+      let room = 4 * MAX_STATE;
       for (const id of Object.keys(index.sessions)) {
         if (id === safeID(sessionID)) continue;
         if (!SESSION_ID.test(id)) {
@@ -569,13 +570,16 @@ export default {
         }
         const entry = index.sessions[id] || {};
         const file = path.join(issuesRoot(ctx), id + ".json");
-        let mtime = 0;
+        let found = null;
         try {
-          mtime = fs.statSync(file).mtimeMs;
+          found = fs.statSync(file);
         } catch (error) {
           continue;
         }
-        if (!staleRow(entry.updated, mtime)) continue; // `index.updated` is already now
+        if (!staleRow(entry.updated, found.mtimeMs)) continue; // `index.updated` is already now
+        // A clone can bring a thousand of them. The rest keep their last row until a later prompt.
+        if (found.size > room) continue;
+        room -= found.size;
         try {
           const other = JSON.parse(readState(file));
           index.sessions[id] = indexRows(other, now(), id);
@@ -1643,7 +1647,7 @@ export default {
             const names = fs.readdirSync(root);
             const read = (name) => {
               try {
-                return readState(path.join(root, name, "JOB.md"), MAX_OWN);
+                return readState(path.join(root, name, "JOB.md"), MAX_JOB);
               } catch (error) {
                 return null; // one folder that cannot be read does not hide the others
               }
@@ -1782,7 +1786,7 @@ export default {
         if (!JURY_OFF && juryEnabled(ctx.location.directory, juryDefault)) {
           let record = null;
           try {
-            record = parseLast(readState(
+            record = parseLast(readStateEnd(
               path.join(juryRoot(ctx), safeID(sessionID) + ".jsonl")));
           } catch (error) {
             record = null;
@@ -1804,7 +1808,7 @@ export default {
         try {
           let widen = null;
           try {
-            widen = parseLast(readState(
+            widen = parseLast(readStateEnd(
               path.join(widenRoot(ctx), safeID(sessionID) + ".jsonl")));
           } catch (error) {
             widen = null;

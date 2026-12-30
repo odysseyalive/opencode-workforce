@@ -98,7 +98,8 @@ def run(argv):
         return 2
 
     if do_sync:
-        from owf.audit import org_sync
+        from owf.audit import gitsafe, org_sync
+        gitsafe.limit_memory()
         if hasattr(signal, "alarm"):
             signal.alarm(org_sync.MAX_SECONDS)  # nobody else would end one that hangs
         outcome, notes = org_sync.sync(root, execute=execute)

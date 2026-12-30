@@ -15,7 +15,7 @@
 
 import path from "node:path";
 
-import { MAX_STATE, readProject } from "./files.js";
+import { MAX_OWN, readProject } from "./files.js";
 
 export const OPEN = /^<!--\s*origin:\s*user\b[^>]*immutable:\s*true[^>]*-->$/;
 export const CLOSE = /^<!--\s*\/origin\s*-->$/;
@@ -119,7 +119,7 @@ export function decide(files, root, read) {
 export function readFile(full) {
   try {
     // The larger cap: a file this does not read is one whose blocks it does not guard.
-    return readProject(full, MAX_STATE);
+    return readProject(full, 8 * MAX_OWN);
   } catch (error) {
     return null;
   }

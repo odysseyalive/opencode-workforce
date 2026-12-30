@@ -15,7 +15,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { MAX_OWN, readState } from "./files.js";
+import { MAX_JOB, readState } from "./files.js";
 import { git } from "./git.js";
 
 import { SAFE_NAME } from "./heal.js";
@@ -41,7 +41,7 @@ export function staleOpenHandoffs(root, head) {
     if (!name.startsWith("handoff-") || !SAFE_NAME.test(name)) continue;
     const file = path.join(dir, name, "JOB.md");
     try {
-      const text = readState(file, MAX_OWN);
+      const text = readState(file, MAX_JOB);
       if (!/^handoff:\s*open\s*$/m.test(text)) continue;
       const found = /^head:\s*([0-9a-f]{7,40})\s*$/m.exec(text);
       if (!found) continue;

@@ -729,7 +729,7 @@ def resolve_authority(path):
 
 
 def select_targets(root, agent, stamp=None, staged=None):
-    """([(name, path, kind)], [missing]) for the handbook named, or every one. With a
+    """([(name, path, kind)], [missing]) for the handbooks named, or every one. With a
     stamp layer this is the source's call; without one the kind is `registered` unless
     the name is listed in `staged`."""
     if stamp is not None:
@@ -738,11 +738,13 @@ def select_targets(root, agent, stamp=None, staged=None):
     directory = os.path.join(root, AGENTS_REL)
     out, unresolved = [], []
     if agent:
-        path = os.path.join(directory, agent + ".md")
-        if os.path.isfile(path):
-            out.append((agent, path, "staged" if agent in staged else "registered"))
-        else:
-            unresolved.append(agent)
+        # `--agent` can be given more than once, so it is a list. A name is no path.
+        for name in [agent] if isinstance(agent, str) else agent:
+            path = os.path.join(directory, name + ".md")
+            if os.path.basename(name) == name and os.path.isfile(path):
+                out.append((name, path, "staged" if name in staged else "registered"))
+            else:
+                unresolved.append(name)
         return out, unresolved
     try:
         names = sorted(name[:-3] for name in os.listdir(directory)

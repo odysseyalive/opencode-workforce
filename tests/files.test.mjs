@@ -9,7 +9,7 @@ import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-import { appendState, MAX_OWN, readProject, readState, stateFolder, takeRefusals, takeReplaced, writeState } from "../owf/plugin/files.js";
+import { appendState, MAX_OWN, MAX_STATE, readProject, readState, readStateEnd, stateFolder, takeRefusals, takeReplaced, writeState } from "../owf/plugin/files.js";
 import { oneTurn } from "./fixtures/one-turn.mjs";
 
 const PLUGIN = new URL("../owf/plugin/", import.meta.url);
@@ -282,4 +282,42 @@ test("a person's own file is read through a link, up to a cap, and a state file 
   const words = "\u00e9\u4e16".repeat(40000); // a character across the edge of a piece is whole
   writeState(p.at("asks", "x.json"), words);
   assert.equal(readState(p.at("asks", "x.json")), words);
+});
+
+test("the end of a long log is read, and only the end", () => {
+  const p = project();
+  const file = p.at("flags.jsonl");
+  fs.writeFileSync(file, "old\n".repeat(400000) + "newest\n");
+  const text = readStateEnd(file);
+  assert.equal(text.length, MAX_OWN);
+  assert.match(text, /\nnewest\n$/);
+  fs.writeFileSync(file, "one\n");
+  assert.equal(readStateEnd(file), "one\n");
+  fs.writeFileSync(file, "");
+  assert.equal(readStateEnd(file), "");
+});
+
+test("a small repository cannot unpack into all the memory at a prompt", async () => {
+  const p = project();
+  fs.mkdirSync(p.at("issues"));
+  const bomb = (size) => '{"sessions":{},"x":[' + "{},".repeat(size / 3) + "{}]}";
+  fs.writeFileSync(p.at("issues", "index.json"), bomb(60 * 1024 * 1024));
+  assert.throws(() => readState(p.at("issues", "index.json")), /is over/);
+  const before = process.memoryUsage().rss;
+  assert.equal((await turn(p.root, 1)).sent, 1);
+  assert.ok(process.memoryUsage().rss - before < 300 * 1024 * 1024);
+
+  // Many files under the cap: only some are taken up in one prompt.
+  const q = project();
+  fs.mkdirSync(q.at("issues"));
+  const sessions = {};
+  const text = bomb(MAX_STATE - 100);
+  for (let n = 0; n < 60; n += 1) {
+    sessions["ses_many" + n] = { updated: "2000-01-01T00:00:00Z" };
+    fs.writeFileSync(q.at("issues", "ses_many" + n + ".json"), text);
+  }
+  fs.writeFileSync(q.at("issues", "index.json"), JSON.stringify({ version: 1, sessions }));
+  const start = Date.now();
+  assert.equal((await turn(q.root, 1)).sent, 1);
+  assert.ok(Date.now() - start < 5000, "took " + (Date.now() - start) + " ms");
 });

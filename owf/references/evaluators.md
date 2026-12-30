@@ -502,7 +502,7 @@ Step 5d item 2c.
 **A code-eval commit gate is stamped by the shipped evaluator.** A project that wired claude-enforcer's
 code-eval enforcement has a commit gate that blocks until `.claude/.code-eval-reviewed` matches the
 tree, and the only writer of that file was the project copy's SKILL.md. The shipped code-evaluator
-stamps it through `wf-code-eval --stamp`, delegating to the gate's own `--stamp` when the gate has one.
+stamps it through `wf-code-eval --stamp`, and names a gate that has a `--stamp` of its own for the user to run, because it is the project's program.
 `--migrate` lists every gate it finds and **refuses the `code` retirement as an ORPHANED GATE** when a
 removed file writes `.code-eval-reviewed` and no shipped stamper is reachable. The gate hooks stay the
 project's: workforce has no opt-in hook tier, so shipping them would wire a hard commit block into

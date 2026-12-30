@@ -18,7 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 FIXTURE = os.path.join(ROOT, "tests", "fixtures", "handoff-bundled")
 sys.path.insert(0, ROOT)
 
-from owf.audit import handoff  # noqa: E402
+from owf.audit import gitsafe, handoff  # noqa: E402
 
 
 class Handoff(unittest.TestCase):
@@ -484,7 +484,7 @@ class Origin(unittest.TestCase):
         with open(log) as handle:
             limits = [int(line) for line in handle]
         self.assertTrue(limits)
-        self.assertLessEqual(max(limits), handoff.GIT_MEMORY // 1024)
+        self.assertLessEqual(max(limits), gitsafe.MEMORY // 1024)
 
     def test_any_tracked_file_in_the_folder_counts(self):
         self.put("from-x/notes.md", "x")

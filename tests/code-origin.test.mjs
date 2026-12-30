@@ -265,7 +265,8 @@ test("a trailer marks an AI commit, a text about it or a person named Claude doe
     "Co-Authored-By: Claude trailers are gone", "x\n\nCo-Authored-By: Claude Dupont <claude@example.org>",
     "x\n\nCo-Authored-By: Claudette <noreply@anthropic.com>",
     "x\n\n  Co-Authored-By: Claude <noreply@anthropic.com>", "Drop the Claude-Session: https://claude.ai/ line",
-    "Remove the text Generated with [Claude Code]"]) {
+    "Remove the text Generated with [Claude Code]", "Fix: Generated with [Claude Code] is printed twice",
+    "Generated with [Claude Code] is a line people write", "Co-Authored-By: Claude <claude@users.noreply.github.com>"]) {
     assert.ok(!AI_MARK.test(human), human);
   }
 });
@@ -286,4 +287,25 @@ test("lines that repeat are matched inside the gaps, and the work has an end", (
   assert.deepEqual(carryLines(["1", "r", "2", "K", "3", "r", "4"], ["5", "r", "6", "K", "7", "r", "8"]),
     [-1, 1, -1, 3, -1, 5, -1]);
   assert.deepEqual(carryLines(["1", "K", "2"], ["3", "K", "4"], 0), [-1, -1, -1]);
+});
+
+test("no commit message holds the server", () => {
+  for (const end of ["\r", "\u2028", "\u2029", " ", "\n", ""]) {
+    for (const part of ["Co-Authored-By: Claude x", "Co-Authored-By: Claude Opus", "Co-Authored-By: Claude Opus (",
+      "Co-Authored-By: Claude Opus <", "Co-Authored-By: ", "Generated with [Claude Code]"]) {
+      const text = (part + end).repeat(20000);
+      const start = Date.now();
+      AI_MARK.test(text);
+      assert.ok(Date.now() - start < 300, JSON.stringify(part + end) + " " + (Date.now() - start) + " ms");
+    }
+  }
+  const r = repo();
+  commit(r, "a.txt", "one\n", "first");
+  fs.writeFileSync(path.join(r.root, "message"), "long\n\n" + "Co-Authored-By: Claude x\r".repeat(60000) +
+    "\n\nCo-Authored-By: Claude <noreply@anthropic.com>\n");
+  fs.writeFileSync(path.join(r.root, "a.txt"), "one\ntwo\n");
+  r.git("commit", "-q", "-a", "--cleanup=verbatim", "-F", "message");
+  const start = Date.now();
+  assert.match(report(r.root, "a.txt", null), /1 human lines, 1 AI lines/);
+  assert.ok(Date.now() - start < 2000);
 });
