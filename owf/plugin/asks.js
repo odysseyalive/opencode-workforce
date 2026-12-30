@@ -651,13 +651,17 @@ export function staleRow(updated, fileMtime, indexUpdated) {
   return Number(fileMtime) > seen;
 }
 
+//
+// Both ids reach the model on the work list, and a clone can bring the index: an "id" there can be a
+// sentence that reads as an order.
 export function relatedIssue(index, sessionID, ask) {
   const key = noteKey(ask);
   if (key.split(" ").length < CHECKLIST_MIN_WORDS) return null;
   const sessions = (index && index.sessions) || {};
-  const ids = Object.keys(sessions).filter((id) => id !== sessionID).reverse();
+  const ids = Object.keys(sessions).filter((id) => id !== sessionID && /^ses_[A-Za-z0-9]{1,40}$/.test(id)).reverse();
   for (const id of ids) {
     for (const row of (sessions[id].open || []).slice().reverse()) {
+      if (!/^i\d{1,9}$/.test(row.id)) continue;
       const other = noteKey(row.ask || "");
       const short = key.length <= other.length ? key : other;
       const long = short === key ? other : key;

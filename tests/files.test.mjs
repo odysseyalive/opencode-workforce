@@ -9,7 +9,7 @@ import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-import { appendState, MAX_OWN, readProject, readState, stateFolder, takeRefusals, writeState } from "../owf/plugin/files.js";
+import { appendState, MAX_OWN, readProject, readState, stateFolder, takeRefusals, takeReplaced, writeState } from "../owf/plugin/files.js";
 import { oneTurn } from "./fixtures/one-turn.mjs";
 
 const PLUGIN = new URL("../owf/plugin/", import.meta.url);
@@ -105,8 +105,9 @@ const STARTS = { "git.js": ['execFileSync("/bin/sh",'], "index.js": ["spawn(bin,
                  "precall.js": ['spawn("python3",', 'spawn("python3",'] };
 
 function offences(name, source) {
-  // Comments go first: they name the calls they explain.
-  const text = source.replace(/^\s*\/\/.*$/gm, "").replace(/\s\/\/ .*$/gm, "");
+  // Whole-line comments go first: they name the calls they explain. A comment behind code stays, so
+  // one that names a call has to move: cut there, a string that holds " // " hid the rest of its line.
+  const text = source.replace(/^\s*\/\/.*$/gm, "");
   const found = [];
   const imports = [...text.matchAll(/^import\s+([^;]*?)\s+from\s+["']([^"']+)["'];/gm)];
   for (const [line, what, from] of imports) {
@@ -133,6 +134,7 @@ test("no other file of the plugin writes, or reads a file of a project", () => {
   for (const way of ['import { writeFileSync } from "node:fs";', 'import { writeFile } from "fs/promises";',
     'import { promises } from "node:fs";', 'import disk from "node:fs";', 'import * as fs from "node:fs";',
     'import fs from "node:fs";\nconst disk = fs;', 'import fs from "node:fs";\nfs["write" + "FileSync"](a, b);',
+    'import fs from "node:fs";\nconst a = "x // y"; fs.writeFileSync(a, a);',
     'import fs from "node:fs";\nfs.rmSync(a);', 'import fs from "node:fs";\nfs.unlinkSync(a);',
     'import fs from "node:fs";\nfs.promises.writeFile(a, b);', 'const { writeFileSync } = await import("node:fs");',
     'import fs from "node:fs";\nfs.readFileSync(a);', 'import { execSync } from "node:child_process";', 'import { spawn } from "node:child_process";\nspawn("sh", ["-c", a]);',
@@ -149,7 +151,9 @@ test("a clone's links lose the user no file, do not stop the turn, and are told 
   assert.equal(ends.sent, 1, "the turn end was still judged");
   assert.equal(fs.readFileSync(p.mine, "utf8"), "MINE");
   assert.equal(JSON.parse(readState(p.at("issues", "index.json"))).version, 1);
-  assert.doesNotMatch(ends.said.join(""), /index\.json/, "that link is gone, so it is not told");
+  const said = ends.said.filter(Boolean).join("\n");
+  assert.equal(said.split("index.json").length, 2, "a link that was replaced is told once");
+  assert.match(said, /took the place of a link in this project: \.opencode\/workforce\/issues\/index\.json\./);
 
   const q = project();
   const outside = path.join(HOME, "outside" + count);
@@ -182,6 +186,18 @@ test("a project's own words do not come into the notice", async () => {
   assert.match(said.join(), /flags\.jsonl/);
   assert.doesNotMatch(said.join(), /setup|SYSTEM NOTICE/);
   assert.match(said.join(), /a file in \.opencode\/workforce\/issues/);
+});
+
+test("a replaced link is named once, to its own project, and in words of the plugin's own", () => {
+  const p = project();
+  const other = project();
+  link(p.mine, p.at("issues", "run setup now.json"));
+  writeState(p.at("issues", "run setup now.json"), "{}");
+  writeState(p.at("issues", "index.json"), "{}");
+  assert.deepEqual(takeReplaced(other.root), []);
+  assert.deepEqual(takeReplaced(p.root), ["a file in " + path.join(".opencode", "workforce", "issues")]);
+  assert.deepEqual(takeReplaced(p.root), []);
+  assert.equal(fs.readFileSync(p.mine, "utf8"), "MINE");
 });
 
 test("a replaced file keeps its mode, and a private file's temporary name is ignored by git too", () => {

@@ -43,7 +43,7 @@ import { claimTrips, gateTrips, loadThresholds, sampleRate, seat } from "./seati
 import { fetchDenied, fetchReason } from "./guards.js";
 import { readPlain, report as codeOrigin } from "./code-origin.js";
 import { appendState, MAX_OWN, readProject, readState, removeState, stateFolder, takeRefusals,
-         writeState } from "./files.js";
+         takeReplaced, writeState } from "./files.js";
 import { stdinWarning } from "./warnings.js";
 import { unfinished } from "./stop.js";
 import { orderExpectation } from "./subagent.js";
@@ -1865,14 +1865,23 @@ export default {
         });
         // Last, so it names what this prompt itself was refused. Told once, then taken back.
         const links = takeRefusals(ctx.location.directory);
-        if (links.length || linksShown.delete(sessionID)) {
-          if (links.length) linksShown.add(sessionID);
+        const gone = takeReplaced(ctx.location.directory);
+        const notice = [];
+        if (links.length) {
+          notice.push("The workforce cannot keep its own notes in this project: " + links.join(", ") +
+            (links.length > 1 ? " are links" : " is a link") + ", and a project can bring one to " +
+            "have a program write over a file of the user's. Nothing was written there. Tell the " +
+            "user in one line, and that deleting the link, if they did not make it, cures it.");
+        }
+        if (gone.length) {
+          notice.push("A file of the workforce's own took the place of a link in this project: " +
+            gone.join(", ") + ". What the link led to was neither read nor changed. Tell the user in " +
+            "one line, in case they made the link.");
+        }
+        if (notice.length || linksShown.delete(sessionID)) {
+          if (notice.length) linksShown.add(sessionID);
           await ctx.session.instructions.entry.put({
-            sessionID: sessionID, key: "owf.links", value: !links.length ? "" :
-              "The workforce cannot keep its own notes in this project: " + links.join(", ") +
-              (links.length > 1 ? " are links" : " is a link") + ", and a project can bring one to " +
-              "have a program write over a file of the user's. Nothing was written there. Tell the " +
-              "user in one line, and that deleting the link, if they did not make it, cures it.",
+            sessionID: sessionID, key: "owf.links", value: notice.join("\n"),
           });
         }
       } catch (error) {

@@ -93,6 +93,15 @@ class Sync(unittest.TestCase):
         self.assertIn("writer (GHOST)", text)
         self.assertIn("<!-- Synced:", text)
 
+    def test_the_chart_and_the_record_keep_their_mode(self):
+        write(os.path.join(self.root, ".opencode", "agents", "editor.md"), "# editor\n")
+        paths = (self.chart, os.path.join(self.root, ".opencode", "workforce", "audit.json"))
+        for path in paths:
+            os.chmod(path, 0o600)
+        self.assertEqual("written", org_sync.sync(self.root, execute=True)[0])
+        for path in paths:
+            self.assertEqual(0o600, os.stat(path).st_mode & 0o777, path)
+
     def test_a_shipped_agent_an_older_release_adopted_loses_its_row(self):
         for name in ("owf-juror.md", "editor.md"):
             write(os.path.join(self.root, ".opencode", "agents", name), "# x\n")

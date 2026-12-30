@@ -1,0 +1,21 @@
+{
+  "checks": {
+    "with_both_installed_only_the_user_copy_starts": true,
+    "without_the_user_copy_the_project_copy_starts": true
+  },
+  "host": "opencode v2.6.7",
+  "pass": true,
+  "probe": "P57",
+  "problem": null,
+  "ran_at": "2026-12-29T17:04:34-0800",
+  "started": {
+    "both": [
+      "control",
+      "user"
+    ],
+    "project_only": [
+      "control",
+      "project"
+    ]
+  }
+}

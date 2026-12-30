@@ -47,8 +47,21 @@ export function takeRefusals(root) {
   for (const [at, told] of refusals) {
     if (told || !at.startsWith(path.resolve(root) + path.sep)) continue;
     refusals.set(at, true);
-    // A whole file has taken the link's place by now, so there is nothing left to tell.
+    // A whole file has taken the link's place by now: `takeReplaced` tells that.
     if (isLink(at)) out.push(ownName(path.relative(path.resolve(root), at)));
+  }
+  return Array.from(new Set(out));
+}
+
+const replaced = new Map(); // the file that took a link's place -> whether it was told
+
+// The links in the project at `root` that a file of the plugin's took the place of, told once each.
+export function takeReplaced(root) {
+  const out = [];
+  for (const [at, told] of replaced) {
+    if (told || !at.startsWith(path.resolve(root) + path.sep)) continue;
+    replaced.set(at, true);
+    out.push(ownName(path.relative(path.resolve(root), at)));
   }
   return Array.from(new Set(out));
 }
@@ -147,6 +160,8 @@ export function writeState(file, text, mode) {
     fs.writeFileSync(next, text, { flag: "wx", mode: mode || 0o666 });
     if (!mode && old && old.isFile()) fs.chmodSync(next, old.mode & 0o777);
     fs.renameSync(next, file);
+    const at = path.resolve(file);
+    if (old && old.isSymbolicLink() && !replaced.has(at)) replaced.set(at, false);
   } catch (error) {
     fs.rmSync(next, { force: true });
     throw error;

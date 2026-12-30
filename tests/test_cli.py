@@ -245,7 +245,11 @@ class Issues(unittest.TestCase):
 
     def test_prints_each_open_issue_and_what_it_owes(self):
         root = self.write()
+        state = os.path.join(root, ".opencode", "workforce", "issues")
+        with open(os.path.join(state, ".12.1.ses_test.json"), "w") as handle:
+            handle.write('{"sessionID": "left-over", "issues": []}')
         code, out, err = run("issues", "--root", root)
+        self.assertNotIn("left-over", out)
         self.assertEqual(code, 0, err)
         self.assertIn("ses_test (2 issue(s), 1 open)", out)
         self.assertIn("i1  turn 2  kinds existence  senses taste", out)

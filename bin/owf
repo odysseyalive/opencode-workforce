@@ -1076,7 +1076,8 @@ def cmd_issues(argv):
         files = [os.path.join(directory, session + ".json")]
     elif os.path.isdir(directory):
         files = sorted(os.path.join(directory, name) for name in os.listdir(directory)
-                       if name.endswith(".json"))
+                       # A dotted name is a file an interrupted write left (owf/plugin/files.js).
+                       if name.endswith(".json") and not name.startswith("."))
     else:
         files = []
     if not files or not [name for name in files if os.path.exists(name)]:
