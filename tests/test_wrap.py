@@ -1112,6 +1112,38 @@ class WrapWayBack(WrapCase):
         self.assertEqual("M  README.md\nA  mine.txt", self.sh("git status --porcelain --untracked-files=all"))
         self.assertIn("by hand", self.sh("cat README.md mine.txt VERSION"))
 
+    def test_a_file_that_was_only_touched_is_taken_back(self):
+        self.commit("Say the version", "README.md", "Now: 1.0.0\n")
+        self.write(lines="README.md:1")
+        self.sh("git tag 1.0.1 HEAD~1 && git push -q origin 1.0.1 && git tag -d 1.0.1")
+        command = self.command(self.look(ok=False))
+        self.sh("touch -d 2001-01-01 README.md VERSION")
+        self.sh(command, self.top)
+        self.assertEqual("1.0.0 Now: 1.0.0", self.sh("echo $(cat VERSION README.md); git status --porcelain"))
+
+    def test_a_file_that_the_commit_took_out_of_git_is_not_written_over(self):
+        self.sh("mkdir app && git mv VERSION app && git commit -qm move && git push -q origin HEAD")
+        self.commit("the settings", "conf/local.txt", "of the project\n")
+        self.root = os.path.join(self.root, "app")
+        self.hook(os.path.join(self.repository, ".git"), "pre-commit", "cd app; " + WrapVersionOfAHook.bump)
+        self.write()
+        self.hook(os.path.join(self.repository, ".git"), "pre-commit", None)
+        self.sh("echo 'my own' > conf/local.txt && git rm -q --cached conf/local.txt && echo conf > .gitignore && "
+                "git add .gitignore && git commit -q --amend --no-edit", self.repository)
+        commit = self.sh("git rev-parse HEAD")
+        # As the last commit it goes back without that file.
+        self.sh(self.command(self.look(ok=False)), self.top)
+        self.assertEqual("1.0.0 my own", self.sh("echo $(cat VERSION ../conf/local.txt)"))
+        self.sh("git reset -q --hard %s" % commit)
+        self.put("../conf/local.txt", "my own\n")
+        self.sh("git commit -q --allow-empty -m later")
+        out = self.look(ok=False)
+        self.assertNotIn(" revert ", out)
+        self.assertIn("first move %s away" % os.path.join(self.repository, "conf", "local.txt"), out)
+        self.sh("mv ../conf/local.txt ../../mine.txt")
+        self.sh(self.command(self.look(ok=False)), self.top)
+        self.assertEqual("1.0.0 of the project my own", self.sh("echo $(cat VERSION ../conf/local.txt ../../mine.txt)"))
+
     def test_a_command_from_before_a_commit_does_nothing(self):
         self.taken()
         command = self.command(self.look(ok=False))
@@ -1216,6 +1248,15 @@ class WrapWayBack(WrapCase):
             self.assertEqual(tag, self.sh("git rev-parse 1.0.1-old"))
             self.assertIn("UNFINISHED", self.look())
             self.sh("git tag -d 1.0.1-old")
+        # Also where tags are signed. A tag that has that name by the time it is typed is kept.
+        self.sh("git tag 1.0.1 HEAD~1 && git config tag.gpgSign true")
+        command = re.search("with: (git .*tag -d 1.0.1)", self.look(ok=False)).group(1)
+        self.sh("git update-ref refs/tags/1.0.1-old HEAD")
+        self.sh(command, self.top, ok=False)
+        self.assertEqual(self.sh("git rev-parse HEAD HEAD~1"), self.sh("git rev-parse 1.0.1-old 1.0.1"))
+        self.sh("git update-ref -d refs/tags/1.0.1-old")
+        self.sh(command, self.top)
+        self.assertEqual("1.0.1-old", self.sh("git tag"))
 
     def test_a_note_that_is_staged_and_changed_again(self):
         self.put("changes/1.0.1.md", "# 1.0.1\n\nFirst.\n")

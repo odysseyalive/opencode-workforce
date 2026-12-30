@@ -447,13 +447,19 @@ class Project(object):
             if why:
                 return "Git cannot say how to take that commit back: %s." % why
             unsaved = [name for name in names if self.changed(name)]
-            # The first part holds only while this is the last commit. The second changes the files that the
-            # release wrote, and stops before the first of them when one was changed since.
-            command = " && ".join([self.at("merge-base", "--is-ancestor", "HEAD", self.commit),
-                                   self.at("read-tree", "-m", "-u", self.commit, tree),
-                                   self.at("update-ref", "HEAD", parents[0], self.commit)])
+            # The first part is for a file that was only touched, which git takes for a changed one. The second
+            # holds only while this is the last commit. The third changes the files that the release wrote, and
+            # stops before the first of them when one was changed since.
+            command = self.at("update-index", "-q", "--refresh") + "; "
+            command += " && ".join([self.at("merge-base", "--is-ancestor", "HEAD", self.commit),
+                                    self.at("read-tree", "-m", "-u", self.commit, tree),
+                                    self.at("update-ref", "HEAD", parents[0], self.commit)])
             command += " (what else was in it stays, staged)"
         else:
+            over = self.written_over()
+            if over:
+                return ("To take that commit back, first move %s away: the commit took it out of git, and the way back "
+                        "would write over it. Then run /wrap again: it gives the command." % ", ".join(over))
             unsaved = self.in_the_way()
             command = self.at("revert", "--no-edit", self.commit) + " (what else was in it goes too, and git keeps it in %s)" \
                 % self.commit[:7]
@@ -493,6 +499,18 @@ class Project(object):
                 next(rows)      # the old name
             if row and (row[0] != " " or row[3:] in own):
                 found.append(row[3:])
+        return found
+
+    def written_over(self):
+        """The files that the release commit took out of git and that are still there. A revert puts the old
+        ones back, also over a file that is ignored by now. A name that is no UTF-8 cannot be looked up here."""
+        gone = self.git("diff-tree", "-r", "-z", "--name-only", "--diff-filter=D", self.commit + "^", self.commit) or ""
+        found = []
+        for name in gone.split("\0"):
+            here = os.path.relpath(name, self.prefix or ".") if name else ""
+            path = os.path.normpath(os.path.join(self.root, here))
+            if name and ("\ufffd" in name or os.path.lexists(path)) and not self.git("ls-files", "--", here):
+                found.append(plain(path))
         return found
 
     def last(self, version):
@@ -576,7 +594,9 @@ class Project(object):
         old = self.tag + "-old"
         while old in [name for name, _ in self.tags]:
             old += "-old"
-        return "Give it another name with: %s && %s" % (self.at("tag", old, self.tag), self.at("tag", "-d", self.tag))
+        # Not git tag: with tag.gpgSign it wants a message. The empty word: only when there is no such tag yet.
+        return "Give it another name with: %s && %s" % (
+            self.at("update-ref", "refs/tags/" + old, "refs/tags/" + self.tag, ""), self.at("tag", "-d", self.tag))
 
     def plain_tag(self, message):
         """True when the local tag brings nothing but the commit and this message."""
