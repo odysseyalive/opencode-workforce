@@ -32,6 +32,28 @@ SYNCED_RE = re.compile(r"^<!-- Synced: [^>]*-->$", re.M)
 ROLES_HEAD = "| Role | Department | Tier | Scope (in) | Verification |"
 
 
+def linked(root):
+    """The first link among the chart, its record and the folders that hold them, or None. A clone can
+    bring one, and the plugin starts the sync by itself: it wrote through a link over a file of the
+    user's, and copied what it read there into the project. `.opencode` itself may be a link."""
+    for name in (WORKFORCE, CHART, RECORD):
+        if os.path.islink(os.path.join(root, name)):
+            return name
+    return None
+
+
+def write(path, text):
+    """Beside the file and moved over it, so a link that turns up in between is replaced too."""
+    beside = "%s.%d.tmp" % (path, os.getpid())
+    try:
+        with open(beside, "x", encoding="utf-8") as handle:
+            handle.write(text)
+        os.replace(beside, path)
+    finally:
+        if os.path.lexists(beside):
+            os.remove(beside)
+
+
 def read(path):
     with open(path, "r", encoding="utf-8") as handle:
         return handle.read()
@@ -105,6 +127,9 @@ def role_rows(text):
 def plan(root):
     """The changes the sync would make, as words a person reads. Never writes."""
     chart_path = os.path.join(root, CHART)
+    link = linked(root)
+    if link:
+        return ["%s is a link: not read and not written. Delete it if you did not make it" % link], []
     if not os.path.isfile(chart_path):
         return ["no chart at %s: run `owf audit --execute` first" % CHART], []
     text = read(chart_path)
@@ -176,8 +201,7 @@ def sync(root, execute=False):
         body = SYNCED_RE.sub(stamp, body, count=1)
     else:
         body = body.rstrip("\n") + "\n\n" + stamp + "\n"
-    with open(chart_path, "w", encoding="utf-8") as handle:
-        handle.write(body)
+    write(chart_path, body)
     # The sync's own write must not break ownership for the next run: the record follows.
     record = load_record(root)
     if record is not None:
@@ -185,7 +209,5 @@ def sync(root, execute=False):
             "sha256": sha_bytes(body),
         }
         import json
-        with open(os.path.join(root, RECORD), "w", encoding="utf-8") as handle:
-            json.dump(record, handle, indent=2, sort_keys=True)
-            handle.write("\n")
+        write(os.path.join(root, RECORD), json.dumps(record, indent=2, sort_keys=True) + "\n")
     return "written", notes

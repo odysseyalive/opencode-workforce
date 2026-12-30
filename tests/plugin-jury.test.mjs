@@ -75,11 +75,14 @@ async function judged({ messages, info, prompts, results, prepare }) {
       }
     }
     wake();
-    for (let tries = 0; !fs.existsSync(verdict) && tries < 500; tries += 1) {
+    // Through a link the verdict is not written either, so there the juror's own mark is the end.
+    const done = prepare ? SEEN : verdict;
+    for (let tries = 0; !fs.existsSync(done) && tries < 500; tries += 1) {
       await new Promise((resolve) => setTimeout(resolve, 10));
     }
-    assert.equal(JSON.parse(fs.readFileSync(verdict, "utf8")).verdict.ok, "yes");
-    return Object.assign(JSON.parse(fs.readFileSync(SEEN, "utf8")), { left: fs.readdirSync(jury), dir });
+    if (prepare) await new Promise((resolve) => setTimeout(resolve, 100));
+    else assert.equal(JSON.parse(fs.readFileSync(verdict, "utf8")).verdict.ok, "yes");
+    return Object.assign(JSON.parse(fs.readFileSync(SEEN, "utf8")), { left: fs.existsSync(jury) ? fs.readdirSync(jury) : [], dir });
   } finally {
     dispose();
     fs.rmSync(dir, { recursive: true, force: true });

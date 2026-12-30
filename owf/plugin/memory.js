@@ -19,6 +19,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+import { readState, writeState } from "./files.js";
+
 export const LEDGER = path.join(".opencode", "workforce", "carried-memory", "ledger.json");
 export const INDEX = "MEMORY.md";
 
@@ -94,7 +96,7 @@ export function uncarried(files, ledger) {
 
 export function readLedger(projectDir) {
   try {
-    return JSON.parse(fs.readFileSync(path.join(projectDir, LEDGER), "utf8")) || {};
+    return JSON.parse(readState(path.join(projectDir, LEDGER))) || {};
   } catch (error) {
     return {};
   }
@@ -103,8 +105,7 @@ export function readLedger(projectDir) {
 export function writeLedger(projectDir, ledger) {
   const file = path.join(projectDir, LEDGER);
   try {
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, JSON.stringify(ledger, null, 2) + "\n");
+    writeState(file, JSON.stringify(ledger, null, 2) + "\n");
   } catch (error) {
     // A ledger that cannot be written must not fail a prompt.
   }

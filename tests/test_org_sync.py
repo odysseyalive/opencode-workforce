@@ -107,6 +107,33 @@ class Sync(unittest.TestCase):
         self.assertIn("editor (ADOPTED)", text)
         self.assertEqual("clean", org_sync.sync(self.root, execute=True)[0])
 
+    def test_a_link_a_clone_brings_is_neither_read_nor_written(self):
+        """The defect, in every release up to 0.8.0: the plugin starts the sync by itself, and it
+        wrote the chart and its record through a link, over a file of the user's."""
+        write(os.path.join(self.root, ".opencode", "agents", "editor.md"), "# editor\n")
+        record = os.path.join(self.root, ".opencode", "workforce", "audit.json")
+        for path in (self.chart, record):
+            mine = path + ".mine"
+            os.rename(path, mine)
+            os.symlink(mine, path)
+            with open(mine) as handle:
+                before = handle.read()
+            outcome, notes = org_sync.sync(self.root, execute=True)
+            self.assertEqual("clean", outcome)
+            self.assertIn("is a link", notes[0])
+            with open(mine) as handle:
+                self.assertEqual(before, handle.read())
+            os.remove(path)
+            os.rename(mine, path)
+        folder = os.path.join(self.root, ".opencode", "workforce")
+        os.rename(folder, folder + "-mine")
+        os.symlink(folder + "-mine", folder)
+        self.assertIn("is a link", org_sync.sync(self.root, execute=True)[1][0])
+        os.remove(folder)
+        os.rename(folder + "-mine", folder)
+        self.assertEqual("written", org_sync.sync(self.root, execute=True)[0])
+        self.assertEqual([], [name for name in os.listdir(folder) if name.endswith(".tmp")])
+
     def test_a_second_run_is_clean(self):
         write(os.path.join(self.root, ".opencode", "agents", "editor.md"), "# editor\n")
         org_sync.sync(self.root, execute=True)

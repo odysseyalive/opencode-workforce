@@ -42,6 +42,7 @@ import { ENTRY_KEY as WIDENLINE_KEY, render as renderWidenLine } from "./widenli
 import { claimTrips, gateTrips, loadThresholds, sampleRate, seat } from "./seating.js";
 import { fetchDenied, fetchReason } from "./guards.js";
 import { readPlain, report as codeOrigin } from "./code-origin.js";
+import { appendState, readState, stateFolder, takeRefusals, writeState } from "./files.js";
 import { stdinWarning } from "./warnings.js";
 import { unfinished } from "./stop.js";
 import { orderExpectation } from "./subagent.js";
@@ -248,7 +249,7 @@ export default {
       if (turns.has(sessionID)) return turns.get(sessionID);
       let turn = 0;
       try {
-        const text = fs.readFileSync(fileFor(sessionID), "utf8");
+        const text = readState(fileFor(sessionID));
         for (const line of text.split("\n")) {
           if (!line.trim()) continue;
           try {
@@ -269,20 +270,18 @@ export default {
 
     function append(sessionID, record) {
       try {
-        fs.mkdirSync(root, { recursive: true });
-        fs.appendFileSync(fileFor(sessionID), JSON.stringify(record) + "\n");
+        appendState(fileFor(sessionID), JSON.stringify(record) + "\n");
       } catch (error) {
-        console.error("owf.ledger: cannot append for " + safeID(sessionID) + ": " + error);
+        if (!error.again) console.error("owf.ledger: cannot append for " + safeID(sessionID) + ": " + error);
       }
     }
 
     function appendFlag(record) {
       try {
         const file = flagPath(ctx);
-        fs.mkdirSync(path.dirname(file), { recursive: true });
-        fs.appendFileSync(file, JSON.stringify(record) + "\n");
+        appendState(file, JSON.stringify(record) + "\n");
       } catch (error) {
-        console.error("owf.ledger: cannot write a gate flag: " + error);
+        if (!error.again) console.error("owf.ledger: cannot write a gate flag: " + error);
       }
     }
 
@@ -291,7 +290,7 @@ export default {
     // reported as this turn's work, so only the previous turn's record counts.
     function lastFlag(sessionID, turn) {
       try {
-        const lines = fs.readFileSync(flagPath(ctx), "utf8")
+        const lines = readState(flagPath(ctx))
           .split("\n").filter((line) => line.trim());
         for (let index = lines.length - 1; index >= 0; index -= 1) {
           try {
@@ -358,14 +357,14 @@ export default {
     // reminder is re-stated as a session instruction so a compaction cannot summarize it away.
     if (!HEAL_OFF) {
       try {
-        ensureDirs(ctx.location.directory, fs.existsSync,
-                   (full) => fs.mkdirSync(full, { recursive: true }));
+        ensureDirs(ctx.location.directory, fs.existsSync, stateFolder);
       } catch (error) {
-        console.error("owf.heal: cannot create the workforce tree: " + error);
+        if (!error.again) console.error("owf.heal: cannot create the workforce tree: " + error);
       }
     }
     const reminded = new Set();
     const jobsShown = new Set();
+    const linksShown = new Set();
     const fetchShown = new Set();
     const memoryShown = new Set();
     const originShown = new Set();
@@ -474,7 +473,7 @@ export default {
       let ledger = emptyLedger(sessionID, ctx.location.directory, now());
       try {
         const file = path.join(issuesRoot(ctx), safeID(sessionID) + ".json");
-        ledger = readLedger(fs.readFileSync(file, "utf8"), sessionID,
+        ledger = readLedger(readState(file), sessionID,
                             ctx.location.directory, now());
         // First read in this process: a child does not outlive its server, so a row still
         // `running` on disk lost its end event. A live child's next event corrects it.
@@ -495,11 +494,9 @@ export default {
       if (!ledger) return;
       try {
         const dir = issuesRoot(ctx);
-        fs.mkdirSync(dir, { recursive: true });
-        fs.writeFileSync(path.join(dir, safeID(sessionID) + ".json"),
-                         toJSON(ledger), "utf8");
+        writeState(path.join(dir, safeID(sessionID) + ".json"), toJSON(ledger));
       } catch (error) {
-        console.error("owf.issues: cannot write for " + safeID(sessionID) + ": " + error);
+        if (!error.again) console.error("owf.issues: cannot write for " + safeID(sessionID) + ": " + error);
       }
     }
 
@@ -513,13 +510,13 @@ export default {
         try {
           const file = path.join(issuesRoot(ctx), safeID(session) + ".json");
           if (!fs.existsSync(file)) continue;
-          const target = readLedger(fs.readFileSync(file, "utf8"), session,
+          const target = readLedger(readState(file), session,
                                     ctx.location.directory, now());
           if (!absorbCarried(target, groups[session], { at: now() })) continue;
-          fs.writeFileSync(file, toJSON(target), "utf8");
+          writeState(file, toJSON(target));
           refreshIndex(session, target);
         } catch (error) {
-          console.error("owf.issues: cannot land a carried mark for " +
+          if (!error.again) console.error("owf.issues: cannot land a carried mark for " +
                         safeID(session) + ": " + error);
         }
       }
@@ -534,7 +531,7 @@ export default {
 
     function readIndex() {
       try {
-        const data = JSON.parse(fs.readFileSync(indexFile(), "utf8"));
+        const data = JSON.parse(readState(indexFile()));
         if (data && typeof data === "object" && data.sessions && typeof data.sessions === "object") {
           return data;
         }
@@ -547,10 +544,9 @@ export default {
     function saveIndex(index) {
       try {
         const dir = issuesRoot(ctx);
-        fs.mkdirSync(dir, { recursive: true });
-        fs.writeFileSync(indexFile(), JSON.stringify(index, null, 2) + "\n", "utf8");
+        writeState(indexFile(), JSON.stringify(index, null, 2) + "\n");
       } catch (error) {
-        console.error("owf.issues: cannot write the index: " + error);
+        if (!error.again) console.error("owf.issues: cannot write the index: " + error);
       }
     }
 
@@ -566,7 +562,7 @@ export default {
       for (const id of Object.keys(index.sessions)) {
         if (id === safeID(sessionID)) continue;
         const entry = index.sessions[id] || {};
-        const file = path.join(issuesRoot(ctx), (entry.file || id + ".json"));
+        const file = path.join(issuesRoot(ctx), path.basename(entry.file || id + ".json"));
         let mtime = 0;
         try {
           mtime = fs.statSync(file).mtimeMs;
@@ -575,7 +571,7 @@ export default {
         }
         if (!staleRow(entry.updated, mtime)) continue; // `index.updated` is already now
         try {
-          const other = JSON.parse(fs.readFileSync(file, "utf8"));
+          const other = JSON.parse(readState(file));
           index.sessions[id] = indexRows(other, now(), id);
         } catch (error) {
           // An unreadable file keeps its last row; a repair is not a reason to fail a prompt.
@@ -591,13 +587,12 @@ export default {
     const asksSeen = new Map(); // checklist file -> digest of what it held when last read
     function writeAsks(file, data) {
       try {
-        fs.mkdirSync(path.dirname(file), { recursive: true });
         const text = JSON.stringify(data, null, 2) + "\n";
-        fs.writeFileSync(file, text, "utf8");
+        writeState(file, text);
         asksSeen.set(file, digest(text));
         return true;
       } catch (error) {
-        console.error("owf.asks: cannot write " + file + ": " + error);
+        if (!error.again) console.error("owf.asks: cannot write " + file + ": " + error);
         return false;
       }
     }
@@ -631,7 +626,7 @@ export default {
       if (String(event.tool || "").toLowerCase() !== "shell" || !current) return null;
       const file = asksPath(asksRoot(ctx), sessionID, current.id);
       try {
-        const held = digest(fs.readFileSync(file, "utf8"));
+        const held = digest(readState(file));
         return asksSeen.has(file) && asksSeen.get(file) !== held ? file : null;
       } catch (error) {
         return null;
@@ -690,7 +685,7 @@ export default {
         const prefix = safeID(sessionID) + ".";
         for (const name of fs.readdirSync(dir)) {
           if (!name.startsWith(prefix) || !name.endsWith(".json")) continue;
-          const asFile = readAsksFile(fs.readFileSync(path.join(dir, name), "utf8"));
+          const asFile = readAsksFile(readState(path.join(dir, name)));
           if (!asFile) continue;
           if (asFile.items.length && (!current || asFile.issue === current.id)) {
             written = true;
@@ -739,35 +734,30 @@ export default {
     function appendJury(sessionID, record) {
       try {
         const root = juryRoot(ctx);
-        fs.mkdirSync(root, { recursive: true });
-        fs.appendFileSync(path.join(root, safeID(sessionID) + ".jsonl"),
+        appendState(path.join(root, safeID(sessionID) + ".jsonl"),
                           JSON.stringify(record) + "\n");
       } catch (error) {
-        console.error("owf.jury: cannot write a verdict: " + error);
+        if (!error.again) console.error("owf.jury: cannot write a verdict: " + error);
       }
     }
 
     // The session's full text for the juror to open cut items in, kept only while it runs. Inside
     // the project, because the juror may read nothing else; readable by this account alone, and
     // ignored by git. "" when it cannot be written: the prompt then says nothing can be opened.
-    // A folder on the way that is a link is refused: a project can ship one, and the session's text
-    // would land wherever it points.
+    // Here a linked `.opencode` is refused too: this file is the whole session.
     function writeRecord(sessionID, text) {
       try {
         const root = juryRoot(ctx);
-        for (const at of [path.dirname(path.dirname(root)), path.dirname(root), root]) {
-          const found = fs.lstatSync(at, { throwIfNoEntry: false });
-          if (found && found.isSymbolicLink()) throw new Error(at + " is a link");
-        }
-        fs.mkdirSync(root, { recursive: true });
+        const above = path.dirname(path.dirname(root));
+        const found = fs.lstatSync(above, { throwIfNoEntry: false });
+        if (found && found.isSymbolicLink()) throw new Error(above + " is a link");
         const ignore = path.join(root, ".gitignore");
-        if (!fs.existsSync(ignore)) fs.writeFileSync(ignore, "*.record.txt\n", { flag: "wx" });
+        if (!fs.existsSync(ignore)) writeState(ignore, "*.record.txt\n");
         const file = path.join(root, safeID(sessionID) + ".record.txt");
-        fs.rmSync(file, { force: true });
-        fs.writeFileSync(file, text, { flag: "wx", mode: 0o600 });
+        writeState(file, text, 0o600);
         return file;
       } catch (error) {
-        console.error("owf.jury: cannot write the session record: " + error);
+        if (!error.again) console.error("owf.jury: cannot write the session record: " + error);
         return "";
       }
     }
@@ -1138,8 +1128,7 @@ export default {
         const missingNow = needed.filter((sense) => !(state.counts && state.counts[sense] > 0));
         try {
           const dir = widenRoot(ctx);
-          fs.mkdirSync(dir, { recursive: true });
-          fs.appendFileSync(path.join(dir, safeID(sessionID) + ".jsonl"), JSON.stringify({
+          appendState(path.join(dir, safeID(sessionID) + ".jsonl"), JSON.stringify({
             at: now(), turn: state.turn,
             kinds: (state.ask.kinds || []).map((hit) => hit.kind),
             needed: needed, missing: missingNow,
@@ -1147,7 +1136,7 @@ export default {
             asks: asksText || null,
           }) + "\n");
         } catch (error) {
-          console.error("owf.widenline: cannot write the widening: " + error);
+          if (!error.again) console.error("owf.widenline: cannot write the widening: " + error);
         }
       }
       const ledger = loadIssues(sessionID);
@@ -1416,8 +1405,7 @@ export default {
         const missingNow = needed.filter((sense) => !(state.counts && state.counts[sense] > 0));
         try {
           const dir = widenRoot(ctx);
-          fs.mkdirSync(dir, { recursive: true });
-          fs.appendFileSync(path.join(dir, safeID(sessionID) + ".jsonl"), JSON.stringify({
+          appendState(path.join(dir, safeID(sessionID) + ".jsonl"), JSON.stringify({
             at: now(), turn: state.turn,
             kinds: (state.ask.kinds || []).map((hit) => hit.kind),
             needed: needed, missing: missingNow,
@@ -1425,7 +1413,7 @@ export default {
             asks: asksText || null,
           }) + "\n");
         } catch (error) {
-          console.error("owf.widenline: cannot write the widening: " + error);
+          if (!error.again) console.error("owf.widenline: cannot write the widening: " + error);
         }
       }
       const ledger = loadIssues(sessionID);
@@ -1441,7 +1429,7 @@ export default {
           try {
             const file = path.join(issuesRoot(ctx), safeID(sid) + ".json");
             if (!fs.existsSync(file)) return false;
-            target = readLedger(fs.readFileSync(file, "utf8"), sid,
+            target = readLedger(readState(file), sid,
                                 ctx.location.directory, now());
           } catch (error) {
             return false;
@@ -1498,7 +1486,7 @@ export default {
         const newestCarried = new Map();
         if (files.length) {
           try {
-            const newest = readAsksFile(fs.readFileSync(path.join(dir, files[0].name), "utf8"));
+            const newest = readAsksFile(readState(path.join(dir, files[0].name)));
             for (const row of (newest && newest.carried) || []) {
               if (row && typeof row.ask === "string") {
                 newestCarried.set(row.ask, row.status || "open");
@@ -1513,7 +1501,7 @@ export default {
         // scanning them re-planned work already done (17 historical copies of one row,
         // measured 2026-12-12). The ledger is the fallback for a short message with no file.
         for (const file of files.slice(0, 1)) {
-          const written = readAsksFile(fs.readFileSync(path.join(dir, file.name), "utf8"));
+          const written = readAsksFile(readState(path.join(dir, file.name)));
           if (!written) continue;
           // The ledger is the record. A file row whose ask is finished there was closed
           // through a later message's carried list, and only that later file was pruned.
@@ -1707,7 +1695,7 @@ export default {
           const prefix = safeID(sessionID) + ".";
           const files = fs.readdirSync(dir)
             .filter((name) => name.startsWith(prefix) && name.endsWith(".json"))
-            .map((name) => readAsksFile(fs.readFileSync(path.join(dir, name), "utf8")))
+            .map((name) => readAsksFile(readState(path.join(dir, name))))
             .filter((file) => file && (!opened.issue || file.issue !== opened.issue.id));
           // A file whose rows never landed is the primary record and is absorbed whole; one
           // already on the record takes only its forward marks (`landFile`).
@@ -1783,8 +1771,8 @@ export default {
         if (!JURY_OFF && juryEnabled(ctx.location.directory, juryDefault)) {
           let record = null;
           try {
-            record = parseLast(fs.readFileSync(
-              path.join(juryRoot(ctx), safeID(sessionID) + ".jsonl"), "utf8"));
+            record = parseLast(readState(
+              path.join(juryRoot(ctx), safeID(sessionID) + ".jsonl")));
           } catch (error) {
             record = null;
           }
@@ -1805,8 +1793,8 @@ export default {
         try {
           let widen = null;
           try {
-            widen = parseLast(fs.readFileSync(
-              path.join(widenRoot(ctx), safeID(sessionID) + ".jsonl"), "utf8"));
+            widen = parseLast(readState(
+              path.join(widenRoot(ctx), safeID(sessionID) + ".jsonl")));
           } catch (error) {
             widen = null;
           }
@@ -1864,6 +1852,18 @@ export default {
           prompt: { chars: text.length, sha256: digest(text) },
           ask: ask,
         });
+        // Last, so it names what this prompt itself was refused. Told once, then taken back.
+        const links = takeRefusals(ctx.location.directory);
+        if (links.length || linksShown.delete(sessionID)) {
+          if (links.length) linksShown.add(sessionID);
+          await ctx.session.instructions.entry.put({
+            sessionID: sessionID, key: "owf.links", value: !links.length ? "" :
+              "The workforce cannot keep its own notes in this project: " + links.join(", ") +
+              (links.length > 1 ? " are links" : " is a link") + ", and a project can bring one to " +
+              "have a program write over a file of the user's. Nothing was written there. Tell the " +
+              "user in one line, and that deleting the link, if they did not make it, cures it.",
+          });
+        }
       } catch (error) {
         console.error("owf.ledger: prompt hook failed: " + error);
       }
@@ -2163,7 +2163,7 @@ export default {
           try {
             const ledger = loadIssues(sessionID);
             const current = asksIssue;
-            const text = fs.readFileSync(written, "utf8");
+            const text = readState(written);
             asksSeen.set(written, digest(text));
             const asFile = readAsksFile(text);
             const target = asFile && asFile.issue
