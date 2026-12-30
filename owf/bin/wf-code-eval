@@ -20,8 +20,7 @@ inside its code-evaluator copy, with no `--stamp` at all.
 WHY THE STAMP SHIPS AND THE HOOKS DO NOT. `update` is the only thing a user runs, so the half
 every gated project loses at retirement has to arrive through `update`: this script, and the
 shipped SKILL.md step that calls it. The gate hooks themselves stay the project's. Workforce has
-no opt-in hook tier — `wf-settings-apply`'s `SHIPPED_HOOKS` is wired into every project by
-`install` and `update` (`enforcement.md` § Nothing ships dormant) — so shipping the gate would put
+no opt-in hook tier (`enforcement.md` § Nothing ships dormant), so shipping the gate would put
 a hard `exit 2` on every commit and every first code write in every project on every host,
 including the ones that never asked for enforcement. The predecessor made it a per-host opt-in
 for that reason and recorded it as "host-generated, never shipped".
@@ -47,6 +46,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 
@@ -87,31 +87,50 @@ def settings_files(root):
     return out
 
 
-def _sibling(name):
-    """A sibling shipped script, imported by path, leaving no bytecode in the shipped `bin/`."""
-    import importlib.machinery
-    import importlib.util
-    prev = sys.dont_write_bytecode
-    sys.dont_write_bytecode = True
-    try:
-        mod_name = name.replace("-", "_")
-        loader = importlib.machinery.SourceFileLoader(
-            mod_name, os.path.join(os.path.dirname(os.path.abspath(__file__)), name))
-        mod = importlib.util.module_from_spec(importlib.util.spec_from_loader(mod_name, loader))
-        loader.exec_module(mod)
-        return mod
-    finally:
-        sys.dont_write_bytecode = prev
-
-
 def refuse_write(root, path, what):
-    """True, after saying why, when `path` must not be written: `wf-settings-apply.write_refusal`,
-    the one CWE-59 test. A `.code-eval-active` or `.code-eval-reviewed` linked out of the project
-    was truncated or overwritten through the link (review of the 1.63.0 fix batch, finding 1)."""
-    why = _sibling("wf-settings-apply").write_refusal(root, path)
+    """True, after saying why, when `path` must not be written: a link, a place outside the project,
+    or a file with a second name. A `.code-eval-active` or `.code-eval-reviewed` linked out of the
+    project was truncated or overwritten through the link (review of the 1.63.0 fix batch,
+    finding 1). This test and `hook_script` came from scripts that were never shipped here, so
+    every call that needed one crashed from 0.4.0 to 0.8.1."""
+    real, top = os.path.realpath(path), os.path.realpath(root)
+    why = ""
+    if os.path.islink(path):
+        why = "%s is a link" % path
+    elif not real.startswith(top.rstrip(os.sep) + os.sep):
+        why = "%s resolves outside the project (%s)" % (path, real)
+    elif os.path.exists(path) and os.stat(path).st_nlink > 1:
+        why = "%s has a second name, which may be outside the project" % path
     if why:
         print("code-eval %s: REFUSED — %s; nothing written" % (what, why), file=sys.stderr)
     return bool(why)
+
+
+INTERPRETER = re.compile(r"(?:env|bash|sh|zsh|dash|node|bun|python[0-9.]*)\Z")
+
+
+def hook_script(root, command):
+    """The script a hook command runs, or None when that cannot be told: an inline `-c` script, or a
+    bare name on PATH. The first part of the line that names one decides, never an argument of it."""
+    known = {"OWF_PROJECT_DIR": root, "HOME": os.path.expanduser("~")}
+    text = re.sub(r"\$\{?(\w+)(?::-[^}]*)?\}?", lambda m: known.get(m.group(1), m.group(0)), command)
+    try:
+        lexer = shlex.shlex(text, posix=True, punctuation_chars=True)
+        lexer.whitespace_split = True
+        words = list(lexer)
+    except ValueError:
+        return None
+    part = []
+    for word in words + [";"]:
+        if word.strip(";&|()"):
+            part.append(word)
+            continue
+        while part and (re.match(r"\w+=", part[0]) or INTERPRETER.match(os.path.basename(part[0]))):
+            part.pop(0)
+        if part and "/" in part[0] and "$" not in part[0] and not part[0].startswith("-"):
+            return os.path.normpath(os.path.join(root, os.path.expanduser(part[0])))
+        part = []
+    return None
 
 
 def gates(root):
@@ -121,14 +140,13 @@ def gates(root):
     reported as missing rather than dropped: a dead gate fails open in the harness, and nothing
     else would say the enforcement is gone.
 
-    THE SCRIPT IS THE ONE `wf-census.Census.resolve_hook_command` NAMES, never every path-like
+    THE SCRIPT IS THE ONE `hook_script` NAMES, never every path-like
     token in the command. This file had its own parser that took each token with a slash as a
     candidate gate, so an ARGUMENT file mentioning `.code-eval-reviewed` and handling `--stamp`
     was run as the gate by `--stamp` (review of the 1.63.0 fix batch, finding 5). An undecidable
     command (an inline `bash -c`, a bare name on PATH) is no gate here, as it is dead wiring
     nowhere else.
     """
-    census = _sibling("wf-census").Census(root)
     out = []
     for path in settings_files(root):
         try:
@@ -146,7 +164,7 @@ def gates(root):
                     cmd = h.get("command") if isinstance(h, dict) else None
                     if not isinstance(cmd, str):
                         continue
-                    script, _exists = census.resolve_hook_command(cmd)
+                    script = hook_script(root, cmd)
                     if script is None:
                         continue
                     body = slurp(script) if os.path.isfile(script) else ""
