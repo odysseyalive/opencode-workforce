@@ -47,7 +47,8 @@ often they are repeated. `HOST` is a message from the program:
 
 The file holds the reply you judge and every earlier claim as well. A line you find there proves
 something only as a `RESULT`, a shell job's output or a copied tool result: read the item from its
-start to know which. `CUT BY THE HOST` means nobody has the rest: abstain when the claim turns on it.
+start to know which. `CUT BY THE HOST` and `CUT IN THE MIDDLE` mean nobody has the rest: abstain when
+the claim turns on it.
 
 ## What you return
 

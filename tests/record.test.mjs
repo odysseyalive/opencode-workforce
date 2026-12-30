@@ -228,7 +228,7 @@ test("a very long session keeps its newest part, and says what is left out", () 
   const messages = [];
   for (let n = 0; n < 300; n += 1) messages.push(user("step " + n), call("run " + n, long + "OUT-" + n), said("done " + n));
   const record = sessionRecord(messages, { turn: 300 });
-  assert.ok(record.text.length < MAX_RECORD * 1.3, record.text.length + " characters");
+  assert.ok(Buffer.byteLength(record.text) <= MAX_RECORD, Buffer.byteLength(record.text) + " bytes");
   assert.match(record.text, /OUT-299/);
   assert.doesNotMatch(record.text, /OUT-100\b/);
   assert.match(record.gaps.join(), /^the oldest \d+ item\(s\) are left out/);
@@ -247,6 +247,28 @@ test("a very long session keeps its newest part, and says what is left out", () 
   assert.ok(kept.text.length < MAX_RECORD);
   for (const word of [/PROOF/, /START/, /yEND/, /RESULT \(completed, CUT BY THE HOST\)/]) assert.match(kept.text, word);
   assert.equal(kept.gaps.join(), "a very long item is cut in the middle");
+  assert.doesNotMatch(kept.text, /CUT IN THE MIDDLE/, "a result has the host's mark");
   const under = sessionRecord([user("run it"), call("npm test", "42 passed"), said("ok")], { turn: 1 });
   assert.deepEqual(under.gaps, []);
+});
+
+test("the cap counts the bytes of the file, with the label on every line", () => {
+  const many = (output) => Array.from({ length: 40 }, (_, n) => [user("s" + n), call("c" + n, output)]).flat();
+  for (const [name, output] of [["short lines", "y\n".repeat(512 * 1024)], ["empty lines", "\n".repeat(1024 * 1024) + "x"],
+    ["three bytes each", "\u6f22".repeat(1024 * 1024)], ["carriage returns", "y\r".repeat(512 * 1024)]]) {
+    const record = sessionRecord(many(output), { turn: 40 });
+    const bytes = Buffer.byteLength(record.text);
+    assert.ok(bytes <= MAX_RECORD && bytes > MAX_RECORD / 2, name + ": " + bytes);
+    assert.ok(/ CALL shell \| .*c39/.test(record.text), name);
+  }
+});
+
+test("a call or a reply that is cut says so, and the file is not said to hold it whole", () => {
+  const long = "z".repeat(MAX_RECORD);
+  const text = prompt([user("go"), call("START " + long, "ok"), said("SAY " + long), said("done")], { turn: 1 });
+  assert.match(text, /\d+ CALL shell \(CUT IN THE MIDDLE\): .*START/);
+  assert.match(text, /\d+ SAID \(CUT IN THE MIDDLE\): SAY/);
+  assert.doesNotMatch(text, /The full text of every item/);
+  assert.match(text, /Not in it: what is said above to be left out of a very long session, and the missing part of an item marked CUT\./);
+  assert.match(text, /\d+ RESULT \(completed\): ok/);
 });

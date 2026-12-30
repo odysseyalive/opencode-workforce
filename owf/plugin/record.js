@@ -19,8 +19,9 @@
 const FILE_WIDTH = 1500;
 const FILE_REPEAT = 200;
 const FILE_LINES = 25;
-// The most of a session that is kept, newest first. A record of all of a 270 MB session took 850 MB in
-// the server every session shares, and a file of that size in the project, at every judged turn.
+// The most bytes of a session that are kept, newest first. A record of all of a 270 MB session took
+// 850 MB in the server every session shares, and a file of that size in the project, at every judged
+// turn.
 export const MAX_RECORD = 16 * 1024 * 1024;
 const CAPS = [20000, 8000, 3000, 1500, 700, 400, 200];
 
@@ -97,11 +98,48 @@ function fileLines(item) {
   for (const line of item.text.split("\n")) {
     let at = 0;
     for (; at + FILE_WIDTH < line.length; at += FILE_WIDTH - FILE_REPEAT) {
-      out.push(item.id + " " + item.label + " | " + line.slice(at, at + FILE_WIDTH));
+      out.push(nameOf(item) + " | " + line.slice(at, at + FILE_WIDTH));
     }
-    out.push(item.id + " " + item.label + " | " + line.slice(at));
+    out.push(nameOf(item) + " | " + line.slice(at));
   }
   return out;
+}
+
+function nameOf(item) {
+  return item.id + " " + item.label + (item.cut && !item.result ? " (CUT IN THE MIDDLE)" : "");
+}
+
+// The bytes of `fileLines`, counted without building them. A label stands on every line, so 1 MB of
+// short lines became 25 MB in the file.
+function fileBytes(item) {
+  const label = Buffer.byteLength(item.label) + 40; // the number, the mark of a cut, " | " and the line end
+  let bytes = Buffer.byteLength(item.text);
+  for (let start = 0; start <= item.text.length;) {
+    const found = item.text.indexOf("\n", start);
+    const end = found < 0 ? item.text.length : found;
+    bytes += label;
+    for (let at = start; at + FILE_WIDTH < end; at += FILE_WIDTH - FILE_REPEAT) {
+      bytes += label + Buffer.byteLength(item.text.slice(at + FILE_WIDTH - FILE_REPEAT, at + FILE_WIDTH));
+    }
+    start = end + 1;
+  }
+  return bytes;
+}
+
+// Cleans the text, and cuts one that would fill more than `most` bytes in the middle. Returns the bytes.
+function shorten(item, most) {
+  const whole = item.text;
+  for (let keep = whole.length > most ? most / 2 : whole.length; ;) {
+    item.cut = keep * 2 < whole.length;
+    item.text = clean(item.cut ? whole.slice(0, keep) + "\n[cut by the workforce]\n" + whole.slice(-keep) : whole)
+      .trimEnd() || "(none)";
+    const bytes = fileBytes(item);
+    if (bytes <= most || keep < 2) {
+      if (item.cut && item.result) item.hostCut = true; // the juror knows that mark: abstain on the missing part
+      return bytes;
+    }
+    keep = Math.max(1, Math.floor(Math.min(keep, whole.length / 2) * 0.9 * most / bytes));
+  }
 }
 
 // `evidence` is the judged turn's calls with their outputs filled in (`attachOutputs`), `turn` the
@@ -130,7 +168,7 @@ export function sessionRecord(messages, { evidence, turn, fork } = {}) {
   }
 
   // The items over the cap, from the newest back. One huge item is cut, never the reason to drop all.
-  let room = MAX_RECORD;
+  let room = MAX_RECORD - 1000 - 40 * turns.length; // the head of the file and a title for each turn
   let dropped = 0;
   let shortened = false;
   for (let index = turns.length - 1; index >= 0; index -= 1) {
@@ -138,13 +176,9 @@ export function sessionRecord(messages, { evidence, turn, fork } = {}) {
     let from = items.length;
     while (from > 0 && room > 0) {
       const item = items[from - 1];
-      if (item.text.length > MAX_RECORD / 4) {
-        item.text = item.text.slice(0, MAX_RECORD / 8) + "\n[cut by the workforce]\n" + item.text.slice(-MAX_RECORD / 8);
-        item.hostCut = Boolean(item.result); // the juror knows that mark: abstain on the missing part
-        shortened = true;
-      }
-      room -= item.text.length;
+      room -= shorten(item, MAX_RECORD / 4);
       if (room < 0) break;
+      shortened = shortened || item.cut;
       from -= 1;
     }
     if (from) {
@@ -167,7 +201,6 @@ export function sessionRecord(messages, { evidence, turn, fork } = {}) {
     for (const item of items) {
       id += 1;
       item.id = id;
-      item.text = clean(item.text).trimEnd() || "(none)";
       if (item.hostCut) {
         hostCuts += 1;
         item.label = item.label.replace(/\)$/, ", CUT BY THE HOST)");
@@ -199,7 +232,7 @@ export function quoteItem(text, cap, record, label) {
 }
 
 function shown(item, cap) {
-  return quote(item.id + " " + item.label + ": " + cut(item.text, cap, item));
+  return quote(nameOf(item) + ": " + cut(item.text, cap, item));
 }
 
 // The items in `limit` characters: the widest cut that holds them all, else the newest ones.
@@ -231,7 +264,6 @@ export function recordBlock(record, { reply, path, turnLimit, earlierLimit }) {
   const earlier = [];
   let room = earlierLimit;
   let dropped = 0;
-  let shortened = false;
   for (let index = turns.length - 1; index >= 0; index -= 1) {
     const title = "-- turn " + (index + 1) + " --";
     // The newest earlier turn may take half of the room, the older ones share what is left.
@@ -263,12 +295,13 @@ export function recordBlock(record, { reply, path, turnLimit, earlierLimit }) {
         ? " RESULT ... CUT BY THE HOST is not whole anywhere: abstain when a claim turns on the part " +
           "the host cut." : ""),
     path
-      ? "The full text of every item is in the file " + clean(path).replace(/\n/g, " ") + " . Where an " +
+      ? "The text of the items is in the file " + clean(path).replace(/\n/g, " ") + " . Where an " +
         "item is cut and a claim turns on it, you MUST open it before a no and before an abstain: read " +
         "that file with the offset and limit the cut names. For an item left out, grep that file for a " +
         "plain word of the claim first. That file also holds the reply you judge and every earlier " +
         "claim: a line you find there proves something only as a RESULT, a shell job's output or a copied " +
-        "tool result; read the item from its start to know which."
+        "tool result; read the item from its start to know which. Not in it: what is said above to be left " +
+        "out of a very long session, and the missing part of an item marked CUT."
       : "A cut item cannot be opened here: abstain when a claim turns on one.",
     "A RESULT (completed) of (none) means the transcript did not carry it, not that the call did " +
       "nothing. Verify in the tree itself: read, grep and list the files the claim is about before judging it.",

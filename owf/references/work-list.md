@@ -52,8 +52,10 @@ Only the user or the session closes a request the user typed. A message the sess
 into rows stays on the list as `tracked`, comes back under `carried`, and is closed by giving that
 carried row a finished word; any other word (`standing`, `blocked`) makes it a row of the session's
 own. The next prompt names a message whose turn ended with nothing written about it, once; it never
-holds a turn open. Only a message another session sent is retired by itself. The record keeps every open
-issue and trims closed ones past forty.
+holds a turn open. The same holds for a message another session sent. Only an order is retired by
+itself: in the session of an agent, the parent's earlier order that was never split into rows closes
+when a later order has been worked. The record keeps every open issue and trims closed ones past
+forty.
 
 ## Adding a block of work
 
