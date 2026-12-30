@@ -217,11 +217,33 @@ def uncovered(folder, items):
             and (issue.get("id"), row["ask"][:ROW_MAX]) not in named]
 
 
+def linked(folder, asks):
+    """The first link among the folders `render` and `load` write in, or "". As in
+    owf/plugin/files.js, `.opencode` itself may be one: through a link below it, a clone could have
+    a file of the user's replaced."""
+    jobs = os.path.dirname(os.path.abspath(folder))
+    ours = [os.path.dirname(jobs), jobs]
+    if asks:
+        there = os.path.dirname(os.path.abspath(asks))
+        ours += [os.path.dirname(there), there]
+    return next((at for at in ours if os.path.islink(at)), "")
+
+
 def write(path, text):
-    tmp = "%s.%d.tmp" % (path, os.getpid())
-    with open(tmp, "w", encoding="utf-8") as handle:
-        handle.write(text)
-    os.replace(tmp, path)
+    """Beside the file under a name nobody else holds, then moved over it, so a link at either name
+    is never written through. The name ends as the file's own does, for the ignore rules."""
+    tmp = os.path.join(os.path.dirname(path), ".%d.%s" % (os.getpid(), os.path.basename(path)))
+    mode = os.stat(path).st_mode & 0o777 if os.path.isfile(path) and not os.path.islink(path) else None
+    out = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
+    try:
+        with os.fdopen(out, "w", encoding="utf-8") as handle:
+            handle.write(text)
+        if mode is not None:
+            os.chmod(tmp, mode)
+        os.replace(tmp, path)
+    except BaseException:
+        os.remove(tmp)
+        raise
 
 
 # These only say where the user's own config files are. Every other GIT_* variable is dropped before
@@ -304,8 +326,11 @@ def ask_git(root, args, env):
         return done.stdout.decode("utf-8", "replace"), ""
     if "dubious ownership" in said:
         return None, "git will not read the repository at %s, because another user owns it" % root
-    # Quoted as git's words: a planted `.git` file can put any text in them.
-    first = printable(said.strip().split("\n")[0]).replace('"', "'")
+    # Quoted as git's words: a planted `.git` file can put any text in them. Git may print a hint or
+    # a warning before the error.
+    lines = said.strip().split("\n")
+    first = next((x for x in lines if x.startswith(("error:", "fatal:"))), lines[0])
+    first = printable(first).replace('"', "'")
     return None, "git in %s said \"%s\"" % (root, first)
 
 
@@ -407,6 +432,10 @@ def run(argv):
     if project_of(folder) is None:
         sys.stderr.write("owf handoff: \"%s\" is not a handoff folder; name the folder itself, "
                          "<project>/.opencode/workforce/jobs/<name>\n" % printable(folder))
+        return 2
+    link = linked(folder, asks) if command in ("render", "load") else ""
+    if link:
+        sys.stderr.write("owf handoff: %s is a link, so nothing is written there\n" % printable(link, 600))
         return 2
     # Asked before items.json is read, so nothing of a handoff that came with a repository is shown.
     why = origin(folder)[1] if command in ("origin", "load") else ""

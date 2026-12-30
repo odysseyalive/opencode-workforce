@@ -196,6 +196,71 @@ class Handoff(unittest.TestCase):
         self.assertIn({"session": "ses_old", "issue": "i4", "ask": "their row",
                        "status": "superseded"}, self.get(self.asks)["carried"])
 
+    # The defect, tried on 0.8.0: `render` and `load` wrote through a linked folder and through a
+    # link planted at the name of their temporary file.
+    def move(self, name):
+        """The folder at `name` moves out of the project, with a link left in its place."""
+        at = os.path.join(self.tmp, name) if name else self.tmp
+        out = tempfile.mkdtemp(prefix="owf-out-")
+        self.addCleanup(shutil.rmtree, out)
+        shutil.move(at, os.path.join(out, "there"))
+        os.symlink(os.path.join(out, "there"), at)
+        return out
+
+    def content(self, top):
+        found = {}
+        for folder, _dirs, files in os.walk(top):
+            for name in files:
+                with open(os.path.join(folder, name)) as handle:
+                    found[os.path.join(folder, name)] = handle.read()
+        return found
+
+    def test_a_linked_folder_is_not_written_through(self):
+        for name in ("", "jobs", "asks"):
+            self.setUp()
+            out = self.move(name)
+            before = self.content(out)
+            for args in (("load", self.folder, "--asks", self.asks), ("render", self.folder)):
+                if name == "asks" and args[0] == "render":
+                    continue    # it touches nothing there
+                code, _, err = self.owf(*args)
+                self.assertEqual((2, True), (code, "is a link" in err), (name, args[0], err))
+            self.assertEqual(before, self.content(out), name)
+
+    def test_a_linked_opencode_folder_still_works(self):
+        project = os.path.dirname(os.path.dirname(self.tmp))
+        os.rename(os.path.join(project, ".opencode"), os.path.join(project, "shared"))
+        os.symlink("shared", os.path.join(project, ".opencode"))
+        self.assertEqual(0, self.load()[0])
+        self.assertEqual(0, self.owf("render", self.folder)[0])
+
+    def test_a_link_at_the_temporary_name_is_not_written_through(self):
+        victim = os.path.join(self.tmp, "victim")
+        with open(victim, "w") as handle:
+            handle.write("mine")
+        path = os.path.join(self.folder, "JOB.md")
+        before = self.content(self.folder)
+        for name in (".%d.JOB.md", "JOB.md.%d.tmp"):
+            link = os.path.join(self.folder, name % os.getpid())
+            os.symlink(victim, link)
+            try:
+                handoff.write(path, "new")
+            except OSError:
+                pass
+            os.remove(link)
+            self.assertEqual("mine", self.content(self.tmp)[victim])
+        os.chmod(path, 0o600)
+        handoff.write(path, "newer")
+        self.assertEqual(0o600, os.stat(path).st_mode & 0o777)
+        self.assertEqual(sorted(before), sorted(self.content(self.folder)), "a file was left behind")
+
+    def test_a_failed_write_leaves_the_file_and_nothing_beside_it(self):
+        path = os.path.join(self.folder, "JOB.md")
+        before = self.content(self.folder)
+        with self.assertRaises(UnicodeEncodeError):
+            handoff.write(path, "\ud800")
+        self.assertEqual(before, self.content(self.folder))
+
 
 class Origin(unittest.TestCase):
     """The defect, measured on 0.7.0: a git that failed, or a repository planted nearer the handoff
@@ -388,6 +453,16 @@ class Origin(unittest.TestCase):
                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                         stderr=subprocess.DEVNULL)
         self.assertTrue(os.path.exists(ran), "the trap does not work, so the test proves nothing")
+
+    def test_the_reason_is_the_error_and_not_a_hint_before_it(self):
+        fake = os.path.join(self.tmp, "bin")
+        os.makedirs(fake)
+        with open(os.path.join(fake, "git"), "w") as handle:
+            handle.write("#!/bin/sh\necho 'hint: try this' >&2\necho 'warning: so' >&2\n"
+                         "echo 'fatal: the real one' >&2\nexit 128\n")
+        os.chmod(os.path.join(fake, "git"), 0o755)
+        self.commit()
+        self.refused("said \"fatal: the real one\"", PATH=fake + os.pathsep + os.environ["PATH"])
 
     @unittest.skipUnless(sys.platform.startswith("linux"), "no limit on a process's memory here")
     def test_a_prepared_git_folder_cannot_fill_the_memory(self):

@@ -54,7 +54,7 @@ travels and the token counts are the ones a reader can reprice.
   turn.
 - **The record of earlier turns adds up to 12,000 characters** (since 2026-12-29), roughly 3,000
   tokens, plus a read or two when the juror opens a cut item. A first turn adds nothing but the
-  record's rules, about 1,300 characters. Counted from the limits, not from a paid run.
+  record's rules, about 1,600 characters. Counted from the limits, not from a paid run.
 - **Three samples are not a rate.** They show the order of magnitude of one call. They do
   not measure the per-turn spend, because that depends on how often the docket seats, and the
   seating rates are inherited from Claude traffic (G2), not re-measured on OpenCode traffic.

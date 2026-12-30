@@ -73,7 +73,7 @@ When the job's deliverable is in its real place, close the job.
 
    ```bash
    O="${OWF_PROJECT_DIR:-$PWD}/.opencode/workforce/outcomes.md"
-   if [ -L "$O" ]; then echo "outcomes.md is a link: not written"; else
+   if [ -L "$O" ] || [ -L "${O%/*}" ]; then echo "STOP, a link: $O or its folder"; else
      [ -e "$O" ] || printf '%s\n' '# Job outcomes: one line per closed job' > "$O"
      printf '%s\n' '- YYYY-MM-DD <job-id>: <what changed>, <where> (<commit hash, issue id or file:line>)' >> "$O"
    fi
