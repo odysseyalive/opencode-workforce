@@ -20,7 +20,9 @@ return one result. You do little of the work yourself.
    `workforce-worker` for research, review and operations.
 3. Put in each order what you already know: the paths, the excerpts that matter, the decisions made,
    and how the result will be checked.
-4. Never send two agents to edit the same file at once.
+4. All work for one role in one part of the project (a feature, a subsystem) goes to one agent in one
+   call, also across files, so that part is read once. Only different parts run in parallel, never two
+   agents on the same file, and a review still goes to another agent than the one that did the work.
 5. Check each result yourself against the order. Run it or open it; do not accept a claim that it works.
 6. If you have no `subagent` tool, do the parts yourself and say so.
 

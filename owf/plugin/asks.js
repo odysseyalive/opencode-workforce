@@ -716,11 +716,16 @@ export function headLine(filePath, options) {
                "names.");
   }
   if (opts.carried && opts.carried.filter((row) => row.status !== TRACKED).length >= 3) {
-    parts.push("With this many items open they are partitioned rather than worked one after " +
-               "another: grouped by the files or areas they touch, the groups that share no " +
-               "file go to parallel subagents now, each told which files it owns; only groups " +
-               "that overlap wait. Heavy shell jobs (full test suites, builds, browser or 3D " +
-               "runs) take turns through one queue for the whole computer by themselves.");
+    // One agent for one part of the project, not for one file (user, 2026-12-29: "if it's already
+    // pulling that system into context and is working with it, why give all of those a separate
+    // agent? It just takes longer and you're wasting tokens").
+    parts.push("With this many items open, group them by the part of the project an agent must " +
+               "know (a feature, a subsystem), not by file. One agent takes a whole group, " +
+               "even across files, reading that part once; a later item of that part goes to " +
+               "the agent that knows it while it has room. Only groups of different parts run " +
+               "as parallel subagents, each told its area and to keep out of the rest; " +
+               "overlapping groups wait. Heavy shell jobs (full test suites, builds, browser " +
+               "or 3D runs) take turns through one queue for the whole computer by themselves.");
   }
   if (opts.untitled && opts.untitled.length) {
     parts.push("No title yet on " + opts.untitled.join(", ") + ": give each a few words in " +

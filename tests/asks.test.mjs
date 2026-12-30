@@ -353,7 +353,7 @@ test("unsplit messages are carried after the work, never in place of it", () => 
   const rows = carry(led);
   assert.equal(rows[0].ask, "real work");
   assert.equal(rows.length, 40);
-  assert.doesNotMatch(headLine("/p/x.json", { carried: rows }), /partitioned/);
+  assert.doesNotMatch(headLine("/p/x.json", { carried: rows }), /group them by the part/);
 });
 
 test("the index counts a user's unsplit message, and not another session's", () => {
@@ -423,9 +423,13 @@ test("askWords returns the open issue's own words", () => {
   assert.equal(askWords(ledger([]), "i9"), "");
 });
 
-test("the head line asks for partitioning when three or more rows are carried", () => {
-  const text = headLine("/p/x.json", { carried: [{ ask: "a" }, { ask: "b" }, { ask: "c" }] });
-  assert.match(text, /partitioned rather than worked/);
+test("the head line gives one agent one part of the project when three or more rows are carried", () => {
+  const rows = [{ ask: "a" }, { ask: "b" }, { ask: "c" }];
+  const text = headLine("/p/x.json", { carried: rows });
+  assert.match(text, /group them by the part of the project an agent must know/);
+  assert.match(text, /not by file\. One agent takes a whole group, even across files/);
+  assert.doesNotMatch(text, /which files it owns|share no file/);
+  assert.doesNotMatch(headLine("/p/x.json", { carried: rows.slice(1) }), /group them by/);
 });
 
 test("lateMarks lands a carried status from a list whose turn already ended", () => {

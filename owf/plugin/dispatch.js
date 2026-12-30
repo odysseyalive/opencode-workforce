@@ -79,6 +79,11 @@ function advisorLine(installed) {
     "the options considered and the evidence.";
 }
 
+// For the jobs of one message; `headLine` in asks.js says the same of the rows already open.
+const ONE_PART = " Jobs for one role in one part of the project (a feature, a subsystem) go to one " +
+  "agent in one call, however many they are; only jobs in different parts run in parallel, and a " +
+  "review still goes to another agent.";
+
 export function dispatchLine(chart, installed) {
   const have = installed || [];
   const generic = have.filter((name) => name !== ADVISOR);
@@ -89,7 +94,7 @@ export function dispatchLine(chart, installed) {
           "), or a plain subagent when none does"
         : "a plain subagent") + ", spawned with the " +
       "`subagent` tool so the user's next message is not left waiting; the spawn is linked " +
-      "to the issue it works and the work list tracks it until it hands back. " +
+      "to the issue it works and the work list tracks it until it hands back." + ONE_PART + " " +
       "`owf audit --execute` proposes an org." + advisorLine(have);
   }
   const roles = roleSlugs(chart);
@@ -97,6 +102,6 @@ export function dispatchLine(chart, installed) {
   return " This project has a workforce org: " + roles.join(", ") + " (" + roles.length +
     " role(s), `.opencode/workforce/org-chart.md`). A job in this message that an " +
     "employee's description fits goes to that employee, spawned as a subagent with the " +
-    "`subagent` tool; each spawn is that employee's work, not this session's. `owf hire " +
+    "`subagent` tool; each spawn is that employee's work, not this session's." + ONE_PART + " `owf hire " +
     "<role>` writes one if its file is missing." + advisorLine(have);
 }
