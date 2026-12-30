@@ -304,17 +304,17 @@ test("a fallback alone is tracked, never a kickback", () => {
   assert.equal(judgeIssue(issue)[0], "tracked");
 });
 
-test("trackMessage retires only what another session sent, and keeps the new one when nothing was written", () => {
+test("trackMessage retires only a parent's earlier order, and keeps the new one when nothing was written", () => {
   const ledger = emptyLedger("ses_1", "/p");
   const first = opened(ledger, "a".repeat(64), 1).issue;
   const second = opened(ledger, "b".repeat(64), 2).issue;
   first.items = [{ ask: "old message", status: "open", fallback: true }];
   trackMessage(ledger, second.id, false, "2026-12-12T00:00:00Z");
   assert.equal(first.items[0].status, "open", "a typed request was marked finished");
-  for (const origin of [{ peer: { from: "dev" } }, { child: true }]) {
+  for (const [origin, status] of [[{ peer: { from: "dev" } }, "open"], [{ child: true }, "superseded"]]) {
     first.items[0].status = "open";
     trackMessage({ issues: [Object.assign({}, first, origin), second] }, second.id, false, "");
-    assert.equal(first.items[0].status, "superseded");
+    assert.equal(first.items[0].status, status, "a request of another session is closed by nobody but the session");
   }
   assert.equal(second.items[0].fallback, true);
   const written = opened(ledger, "c".repeat(64), 3).issue;

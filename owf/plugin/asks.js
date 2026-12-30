@@ -170,7 +170,7 @@ export function opensIssue(prompt) {
 }
 
 // Whether an issue came from another session (a peer, or the parent that spawned this child).
-// Only those may be closed without a word from the user or the session.
+// Its message itself is no evidence of undone work, and an order is finished when its agents are.
 export function fromAgent(issue) {
   return Boolean(issue && (issue.peer || issue.child));
 }

@@ -406,15 +406,17 @@ export function closeFinished(issue, at) {
   return true;
 }
 
-// Source `track_message`: retire an earlier message another session sent, and, when the session
-// itemized nothing, record this message itself. A message the user typed is never retired here:
-// the next message marked it `superseded`, a finished word, and the request was gone (2026-12-27).
+// Source `track_message`: when the session itemized nothing, record this message itself, and retire
+// an earlier order of the parent in a child session, whose report the parent has had. No other
+// message is retired here. The next message used to mark an earlier one `superseded`, a finished
+// word, and the request was gone: first those the user typed (2026-12-27), and up to 0.8.3 those of
+// another session, which an error or a side question can leave unfinished. The source still does the
+// second; pi-workforce does not.
 export function trackMessage(ledger, issueID, written, at) {
   const target = (ledger.issues || []).find((issue) => issue && issue.id === issueID &&
     issue.state === "open");
-  const peer = Boolean(target && target.peer);
   for (const issue of ledger.issues || []) {
-    if (issue === target || peer || !fromAgent(issue)) continue;
+    if (issue === target || !issue.child || (target && target.peer)) continue;
     if (target && issue.lastTurn > target.lastTurn) continue;
     for (const item of issue.items || []) {
       if (item.fallback === true && !itemDone(item)) {

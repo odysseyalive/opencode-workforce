@@ -303,3 +303,23 @@ test("a short message keeps its row through later messages until the session mar
     h.dispose();
   }
 });
+
+test("a message of another session stays open until this session marks it, and is asked about once", async () => {
+  const h = await boot();
+  try {
+    await prompt(h, "[agent-msg from=dev 10:00Z] Please rename the helper in the parser and tell me the commit.");
+    await endTurn(h);
+    const told = [];
+    for (const text of ["yes, go on", "and the second one", "thanks"]) {
+      await prompt(h, text);
+      told.push(String(h.entries["owf.asks"]).includes("No status was written for i1"));
+      await endTurn(h);
+    }
+    assert.deepEqual(told, [true, false, false], "asked about once");
+    const first = issue(h, "i1");
+    assert.equal(first.state, "open");
+    assert.equal(first.items[0].status, "open");
+  } finally {
+    h.dispose();
+  }
+});

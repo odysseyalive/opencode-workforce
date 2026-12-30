@@ -25,7 +25,7 @@ item_key	workforce/bin/wf-task-tag	1567-1572	owf/plugin/asks.js	itemKey	tests/as
 stamp_item	workforce/bin/wf-task-tag	1574-1591	owf/plugin/asks.js	stampItem	tests/asks.test.mjs	PORTED	the item half of the close-time record
 open_issues	workforce/bin/wf-task-tag	1609-1613	owf/plugin/issues.js	openIssue	tests/issues.test.mjs	PORTED	an issue with no state key read as closed
 current_issue	workforce/bin/wf-task-tag	1615-1645	owf/plugin/issues.js	currentIssue	tests/issues.test.mjs	PORTED	an unlabeled spawn linked to finished work
-track_message	workforce/bin/wf-task-tag	2599-2661	owf/plugin/issues.js	trackMessage	tests/issues.test.mjs	PORTED	a peer's fallback item never retired; since 2026-12-27 a typed message is never retired here, because the next message marked it finished
+track_message	workforce/bin/wf-task-tag	2599-2661	owf/plugin/issues.js	trackMessage	tests/issues.test.mjs	PORTED	a message the session never split into rows is lost; since 2026-12-27 a typed one and since 2026-12-30 one of another session is never retired here, because the next message marked it finished (the source still retires the second)
 judge_issue	workforce/bin/wf-task-tag	3298-3376	owf/plugin/issues.js	judgeIssue	tests/issues.test.mjs	PORTED	an issue closed while an agent is still running, or held while nothing is open
 close_finished	workforce/bin/wf-task-tag	3378-3386	owf/plugin/issues.js	closeFinished	tests/issues.test.mjs	PORTED	the index row left listing a finished issue
 stale_empty	workforce/bin/wf-task-tag	1950-1956	owf/plugin/issues.js	staleEmpty	tests/issues.test.mjs	PORTED	an issue an older release left open with no items, closed by nothing

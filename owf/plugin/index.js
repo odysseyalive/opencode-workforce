@@ -749,7 +749,7 @@ export default {
         const verdict = judgeIssue(issue)[0];
         if (verdict === "closed") closeFinished(issue, now());
         // Its turn ended with nothing written about it: the next prompt says so, once.
-        if (verdict === "tracked" && issue === current && !fromAgent(issue) && !issue.reminder) {
+        if (verdict === "tracked" && issue === current && !issue.child && !issue.reminder) {
           issue.reminder = "due";
         }
       }
