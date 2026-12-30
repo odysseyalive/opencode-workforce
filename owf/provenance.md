@@ -226,7 +226,7 @@ carried.
 | `doctrine-auditor/AGENT.md` | the two classes for an amendment | no, see `amend.md` below |
 | `wf-conform`, `procedure-for-procedures.md` | an IC far above its reachable floor is ordered down to it | yes, `NEAR_FLOOR_RATIO` in `owf/audit/conform.py` |
 | `wf-heal` | the CPU share, and the advisor setting removed | no, see `wf-cpu-share` below and `wf-settings-apply` |
-| `wrap.md` | a release is a pushed tag with a published GitHub release | no, `owf update` pulls the source tree and reads no release |
+| `wrap.md` | a release is a pushed tag with a published GitHub release | in part: since 2026-12-30 `owf update --check` asks the tree's remote for a newer version tag. `owf update` still pulls the source tree and reads no GitHub release |
 | `step-1-survey.md`, `step-2-design.md`, `modes.md` | reasons reworded, history moved out, the run record named | no, no rule changed |
 
 ### The re-pin of 2026-12-24, `05c9196b` to `6b555140` (1.120.0)

@@ -33,9 +33,10 @@ If `$ARGUMENTS` starts with `audit`, `org`, `hire`, `roster`, `lint`, `retire`, 
 - `hooks` → `owf hooks`. Report the hook points and any plugin file that registers none. An
   `ORPHAN` module ships and never runs.
 - `update` → `owf update`. Run it only when the user asked to update. `owf update --check`
-  writes nothing and says whether the install matches the tree; the default pulls the source
-  tree and reinstalls, and stops before the install when the tree is dirty or the pull cannot
-  fast-forward. Report which of those three happened.
+  writes nothing and says whether the install matches the tree and whether a newer release is
+  out on the tree's remote; the default pulls the source tree and reinstalls, and stops before
+  the install when the tree is dirty or the pull cannot fast-forward. Report which of those
+  three happened.
 
 For any other request, run:
 
@@ -47,8 +48,9 @@ owf update --check
 
 Summarize in four lines or fewer: version, host version, how many skills and agents are installed,
 and anything doctor flagged (duplicate skill IDs, a missing executable bit, a manifest row with no
-file). An `update --check` that exits 1 means the install is behind this checkout; say so as a fact,
-not as a failure of the install.
+file). An `update --check` that exits 1 means the install differs from this checkout or a newer
+release is out; say which as a fact, not as a failure of the install. When it says that it compared
+with the local checkout only, say that too: a newer release may be out.
 
 If `$ARGUMENTS` names a task rather than asking for status, do not summarize further. Load the
 skill that owns it and follow that skill:

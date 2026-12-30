@@ -24,6 +24,7 @@ from owf.audit import gitsafe, ledger
 NUMBER = r"\d+\.\d+\.\d+"
 BUMPS = ("patch", "minor", "major")
 LIMIT = 90  # seconds for one question to git or gh
+REMOTE_LIMIT = 20  # for the one question of `owf update --check`, which /owf asks at every status
 # A remote's address can name a program of its own; only these may carry a question to it.
 PROTOCOLS = "file:git:http:https:ssh"
 
@@ -46,7 +47,10 @@ def ask(command, root, env=None, limit=None, preexec=None):
         except BaseException as stop:
             # Its helpers too, or ssh outlives the limit. After a good end they stay: git keeps a
             # login in one.
-            os.killpg(proc.pid, signal.SIGKILL)
+            if hasattr(os, "killpg"):
+                os.killpg(proc.pid, signal.SIGKILL)
+            else:     # Windows
+                proc.kill()
             proc.wait()
             if not isinstance(stop, subprocess.TimeoutExpired):
                 raise
@@ -79,6 +83,27 @@ def git(root, *args):
     else:
         code, out, _ = ask_git(root, list(args))
     return out if code == 0 else None
+
+
+def newer(root, remotes, version):
+    """(the newest N.N.N tag above `version` on the remote `root` pulls from, or None; that remote;
+    why it is not known, or ""). For `owf update --check`."""
+    if not remotes:
+        return None, "", "there is no git remote to ask"
+    branch = (git(root, "symbolic-ref", "-q", "HEAD") or "").strip()
+    followed = (git(root, "for-each-ref", "--format=%(upstream:remotename)", branch) or "").strip() if branch else ""
+    remote = next((name for name in (followed, "origin") if name in remotes), remotes[0])
+    if not re.match(NUMBER + r"\Z", version):
+        return None, remote, "VERSION there is not N.N.N"
+    code, out, error = ask_git(root, ["ls-remote", "--refs", "--tags", "--", remote], REMOTE_LIMIT)
+    if code:
+        return None, remote, "%s gave no answer (%s)" % (remote, plain(error)[:200] or "exit %d" % code)
+    # A tag of the remote is a stranger's text: only short numbers are read.
+    tags = [tuple(int(part) for part in found) for found in
+            re.findall(r"\trefs/tags/([0-9]{1,9})\.([0-9]{1,9})\.([0-9]{1,9})$", out, re.M)]
+    last = max(tags or [(0, 0, 0)])
+    known = tuple(int(part) for part in version.split("."))
+    return "%d.%d.%d" % last if last > known else None, remote, ""
 
 
 def plain(text):

@@ -3,7 +3,8 @@
 
   version   what is installed here
   verify    every manifest.txt row is present; an executable bit that was lost is repaired
-  update    pull the source tree and re-run its install; --check compares and writes nothing
+  update    pull the source tree and re-run its install; --check compares, asks the tree's remote
+            for a newer release and writes nothing
   doctor    what the host looks like: versions, discovery roots, duplicate skill IDs
   ledger    what the last turn actually looked at, from the plugin's own JSONL
   flags     the gate's flags and the reason each was written
@@ -713,7 +714,9 @@ def cmd_update(argv):
 
     `--check` writes nothing and answers "does the install match the tree?", by version and by
     the install's own dry run, because a tree can change below an unchanged VERSION: an edit to
-    a skill during development is a real difference and a version match is not proof of it.
+    a skill during development is a real difference and a version match is not proof of it. It
+    also asks the tree's remote for a newer version tag, because an install that matches an old
+    checkout was called up to date. Without an answer it says that it compared with the checkout only.
 
     The default pulls with `--ff-only` (never a merge, never a rebase) and then re-runs the
     tree's `install`. A pull that cannot fast-forward stops the command before the install, so
@@ -749,9 +752,12 @@ def cmd_update(argv):
                   "Pulls the source tree (git pull --ff-only) and re-runs its install.\n"
                   "It updates the copy this command was started from. --user updates the user\n"
                   "copy instead, and --project the current folder's .opencode.\n"
-                  "--check compares the install with the tree and writes nothing: exit 0 is\n"
-                  "up to date, 1 differs or not installed, 2 cannot check. --source defaults\n"
-                  "to this tree when this is a checkout, and is required on an installed host.\n")
+                  "--check compares the install with the tree, asks the tree's git remote for a\n"
+                  "newer release and writes nothing: exit 0 is up to date, 1 differs, not\n"
+                  "installed or a newer release is out, 2 cannot check. A remote that does not\n"
+                  "answer in 20 seconds is said, and the exit code is that of the tree alone.\n"
+                  "--source defaults to this tree when this is a checkout, and is required on an\n"
+                  "installed host.\n")
             return 0
         else:
             sys.stderr.write("owf update: unknown argument %r\n" % arg)
@@ -804,25 +810,38 @@ def cmd_update(argv):
         remotes = [l.strip() for l in (listed or "").splitlines() if l.strip()]
 
     if check:
+        differs = None
         if have is None:
-            print("update: not installed here")
-            return 1
-        if fresh != have:
-            print("update: %s -> %s available" % (have, fresh))
-            return 1
-        # The bytes can differ under an unchanged version. Ask the installer itself.
-        code, out = run_captured(["bash", install, "--" + scope, "--dry-run"], project)
-        if code != 0:
-            print("update: the install's dry run failed (exit %d)" % code)
-            return 2
-        changed = len([l for l in out.splitlines() if l.startswith("would write ")])
-        if changed:
-            print("update: %d file(s) would change; run `owf update`" % changed)
-            return 1
-        print("update: up to date")
-        return 0
+            differs = "not installed here"
+        elif fresh != have:
+            differs = "%s -> %s available" % (have, fresh)
+        else:
+            # The bytes can differ under an unchanged version. Ask the installer itself.
+            code, out = run_captured(["bash", install, "--" + scope, "--dry-run"], project)
+            if code != 0:
+                print("update: the install's dry run failed (exit %d)" % code)
+                return 2
+            changed = len([l for l in out.splitlines() if l.startswith("would write ")])
+            if changed:
+                differs = "%d file(s) would change; run `owf update`" % changed
+        if differs:
+            print("update: " + differs)
+        if failed:
+            print("update: git cannot read the repository of %s, so whether a newer release is out is "
+                  "not known" % source)
+            return 1 if differs else 2
+        release, remote, unknown = newer_release(source, remotes, fresh)
+        if release:
+            print("update: release %s is out on %s, and the source has %s; run `owf update`"
+                  % (release, remote, fresh))
+        elif not differs:
+            print("update: up to date")
+        if unknown:
+            print("note        compared with the local checkout only: %s" % unknown)
+        return 1 if differs or release else 0
 
-    if dry:
+    # A git that fails stops the update below, so the dry run says that too.
+    if dry and not failed:
         if not is_repo:
             print("would skip  not a git checkout")
         elif not remotes:
@@ -869,6 +888,17 @@ def cmd_update(argv):
     fresh = read_text(source_version_path).strip()
     print("running     bash %s --%s" % (install, scope))
     return run_passthrough(["bash", install, "--" + scope], project)
+
+
+def newer_release(source, remotes, fresh):
+    """What owf/audit/publish.py `newer` says. A copy of this file alone has no such module."""
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    try:
+        from owf.audit import publish
+    except ImportError as exc:
+        return None, "", "cannot load owf/audit (%s)" % exc
+    return publish.newer(source, remotes, fresh)
 
 
 def started_from_project():
@@ -1175,7 +1205,8 @@ def cmd_handoff(argv):
 SUBCOMMANDS = (
     ("version", "print the version installed here"),
     ("verify", "check every manifest row is present; repair a lost executable bit"),
-    ("update", "pull the source tree and re-run its install; --check writes nothing"),
+    ("update", "pull the source tree and re-run its install; --check asks for a newer release and "
+               "writes nothing"),
     ("doctor", "report host version, discovery roots, duplicate skill IDs"),
     ("ledger", "print the last turn's senses, targets and outcomes from the plugin"),
     ("flags", "print the gate's flags and their reasons"),

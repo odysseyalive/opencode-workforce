@@ -6,7 +6,9 @@ this tree and the real install are never touched:
 
 * `--check` compares the install with the source tree and writes nothing. A version match is
   not enough, because a skill can change under an unchanged VERSION, so the install's own dry
-  run decides. Exit 0 is up to date, 1 differs or not installed, 2 cannot check.
+  run decides. It also asks the tree's remote for a newer version tag: an install that matched an
+  old checkout was called up to date. Exit 0 is up to date, 1 differs, not installed or a newer
+  release is out, 2 cannot check.
 * the default pulls with `--ff-only` and then re-runs the tree's install. A dirty tree or a
   pull that cannot fast-forward stops before the install, so a half-updated host is not a
   state the command can leave behind.
@@ -71,7 +73,10 @@ class Base(unittest.TestCase):
         self.env = dict(os.environ, XDG_CONFIG_HOME=self.config, HOME=self.home,
                         GIT_AUTHOR_NAME="owf test", GIT_AUTHOR_EMAIL="owf@example.invalid",
                         GIT_COMMITTER_NAME="owf test",
-                        GIT_COMMITTER_EMAIL="owf@example.invalid")
+                        GIT_COMMITTER_EMAIL="owf@example.invalid",
+                        # This checkout's own remote is a real one, and no test may ask it.
+                        GIT_ALLOW_PROTOCOL="file", GIT_CONFIG_NOSYSTEM="1",
+                        GIT_CONFIG_GLOBAL=os.path.join(self.tmp, "gitconfig"))
         self.install_root = os.path.join(self.config, "opencode")
 
     def update(self, *args, **kwargs):
@@ -167,6 +172,125 @@ class Check(Base):
                 path = os.path.join(current, name)
                 after.append((path, os.path.getsize(path)))
         self.assertEqual(sorted(before), sorted(after), "--check changed the install")
+
+
+class NewerRelease(Base):
+    """The defect: `--check` compared with the local checkout only, so an old install beside an old
+    checkout was called up to date while a newer release was out."""
+
+    def setUp(self):
+        super(NewerRelease, self).setUp()
+        self.bare, self.work = self.git_tree("0.9.0")
+        # In step with the checkout: the dry run of its installer would write nothing.
+        write(os.path.join(self.work, "install"), "#!/bin/sh\nexit 0\n")
+        write(os.path.join(self.install_root, "VERSION"), "0.9.0\n")
+
+    def tag(self, *names, **where):
+        for name in names:
+            self.git(self.work, "push", where.get("to", "origin"), "HEAD:refs/tags/" + name)
+
+    def check(self, *args):
+        return self.update("--source", self.work, "--check", *args)
+
+    def files(self):
+        found = {}
+        for top in (self.work, self.config, self.home, self.bare):
+            for current, _dirs, names in os.walk(top):
+                for name in names:
+                    with open(os.path.join(current, name), "rb") as handle:
+                        found[os.path.join(current, name)] = handle.read()
+        return found
+
+    def fake_git(self, case):
+        fake = os.path.join(self.tmp, "fake")
+        write(os.path.join(fake, "git"), "#!/bin/sh\ncase \" $* \" in %s;; esac\nexec '%s' \"$@\"\n"
+              % (case, shutil.which("git")))
+        os.chmod(os.path.join(fake, "git"), 0o755)
+        self.env["PATH"] = fake + os.pathsep + os.environ["PATH"]
+
+    def test_a_newer_tag_is_said_and_nothing_is_written(self):
+        self.tag("0.2.0", "0.10.0")
+        before = self.files()
+        code, out, err = self.check()
+        self.assertEqual(1, code, out + err)
+        self.assertIn("update: release 0.10.0 is out on origin, and the source has 0.9.0", out)
+        self.assertNotIn("up to date", out)
+        self.assertNotIn("local checkout only", out)
+        self.assertEqual(before, self.files())
+
+    def test_only_a_newer_version_tag_counts(self):
+        self.tag("0.8.0", "0.9.0", "v9.9.9", "9.9.9-rc1", "9.9", "old/9.9.9", "1%s.0.0" % ("0" * 20),
+                 "0.9.1")
+        self.assertIn("release 0.9.1 is out", self.check()[1])
+        self.git(self.work, "push", "origin", ":refs/tags/0.9.1")
+        code, out, err = self.check()
+        self.assertEqual((0, True, False), (code, "update: up to date" in out, "is out" in out), out + err)
+        self.assertNotIn("local checkout only", out)
+
+    def test_a_local_difference_does_not_hide_it(self):
+        self.tag("1.0.0")
+        write(os.path.join(self.install_root, "VERSION"), "0.8.0\n")
+        for line in ("update: 0.8.0 -> 0.9.0 available", "update: not installed here"):
+            code, out, err = self.check()
+            self.assertEqual(1, code, err)
+            self.assertIn(line, out)
+            self.assertIn("release 1.0.0 is out", out)
+            shutil.rmtree(self.install_root, True)
+
+    def test_the_remote_the_branch_follows_is_asked(self):
+        other = os.path.join(self.tmp, "upstream.git")
+        self.git(self.tmp, "init", "--bare", other)
+        self.git(self.work, "remote", "add", "upstream", other)
+        self.git(self.work, "push", "upstream", "HEAD")
+        self.tag("1.0.0", to="upstream")
+        self.assertEqual(0, self.check()[0])
+        self.git(self.work, "push", "-u", "upstream", "HEAD")
+        code, out, _err = self.check()
+        self.assertEqual((1, True), (code, "release 1.0.0 is out on upstream" in out), out)
+
+    def test_without_an_answer_it_says_what_it_compared_with(self):
+        shutil.move(self.bare, self.bare + ".gone")
+        for why in ("origin gave no answer (", "there is no git remote to ask"):
+            if "no git remote" in why:
+                self.git(self.work, "remote", "remove", "origin")
+            write(os.path.join(self.install_root, "VERSION"), "0.9.0\n")
+            code, out, err = self.check()
+            self.assertEqual((0, True), (code, "update: up to date" in out), out + err)
+            self.assertIn("compared with the local checkout only: " + why, out)
+            write(os.path.join(self.install_root, "VERSION"), "0.8.0\n")
+            code, out, _err = self.check()
+            self.assertEqual((1, True), (code, "local checkout only: " + why in out), out)
+
+    def test_a_remote_that_keeps_silent_is_not_waited_for(self):
+        self.fake_git("*' ls-remote '*) sleep 30")
+        code, out, err = run([sys.executable, "-c",
+                              "import sys, time; sys.path.insert(0, sys.argv[1]); from owf.audit import publish\n"
+                              "publish.REMOTE_LIMIT, begin = 1, time.time()\n"
+                              "print(publish.newer(sys.argv[2], ['origin'], '0.9.0'), time.time() - begin < 15)",
+                              ROOT, self.work], env=self.env)
+        self.assertEqual("(None, 'origin', 'origin gave no answer (no answer in 1 seconds)') True", out.strip(), err)
+
+    def test_a_git_that_fails_is_not_up_to_date(self):
+        for broken in ("rev-parse", "remote"):
+            self.fake_git("*' %s '*) exit 128" % broken)
+            write(os.path.join(self.install_root, "VERSION"), "0.9.0\n")
+            code, out, err = self.check()
+            self.assertEqual((2, False), (code, "up to date" in out), (broken, out, err))
+            self.assertIn("git cannot read the repository", out)
+            write(os.path.join(self.install_root, "VERSION"), "0.8.0\n")
+            code, out, err = self.check()
+            self.assertEqual((1, True, True), (code, "0.8.0 -> 0.9.0" in out, "git cannot read" in out), (broken, out, err))
+            code, out, err = self.update("--source", self.work, "--dry-run")
+            self.assertEqual((1, True, ""), (code, "git cannot read" in err, "".join(
+                line for line in out.splitlines() if line.startswith("would"))), (broken, out, err))
+
+    def test_a_copy_of_the_command_alone_still_compares(self):
+        self.tag("1.0.0")
+        lone = os.path.join(self.tmp, "lone", "bin", "owf")
+        write(lone, read(OWF))
+        code, out, err = run([sys.executable, lone, "update", "--source", self.work, "--check"],
+                             env=self.env, cwd=self.tmp)
+        self.assertEqual((0, True), (code, "local checkout only: cannot load owf/audit" in out), out + err)
 
 
 class Pull(Base):
