@@ -499,14 +499,10 @@ text-eval files were listed `retire` while three handbooks, two skills and six a
 modified copy of a SHIPPED file is not protected: its readers are repointed at the resolver by audit
 Step 5d item 2c.
 
-**A code-eval commit gate is stamped by the shipped evaluator.** A project that wired claude-enforcer's
-code-eval enforcement has a commit gate that blocks until `.claude/.code-eval-reviewed` matches the
-tree, and the only writer of that file was the project copy's SKILL.md. The shipped code-evaluator
-stamps it through `wf-code-eval --stamp`, and names a gate that has a `--stamp` of its own for the user to run, because it is the project's program.
-`--migrate` lists every gate it finds and **refuses the `code` retirement as an ORPHANED GATE** when a
-removed file writes `.code-eval-reviewed` and no shipped stamper is reachable. The gate hooks stay the
-project's: workforce has no opt-in hook tier, so shipping them would wire a hard commit block into
-every project (DEF-Q-14).
+**A code-eval commit gate is named here, never opened.** A project that wired claude-enforcer's code-eval
+enforcement has a commit gate that blocks in Claude Code until `.claude/.code-eval-reviewed` matches the
+tree. `wf-code-eval` lists it. It sets no mark: OpenCode runs no hook from a settings file, and setting
+one meant running what the project names. The gate hooks stay the project's (DEF-Q-14).
 **Duplicated registrations are their own finding**: `odyssey-alive` carried `chain-image-eval.sh` twice
 on `PostToolUse` before this step existed, which is the double activation the migration exists to end
 rather than to create.

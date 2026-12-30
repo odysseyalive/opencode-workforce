@@ -343,7 +343,13 @@ test("notes that cannot be read are set aside, never written over, and told once
     const file = p.at("one.json");
     fs.writeFileSync(file, text);
     assert.throws(() => readKept(file, (data) => data && !Array.isArray(data)));
-    assert.equal(fs.existsSync(file), false, text.slice(0, 9));
+    const names = fs.readdirSync(p.at()).filter((name) => name.startsWith("one.json.unread-"));
+    assert.equal(names.length, 1, text.slice(0, 9));
+    assert.equal(fs.readFileSync(p.at(names[0]), "utf8"), text);
+    assert.throws(() => readKept(file, (data) => data && !Array.isArray(data)));
+    assert.equal(fs.readdirSync(p.at()).filter((name) => name.includes(".unread-")).length, 1, "one copy is enough");
+    fs.rmSync(p.at(names[0]));
+    fs.rmSync(file);
     await new Promise((resolve) => setTimeout(resolve, 2)); // the name holds the time
   }
   assert.equal(takeAside(p.root).length, 1, "one name for a file of a project's own name");
@@ -353,4 +359,38 @@ test("notes that cannot be read are set aside, never written over, and told once
   assert.throws(() => readKept(p.at("two.json"), () => true));
   assert.equal(fs.lstatSync(p.at("two.json")).isSymbolicLink(), true);
   assert.throws(() => readKept(p.at("none.json"), () => true), { code: "ENOENT" });
+});
+
+test("an index that cannot be read is built again from the records of the sessions", async () => {
+  const p = project();
+  fs.mkdirSync(p.at("issues"));
+  fs.writeFileSync(p.at("issues", "ses_other1.json"), JSON.stringify({ version: 1, sessionID: "ses_other1",
+    issues: [{ id: "i3", state: "open", ask: "THEIR WORK", items: [{ ask: "THEIR ROW", status: "open" }] }] }));
+  fs.writeFileSync(p.at("issues", "not a session.json"), "{}");
+  fs.writeFileSync(p.at("issues", "index.json"), "{ torn");
+  await turn(p.root, 1);
+  const index = JSON.parse(readState(p.at("issues", "index.json")));
+  assert.equal(index.sessions.ses_other1.open[0].items[0].ask, "THEIR ROW");
+  assert.equal(Object.keys(index.sessions).length, 2);
+});
+
+test("two processes that meet a damaged file lose neither it nor what one of them wrote", () => {
+  const p = project();
+  const code = "import fs from 'node:fs'; import { readKept, writeState } from " +
+    JSON.stringify(new URL("files.js", PLUGIN).href) + ";" +
+    "const [dir, me, at] = process.argv.slice(1); while (Date.now() < Number(at)) {}" +
+    "for (let n = 0; n < 300; n += 1) { const file = dir + '/' + n + '.json';" +
+    " try { readKept(file, (data) => data.good); } catch (error) { writeState(file, JSON.stringify({ good: me })); } }";
+  for (let n = 0; n < 300; n += 1) fs.writeFileSync(p.at(n + ".json"), "{ ORIGINAL " + n);
+  const at = String(Date.now() + 700);
+  const one = (me) => "'" + process.execPath + "' --input-type=module -e \"$CODE\" '" + p.at() + "' " + me + " " + at;
+  const ran = spawnSync("sh", ["-c", one("a") + " & " + one("b") + " & wait"], { env: { ...process.env, CODE: code }, encoding: "utf8" });
+  assert.equal(ran.stderr, "");
+  const names = fs.readdirSync(p.at());
+  for (let n = 0; n < 300; n += 1) {
+    assert.ok(JSON.parse(fs.readFileSync(p.at(n + ".json"), "utf8")).good);
+    const kept = names.filter((name) => name.startsWith(n + ".json.unread-"));
+    assert.ok(kept.length >= 1, "the original of " + n + " is lost");
+    for (const name of kept) assert.equal(fs.readFileSync(p.at(name), "utf8"), "{ ORIGINAL " + n);
+  }
 });

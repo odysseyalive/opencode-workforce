@@ -531,15 +531,31 @@ export default {
       return path.join(issuesRoot(ctx), "index.json");
     }
 
+    function namesIn(dir) {
+      try {
+        return fs.readdirSync(dir);
+      } catch (error) {
+        return [];
+      }
+    }
+
     function readIndex() {
       try {
         const data = readKept(indexFile(), (index) => index && index.sessions &&
           typeof index.sessions === "object");
         return { version: 1, updated: data.updated || null, sessions: data.sessions };
       } catch (error) {
-        // No index yet, or one this plugin cannot read, now set aside: start from empty.
+        const sessions = {};
+        // One that cannot be read is built again: a row without a date is filled in from the record of
+        // its session, in `refreshIndex`.
+        if (error.code !== "ENOENT") {
+          for (const name of namesIn(issuesRoot(ctx))) {
+            const id = name.replace(/\.json$/, "");
+            if (id !== name && SESSION_ID.test(id)) sessions[id] = { updated: null, open: [] };
+          }
+        }
+        return { version: 1, updated: null, sessions };
       }
-      return { version: 1, updated: null, sessions: {} };
     }
 
     function saveIndex(index) {
@@ -1884,8 +1900,9 @@ export default {
         }
         if (unread.length) {
           notice.push("The workforce could not read a file of its own notes: " + unread.join(", ") +
-            ". It was kept beside its place, with .unread in its name, and a new one was started, so " +
-            "work listed there may be missing. Tell the user in one line.");
+            ". It was kept beside its place, with .unread in its name. The list of all sessions is " +
+            "built again from their records by itself; a session's own list starts empty, and what it " +
+            "held is in the kept file. Tell the user in one line.");
         }
         if (notice.length || linksShown.delete(sessionID)) {
           if (notice.length) linksShown.add(sessionID);

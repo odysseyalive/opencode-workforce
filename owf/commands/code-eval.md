@@ -11,13 +11,11 @@ Before flagging anything as dead, read the skill's `references/guards.md`. Befor
 fix, read `references/cross-file-detection.md`. Findings carry HIGH / MEDIUM / LOW, and only
 HIGH-confidence guard-cleared dead code is eligible for an automatic fix.
 
-The review stamp is written through the bundled helper:
+After the review, name the commit gates the project wires, as the skill's § Review gates says:
 
 ```bash
 WF="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/bin"
-"$WF/wf-code-eval" --active on
-"$WF/wf-code-eval" --active off
+"$WF/wf-code-eval"
 ```
 
-A project with no commit gate wired has nothing to stamp; the commands exit 0 and the review is
-still complete. Never stamp a review that left an outstanding HIGH finding.
+A gate runs in Claude Code, and this review does not open it.

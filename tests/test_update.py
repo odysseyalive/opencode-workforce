@@ -189,6 +189,22 @@ class Pull(Base):
         self.assertFalse(os.path.exists(self.install_root),
                          "the install ran despite the dirty tree")
 
+    def test_a_git_that_fails_stops_before_the_install(self):
+        """A failed answer read as no repository, no remote or a clean tree, and the install went on."""
+        _bare, work = self.git_tree("0.2.0")
+        fake = os.path.join(self.tmp, "fake")
+        os.makedirs(fake)
+        real = shutil.which("git")
+        for broken in ("rev-parse", "remote", "status"):
+            with open(os.path.join(fake, "git"), "w") as handle:
+                handle.write("#!/bin/sh\ncase \" $* \" in *' %s '*) exit 128;; esac\nexec '%s' \"$@\"\n"
+                             % (broken, real))
+            os.chmod(os.path.join(fake, "git"), 0o755)
+            self.env["PATH"] = fake + os.pathsep + os.environ["PATH"]
+            code, _out, err = self.update("--source", work)
+            self.assertEqual((1, True), (code, "git cannot" in err), (broken, err))
+            self.assertFalse(os.path.exists(self.install_root), broken)
+
     def test_no_remote_installs_the_local_tree(self):
         work = os.path.join(self.tmp, "work")
         self.git(self.tmp, "init", work)

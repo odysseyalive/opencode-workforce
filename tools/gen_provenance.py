@@ -43,7 +43,7 @@ DEFECTS = {
 HELPER_DEFECTS = {
     "wf-map": "answering 'where in the code' by searching again rather than reading the map the files already hold",
     "wf-memory": "a rule kept only in a config store, invisible to the project and to every other session",
-    "wf-code-eval": "a code review that left no stamp, so a commit gate cannot tell it happened",
+    "wf-code-eval": "a review gate that stays closed after a review, or whose script is gone, with nobody told",
 }
 
 AGENT_DEFECTS = {

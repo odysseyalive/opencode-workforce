@@ -16,7 +16,7 @@ safety model — grep proposes candidates, the compiler and the test suite decid
 |---|---|
 | `Invoke` | /code-eval [review\|sweep] |
 | `Returns` | Findings on dead code, duplication, complexity hotspots, reinvented helpers, and leftover scaffolding, each with a confidence tier. Only HIGH-confidence guard-cleared dead code is auto-fix eligible. |
-| `Fails` | `wf-code-eval --stamp` exits 1 when the reviewed state could not be recorded; the review is then not finished. No other step declares an exit code. |
+| `Fails` | No step declares an exit code. A review gate the project wires stays closed, and is named to the user. |
 
 ## Commands
 
@@ -48,35 +48,20 @@ It is not a user command — it advises before code is written.
    context; a full `sweep` fans out one agent per top-level directory and
    aggregates.
 
-## Enforcement coordination
+## Review gates
 
-A project may wire a code-eval **commit gate**: a hook that blocks `git commit` and `git push`
-while the working tree differs from the hash in `.opencode/.code-eval-reviewed`. The gate hooks
-belong to the project. **This skill writes the stamp they read**, through the shipped
-`wf-code-eval`, so the gate keeps working after a project's own copy of this skill is retired.
-In a project with no gate wired, every command below does nothing and exits 0.
+A project may wire a code-eval **commit gate**: a hook in Claude Code that blocks `git commit` until a
+review has left a mark. OpenCode runs no hook from a settings file, so the gate does not act here, and
+this skill sets no mark for it. After a review, name the gates the project has:
 
 ```bash
 WF="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/bin"
-"$WF/wf-code-eval" --active on     # at the START of every review
-"$WF/wf-code-eval" --active off    # at the END, pass or fail
-"$WF/wf-code-eval" --stamp         # only after a review that left no outstanding HIGH finding
+"$WF/wf-code-eval"
 ```
 
-1. **Loop guard.** Run `--active on` before the first read and `--active off` when the review
-   ends, whatever its outcome. While it is set the gate hooks skip, so this skill's own fixes do
-   not re-trigger them.
-2. **Stamp on a clean pass, and only then.** A review with any outstanding HIGH-tier finding does
-   not stamp. The stamp is the review's receipt; a stamp without a clean review is a forged one.
-   `wf-code-eval` never runs a project's gate. When the gate carries its own `--stamp`, or when the
-   project's git config may start a program, it records nothing, exits 1 and says which one. Where
-   there is a command for the user, it is the last line. Give the user that command and name what it
-   starts. Do not run it yourself unless they say so.
-3. **Before-write direction.** If a before-write gate blocks, consult the `code-design-advisor`,
-   then `touch .opencode/.code-eval-advised` and retry. A clean stamp clears it.
-
-`"$WF/wf-code-eval"` with no flag lists the gates this project wires, and exits 1 if a
-registered gate's script is missing.
+When it lists one, tell the user that this review did not open it: it is opened where it runs, in
+Claude Code, or by a command of its own, which the user looks up in the gate. Do not run a gate or
+write its mark yourself. It exits 1 when the script of a registered gate is missing.
 
 ## Grounding
 

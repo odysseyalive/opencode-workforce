@@ -57,6 +57,29 @@ class Release(unittest.TestCase):
         # RESUME.md was deleted as a superseded artifact; a release must not recreate it.
         self.assertFalse(os.path.exists(os.path.join(self.root, "RESUME.md")))
 
+    def test_a_git_that_fails_is_no_clean_tree(self):
+        """A failed `status` read as a clean tree, and a failed `log` as no commits. The release root
+        is a folder of the repository, so no `.git` stands in it."""
+        top = tempfile.mkdtemp(prefix="owf-release-")
+        self.addCleanup(shutil.rmtree, top, True)
+        subprocess.check_call(["git", "init", "-q", top])
+        root = os.path.join(top, "part")
+        shutil.copytree(self.root, root)
+        real = shutil.which("git")
+        subprocess.check_call("git add -A && git -c user.name=t -c user.email=t@t commit -qm one",
+                              shell=True, cwd=top)
+        path = os.environ["PATH"]
+        self.addCleanup(os.environ.__setitem__, "PATH", path)
+        os.environ["PATH"] = top + os.pathsep + path
+        for broken in ("status", "log", "none"):
+            with open(os.path.join(top, "git"), "w") as handle:
+                handle.write("#!/bin/sh\ncase \" $* \" in *' %s '*) exit 128;; esac\nexec '%s' \"$@\"\n"
+                             % (broken, real))
+            os.chmod(os.path.join(top, "git"), 0o755)
+            code, out, err = run("release", "0.2.0", "--root", root, "--dry-run")
+            self.assertEqual((1, True) if broken != "none" else (0, False),
+                             (code, "git failed" in err), (broken, out, err))
+
     def test_an_existing_note_is_not_rewritten(self):
         self.write_note("0.2.0", "# 0.2.0\n\nMine, edited by hand.\n")
         code, out, err = run("release", "0.2.0", "--root", self.root)

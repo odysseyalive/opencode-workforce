@@ -774,7 +774,9 @@ def cmd_release(argv):
         return 2
 
     # The census: what this release would roll up, derived from git rather than remembered.
-    base = (git(root, "log", "-1", "--format=%H", "--", "VERSION") or "").strip()
+    base = git(root, "log", "-1", "--format=%H", "--", "VERSION")
+    failed = base is None
+    base = (base or "").strip()
     if base:
         subjects = git(root, "log", "--format=%s", base + "..HEAD")
     else:
@@ -782,8 +784,9 @@ def cmd_release(argv):
     commits = [line.strip() for line in (subjects or "").splitlines() if line.strip()]
     commits = [line for line in commits if not line.startswith("release ")]
     status = git(root, "status", "--porcelain")
-    if status is None and os.path.lexists(os.path.join(root, ".git")):
-        sys.stderr.write("owf release: git cannot say whether the tree is clean\n")
+    if (failed or subjects is None or status is None) and in_repository(root):
+        sys.stderr.write("owf release: git failed, so what changed and whether the tree is clean is not "
+                         "known\n")
         return 1
     dirty = len([line for line in (status or "").splitlines() if line.strip()])
 
@@ -934,10 +937,14 @@ def cmd_update(argv):
         print("note        a user copy is installed too (%s), and the user copy's plugin runs"
               % user_root)
 
-    is_repo = (git(source, "rev-parse", "--is-inside-work-tree") or "").strip() == "true"
+    inside = git(source, "rev-parse", "--is-inside-work-tree")
+    is_repo = (inside or "").strip() == "true"
     remotes = []
+    failed = inside is None and in_repository(source)
     if is_repo:
-        remotes = [l.strip() for l in (git(source, "remote") or "").splitlines() if l.strip()]
+        listed = git(source, "remote")
+        failed = listed is None
+        remotes = [l.strip() for l in (listed or "").splitlines() if l.strip()]
 
     if check:
         if have is None:
@@ -968,6 +975,11 @@ def cmd_update(argv):
         print("would run   bash %s --%s --dry-run" % (install, scope))
         return run_passthrough(["bash", install, "--" + scope, "--dry-run"], project)
 
+    if failed:
+        sys.stderr.write("owf update: git cannot read the repository of %s; the install was not touched.\n"
+                         "            To install the files as they are: bash %s --%s\n"
+                         % (source, install, scope))
+        return 1
     if is_repo and remotes:
         status = git(source, "status", "--porcelain")
         if status is None:
@@ -1036,6 +1048,17 @@ def run_passthrough(argv, cwd=None):
     except OSError as exc:
         sys.stderr.write("owf update: cannot run %s (%s)\n" % (argv[0], exc))
         return 127
+
+
+def in_repository(root):
+    """Whether a `.git` stands at `root` or above it. Asked of the disk, so that a git that fails is
+    not taken for a folder without a repository, or for a clean one."""
+    at = os.path.realpath(root)
+    while not os.path.lexists(os.path.join(at, ".git")):
+        if os.path.dirname(at) == at:
+            return False
+        at = os.path.dirname(at)
+    return True
 
 
 def git(root, *args):

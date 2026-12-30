@@ -63,6 +63,7 @@ with this number so a per-file check is possible.
   review sets/clears the `.code-eval-active` loop guard, stamps `.code-eval-reviewed`
   and clears `.code-eval-pending` / `.code-eval-advised` on a clean pass. The five
   intel files are unchanged from v1. `sync` pushes the new block to existing installs.
+  OpenCode Workforce sets none of these marks since 2026-12-30; it names the gates.
 - **v1** (2026-06-04) — Initial release. Language-agnostic cross-file dead-code,
   duplication, and complexity detection and an adversarial false-positive guard
   set. Three-layer model: pre-write advisor agent, post-write reviewer agent,
