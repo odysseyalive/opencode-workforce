@@ -138,3 +138,19 @@ test("a jury folder reached through a link gets no session file", async () => {
     assert.match(seen.prompt, /A cut item cannot be opened here/);
   }
 });
+
+test("a session of 400 MB is judged without filling the memory or the project", async () => {
+  const block = "a line that a tool printed, over and over again\n".repeat(20000); // 1 MB, held once
+  const messages = [];
+  for (let n = 0; n < 400; n += 1) messages.push(user("step " + n), call("c" + n, "run " + n, block), said("done " + n));
+  messages.push(user(ASK), call("last", "npm test", "42 passed"), said("Done."));
+  const before = process.memoryUsage().rss;
+  const start = Date.now();
+  const seen = await judged({ messages });
+  assert.ok(Date.now() - start < 8000, "took " + (Date.now() - start) + " ms");
+  const grown = Math.round((process.memoryUsage().rss - before) / 1048576);
+  assert.ok(grown < 500, "grew by " + grown + " MB");
+  assert.ok(seen.text.length < 24 * 1024 * 1024);
+  assert.match(seen.prompt, /42 passed/);
+  assert.match(seen.prompt, /whole session: no, the oldest/);
+});

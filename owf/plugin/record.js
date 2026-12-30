@@ -19,6 +19,9 @@
 const FILE_WIDTH = 1500;
 const FILE_REPEAT = 200;
 const FILE_LINES = 25;
+// The most of a session that is kept, newest first. A record of all of a 270 MB session took 850 MB in
+// the server every session shares, and a file of that size in the project, at every judged turn.
+export const MAX_RECORD = 16 * 1024 * 1024;
 const CAPS = [20000, 8000, 3000, 1500, 700, 400, 200];
 
 export function jsonish(value) {
@@ -126,6 +129,34 @@ export function sessionRecord(messages, { evidence, turn, fork } = {}) {
     }
   }
 
+  // The items over the cap, from the newest back. One huge item is cut, never the reason to drop all.
+  let room = MAX_RECORD;
+  let dropped = 0;
+  let shortened = false;
+  for (let index = turns.length - 1; index >= 0; index -= 1) {
+    const items = turns[index];
+    let from = items.length;
+    while (from > 0 && room > 0) {
+      const item = items[from - 1];
+      if (item.text.length > MAX_RECORD / 4) {
+        item.text = item.text.slice(0, MAX_RECORD / 8) + "\n[cut by the workforce]\n" + item.text.slice(-MAX_RECORD / 8);
+        item.hostCut = Boolean(item.result); // the juror knows that mark: abstain on the missing part
+        shortened = true;
+      }
+      room -= item.text.length;
+      if (room < 0) break;
+      from -= 1;
+    }
+    if (from) {
+      room = 0;
+      dropped += from;
+      turns[index] = items.slice(from);
+      if (index === turns.length - 1) users = 0; // the turn under judgment is not whole
+    }
+  }
+  if (shortened) gaps.push("a very long item is cut in the middle");
+  if (dropped) gaps.push("the oldest " + dropped + " item(s) are left out, because the session is very long");
+
   const lines = ["The session, oldest first: item number, kind | text. SAID and SUMMARY are the " +
     "model's own words and prove nothing; the last SAID is the reply under judgment. A line over " +
     FILE_WIDTH + " characters goes on in the next one, which repeats its last " + FILE_REPEAT + "."];
@@ -200,6 +231,7 @@ export function recordBlock(record, { reply, path, turnLimit, earlierLimit }) {
   const earlier = [];
   let room = earlierLimit;
   let dropped = 0;
+  let shortened = false;
   for (let index = turns.length - 1; index >= 0; index -= 1) {
     const title = "-- turn " + (index + 1) + " --";
     // The newest earlier turn may take half of the room, the older ones share what is left.

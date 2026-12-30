@@ -9,7 +9,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { attachOutputs, collectTurn, composePrompt, PROMPT_BYTES, PROMPT_LIMIT, runJuror } from "../owf/plugin/jury.js";
-import { sessionRecord } from "../owf/plugin/record.js";
+import { MAX_RECORD, sessionRecord } from "../owf/plugin/record.js";
 import { CASES, promptOf } from "./fixtures/jury-record/build.mjs";
 
 // The shapes F54 measured: a user message carries `text`, an assistant's parts are in `content`.
@@ -221,4 +221,32 @@ test("the blind cases build, and none holds its own answer", () => {
   assert.match(prompts.get("case-13"), /whole session: no, the session is a fork/);
   assert.match(prompts.get("case-14"), /2 HOST: The host's copy[^]*\[Assistant\]: [^]*24 passed/);
   for (const text of prompts.values()) assert.doesNotMatch(text, /expected|blind|fixture/i);
+});
+
+test("a very long session keeps its newest part, and says what is left out", () => {
+  const long = "x".repeat(1024 * 1024 - 1) + "\n";
+  const messages = [];
+  for (let n = 0; n < 300; n += 1) messages.push(user("step " + n), call("run " + n, long + "OUT-" + n), said("done " + n));
+  const record = sessionRecord(messages, { turn: 300 });
+  assert.ok(record.text.length < MAX_RECORD * 1.3, record.text.length + " characters");
+  assert.match(record.text, /OUT-299/);
+  assert.doesNotMatch(record.text, /OUT-100\b/);
+  assert.match(record.gaps.join(), /^the oldest \d+ item\(s\) are left out/);
+  assert.equal(record.opened, true, "the turn under judgment is whole");
+  const text = prompt(messages, { turn: 300 });
+  assert.match(text, /whole session: no, the oldest/);
+  assert.match(text, /this turn complete: yes/);
+
+  // One long turn: its own oldest calls go, so it is not whole.
+  const one = [user("do it all")].concat(messages.filter((message) => message.type !== "user"));
+  assert.match(prompt(one, { turn: 1 }), /this turn complete: no/);
+
+  // One output over everything keeps its two ends, and its neighbours stay.
+  const huge = [user("run it"), call("small", "PROOF"), call("big", "START" + "y".repeat(MAX_RECORD * 2) + "END"), said("ok")];
+  const kept = sessionRecord(huge, { turn: 1 });
+  assert.ok(kept.text.length < MAX_RECORD);
+  for (const word of [/PROOF/, /START/, /yEND/, /RESULT \(completed, CUT BY THE HOST\)/]) assert.match(kept.text, word);
+  assert.equal(kept.gaps.join(), "a very long item is cut in the middle");
+  const under = sessionRecord([user("run it"), call("npm test", "42 passed"), said("ok")], { turn: 1 });
+  assert.deepEqual(under.gaps, []);
 });
