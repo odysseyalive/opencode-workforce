@@ -10,6 +10,8 @@ ownership record.
 import json
 import os
 import shutil
+import signal
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -133,6 +135,53 @@ class Sync(unittest.TestCase):
         os.rename(folder + "-mine", folder)
         self.assertEqual("written", org_sync.sync(self.root, execute=True)[0])
         self.assertEqual([], [name for name in os.listdir(folder) if name.endswith(".tmp")])
+
+    def command(self, *code):
+        """`owf org --sync --execute` as the plugin starts it, or `code`, in a process of its own
+        under a memory cap: without the guard it hangs, or takes all the memory there is."""
+        what = ["-c"] + list(code) if code else [os.path.join(ROOT, "bin", "owf"), "org", "--sync",
+                                                 "--execute"]
+        return subprocess.run(["bash", "-c", 'ulimit -v 3000000 2>/dev/null; exec "$@"', "sh",
+                               sys.executable] + what, cwd=self.root, stdin=subprocess.DEVNULL,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=15,
+                              env=dict(os.environ, PYTHONPATH=ROOT))
+
+    def test_a_pipe_a_device_or_a_huge_file_does_not_hold_the_sync(self):
+        folder = os.path.join(self.root, ".opencode", "workforce")
+        agents = os.path.join(self.root, ".opencode", "agents")
+        os.mkfifo(os.path.join(agents, "pipe.md"))
+        os.symlink("/dev/zero", os.path.join(agents, "zero.md"))
+        os.mkfifo(os.path.join(folder, "timezone"))
+
+        def huge(path):
+            with open(path, "w") as handle:
+                handle.truncate(1 << 40)
+        for name in ("installed.tsv", "org-chart.md", "audit.json"):
+            path = os.path.join(folder, name)
+            for plant in (os.mkfifo, lambda at: os.symlink("/dev/zero", at), huge):
+                kept = path + ".kept"
+                if os.path.exists(path):
+                    os.rename(path, kept)
+                plant(path)
+                done = self.command()
+                self.assertEqual((0, b""), (done.returncode, done.stderr), name)
+                os.remove(path)
+                if os.path.exists(kept):
+                    os.rename(kept, path)
+        text = org_sync.read(self.chart)
+        self.assertNotIn("pipe", text)
+        self.assertNotIn("zero", text)
+
+    def test_a_sync_that_hangs_ends_itself(self):
+        """The plugin starts it and looks away, so nobody else would: not the server, which may be
+        gone by then."""
+        pipe = os.path.join(self.root, "pipe")
+        os.mkfifo(pipe)
+        done = self.command("from owf.audit import org, org_sync\n"
+                            "org_sync.MAX_SECONDS = 1\n"
+                            "org_sync.sync = lambda root, execute: open(%r)\n"
+                            "org.run(['--sync', '--execute'])" % pipe)
+        self.assertEqual(-signal.SIGALRM, done.returncode)
 
     def test_a_second_run_is_clean(self):
         write(os.path.join(self.root, ".opencode", "agents", "editor.md"), "# editor\n")

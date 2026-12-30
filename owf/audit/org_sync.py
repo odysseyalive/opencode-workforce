@@ -28,6 +28,7 @@ RECORD = os.path.join(WORKFORCE, "audit.json")
 AGENTS = os.path.join(".opencode", "agents")
 ADOPTED = "(ADOPTED)"
 GHOST = "(GHOST)"
+MAX_SECONDS = 60    # the plugin starts the sync and looks away, so it ends itself
 SYNCED_RE = re.compile(r"^<!-- Synced: [^>]*-->$", re.M)
 ROLES_HEAD = "| Role | Department | Tier | Scope (in) | Verification |"
 
@@ -57,8 +58,7 @@ def write(path, text):
 
 
 def read(path):
-    with open(path, "r", encoding="utf-8") as handle:
-        return handle.read()
+    return survey_module.read_regular(path, survey_module.MAX_OWN)
 
 
 def sha_bytes(data):
@@ -74,8 +74,7 @@ def load_record(root):
         return None
     try:
         import json
-        with open(path, "r", encoding="utf-8") as handle:
-            data = json.load(handle)
+        data = json.loads(survey_module.read_regular(path, survey_module.MAX_STATE))
     except (IOError, ValueError):
         return None
     return data if isinstance(data, dict) else None
@@ -98,7 +97,7 @@ def agent_slugs(root):
     found = {}
     for current, _dirs, files in os.walk(base):
         for name in files:
-            if not name.endswith(".md"):
+            if not name.endswith(".md") or not os.path.isfile(os.path.join(current, name)):
                 continue
             slug = name[:-3]
             rel = os.path.relpath(os.path.join(current, name), root).replace(os.sep, "/")
@@ -134,7 +133,10 @@ def plan(root):
         return ["%s is a link: not read and not written. Delete it if you did not make it" % link], []
     if not os.path.isfile(chart_path):
         return ["no chart at %s: run `owf audit --execute` first" % CHART], []
-    text = read(chart_path)
+    try:
+        text = read(chart_path)
+    except (IOError, ValueError) as exc:
+        return ["%s cannot be read, not rewritten: %s" % (CHART, exc)], []
     if not owned(root, chart_path, text):
         return ["%s is not owned by the audit record, or was hand-edited: not rewritten"
                 % CHART], []

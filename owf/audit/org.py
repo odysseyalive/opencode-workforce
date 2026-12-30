@@ -16,6 +16,7 @@ Python 3.6 floor (owf/platform.md): no f-strings, no capture_output=, no text=.
 """
 
 import os
+import signal
 import sys
 
 from owf.audit import chart as chart_module
@@ -98,7 +99,11 @@ def run(argv):
 
     if do_sync:
         from owf.audit import org_sync
+        if hasattr(signal, "alarm"):
+            signal.alarm(org_sync.MAX_SECONDS)  # nobody else would end one that hangs
         outcome, notes = org_sync.sync(root, execute=execute)
+        if hasattr(signal, "alarm"):
+            signal.alarm(0)
         for line in notes:
             print("sync    " + line)
         if outcome == "display":

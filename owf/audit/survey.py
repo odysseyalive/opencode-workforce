@@ -28,6 +28,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 
@@ -579,6 +580,29 @@ def git_info(root):
     return info
 
 
+MAX_OWN = 1024 * 1024           # what a person writes; as in owf/plugin/files.js
+MAX_STATE = 64 * MAX_OWN        # what this project's own tools write
+
+
+def read_regular(path, cap, errors="strict"):
+    """The text of a regular file of at most `cap` characters, else IOError.
+
+    The plugin starts the chart sync by itself in every project. A clone can bring a pipe or a link
+    to a device at the name of a file it reads: the first held the process for good, the second
+    filled the memory. The type is asked of the open file, so nothing can take its place."""
+    fd = os.open(path, os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_NOCTTY", 0))
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise IOError("%s is not a regular file" % path)
+        with open(fd, "r", encoding="utf-8", errors=errors, closefd=False) as handle:
+            text = handle.read(cap + 1)
+    finally:
+        os.close(fd)
+    if len(text) > cap:
+        raise IOError("%s is over %d characters" % (path, cap))
+    return text
+
+
 def shipped_files(root):
     """The project-relative paths a `--project` install wrote, from its own record.
 
@@ -588,11 +612,11 @@ def shipped_files(root):
     installed, so only the part after `.opencode/` is read: the tree may be a clone.
     """
     try:
-        with open(os.path.join(root, ".opencode", "workforce", "installed.tsv"), "r",
-                  encoding="utf-8", errors="replace") as handle:
-            rows = [line.rstrip("\n").split("\t") for line in handle]
+        text = read_regular(os.path.join(root, ".opencode", "workforce", "installed.tsv"),
+                            MAX_STATE, "replace")
     except IOError:
         return frozenset()
+    rows = [line.split("\t") for line in text.split("\n")]
     return frozenset(".opencode/" + row[2].rpartition("/.opencode/")[2]
                      for row in rows if len(row) == 4)
 
