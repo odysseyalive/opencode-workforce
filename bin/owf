@@ -31,6 +31,7 @@ Python 3.6 floor (owf/platform.md § Header): no f-strings, no capture_output=, 
 
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -784,6 +785,8 @@ def cmd_release(argv):
     commits = [line.strip() for line in (subjects or "").splitlines() if line.strip()]
     commits = [line for line in commits if not line.startswith("release ")]
     status = git(root, "status", "--porcelain")
+    if subjects is None and git(root, "rev-list", "-n", "1", "--all") == "":
+        failed, subjects = False, ""    # git answered: there is no commit yet
     if (failed or subjects is None or status is None) and in_repository(root):
         sys.stderr.write("owf release: git failed, so what changed and whether the tree is clean is not "
                          "known\n")
@@ -976,9 +979,13 @@ def cmd_update(argv):
         return run_passthrough(["bash", install, "--" + scope, "--dry-run"], project)
 
     if failed:
-        sys.stderr.write("owf update: git cannot read the repository of %s; the install was not touched.\n"
-                         "            To install the files as they are: bash %s --%s\n"
-                         % (source, install, scope))
+        sys.stderr.write(
+            "owf update: git cannot read the repository of %s, for example because another user owns it.\n"
+            "            So nothing was pulled, it is not known whether its files were changed, and the\n"
+            "            install was not touched. If you trust that folder, this runs its install script\n"
+            "            and installs its files as they are:\n%sbash %s --%s\n"
+            % (source, "cd %s && " % shlex.quote(project) if scope == "project" else "",
+               shlex.quote(install), scope))
         return 1
     if is_repo and remotes:
         status = git(source, "status", "--porcelain")

@@ -204,6 +204,18 @@ class Pull(Base):
             code, _out, err = self.update("--source", work)
             self.assertEqual((1, True), (code, "git cannot" in err), (broken, err))
             self.assertFalse(os.path.exists(self.install_root), broken)
+        # The command it prints works as it stands, whatever the paths hold.
+        with open(os.path.join(fake, "git"), "w") as handle:
+            handle.write("#!/bin/sh\nexit 128\n")
+        spaced, project = os.path.join(self.tmp, "my src"), os.path.join(self.tmp, "my 'project")
+        shutil.move(work, spaced)
+        os.makedirs(project)
+        write(os.path.join(spaced, "install"), "#!/bin/sh\necho \"RAN in $PWD with $*\"\n")
+        for scope, where in (("--project", os.path.realpath(project)), ("--user", "/")):
+            code, out, err = self.update("--source", spaced, scope, cwd=project)
+            self.assertEqual((1, True, False), (code, "its install script" in err, "RAN" in out + err), err)
+            code, out, err = run(["sh", "-c", err.strip().splitlines()[-1]], env=self.env, cwd="/")
+            self.assertEqual((0, "RAN in %s with %s" % (where, scope)), (code, out.strip()), err)
 
     def test_no_remote_installs_the_local_tree(self):
         work = os.path.join(self.tmp, "work")

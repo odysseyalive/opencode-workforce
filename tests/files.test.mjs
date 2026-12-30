@@ -374,17 +374,18 @@ test("an index that cannot be read is built again from the records of the sessio
   assert.equal(Object.keys(index.sessions).length, 2);
 });
 
-test("two processes that meet a damaged file lose neither it nor what one of them wrote", () => {
+test("processes that meet a damaged file lose neither it nor what one of them wrote", () => {
   const p = project();
   const code = "import fs from 'node:fs'; import { readKept, writeState } from " +
     JSON.stringify(new URL("files.js", PLUGIN).href) + ";" +
     "const [dir, me, at] = process.argv.slice(1); while (Date.now() < Number(at)) {}" +
     "for (let n = 0; n < 300; n += 1) { const file = dir + '/' + n + '.json';" +
-    " try { readKept(file, (data) => data.good); } catch (error) { writeState(file, JSON.stringify({ good: me })); } }";
+    " try { readKept(file, (data) => data.good); } catch (error) { if (error.code) console.error(error.code); writeState(file, JSON.stringify({ good: me })); } }";
   for (let n = 0; n < 300; n += 1) fs.writeFileSync(p.at(n + ".json"), "{ ORIGINAL " + n);
   const at = String(Date.now() + 700);
+  // Three, so that a rename falls into the moment of another one's link.
   const one = (me) => "'" + process.execPath + "' --input-type=module -e \"$CODE\" '" + p.at() + "' " + me + " " + at;
-  const ran = spawnSync("sh", ["-c", one("a") + " & " + one("b") + " & wait"], { env: { ...process.env, CODE: code }, encoding: "utf8" });
+  const ran = spawnSync("sh", ["-c", one("a") + " & " + one("b") + " & " + one("c") + " & wait"], { env: { ...process.env, CODE: code }, encoding: "utf8" });
   assert.equal(ran.stderr, "");
   const names = fs.readdirSync(p.at());
   for (let n = 0; n < 300; n += 1) {
@@ -393,4 +394,40 @@ test("two processes that meet a damaged file lose neither it nor what one of the
     assert.ok(kept.length >= 1, "the original of " + n + " is lost");
     for (const name of kept) assert.equal(fs.readFileSync(p.at(name), "utf8"), "{ ORIGINAL " + n);
   }
+});
+
+test("a long history does not set the index aside at every prompt", async () => {
+  const p = project();
+  fs.mkdirSync(p.at("issues"));
+  const issue = (id) => ({ id, state: "open", ask: "a".repeat(200), items: Array.from({ length: 6 }, (_, n) =>
+    ({ ask: n + "b".repeat(190), status: "open" })) });
+  for (let n = 0; n < 1000; n += 1) {
+    fs.writeFileSync(p.at("issues", "ses_old" + n + ".json"), JSON.stringify({ version: 1,
+      sessionID: "ses_old" + n, issues: [issue("i1"), issue("i2"), issue("i3")] }));
+  }
+  fs.writeFileSync(p.at("issues", "index.json"), "{");
+  const deep = '{"version":1,"issues":[{"id":"i1","state":"open","title":' + "[".repeat(5000) + "]".repeat(5000) + "}]}";
+  fs.writeFileSync(p.at("issues", "ses_deep.json"), deep);
+  const { said } = await turn(p.root, 4);
+  assert.equal(fs.readdirSync(p.at("issues")).filter((name) => name.includes(".unread-")).length, 1);
+  assert.equal(said.filter((text) => text && text.includes("could not read")).length, 1);
+  const text = readState(p.at("issues", "index.json"));
+  assert.ok(Buffer.byteLength(text) <= MAX_STATE);
+  assert.ok(Object.keys(JSON.parse(text).sessions).length > 500);
+});
+
+test("a memory ledger that cannot be read makes way for a new one, and is told in words of its own", async () => {
+  const p = project();
+  fs.mkdirSync(p.at("carried-memory"));
+  fs.writeFileSync(p.at("carried-memory", "ledger.json"), "{ torn");
+  const store = path.join(HOME, ".claude", "projects", p.root.replace(/[/.]/g, "-"), "memory");
+  fs.mkdirSync(store, { recursive: true });
+  fs.writeFileSync(path.join(store, "rule.md"), "---\nname: r\ndescription: d\ntype: feedback\n---\nTabs.\n");
+  const { said } = await turn(p.root, 2);
+  const names = fs.readdirSync(p.at("carried-memory"));
+  assert.equal(names.length, 1);
+  assert.match(names[0], /^ledger\.json\.unread-/);
+  const text = said.filter(Boolean).join("\n");
+  assert.match(text, /which memory rules this project already holds could not be read/);
+  assert.doesNotMatch(text, /list of all sessions/);
 });

@@ -35,6 +35,7 @@ import {
   reminderLine,
   wantsChecklist,
   relatedIssue,
+  indexText,
   stampItem,
   pathFor,
   pruneFile,
@@ -575,4 +576,27 @@ test("a closed issue reopens for new work, and a stale open row does not reopen 
                                 { ask: "build it", status: "open" }]), { turn: 2 });
   assert.equal(grown.issues[0].state, "open");
   assert.equal(grown.issues[0].closed_at, undefined);
+});
+
+test("the index is never written longer than it can be read, and the oldest sessions give way", () => {
+  const row = (day) => ({ updated: "2026-01-" + String(day).padStart(2, "0") + "T00:00:00Z",
+    open: [{ id: "i1", ask: "ASK" + day, items: [{ ask: "x".repeat(200) }] }] });
+  const sessions = { ses_own: row(1) };
+  for (let day = 28; day > 1; day -= 1) sessions["ses_" + day] = row(day);
+  const index = { version: 1, sessions };
+  const size = Buffer.byteLength(indexText(index, "ses_own", 1e9));
+  assert.deepEqual(JSON.parse(indexText(index, "ses_own", size)), index);
+  const some = JSON.parse(indexText(index, "ses_own", size - 1));
+  assert.deepEqual(Object.keys(some.sessions), Object.keys(sessions));
+  assert.deepEqual(Object.keys(sessions).filter((id) => !some.sessions[id].open[0].items.length), ["ses_2"]);
+  for (let cap = size; cap > 700; cap = Math.floor(cap * 0.8)) {
+    const text = indexText(index, "ses_own", cap);
+    assert.ok(Buffer.byteLength(text) <= cap);
+    const kept = Object.keys(JSON.parse(text).sessions);
+    assert.ok(kept.includes("ses_own"));
+    const days = kept.filter((id) => id !== "ses_own").map((id) => Number(id.slice(4)));
+    assert.ok(!days.length || days[0] === 28 && days.length === 28 - days[days.length - 1] + 1, "the newest are kept");
+  }
+  assert.equal(indexText(index, "ses_own", 50), null);
+  assert.ok(indexText({ version: 1, sessions: { ses_a: null, ses_b: { open: 3 } } }, "ses_c", 120));
 });

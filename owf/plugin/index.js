@@ -30,7 +30,7 @@ import { attachOutputs, collectTurn, composePrompt, incidentJurors, modelRef, ru
 import { sessionRecord } from "./record.js";
 import { ENTRY_KEY as WORKLIST_KEY, render as renderWorkList } from "./worklist.js";
 import { absorbFile as absorbAsks, absorbCarried, carry as carryAsks,
-         ASKS_RULES, foreignCarried, headLine as asksHead, indexRows, openFile as openAsks,
+         ASKS_RULES, foreignCarried, headLine as asksHead, indexRows, indexText, openFile as openAsks,
          askWords, briefLine, carryFile, carryLine, fromAgent, landFile as landAsks, opensIssue,
          staleRow,
          countAsks, sectionCount, asksLine,
@@ -43,7 +43,7 @@ import { claimTrips, gateTrips, loadThresholds, sampleRate, seat } from "./seati
 import { fetchDenied, fetchReason } from "./guards.js";
 import { readPlain, report as codeOrigin } from "./code-origin.js";
 import { appendState, MAX_JOB, MAX_STATE, readProject, readKept, readState, readStateEnd, removeState,
-         stateFolder, takeAside, takeRefusals, takeReplaced, writeState } from "./files.js";
+         stateFolder, takeAside, takeRefusals, takeReplaced, tooDeep, writeState } from "./files.js";
 import { stdinWarning } from "./warnings.js";
 import { unfinished } from "./stop.js";
 import { orderExpectation } from "./subagent.js";
@@ -558,10 +558,11 @@ export default {
       }
     }
 
-    function saveIndex(index) {
+    function saveIndex(index, own) {
       try {
-        const dir = issuesRoot(ctx);
-        writeState(indexFile(), JSON.stringify(index, null, 2) + "\n");
+        const text = indexText(index, own, MAX_STATE);
+        if (text === null) throw new Error("this session's own row is too long");
+        writeState(indexFile(), text);
       } catch (error) {
         if (!error.again) console.error("owf.issues: cannot write the index: " + error);
       }
@@ -596,13 +597,13 @@ export default {
         if (found.size > room) continue;
         room -= found.size;
         try {
-          const other = JSON.parse(readState(file));
-          index.sessions[id] = indexRows(other, now(), id);
+          const text = readState(file);
+          index.sessions[id] = indexRows(tooDeep(text) ? {} : JSON.parse(text), now(), id);
         } catch (error) {
           // An unreadable file keeps its last row; a repair is not a reason to fail a prompt.
         }
       }
-      saveIndex(index);
+      saveIndex(index, safeID(sessionID));
       return index;
     }
 
@@ -1898,11 +1899,18 @@ export default {
             gone.join(", ") + ". What the link led to was neither read nor changed. Tell the user in " +
             "one line, in case they made the link.");
         }
-        if (unread.length) {
-          notice.push("The workforce could not read a file of its own notes: " + unread.join(", ") +
+        const ledgers = unread.filter((name) => name.includes("carried-memory"));
+        const lists = unread.filter((name) => !name.includes("carried-memory"));
+        if (lists.length) {
+          notice.push("The workforce could not read a file of its own notes: " + lists.join(", ") +
             ". It was kept beside its place, with .unread in its name. The list of all sessions is " +
             "built again from their records by itself; a session's own list starts empty, and what it " +
             "held is in the kept file. Tell the user in one line.");
+        }
+        if (ledgers.length) {
+          notice.push("The record of which memory rules this project already holds could not be read. It " +
+            "was kept in .opencode/workforce/carried-memory, with .unread in its name, and a new one " +
+            "starts empty, so rules that were carried over before are named again. Tell the user in one line.");
         }
         if (notice.length || linksShown.delete(sessionID)) {
           if (notice.length) linksShown.add(sessionID);

@@ -37,11 +37,11 @@ SAID = ("OpenCode Workforce sets no mark for a gate: it is opened where it runs,
 
 
 def slurp(path):
-    """A project's file, read only as a regular file under a cap."""
+    """A project's file, read only as a regular file under a cap, or None."""
     try:
         return survey.read_regular(path, survey.MAX_OWN, "replace")
-    except IOError:
-        return ""
+    except (IOError, ValueError):
+        return None
 
 
 INTERPRETER = re.compile(r"(?:env|bash|sh|zsh|dash|node|bun|python[0-9.]*)\Z")
@@ -50,6 +50,8 @@ INTERPRETER = re.compile(r"(?:env|bash|sh|zsh|dash|node|bun|python[0-9.]*)\Z")
 def hook_script(root, command):
     """The script a hook command runs, or None when that cannot be told: an inline `-c` script, or a
     bare name on PATH. The first part of the line that names one decides, never an argument of it."""
+    if "\0" in command:
+        return None
     known = {"OWF_PROJECT_DIR": root, "CLAUDE_PROJECT_DIR": root, "HOME": os.path.expanduser("~")}
     text = re.sub(r"\$\{?(\w+)(?::-[^}]*)?\}?", lambda m: known.get(m.group(1), m.group(0)), command)
     try:
@@ -72,25 +74,29 @@ def hook_script(root, command):
 
 
 def gates(root):
-    """Every registered hook whose script reads the mark, or whose script is gone and was called a
-    commit gate: a dead gate lets every commit through, and nothing else would say so."""
-    out = []
+    """(gates, settings files that could not be read). A gate is a registered hook whose script reads
+    the mark, or whose script is gone and was called a commit gate: a dead gate lets every commit
+    through, and nothing else would say so."""
+    out, unread = [], []
     for folder in (".claude", ".opencode"):
         for name in ("settings.json", "settings.local.json"):
             path = os.path.join(root, folder, name)
+            if not os.path.lexists(path):
+                continue
             try:
-                hooks = json.loads(slurp(path) or "{}").get("hooks")
-            except (AttributeError, ValueError, RecursionError):
+                hooks = json.loads(slurp(path)).get("hooks")
+            except (AttributeError, TypeError, ValueError, RecursionError):
+                unread.append(folder + "/" + name)
                 continue
             for event, command in commands(hooks):
                 script = hook_script(root, command)
                 if script is None:
                     continue
                 present = os.path.isfile(script)
-                if MARKER in slurp(script) or not present and "commit-gate" in os.path.basename(script):
+                if MARKER in (slurp(script) or "") or not present and "commit-gate" in os.path.basename(script):
                     out.append({"settings": folder + "/" + name, "event": event,
                                 "script": shown(root, script), "present": present})
-    return out
+    return out, unread
 
 
 def commands(hooks):
@@ -118,15 +124,18 @@ def main():
     ap.add_argument("--active", choices=("on", "off"), help="accepted, and only lists")
     args = ap.parse_args()
     root = os.path.abspath(args.root)
-    found = gates(root)
+    found, unread = gates(root)
     missing = [g for g in found if not g["present"]]
     if args.json:
-        print(json.dumps({"root": root, "gates": found, "note": SAID}, indent=2))
+        print(json.dumps({"root": root, "gates": found, "unread": unread, "note": SAID}, indent=2))
     else:
         print("code-eval: %d review gate(s) wired in this project, %d missing" % (len(found), len(missing)))
         for g in found:
             print("  %-12s %s  (%s)%s" % (g["event"], g["script"], g["settings"],
                                           "" if g["present"] else "  MISSING: its script is not on disk"))
+        for name in unread:
+            print("  NOT READ     %s: too large, not a regular file or not valid JSON, so a gate in it is "
+                  "not listed" % name)
         if found:
             print(SAID)
     return 1 if missing and not args.stamp and not args.active else 0

@@ -459,6 +459,46 @@ export function carry(ledger, options) {
 // One row per open issue that has something to show, for the project index. Written at the
 // prompt and at every absorb, so another session reads what this one can see. The source's
 // shape is `{sessions: {sid: {file, open: [...]}}}`.
+// The text of the index, never over `cap` bytes: `readKept` takes a longer one for damaged, and an index
+// that grew past it was set aside and built again at every prompt. The oldest sessions lose the items
+// under their issues first, then their rows; the session `own` comes last. Null when even that is too long.
+export function indexText(index, own, cap) {
+  const age = (row) => Date.parse((row || {}).updated) || 0;
+  const ids = Object.keys(index.sessions).filter((id) => id !== own).sort((a, b) =>
+    age(index.sessions[a]) - age(index.sessions[b]));
+  if (index.sessions[own]) ids.push(own);
+  const written = (short, gone) => {
+    const sessions = {};
+    // In the index's own order, which is the order the rows are read in.
+    const at = new Map(ids.map((id, place) => [id, place]));
+    for (const id of Object.keys(index.sessions)) {
+      const row = index.sessions[id];
+      if (at.get(id) < gone) continue;
+      sessions[id] = at.get(id) >= short ? row : Object.assign({}, row, {
+        open: (row && Array.isArray(row.open) ? row.open : []).map((issue) => Object.assign({}, issue, { items: [] })) });
+    }
+    return JSON.stringify(Object.assign({}, index, { sessions }), null, 2) + "\n";
+  };
+  const fits = (text) => Buffer.byteLength(text) <= cap;
+  const whole = written(0, 0);
+  if (fits(whole)) return whole;
+  // The smallest number that fits, found by halves.
+  const least = (make) => {
+    let low = 0;
+    let high = ids.length;
+    while (low < high) {
+      const mid = (low + high) >> 1;
+      if (fits(make(mid))) high = mid;
+      else low = mid + 1;
+    }
+    return make(low);
+  };
+  const short = least((count) => written(count, 0));
+  if (fits(short)) return short;
+  const last = least((count) => written(ids.length, Math.min(count, ids.length - 1)));
+  return fits(last) ? last : null;
+}
+
 export function indexRows(ledger, at, sessionID) {
   const issues = ((ledger && ledger.issues) || []).filter((issue) => issue && issue.state === "open");
   return {

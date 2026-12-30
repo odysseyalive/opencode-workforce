@@ -149,7 +149,7 @@ export function readStateEnd(file, cap = MAX_OWN) {
 
 // The plugin's own files nest under ten deep. They are written with an indent, so one of a million
 // levels would become more text than fits in memory.
-function tooDeep(text) {
+export function tooDeep(text) {
   let depth = 0;
   let quoted = false;
   for (let at = 0; at < text.length; at += 1) {
@@ -170,12 +170,13 @@ const aside = new Map(); // the file that was set aside -> whether it was told
 
 // What a JSON file of the plugin's holds, when it passes `good`. Throws when there is none, and when it
 // cannot be read. Its caller then starts an empty one and writes it, so a file nobody could read gets a
-// second name first: a session record over the cap was replaced by an empty one, unsaid.
-export function readKept(file, good, cap = MAX_STATE) {
+// second name first: a session record over the cap was replaced by an empty one, unsaid. With `move` the
+// first name goes, for a file that this caller does not write again.
+export function readKept(file, good, move = false) {
   for (let tries = 0; tries < 3; tries += 1) {
     const seen = fs.lstatSync(file, { throwIfNoEntry: false });
     try {
-      const text = readState(file, cap);
+      const text = readState(file);
       if (!tooDeep(text)) {
         const data = JSON.parse(text);
         if (good(data)) return data;
@@ -184,33 +185,43 @@ export function readKept(file, good, cap = MAX_STATE) {
       if (error.code === "ENOENT") throw error;
     }
     // A link, a pipe or a device holds nothing of the plugin's, and `writeState` replaces it.
-    if (!seen || !seen.isFile() || !seen.size || keep(file, seen)) break;
+    if (!seen || !seen.isFile() || !seen.size) break;
+    if (!keep(file, seen)) continue;
+    if (move && sameFile(file, seen)) fs.rmSync(file, { force: true });
+    break;
   }
   throw new Error(file + " could not be read");
 }
 
 const kept = new Set(); // the files that have their second name
 
+function sameFile(at, seen) {
+  const now = fs.lstatSync(at, { throwIfNoEntry: false });
+  return Boolean(now) && now.dev === seen.dev && now.ino === seen.ino;
+}
+
 // A second name for the file that was read, `seen`. The file itself stays until `writeState` moves a new
-// one over it. False when another process had written a new one by then: that one is to be read.
+// one over it. False when another process has written a new one by then: that one is to be read.
 function keep(file, seen) {
   const key = [seen.dev, seen.ino, seen.mtimeMs, seen.size].join(":"); // a number alone is used again
   if (kept.has(key)) return true;
   const place = file + ".unread-" + Date.now() + "-" + process.pid;
+  let linked = true;
   try {
     fs.linkSync(file, place);
   } catch (error) {
+    if (error.code === "ENOENT") return false; // another process is moving a new one here right now
     if (!["EPERM", "ENOTSUP", "EOPNOTSUPP", "ENOSYS"].includes(error.code)) throw error;
     fs.copyFileSync(file, place, fs.constants.COPYFILE_EXCL); // a disk without second names
+    linked = false;
   }
-  const now = fs.lstatSync(file, { throwIfNoEntry: false });
-  if (!now || now.ino !== seen.ino) {
-    fs.rmSync(place, { force: true });
+  if (!sameFile(linked ? place : file, seen)) {
+    fs.rmSync(place, { force: true }); // the new one, not the one that was read
     return false;
   }
   kept.add(key);
   aside.set(path.resolve(place), false);
-  return true;
+  return sameFile(file, seen);
 }
 
 // The files set aside in the project at `root` since the last call.

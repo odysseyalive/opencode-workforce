@@ -96,7 +96,7 @@ export function uncarried(files, ledger) {
 
 export function readLedger(projectDir) {
   try {
-    return readKept(path.join(projectDir, LEDGER), (data) => data && typeof data === "object");
+    return readKept(path.join(projectDir, LEDGER), (data) => data && typeof data === "object", true);
   } catch (error) {
     return {};
   }

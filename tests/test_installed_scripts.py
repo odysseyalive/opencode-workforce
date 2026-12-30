@@ -109,9 +109,13 @@ class InstalledScripts(unittest.TestCase):
         ledger = self.put(".opencode/workforce/carried-memory/ledger.json", "{\"rows\": [ torn")
         code, said = self.run_it("bin/wf-memory", "--record", rule, "--home", "AGENTS.md", "--root",
                                  self.project)
-        self.assertEqual((1, True), (code, "not written over" in said), said)
-        with open(ledger) as handle:
+        self.assertEqual((0, True), (code, "could not be read" in said), said)
+        kept = [n for n in os.listdir(os.path.dirname(ledger)) if ".unread-" in n]
+        self.assertEqual(1, len(kept))
+        with open(os.path.join(os.path.dirname(ledger), kept[0])) as handle:
             self.assertEqual("{\"rows\": [ torn", handle.read())
+        with open(ledger) as handle:
+            self.assertEqual(1, len(json.load(handle)["rows"]))
 
     def test_a_passage_is_recorded_for_a_named_agent(self):
         self.put(".opencode/agents/x.md", "---\ndescription: x\n---\nhi\n")
@@ -157,13 +161,14 @@ class InstalledScripts(unittest.TestCase):
 
     def test_what_is_a_gate(self):
         self.put("notes.txt", GATE)
-        for command in ("cat ./notes.txt", "bash -c './notes.txt'", "true 'unbalanced", "./none.sh"):
+        for command in ("cat ./notes.txt", "bash -c './notes.txt'", "true 'unbalanced", "./none.sh", "./a\0b.sh"):
             self.wire(command)
             self.assertIn("0 review gate(s)", self.run_it("bin/wf-code-eval")[1], command)
         for text in ("[]", "null", "{", '{"hooks": 1}', '{"hooks": {"a": [1, {"hooks": [2, {}]}]}}', "[" * 100000):
             self.put(".opencode/settings.json", text)
             code, said = self.run_it("bin/wf-code-eval")
             self.assertEqual((0, True), (code, "0 review gate(s)" in said), said[-300:])
+            self.assertEqual(text[1:9] != '"hooks":', "NOT READ" in said, said[-300:])
         self.wire_claude(".claude/hooks/commit-gate.sh")
         code, said = self.run_it("bin/wf-code-eval")
         self.assertEqual((1, True), (code, "MISSING" in said), said)
@@ -172,7 +177,7 @@ class InstalledScripts(unittest.TestCase):
     def test_settings_that_never_end(self):
         path = os.path.join(self.project, ".opencode", "settings.json")
         os.symlink("/dev/zero", path)
-        self.assertIn("0 review gate(s)", self.capped())
+        self.assertIn("NOT READ     .opencode/settings.json", self.capped())
         os.remove(path)
         os.mkfifo(path)
         self.assertIn("0 review gate(s)", self.capped())

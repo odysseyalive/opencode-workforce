@@ -65,6 +65,8 @@ class Release(unittest.TestCase):
         subprocess.check_call(["git", "init", "-q", top])
         root = os.path.join(top, "part")
         shutil.copytree(self.root, root)
+        code, out, err = run("release", "0.2.0", "--root", root, "--dry-run")
+        self.assertEqual(0, code, "a repository without a commit: " + err)
         real = shutil.which("git")
         subprocess.check_call("git add -A && git -c user.name=t -c user.email=t@t commit -qm one",
                               shell=True, cwd=top)

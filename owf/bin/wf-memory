@@ -299,8 +299,8 @@ def ledger_dir(root, create=False):
 
 
 def load_ledger(root, to_write=False):
-    """The recorded rows. A ledger that is there and cannot be read counts as empty for a listing, and
-    raises OSError for a caller that writes it back."""
+    """The recorded rows. A ledger that is there and cannot be read counts as empty. For a caller that
+    writes it back it is moved aside first, and OSError is raised when that cannot be done."""
     d = ledger_dir(root)
     path = os.path.join(d, LEDGER) if d else ""
     got = read_regular(path) if d else None
@@ -310,7 +310,12 @@ def load_ledger(root, to_write=False):
         data = None
     rows = data.get("rows") if isinstance(data, dict) else None
     if to_write and path and os.path.lexists(path) and not isinstance(rows, list):
-        raise OSError(f"{path} cannot be read, so it is not written over")
+        if os.path.islink(path) or not os.path.isfile(path):
+            raise OSError(f"{path} is not a regular file, so it is not written over")
+        aside = f"{path}.unread-{int(time.time() * 1000)}-{os.getpid()}"
+        os.rename(path, aside)
+        print(f"NOTE: the ledger could not be read. It was kept as {aside}, and a new one starts empty.",
+              file=sys.stderr)
     return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
 
 
