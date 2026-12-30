@@ -326,14 +326,13 @@ class Project(object):
             # A rebase leaves out what was changed in a merge commit itself.
             merged = self.git("rev-list", "-n", "1", "--merges", "HEAD", "--not", "--remotes") != ""
             how = ["--no-rebase", "--no-edit"] if merged else ["--rebase"]
-            pull, kept = self.at("pull", *(how + [self.remote, self.target])), ""
-            # Asked as git stash asks it: with nothing to keep it makes no stash, and the pop would then
-            # take an older one of the user.
+            pull, first = self.at("pull", *(how + [self.remote, self.target])), "Get"
+            # No stash and pop in the command: with nothing left to keep, the pop would take an older stash
+            # of the user. Asked as git pull asks it, so untracked files alone need nothing first.
             if self.git("status", "--porcelain", "--untracked-files=no", "--ignore-submodules=all") != "":
-                pull = " && ".join([self.at("stash"), pull, self.at("stash", "pop", "--index")])
-                kept = " (your changes are stashed meanwhile: when the pull stops, finish it, then do the last part)"
-            self.stops.append("%s on %s has commits that are missing here: someone else pushed. Get them with: "
-                              "%s%s, look at them, then run /wrap again." % (self.target, self.remote, pull, kept))
+                first = "First commit or stash your changes, then get"
+            self.stops.append("%s on %s has commits that are missing here: someone else pushed. %s them with: "
+                              "%s, look at them, then run /wrap again." % (self.target, self.remote, first, pull))
         if self.default and self.target != self.default:
             self.warnings.append("this publishes from the branch %s. The default branch on %s is %s, and it "
                                  "will not have this release." % (self.target, self.remote, self.default))

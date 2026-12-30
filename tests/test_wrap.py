@@ -1167,18 +1167,25 @@ class WrapWayBack(WrapCase):
         self.assertNotIn("HEAD~1", out)
 
     def test_commits_that_are_missing_here(self):
-        """`git pull --rebase` fails on any change, and `git stash` with nothing to keep makes no stash."""
+        """`git pull --rebase` fails on any change. A pop in the advice would take an older stash of the
+        user when the changes are gone by the time it is typed, so the user keeps the changes first."""
         self.sh("echo old > a.txt && git stash -q")  # an older one of the user
         self.elsewhere()
-        advice = r"Get them with: (git .*?)(?: \(|, look)"
-        clean = re.search(advice, self.look(ok=False)).group(1)
-        self.assertNotIn("stash", clean)
+        advice = r"pushed\. (.*) them with: (git .*?), look"
+        first, pull = re.search(advice, self.look(ok=False)).groups()
+        self.assertEqual("Get", first)
         self.put("new.txt", "new\n")
-        self.assertEqual(clean, re.search(advice, self.look(ok=False)).group(1))
+        self.assertEqual((first, pull), re.search(advice, self.look(ok=False)).groups())
         self.sh("echo staged > a.txt && git add a.txt && echo newer > a.txt")
-        self.sh(re.search(advice, self.look(ok=False)).group(1), self.top)
+        first, again = re.search(advice, self.look(ok=False)).groups()
+        self.assertEqual(("First commit or stash your changes, then get", pull), (first, again))
+        self.assertNotIn("stash", again)
+        self.sh("%s && exit 1 || true" % again, self.top)  # typed too early: git refuses, nothing moves
         self.assertEqual("MM a.txt\n?? new.txt", self.sh("git status --porcelain"))
-        self.assertEqual("staged\nnewer\nb", self.sh("git show :a.txt; cat a.txt b.txt"))
+        self.assertEqual("staged\nnewer", self.sh("git show :a.txt; cat a.txt"))
+        self.sh("git commit -qam mine")
+        self.sh(again, self.top)
+        self.assertEqual("newer\nb", self.sh("cat a.txt b.txt"))
         self.assertEqual("1", self.sh("git stash list | wc -l"))
         self.look()
 
