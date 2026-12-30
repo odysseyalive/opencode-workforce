@@ -178,6 +178,7 @@ package owf/audit/__init__.py
 package owf/audit/stamp.py
 package owf/audit/survey.py
 package owf/audit/gitsafe.py
+package owf/audit/publish.py
 package owf/audit/conform.py
 package owf/audit/design.py
 package owf/audit/chart.py

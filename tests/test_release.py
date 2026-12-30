@@ -143,25 +143,6 @@ class Bump(unittest.TestCase):
         self.assertEqual("0.1.0\n", read(os.path.join(self.root, "VERSION")))
 
 
-class Wrap(unittest.TestCase):
-    def test_the_command_exists_and_drives_the_release(self):
-        path = os.path.join(ROOT, "owf", "commands", "wrap.md")
-        self.assertTrue(os.path.isfile(path))
-        with open(path, "r") as handle:
-            text = handle.read()
-        for marker in ("release --review", "release --bump", "tests/run.sh",
-                       "bin/owf"):
-            self.assertIn(marker, text)
-
-    def test_it_commits_checks_and_asks_before_it_publishes(self):
-        text = read(os.path.join(ROOT, "owf", "commands", "wrap.md"))
-        order = [text.index(step) for step in (
-            "git status --short", "tests/run.sh", "Ask one question", 'release --bump <',
-            "git commit -m", "git tag -a", "git push origin HEAD", "gh release create")]
-        self.assertEqual(sorted(order), order)
-        self.assertIn("Never force a push", text)
-
-
 class Dispatcher(unittest.TestCase):
     def test_help_lists_release(self):
         code, out, err = run("--help")

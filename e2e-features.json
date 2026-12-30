@@ -96,6 +96,10 @@
             {
               "runner": "python3",
               "file": "tests/test_release.py"
+            },
+            {
+              "runner": "python3",
+              "file": "tests/test_wrap.py"
             }
           ]
         },

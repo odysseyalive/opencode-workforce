@@ -39,13 +39,19 @@ def limit_memory():
         pass
 
 
-def run(root, args, more=None, timeout=30):
-    """The finished process, with bytes in stdout and stderr. Raises what subprocess.run raises."""
+def command(root, args, more=None):
+    """(argv, environment) of one git call, for a caller that sets its own time limit."""
     env = dict((k, v) for k, v in os.environ.items() if not k.startswith("GIT_") or k in ENV_KEPT)
     # A git too old for the first is allowed no protocol to fetch by.
     env.update(GIT_NO_LAZY_FETCH="1", GIT_ALLOW_PROTOCOL="none", GIT_GRAFT_FILE=os.devnull,
                LC_ALL="C")
     env.update(more or {})
-    return subprocess.run(["git", "-C", root] + SWITCHES + args, stdin=subprocess.DEVNULL,
+    return ["git", "-C", root] + SWITCHES + args, env
+
+
+def run(root, args, more=None, timeout=30):
+    """The finished process, with bytes in stdout and stderr. Raises what subprocess.run raises."""
+    argv, env = command(root, args, more)
+    return subprocess.run(argv, stdin=subprocess.DEVNULL,
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, timeout=timeout,
                           preexec_fn=limit_memory if resource else None)

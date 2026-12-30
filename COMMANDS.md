@@ -35,14 +35,14 @@ keeps working.
 | `owf preflight` | Refuses the config that fails silently before a run, including invalid JSON, a map-form `permissions` block the host drops (F13), a skill directory with no `SKILL.md`, and a chart with no audit marker. |
 | `owf checksums` | Re-hashes every provenance row against the pinned source and checks each carried file exists. Then names every upstream file added or changed since the last review that nobody has decided on (`UNREVIEWED`, exit 1). Takes `--upstream DIR` and `--json`. |
 | `owf hooks` | Lists every plugin file and the hook points it registers, including the files that register none and any module nothing imports (`ORPHAN`). |
-| `owf release --bump <level>` | Cuts a version, writing `VERSION` and the note from the commit subjects. `--review` prints the census and writes nothing. |
+| `owf release --bump <level>` | Cuts a version in the current folder, writing `VERSION` and the note from the commit subjects. `--review` prints the census and writes nothing. `--state` asks the remote and `gh` how the last release stands, what a push would publish and what is in the way. |
 
 ## Commands
 
 | Command | What it does |
 |---|---|
 | `/owf` | The dispatcher above. |
-| `/wrap` | Commits the session's work, rolls it into one version with the note written from the commits, then pushes it and publishes the release. |
+| `/wrap` | Commits the session's work, rolls it into one version with the note written from the commits, asks once, then pushes it and publishes the release. When an earlier release is only half online, it offers to finish that one first. `/wrap commit` only commits. |
 | `/blueprint` | Writes an implementation plan as a file, without implementing it. |
 | `/code-eval` | Reviews code for dead code, duplication and complexity hotspots. |
 | `/text-eval` | Evaluates prose for AI-generation tells and register drift. |
