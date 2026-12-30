@@ -131,11 +131,14 @@ test("a finished file row is never reopened by an open ledger row", () => {
 });
 
 test("a row the user holds or has to answer is not worked, and an unknown word still is", () => {
-  for (const status of ["held", "on hold", "not yet", "waiting", "waiting: user", "decision"]) {
+  for (const status of ["held", "on hold", "not yet", "held: user", "held until I say go",
+                        "on hold until go", "not yet.", "held (type \"go\" to start it)",
+                        "waiting: user", "decision"]) {
     assert.equal(shouldContinue({ issue: issue([{ ask: "deploy", status }]), reply: "" }).continue,
                  false, status);
   }
-  for (const status of ["open", "working", "later", "waiting on ci"]) {
+  for (const status of ["open", "working", "later", "waiting", "waiting on ci", "not yet started",
+                        "not yet tested", "not yet-tested", "held-out set", "holding"]) {
     assert.equal(openRows(issue([{ ask: "deploy", status }])).length, 1, status);
   }
   const both = shouldContinue({ issue: issue([{ ask: "deploy", status: "held" }, OPEN]), reply: "", done: 25 });

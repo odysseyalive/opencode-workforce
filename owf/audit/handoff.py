@@ -61,8 +61,8 @@ RESUME_BANNED = re.compile(
     r"(?:\.claude|\.config/opencode|\.local/share/opencode)(?:/|\b)")
 # `CARRY_ASK` in owf/plugin/asks.js: a longer row is cut there, so it is never written longer.
 ROW_MAX = 200
-# `HELD_WORDS` in owf/plugin/asks.js.
-HELD_WORDS = ("held", "on hold", "not yet")
+# `HELD` in owf/plugin/asks.js.
+HELD_RX = re.compile(r"(?:held|on hold)(?![-\w])|not yet(?! *[-\w])", re.A)
 HELD_TEXT = "until the user says go"
 HELD_MAX = 120
 # The sentence with which a user asks to wait.
@@ -240,7 +240,7 @@ def keep_holds(folder, items):
     marked: it loads as `blocked`, which is not worked either."""
     rows = dict(((issue.get("id"), str(row.get("ask"))[:ROW_MAX]), hold_words(issue, row))
                 for issue in writer_issues(folder) or [] for row in issue.get("items") or []
-                if status_word(row) in HELD_WORDS)
+                if HELD_RX.match(status_word(row)))
     marked = [(i, rows[key]) for i in items if not i.get("held") and i["kind"] != "decision"
               for key in ((r.get("issue"), str(r.get("ask"))[:ROW_MAX]) for r in i.get("replaces", []))
               if key in rows]
@@ -271,7 +271,7 @@ def uncovered(folder, items):
         rows = [r for r in issue.get("items") or [] if r.get("ask") and not r.get("channel")]
         own = [r for r in rows if not r.get("fallback")]
         return own if own or issue.get("peer") or issue.get("child") else rows
-    return [(issue.get("id"), row["ask"] + (" (held)" if status_word(row) in HELD_WORDS else ""))
+    return [(issue.get("id"), row["ask"] + (" (held)" if HELD_RX.match(status_word(row)) else ""))
             for issue in issues if issue.get("state") == "open"
             for row in held(issue)
             if status_word(row) not in closed

@@ -698,7 +698,8 @@ test("a deploy the user holds is not planned or ordered at the turn end, or afte
 });
 
 test("the words a session uses for a wait order nothing; a word nobody knows stays open work", async () => {
-  for (const status of ["on hold", "not yet", "waiting", "waiting: user", "decision", "Held."]) {
+  for (const status of ["on hold", "not yet", "waiting: user", "decision", "Held.", "held until I say go",
+                        "held (type \"go\" to start it)"]) {
     const h = await heldDeploy(status);
     try {
       await quietEnd(h, status);
@@ -809,8 +810,6 @@ test("a list rewritten with the open copy it had does not lift a hold set in ano
     await writes(h, first, "i1", rows("done", "open")); // it ticks the endpoint in the older list
     assert.equal(status(), "held");
     assert.equal(saved(h, "i1").items.find((row) => row.ask === ENDPOINT).status, "done");
-    await sleep(5); // the older list is newer than the hold now
-    await writes(h, first, "i1", [{ ask: DEPLOY, status: "open" }]); // and is written again, ticking nothing
     h.setReply(WAITS);
     await quietEnd(h);
     assert.equal(status(), "held");
@@ -819,6 +818,75 @@ test("a list rewritten with the open copy it had does not lift a hold set in ano
     h.dispose = await mod.default.setup(h.ctx);
     await quietEnd(h, "a restart read the old copy again");
     assert.equal(status(), "held");
+  } finally {
+    h.dispose();
+  }
+});
+
+// OpenCode 2.6.7: the input of `patch` is `{patchText}` alone, so like a shell call it names no path.
+test("a shell or patch edit of an older list lifts no hold, at the turn end, the next message or a restart", async () => {
+  for (const [tool, input] of [["shell", { command: "sed -i s/a/b/ list" }],
+                               ["patch", { patchText: "*** Begin Patch\n*** End Patch" }]]) {
+    for (const next of ["turn end", "message"]) {
+      const h = await boot();
+      try {
+        await prompt(h, WORK);
+        const first = asksFile(h);
+        await writes(h, first, "i1", [{ ask: ENDPOINT, status: "open" }, { ask: DEPLOY, status: "open" }]);
+        await prompt(h, "Oh, and please wait with the deploy of the server until I say go.");
+        await writes(h, asksFile(h), "i2", [{ ask: "wait with the deploy", status: "answered" }],
+                     [{ issue: "i1", ask: ENDPOINT, status: "open" }, { issue: "i1", ask: DEPLOY, status: "held" }]);
+        await sleep(5);
+        fs.writeFileSync(first, checklist("i1", [{ ask: ENDPOINT, status: "done" }, { ask: DEPLOY, status: "open" }]));
+        await h.hooks.tool.find(([name]) => name === "execute.after")[1]({
+          sessionID: h.sessionID, tool, id: "call_s", status: "completed", input, result: { content: [] } });
+        const status = () => saved(h, "i1").items.map((row) => row.status);
+        h.setReply(WAITS);
+        if (next === "message") await prompt(h, "thanks");
+        else await quietEnd(h, tool);
+        assert.deepEqual(status(), ["done", "held"], tool + ", " + next);
+        h.dispose();
+        const mod = await import(ENTRY);
+        h.dispose = await mod.default.setup(h.ctx);
+        await quietEnd(h, tool + ", " + next + ", after a restart");
+        assert.deepEqual(status(), ["done", "held"]);
+      } finally {
+        h.dispose();
+      }
+    }
+  }
+});
+
+test("open set again in a list the plugin has corrected is the session's word", async () => {
+  const h = await boot();
+  try {
+    await prompt(h, WORK);
+    const first = asksFile(h);
+    await writes(h, first, "i1", [{ ask: DEPLOY, status: "open" }]);
+    await prompt(h, "Oh, and please wait with the deploy of the server until I say go.");
+    const second = asksFile(h);
+    const own = [{ ask: "wait with deploys", status: "standing" }]; // no finished row, which rewrites the file too
+    const copy = [{ issue: "i1", ask: DEPLOY, status: "open" }];
+    const status = () => saved(h, "i1").items[0].status;
+    await writes(h, first, "i1", [{ ask: DEPLOY, status: "held" }]);
+    await writes(h, second, "i2", own, copy);
+    assert.equal(status(), "held");
+    assert.equal(JSON.parse(fs.readFileSync(second, "utf8")).carried[0].status, "held", "the file says so");
+    await writes(h, second, "i2", own, copy); // his go came through the question chooser
+    assert.equal(status(), "open");
+    h.setReply("On it.");
+    await endTurn(h, 1);
+    assert.match(h.synthetic[0].text, /PLAN THIS ASK.*Deploy the server/s);
+  } finally {
+    h.dispose();
+  }
+});
+
+test("a row that waits for an agent is taken up again", async () => {
+  const h = await heldDeploy("waiting");
+  try {
+    await endTurn(h, 1);
+    assert.match(h.synthetic[0].text, /PLAN THIS ASK.*Deploy the server/s);
   } finally {
     h.dispose();
   }

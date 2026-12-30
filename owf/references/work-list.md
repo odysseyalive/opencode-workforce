@@ -47,9 +47,9 @@ rows in place, and absorbs whatever the session writes back.
   keeps its reason in the row so the list shows why it waits.
 - Two kinds of row wait for the user. `held`: he told you to wait with it (see below).
   `waiting: user`: you asked him something; set the row to `open` when he has answered. The plugin
-  orders neither. It reads `on hold` and `not yet` as `held`, and `waiting` and `decision` as
-  `waiting: user`, so a row that waits for an agent of yours stays `open`. A word it does not know
-  counts as `open`.
+  orders neither. It reads `on hold` and `not yet` as `held`, and `decision` as `waiting: user`.
+  A word it does not know counts as `open`, and so does `waiting` alone: a row that waits for an agent
+  or a build is picked up again.
 
 ## A held row
 

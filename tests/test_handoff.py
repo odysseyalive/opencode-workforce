@@ -158,8 +158,9 @@ class Handoff(unittest.TestCase):
             self.assertNotIn(word, out)
 
     def test_a_row_the_user_holds_is_held_after_a_handoff(self):
-        rows = [{"ask": "deploy", "status": "held"}, {"ask": "announce it", "status": "On hold."},
-                {"ask": "test it", "status": "open"}]
+        rows = [{"ask": "deploy", "status": "held (type \"go\" to start it)"},
+                {"ask": "announce it", "status": "On hold until go."},
+                {"ask": "test it", "status": "not yet started"}]
         self.put(os.path.join(self.tmp, "issues", "ses_fixture.json"),
                  {"issues": [{"id": "i2", "state": "open", "items": rows}]})
         out = self.owf("render", self.folder)[1]

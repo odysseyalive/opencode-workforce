@@ -611,7 +611,7 @@ export default {
     // and the carried rows: that file is what the session fills in, and its write is what
     // triggers the display.
     const asksSeen = new Map(); // checklist file -> digest of what it held when last read
-    const asksRows = new Map(); // checklist file -> the rows its writer last gave it
+    const asksRows = new Map(); // checklist file -> the rows it held then
     function writeAsks(file, data) {
       try {
         const text = JSON.stringify(data, null, 2) + "\n";
@@ -721,7 +721,7 @@ export default {
             written = true;
           }
           landAsks(ledger, asFile.issue, asFile,
-                   { turn: state ? state.turn : 0, at: now(), written: time });
+                   { turn: state ? state.turn : 0, at: now(), written: time, last: asksRows.get(at) });
           landForeignCarried(asFile.carried, sessionID, time);
           landed = true;
         }
@@ -1736,13 +1736,14 @@ export default {
             .map((name) => {
               const time = fs.statSync(path.join(dir, name)).mtimeMs;
               const file = readAsksFile(readState(path.join(dir, name)));
-              return file && Object.assign(file, { written: time });
+              return file && Object.assign(file, { written: time, last: asksRows.get(path.join(dir, name)) });
             })
             .filter((file) => file && (!opened.issue || file.issue !== opened.issue.id));
           // A file whose rows never landed is the primary record and is absorbed whole; one
           // already on the record takes only its forward marks (`landFile`).
           for (const file of files) {
-            landAsks(issues, file.issue, file, { turn: turn, at: now(), written: file.written });
+            landAsks(issues, file.issue, file,
+                     { turn: turn, at: now(), written: file.written, last: file.last });
             landForeignCarried(file.carried, sessionID, file.written);
           }
         } catch (error) {
@@ -2235,6 +2236,7 @@ export default {
             asksSeen.set(written, digest(text));
             const asFile = readAsksFile(text);
             const last = asksRows.get(written);
+            if (asFile) asksRows.set(written, asFile.items.concat(asFile.carried));
             const target = asFile && asFile.issue
               ? ledger.issues.find((item) => item.id === asFile.issue) : current;
             // A write that dropped the carried rows is repaired before it is read, and the
@@ -2251,7 +2253,6 @@ export default {
                 });
               }
             }
-            const given = asFile && asFile.items.concat(asFile.carried).map((row) => Object.assign({}, row));
             if (target && asFile && absorbAsks(ledger, target.id, asFile,
                                                { turn: turn, at: now(), last: last })) {
               saveIssues(sessionID);
@@ -2271,7 +2272,6 @@ export default {
                 });
               }
             }
-            if (given) asksRows.set(written, given);
             // The list rides the next request of this turn (F35), which is where the source's
             // PostToolUse `additionalContext` lands.
             if (target) {

@@ -53,10 +53,12 @@ export const BLOCKED = "blocked";
 // HELD IS WORK THE USER SAID TO WAIT WITH. No status meant that, so the row stayed `open` and the
 // plugin planned it and then ordered it ("wait with the deploy until I say go", 2026-12-30). It
 // stays on the list and is never planned, ordered or counted as open; the session sets it back
-// to `open` on his word. The other two are what sessions wrote for it before.
-export const HELD_WORDS = ["held", "on hold", "not yet"];
-// Words for a row that waits for the user's answer. Like `blocked`, they owe no continuation.
-export const WAITING_WORDS = ["waiting", "waiting: user", "decision"];
+// to `open` on his word. The other two are what sessions wrote for it before, and any may go on
+// ("held until I say go", the list's own label); "not yet started" and "held-out" are open work.
+export const HELD = /^(?:(?:held|on hold)(?![-\w])|not yet(?! *[-\w]))/;
+// Words for a row that waits for the user's answer. Like `blocked`, they owe no continuation. Bare
+// `waiting` is not one: a row that waits for an agent or a build is picked up again.
+export const WAITING_WORDS = ["waiting: user", "decision"];
 // The word a message is carried and shown under while only its fallback row holds it.
 export const TRACKED = "tracked";
 
@@ -79,7 +81,7 @@ export function itemDone(item) {
 }
 
 export function itemHeld(item) {
-  return HELD_WORDS.indexOf(statusWord(item)) !== -1;
+  return HELD.test(statusWord(item));
 }
 
 // Source `item_key` and `stamp_item`: WHEN an item was done, filed on the issue under a
@@ -226,12 +228,16 @@ function markHold(item, status, at) {
 // Every list this session wrote is read again at each turn end and prompt (`opts.written` is the
 // file's time), and an old one still says `open` for a row held since, or `held` for one freed
 // since. A copy read again sets or lifts a hold only when it is newer than the last such change.
-// In a list the session has just written, a row it left as the file had it (`opts.last`) is no word
-// either: it ticked another row, and the hold was set in another message's list meanwhile.
+// A row left as the file had it before (`opts.last`) is no word either, whatever tool wrote the file:
+// the session ticked another row, and the hold was set in another message's list meanwhile. A restart
+// forgets `opts.last`, so the hold takes the time of the file that was read again.
 function staleHold(item, row, opts) {
   if (itemDone(row) || itemHeld(item) === itemHeld(row)) return false;
   if ((opts.last || []).some((old) => old.ask === row.ask && old.status === row.status &&
-      (old.issue || "") === (row.issue || ""))) return true;
+      (old.issue || "") === (row.issue || ""))) {
+    if (Date.parse(item.hold_at) < opts.written) item.hold_at = new Date(opts.written).toISOString();
+    return true;
+  }
   if (opts.written === undefined) return false;
   const since = Date.parse(item.hold_at);
   const written = Math.floor(opts.written);
