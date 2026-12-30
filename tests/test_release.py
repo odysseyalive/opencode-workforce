@@ -137,6 +137,17 @@ class Bump(unittest.TestCase):
         self.assertIn("## What changed", note)
         self.assertIn("## What it cost", note)
 
+    def test_only_a_release_commit_is_left_out_of_the_note(self):
+        for subject in ("release notes: fix a typo", "release 0.0.9", "release 0.0.8: old words"):
+            with open(os.path.join(self.root, "a.txt"), "a") as handle:
+                handle.write(subject)
+            self.commit(subject)
+        code, out, err = run("release", "--bump", "patch", "--root", self.root, "--review")
+        self.assertEqual(0, code, err)
+        self.assertIn("- release notes: fix a typo\n", out)
+        self.assertNotIn("0.0.9", out)
+        self.assertNotIn("0.0.8", out)
+
     def test_a_bad_bump_is_refused(self):
         code, out, err = run("release", "--bump", "sideways", "--root", self.root)
         self.assertEqual(2, code)

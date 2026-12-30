@@ -25,6 +25,8 @@ SWITCHES = ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=" + os.devnull,
             "-c", "safe.bareRepository=explicit", "-c", "log.showSignature=false",
             # An empty graft file makes git print a hint, which would be shown as an error's reason.
             "-c", "advice.graftFileDeprecated=false", "-c", "mailmap.file=",
+            # The user's own settings that leave files or words out of what a caller here reads.
+            "-c", "diff.relative=false", "-c", "log.showRoot=true", "-c", "i18n.logOutputEncoding=UTF-8",
             "-c", "core.packedGitWindowSize=32m", "-c", "core.packedGitLimit=256m"]
 
 
