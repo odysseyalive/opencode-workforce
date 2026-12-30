@@ -198,15 +198,6 @@ class Handoff(unittest.TestCase):
 
     # The defect, tried on 0.8.0: `render` and `load` wrote through a linked folder and through a
     # link planted at the name of their temporary file.
-    def move(self, name):
-        """The folder at `name` moves out of the project, with a link left in its place."""
-        at = os.path.join(self.tmp, name) if name else self.tmp
-        out = tempfile.mkdtemp(prefix="owf-out-")
-        self.addCleanup(shutil.rmtree, out)
-        shutil.move(at, os.path.join(out, "there"))
-        os.symlink(os.path.join(out, "there"), at)
-        return out
-
     def content(self, top):
         found = {}
         for folder, _dirs, files in os.walk(top):
@@ -215,24 +206,37 @@ class Handoff(unittest.TestCase):
                     found[os.path.join(folder, name)] = handle.read()
         return found
 
-    def test_a_linked_folder_is_not_written_through(self):
-        for name in ("", "jobs", "asks"):
-            self.setUp()
-            out = self.move(name)
+    def test_a_link_on_the_way_is_refused_before_anything_else(self):
+        """Without git, `origin` said HERE for a folder of the user's behind a linked `jobs`."""
+        commands = (("origin",), ("check",), ("render",), ("load", "--asks", self.asks))
+        inside = os.path.dirname(self.tmp)
+        places = [inside, self.tmp, os.path.join(self.tmp, "jobs"), self.folder,
+                  os.path.join(self.folder, "JOB.md"), os.path.join(self.folder, "items.json")]
+        for place in places + [os.path.join(self.tmp, "asks")]:
+            out = tempfile.mkdtemp(prefix="owf-out-")
+            self.addCleanup(shutil.rmtree, out)
+            there = os.path.join(out, os.path.basename(place))
+            shutil.move(place, there)
+            os.symlink(there, place)
             before = self.content(out)
-            for args in (("load", self.folder, "--asks", self.asks), ("render", self.folder)):
-                if name == "asks" and args[0] == "render":
-                    continue    # it touches nothing there
-                code, _, err = self.owf(*args)
-                self.assertEqual((2, True), (code, "is a link" in err), (name, args[0], err))
-            self.assertEqual(before, self.content(out), name)
+            for args in commands if place in places else commands[-1:]:
+                for folder in (self.folder, self.folder + "/", os.path.join(self.folder, "..", "handoff-1")):
+                    code, said, err = self.owf(args[0], folder, *args[1:])
+                    self.assertEqual((2, "", True), (code, said, "is a link" in err), (place, args, err))
+            self.assertEqual(before, self.content(out), place)
+            os.remove(place)
+            shutil.move(there, place)
+        self.assertEqual("HERE", self.owf("origin", self.folder)[1].strip())
 
-    def test_a_linked_opencode_folder_still_works(self):
+    def test_the_projects_own_folder_may_be_a_link(self):
         project = os.path.dirname(os.path.dirname(self.tmp))
-        os.rename(os.path.join(project, ".opencode"), os.path.join(project, "shared"))
-        os.symlink("shared", os.path.join(project, ".opencode"))
-        self.assertEqual(0, self.load()[0])
-        self.assertEqual(0, self.owf("render", self.folder)[0])
+        at = tempfile.mkdtemp(prefix="owf-out-")
+        self.addCleanup(shutil.rmtree, at)
+        os.symlink(project, os.path.join(at, "p"))
+        folder = self.folder.replace(project, os.path.join(at, "p"))
+        self.assertEqual((0, "HERE"), (self.owf("origin", folder)[0],
+                                       self.owf("origin", folder)[1].strip()))
+        self.assertEqual(0, self.owf("render", folder)[0])
 
     def test_a_link_at_the_temporary_name_is_not_written_through(self):
         victim = os.path.join(self.tmp, "victim")
@@ -398,7 +402,7 @@ class Origin(unittest.TestCase):
                       os.path.join(self.folder, "from-x"), "/nonexistent"):
             code, out, err = self.owf("origin", wrong)
             self.assertEqual((2, ""), (code, out), wrong)
-            self.assertIn("is not a handoff folder", err)
+            self.assertIn("is a link" if wrong.endswith("a-link") else "is not a handoff folder", err)
         self.assertEqual(3, self.owf("origin", relative)[0])
         self.assertEqual(3, self.owf("origin", relative + "/")[0])
         os.makedirs(os.path.join(self.project, "sub"))

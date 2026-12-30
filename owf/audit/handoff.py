@@ -27,7 +27,8 @@ that no entry `replaces`, so forgetting one takes ignoring a line that names it 
 LOADING TWICE ADDS NOTHING. A loaded row carries `from`, `<folder>#<id>`, and is looked for in the
 checklist and in the session's issue record, which also keeps the rows already finished.
 
-Exit 0 done, 1 the file is not valid, 2 usage, unreadable or not a handoff folder, 3 git tracks the
+Exit 0 done, 1 the file is not valid, 2 usage, unreadable, not a handoff folder or behind a link,
+3 git tracks the
 handoff or cannot say whether it does, so the user decides (`origin`), 4 no items.json or a newer
 version: use the skill's prose step.
 Python 3.6 floor (owf/platform.md): no f-strings, no capture_output=, no text=.
@@ -217,11 +218,15 @@ def uncovered(folder, items):
 
 
 def linked(folder, asks):
-    """The first link among the folders `render` and `load` write in, or "". As in
-    owf/plugin/files.js, `.opencode` itself may be one: through a link below it, a clone could have
-    a file of the user's replaced."""
-    jobs = os.path.dirname(os.path.abspath(folder))
-    ours = [os.path.dirname(jobs), jobs]
+    """The first link between the project's folder and what a handoff holds, or "".
+
+    The defect, tried on 0.8.1: with `jobs` a link to a folder outside the project, `origin` said HERE
+    for every folder there, and the skill moves from and deletes a folder that is HERE. The project's
+    own folder may be a link; `.opencode` may not, unlike for the plugin's notes, because nothing is
+    deleted there."""
+    jobs = os.path.dirname(folder)
+    ours = [os.path.dirname(os.path.dirname(jobs)), os.path.dirname(jobs), jobs, folder,
+            os.path.join(folder, "JOB.md"), os.path.join(folder, "items.json")]
     if asks:
         there = os.path.dirname(os.path.abspath(asks))
         ours += [os.path.dirname(there), there]
@@ -251,8 +256,7 @@ def project_of(folder):
     answered HERE for it."""
     path = os.path.abspath(folder)
     parts = path.split(os.sep)
-    if not folder or parts[-4:-1] != [".opencode", "workforce", "jobs"] or \
-            os.path.islink(path) or not os.path.isdir(path):
+    if not folder or parts[-4:-1] != [".opencode", "workforce", "jobs"] or not os.path.isdir(path):
         return None
     return os.sep.join(parts[:-4]) or os.sep
 
@@ -396,9 +400,11 @@ def run(argv):
         sys.stderr.write("owf handoff: \"%s\" is not a handoff folder; name the folder itself, "
                          "<project>/.opencode/workforce/jobs/<name>\n" % printable(folder))
         return 2
-    link = linked(folder, asks) if command in ("render", "load") else ""
+    folder = os.path.abspath(folder)
+    link = linked(folder, asks)
     if link:
-        sys.stderr.write("owf handoff: %s is a link, so nothing is written there\n" % printable(link, 600))
+        sys.stderr.write("owf handoff: STOP, %s is a link: save, move and delete nothing there, and "
+                         "tell the user\n" % printable(link, 600))
         return 2
     # Asked before items.json is read, so nothing of a handoff that came with a repository is shown.
     why = origin(folder)[1] if command in ("origin", "load") else ""

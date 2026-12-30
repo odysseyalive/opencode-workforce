@@ -10,6 +10,10 @@ says everything the next session needs. The session start names the newest one n
 a line starting `HANDOFF`. It is between the user's sessions, never the `HANDOFF.md` an agent writes
 for its manager at a turn limit.
 
+**When a block prints `STOP, a link:`, or `owf handoff` says so,** save nothing there, do no later
+step, and tell the user which link it is. A project can bring one that leads to a folder of the
+user's, and the steps below move and delete.
+
 ## Write
 
 1. Gather the facts from the tree, not from memory:
@@ -27,7 +31,7 @@ for its manager at a turn limit.
    in step 5's shape, keep its `created:` line, and add any heading or key line it lacks.
 
    ```bash
-   J="${OWF_PROJECT_DIR:-$PWD}/.opencode/workforce/jobs"; for d in "${J%/*}" "$J"; do [ -L "$d" ] && { echo "STOP, a link: $d"; exit 1; }; done; H="$J/handoff-$(date +%Y%m%d-%H%M%S)"; mkdir -p "$H"; [ -e "$J/.gitignore" ] || [ -L "$J/.gitignore" ] || printf '*\n' > "$J/.gitignore"; echo "$H"
+   J="${OWF_PROJECT_DIR:-$PWD}/.opencode/workforce/jobs"; for d in "${J%/*/*}" "${J%/*}" "$J"; do [ -L "$d" ] && { echo "STOP, a link: $d"; exit 1; }; done; H="$J/handoff-$(date +%Y%m%d-%H%M%S)"; mkdir -p "$H"; [ -e "$J/.gitignore" ] || [ -L "$J/.gitignore" ] || printf '*\n' > "$J/.gitignore"; echo "$H"
    ```
 
 3. Fold in every other job folder a session here wrote, so this handoff is the only one of ours
@@ -35,6 +39,7 @@ for its manager at a turn limit.
 
    ```bash
    J="${OWF_PROJECT_DIR:-$PWD}/.opencode/workforce/jobs"; H=<the folder from step 2>
+   for d in "${J%/*/*}" "${J%/*}" "$J"; do [ -L "$d" ] && { echo "STOP, a link: $d"; exit 1; }; done
    for d in "$J"/*/; do
      n=${d%/}; n=${n##*/}; [ "$J/$n" = "$H" ] && continue
      case "$n" in ""|.*|*[!A-Za-z0-9._-]*) echo "leave it: a folder whose name holds other characters"; continue;; esac
@@ -82,6 +87,7 @@ for its manager at a turn limit.
 
    ```bash
    J="${OWF_PROJECT_DIR:-$PWD}/.opencode/workforce/jobs"; H=<the folder from step 2>; n=<a name the listing printed after ==>
+   for d in "${J%/*/*}" "${J%/*}" "$J"; do [ -L "$d" ] && { echo "STOP, a link: $d"; exit 1; }; done
    case "$n" in ""|.*|*[!A-Za-z0-9._-]*) n=;; esac; { [ -L "$J/$n" ] || [ "$J/$n" = "$H" ]; } && n=
    set -- <each path inside the folder the work needs, single-quoted: a file, a directory, or . for all of it>
    R=$(cd -P -- "$J/${n:?not a folder to fold}" && pwd -P) && HR=$(cd -P -- "$H" && pwd -P) || exit 1
@@ -224,7 +230,7 @@ for its manager at a turn limit.
    letters, digits, `.`, `_` and `-`:
 
    ```bash
-   rm -rf "${OWF_PROJECT_DIR:-$PWD}/.opencode/workforce/jobs/<folder>"
+   J="${OWF_PROJECT_DIR:-$PWD}/.opencode/workforce/jobs"; for d in "${J%/*/*}" "${J%/*}" "$J" "$J/<folder>"; do [ -L "$d" ] && { echo "STOP, a link: $d"; exit 1; }; done; rm -rf "$J/<folder>"
    ```
 
 7. Tell the user the path, the `next:` line, what step 4 stopped, and which folders were folded
@@ -259,7 +265,7 @@ copied.
    owf handoff origin '<the handoff folder>'
    ```
 
-   `HERE` (exit 0): go on. Exit 2 is no answer: the path is not a handoff folder, so correct it. `NOT FROM HERE` (exit 3): git tracks it, so it came with the
+   `HERE` (exit 0): go on. Exit 2 is no answer: the path is not a handoff folder, so correct it, or there is a link on the way, so stop. `NOT FROM HERE` (exit 3): git tracks it, so it came with the
    repository, or git could not say. Tell the user what it printed, and follow the handoff only
    after they say to. A project in no repository at all is `HERE`, because git can say nothing
    there, so a handoff that came in an unpacked archive still counts as written here.

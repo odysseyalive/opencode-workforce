@@ -22,6 +22,9 @@ elsewhere.
 `~/.opencode/workforce/jobs/` and every account starting in `~` reads it. Save there without asking
 the user to pick a scope or an account.
 
+**When a block prints `STOP, a link:`,** save nothing there, do no later step, and tell the user
+which link it is. A project can bring one that leads to a folder of the user's.
+
 ## Starting a job
 
 1. Pick a `<job-id>`: short, lowercase, letters, digits, `.`, `_` and `-` only, such as
@@ -30,7 +33,7 @@ the user to pick a scope or an account.
    and covers `jobs/` only, never `.opencode/` itself:
 
    ```bash
-   J="${OWF_PROJECT_DIR:-$PWD}/.opencode/workforce/jobs"; for d in "${J%/*}" "$J" "$J/<job-id>"; do [ -L "$d" ] && { echo "STOP, a link: $d"; exit 1; }; done; mkdir -p "$J/<job-id>"; [ -e "$J/.gitignore" ] || [ -L "$J/.gitignore" ] || printf '*\n' > "$J/.gitignore"
+   J="${OWF_PROJECT_DIR:-$PWD}/.opencode/workforce/jobs"; for d in "${J%/*/*}" "${J%/*}" "$J" "$J/<job-id>"; do [ -L "$d" ] && { echo "STOP, a link: $d"; exit 1; }; done; mkdir -p "$J/<job-id>"; [ -e "$J/.gitignore" ] || [ -L "$J/.gitignore" ] || printf '*\n' > "$J/.gitignore"
    ```
 
 3. Write `$J/<job-id>/JOB.md` in this exact shape. The session start reads the four `key:` lines,
@@ -73,7 +76,7 @@ When the job's deliverable is in its real place, close the job.
 
    ```bash
    O="${OWF_PROJECT_DIR:-$PWD}/.opencode/workforce/outcomes.md"
-   if [ -L "$O" ] || [ -L "${O%/*}" ]; then echo "STOP, a link: $O or its folder"; else
+   if [ -L "$O" ] || [ -L "${O%/*}" ] || [ -L "${O%/*/*}" ]; then echo "STOP, a link: $O or a folder above it"; else
      [ -e "$O" ] || printf '%s\n' '# Job outcomes: one line per closed job' > "$O"
      printf '%s\n' '- YYYY-MM-DD <job-id>: <what changed>, <where> (<commit hash, issue id or file:line>)' >> "$O"
    fi
@@ -84,7 +87,7 @@ When the job's deliverable is in its real place, close the job.
    line can point to it. Nothing in the job folder stays:
 
    ```bash
-   rm -rf "${OWF_PROJECT_DIR:-$PWD}/.opencode/workforce/jobs/<job-id>"
+   J="${OWF_PROJECT_DIR:-$PWD}/.opencode/workforce/jobs"; for d in "${J%/*/*}" "${J%/*}" "$J" "$J/<job-id>"; do [ -L "$d" ] && { echo "STOP, a link: $d"; exit 1; }; done; rm -rf "$J/<job-id>"
    ```
 
 Delete only your own job's folder this way. The user decides about every other one, and
