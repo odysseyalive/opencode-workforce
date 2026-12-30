@@ -18,6 +18,7 @@ and spend no real install; the real installer is `tests/test_install.py`'s subje
 """
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -248,6 +249,33 @@ class NewerRelease(Base):
         code, out, _err = self.check()
         self.assertEqual((1, True), (code, "release 1.0.0 is out on upstream" in out), out)
 
+    def test_the_advice_works_from_another_branch_or_none(self):
+        """It said to run `owf update`, whose pull fails there or brings another branch."""
+        self.push_version(self.bare, "0.10.0")
+        self.git(os.path.join(self.tmp, "other"), "push", "origin", "HEAD:refs/tags/0.10.0")
+        main = self.git(self.work, "symbolic-ref", "--short", "HEAD").strip()
+        self.assertIn("the source has 0.9.0; run `owf update`", self.check()[1])
+        for known in (False, True):
+            if known:
+                self.git(self.work, "remote", "set-head", "origin", main)
+            for name, there in (("detached", ["checkout", "--detach"]), ("side", ["checkout", "-B", "side"]),
+                                ("pushed", ["push", "-u", "origin", "HEAD:side"])):
+                self.git(self.work, *there)
+                code, out, _err = self.check()
+                if name == "pushed" and not known:
+                    continue  # which branch holds the releases is not known here
+                advice = re.search("Run (git -C .* switch .*), then `owf update`", out)
+                self.assertEqual((1, True), (code, bool(advice)), out)
+            code, out, err = run(["sh", "-c", advice.group(1)], env=self.env)
+            self.assertEqual(0, code, err)
+            self.assertIn("the source has 0.9.0; run `owf update`", self.check()[1])
+        self.assertEqual("0.10.0\n", self.pulled())
+
+    def pulled(self):
+        self.git(self.work, "checkout", "--", "install")
+        self.update("--source", self.work)
+        return read(os.path.join(self.work, "VERSION"))
+
     def test_without_an_answer_it_says_what_it_compared_with(self):
         shutil.move(self.bare, self.bare + ".gone")
         for why in ("origin gave no answer (", "there is no git remote to ask"):
@@ -268,7 +296,7 @@ class NewerRelease(Base):
                               "publish.REMOTE_LIMIT, begin = 1, time.time()\n"
                               "print(publish.newer(sys.argv[2], ['origin'], '0.9.0'), time.time() - begin < 15)",
                               ROOT, self.work], env=self.env)
-        self.assertEqual("(None, 'origin', 'origin gave no answer (no answer in 1 seconds)') True", out.strip(), err)
+        self.assertEqual("(None, 'origin', 'origin gave no answer (no answer in 1 seconds)', None) True", out.strip(), err)
 
     def test_a_git_that_fails_is_not_up_to_date(self):
         for broken in ("rev-parse", "remote"):

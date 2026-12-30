@@ -704,6 +704,9 @@ class WrapPublishesWhatWasShown(WrapCase):
         self.assertIn("UNTESTED", self.look())
         self.assertIn("the suites did not run on", self.publish(ok=False))
         self.assertEqual(["refs/heads/main"], self.online())
+        self.elsewhere()  # commits that are missing here cannot be listed, and are one stop, not two
+        for out in (self.look(ok=False), self.publish(ok=False)):
+            self.assertEqual(["main on origin has commits"], re.findall(r"STOP +(\w+ \w+ \w+ \w+ \w+)", out), out)
 
     def test_a_git_that_does_not_answer_is_no_yes(self):
         self.write()

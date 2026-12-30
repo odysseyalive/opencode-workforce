@@ -91,23 +91,31 @@ def git(root, *args):
 
 def newer(root, remotes, version):
     """(the newest N.N.N tag above `version` on the remote `root` pulls from, or None; that remote;
-    why it is not known, or ""). For `owf update --check`."""
+    why it is not known, or ""; the branch to switch to before a pull can bring it, "" when none is
+    known, or None when the branch here will do). For `owf update --check`."""
     if not remotes:
-        return None, "", "there is no git remote to ask"
+        return None, "", "there is no git remote to ask", None
     branch = (git(root, "symbolic-ref", "-q", "HEAD") or "").strip()
-    followed = (git(root, "for-each-ref", "--format=%(upstream:remotename)", branch) or "").strip() if branch else ""
-    remote = next((name for name in (followed, "origin") if name in remotes), remotes[0])
+    follow = [line.split("\0") for line in (git(root, "for-each-ref", "--format=%(refname)%00%(upstream:remotename)"
+                                                "%00%(upstream)", "refs/heads") or "").splitlines()]
+    here = next((row for row in follow if row[0] == branch), ["", "", ""])
+    remote = next((name for name in (here[1], "origin") if name in remotes), remotes[0])
+    main = (git(root, "symbolic-ref", "-q", "refs/remotes/%s/HEAD" % remote) or "").strip()
+    switch = None
+    if here[1] != remote or main and here[2] != main:
+        switch = main.replace("refs/remotes/%s/" % remote, "", 1) or next(
+            (row[0].replace("refs/heads/", "", 1) for row in follow if row[1] == remote), "")
     if not re.match(NUMBER + r"\Z", version):
-        return None, remote, "VERSION there is not N.N.N"
+        return None, remote, "VERSION there is not N.N.N", switch
     code, out, error = ask_git(root, ["ls-remote", "--refs", "--tags", "--", remote], REMOTE_LIMIT)
     if code:
-        return None, remote, "%s gave no answer (%s)" % (remote, plain(error)[:200] or "exit %d" % code)
+        return None, remote, "%s gave no answer (%s)" % (remote, plain(error)[:200] or "exit %d" % code), switch
     # A tag of the remote is a stranger's text: only short numbers are read.
     tags = [tuple(int(part) for part in found) for found in
             re.findall(r"\trefs/tags/([0-9]{1,9})\.([0-9]{1,9})\.([0-9]{1,9})$", out, re.M)]
     last = max(tags or [(0, 0, 0)])
     known = tuple(int(part) for part in version.split("."))
-    return "%d.%d.%d" % last if last > known else None, remote, ""
+    return "%d.%d.%d" % last if last > known else None, remote, "", switch
 
 
 def plain(text):
