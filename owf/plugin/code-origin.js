@@ -14,17 +14,21 @@ import path from "node:path";
 
 import { git } from "./git.js";
 
-export const AI_MARK = /Co-Authored-By:\s*Claude|Claude-Session:|Generated with \[?Claude Code/i;
+// A trailer on a line of its own. A subject that talks about the trailer, and a person whose name is
+// Claude, counted as AI and moved the date of the first AI commit.
+export const AI_MARK = new RegExp("^(?:Co-Authored-By:[ \\t]*Claude\\b(?:[^<\\n]*<noreply@anthropic\\.com>" +
+  "|(?: Code)?(?: (?:Opus|Sonnet|Haiku|Fable|Instant|[0-9.]+))+(?: \\([^)\\n]*\\))?(?: <[^>\\n]*>)?)[ \\t]*$" +
+  "|Claude-Session:[ \\t]*https://claude\\.ai/|(?:\\S{1,4} )?Generated with \\[Claude Code\\])", "im");
 export const NOTE = ".claude/code-origin.json";
 
 export const MAX_READ = 5 * 1024 * 1024;
 
 // The text of a regular file of a bearable size, or null. A clone can bring a link to a device that
 // never ends, and this runs inside the server every session shares.
-export function readPlain(file) {
+export function readPlain(file, encoding) {
   try {
     const found = fs.lstatSync(file);
-    return found.isFile() && found.size <= MAX_READ ? fs.readFileSync(file, "utf8") : null;
+    return found.isFile() && found.size <= MAX_READ ? fs.readFileSync(file, encoding || "utf8") : null;
   } catch (error) {
     return null; // the edit removed it, or it is not ours to read
   }
@@ -69,45 +73,55 @@ export function ranges(lines) {
   return shown.join(", ") + (spans.length > 8 ? ", +" + (spans.length - 8) + " more" : "");
 }
 
-// For each line of `now`, the index of the line of `then` it still is, or -1. The same start and end
-// first, then the lines that occur once on both sides and in the same order, each grown over its equal
-// neighbours. A line in doubt is -1: unknown is said, a wrong author is not.
-export function carryLines(then, now) {
-  const out = new Array(now.length).fill(-1);
-  let from = 0;
-  while (from < then.length && from < now.length && then[from] === now[from]) out[from] = from++;
-  let a = then.length;
-  let b = now.length;
-  while (a > from && b > from && then[a - 1] === now[b - 1]) out[--b] = --a;
+// Lines of work before the rest of a file stays unknown.
+export const CARRY_BUDGET = 2000000;
 
-  const once = (lines, end) => {
-    const seen = new Map();
-    for (let at = from; at < end; at += 1) seen.set(lines[at], seen.has(lines[at]) ? -1 : at);
-    return seen;
-  };
-  const before = once(then, a);
-  // The longest run of pairs that rises on both sides, by patience sorting.
-  const piles = [];
-  for (const [line, at] of once(now, b)) {
-    const old = before.get(line);
-    if (at < 0 || old === undefined || old < 0) continue;
-    let low = 0;
-    let high = piles.length;
-    while (low < high) {
-      const mid = (low + high) >> 1;
-      if (piles[mid].old < old) low = mid + 1;
-      else high = mid;
+// Each line of `lines` between `start` and `end`, with where it stands, or -1 when it repeats.
+function once(lines, start, end) {
+  const seen = new Map();
+  for (let at = start; at < end; at += 1) seen.set(lines[at], seen.has(lines[at]) ? -1 : at);
+  return seen;
+}
+
+// For each line of `now`, the index of the line of `then` it still is, or -1: a patience diff. The
+// same start and end first, then the lines that occur once on both sides and in the same order, then
+// the same again in every gap those leave, while the budget lasts. A line in doubt is -1: unknown is
+// said, a wrong author is not. Without the gaps, a JSON file of 34,000 lines and 3,000 edits left
+// 4,216 lines unknown (`carry_lines` in claude-workforce's wf-code-origin).
+export function carryLines(then, now, budget) {
+  const out = new Array(now.length).fill(-1);
+  const todo = [[0, then.length, 0, now.length]];
+  let left = budget === undefined ? CARRY_BUDGET : budget;
+  while (todo.length) {
+    let [from, a, start, b] = todo.pop();
+    while (from < a && start < b && then[from] === now[start]) out[start++] = from++;
+    while (a > from && b > start && then[a - 1] === now[b - 1]) out[--b] = --a;
+    if (from === a || start === b) continue;
+    left -= (a - from) + (b - start);
+    if (left < 0) break;
+    const before = once(then, from, a);
+    // The longest run of pairs that rises on both sides, by patience sorting.
+    const piles = [];
+    for (const [line, at] of once(now, start, b)) {
+      const old = before.get(line);
+      if (at < 0 || old === undefined || old < 0) continue;
+      let low = 0;
+      let high = piles.length;
+      while (low < high) {
+        const mid = (low + high) >> 1;
+        if (piles[mid].old < old) low = mid + 1;
+        else high = mid;
+      }
+      piles[low] = { old, at, left: low ? piles[low - 1] : null };
     }
-    piles[low] = { old, at, left: low ? piles[low - 1] : null };
-  }
-  for (let pair = piles[piles.length - 1]; pair; pair = pair.left) out[pair.at] = pair.old;
-  for (let at = from + 1; at < b; at += 1) {
-    const old = out[at - 1] + 1;
-    if (out[at] < 0 && old > 0 && old < a && then[old] === now[at]) out[at] = old;
-  }
-  for (let at = b - 2; at >= from; at -= 1) {
-    const old = out[at + 1] - 1;
-    if (out[at] < 0 && old >= from && then[old] === now[at]) out[at] = old;
+    if (!piles.length) continue;
+    for (let pair = piles[piles.length - 1]; pair; pair = pair.left) {
+      out[pair.at] = pair.old;
+      todo.push([pair.old + 1, a, pair.at + 1, b]);
+      a = pair.old;
+      b = pair.at;
+    }
+    todo.push([from, a, start, b]);
   }
   return out;
 }
@@ -121,13 +135,15 @@ function linesOf(text) {
 // The report for one file, or "" when git holds nothing about it. HEAD is blamed, not the file on
 // disk: git runs a project's filters over a working file even when it is unchanged.
 export function describeFile(root, rel, origins) {
-  const text = readPlain(path.join(root, rel));
+  // latin1 keeps every byte apart: read as UTF-8, two different bad bytes are the same character, and
+  // a changed line counted as committed.
+  const text = readPlain(path.join(root, rel), "latin1");
   if (text === null) return "";
   const disk = linesOf(text);
   // The project's blame.ignoreRevsFile gives a line to an earlier author. Only this switch empties
   // the list before git reads the file; `-c blame.ignoreRevsFile=` does neither.
   const blame = git(root, ["blame", "--no-ignore-revs-file", "--no-textconv", "--line-porcelain",
-    "HEAD", "--", rel]);
+    "HEAD", "--", rel], undefined, "latin1");
   if (blame === null) return "";
   const then = [];
   const kinds = [];

@@ -44,13 +44,13 @@ function safeEnv() {
 const resting = new Map();
 
 // The output, or null when git failed, is missing or took too long.
-export function git(root, args, timeout) {
+export function git(root, args, timeout, encoding) {
   const call = JSON.stringify([root, args]);
   if (Date.now() < (resting.get(call) || 0)) return null;
   resting.delete(call);
   try {
     return execFileSync("/bin/sh", ["-c", LIMITED, "git", "-C", root].concat(SAFE, args), {
-      encoding: "utf8", timeout: timeout || TIMEOUT_MS, stdio: ["ignore", "pipe", "pipe"],
+      encoding: encoding || "utf8", timeout: timeout || TIMEOUT_MS, stdio: ["ignore", "pipe", "pipe"],
       maxBuffer: 64 * 1024 * 1024, // node's own 1 MiB is a blame of some thousand lines
       env: safeEnv(),
     });

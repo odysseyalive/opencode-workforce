@@ -8,7 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
-import { carryLines, commitOrigins, MAX_READ, ranges, report } from "../owf/plugin/code-origin.js";
+import { AI_MARK, carryLines, commitOrigins, MAX_READ, ranges, report } from "../owf/plugin/code-origin.js";
 import { git as pluginGit, MEMORY_KB } from "../owf/plugin/git.js";
 import { gitHead } from "../owf/plugin/stale.js";
 
@@ -250,4 +250,40 @@ test("a project cannot hand its AI lines to a human by ignoring the commit", () 
   fs.writeFileSync(path.join(r.root, "ignored"), ai + "\n");
   r.git("config", "blame.ignoreRevsFile", path.join(r.root, "ignored"));
   assert.match(report(r.root, "a.txt", null), /1 human lines, 1 AI lines, 0 unknown/);
+});
+
+test("a trailer marks an AI commit, a text about it or a person named Claude does not", () => {
+  for (const ai of ["x\n\nCo-Authored-By: Claude <noreply@anthropic.com>",
+    "x\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
+    "x\n\nCo-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>",
+    "x\n\nCo-Authored-By: Claude Sonnet 5.6", "x\n\nClaude-Session: https://claude.ai/code/session_1",
+    "x\n\nGenerated with [Claude Code](https://claude.com/claude-code)",
+    "x\n\n\u{1F916} Generated with [Claude Code](https://claude.com/claude-code)\n\nmore"]) {
+    assert.ok(AI_MARK.test(ai), ai);
+  }
+  for (const human of ["Stop adding Co-Authored-By: Claude trailers",
+    "Co-Authored-By: Claude trailers are gone", "x\n\nCo-Authored-By: Claude Dupont <claude@example.org>",
+    "x\n\nCo-Authored-By: Claudette <noreply@anthropic.com>",
+    "x\n\n  Co-Authored-By: Claude <noreply@anthropic.com>", "Drop the Claude-Session: https://claude.ai/ line",
+    "Remove the text Generated with [Claude Code]"]) {
+    assert.ok(!AI_MARK.test(human), human);
+  }
+});
+
+test("a changed byte in a file that is not UTF-8 is a changed line", () => {
+  const r = repo();
+  commit(r, "a.txt", Buffer.from("caf\xe9\nna\xefve\n", "latin1"), "first");
+  assert.match(report(r.root, "a.txt", null), /2 human lines, 0 AI lines, 0 unknown/);
+  fs.writeFileSync(path.join(r.root, "a.txt"), Buffer.from("caf\xe8\nna\xefve\n", "latin1"));
+  assert.match(report(r.root, "a.txt", null), /1 human lines, 0 AI lines, 1 unknown/);
+});
+
+test("lines that repeat are matched inside the gaps, and the work has an end", () => {
+  const then = ["a", "}", "x", "}", "b", "}", "y", "}", "c"];
+  const now = ["a", "}", "new", "}", "b", "}", "new", "}", "c"];
+  assert.deepEqual(carryLines(then, now), [0, 1, -1, 3, 4, 5, -1, 7, 8]);
+  // A line that repeats in the file and not in its gap.
+  assert.deepEqual(carryLines(["1", "r", "2", "K", "3", "r", "4"], ["5", "r", "6", "K", "7", "r", "8"]),
+    [-1, 1, -1, 3, -1, 5, -1]);
+  assert.deepEqual(carryLines(["1", "K", "2"], ["3", "K", "4"], 0), [-1, -1, -1]);
 });
